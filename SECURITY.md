@@ -16,4 +16,4 @@ Never commit:
 - Secrets
 - .env files
 
-Use GitHub Secrets instead.
+Keep them in a local `.env` file, which git ignores.
