@@ -1,0 +1,1444 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "dining-table-line-sonnet-st2",
+    "code": "ST2",
+    "name": "Leg assembly",
+    "summary": "A six-axis arm fits four oak legs into the drilled holes of an upside-down tabletop, then a flip cradle turns the table upright and sends it on.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "dining-table-line",
+      "name": "Wooden dining table line",
+      "order": 2
+    },
+    "color": "#8a5a2b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "The product origin is the centre of the tabletop face that lies on the rollers. The flip turns the whole product about its X axis.",
+      "Line build copy: meta.id set to dining-table-line-sonnet-st2."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        5,
+        3.6
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.89,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.7,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.3,
+          0.85,
+          0
+        ],
+        "details": [
+          "Ports 1.7 m either side of the work position: a 1.6 m table waiting at the input, or just handed on at the output, stays clear of the one being worked on. The station rollers run at 0.425 m/s so the ride in or out still takes 4.3 s."
+        ]
+      },
+      "output": {
+        "at": [
+          1.7,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.3,
+          0.85,
+          0
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.25,
+          2.25
+        ],
+        "z": [
+          1.45,
+          1.75
+        ]
+      },
+      {
+        "id": "RackArea",
+        "name": "Leg rack area",
+        "x": [
+          -1.45,
+          -0.7
+        ],
+        "z": [
+          0.55,
+          1.4
+        ]
+      }
+    ],
+    "details": [
+      "The roller conveyor runs along z = 0 at 0.85 m. The table stops with its centre at x = 0 (ends at x = ±0.8).",
+      "The arm stands in front of the line at z = 0.95 and reaches the far holes over the table. The rack is at the left front. The flip cradle column stands behind the line at the left end."
+    ]
+  },
+  "products": [
+    {
+      "id": "DiningTable",
+      "name": "Wooden dining table",
+      "description": "A 1.6 m by 0.8 m oak dining table, 0.75 m tall when finished, with four square legs. It rides loose on the rollers, upside down until the flip.",
+      "size": [
+        1.6,
+        0.75,
+        0.8
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "drilled",
+        "description": "Four mounting holes drilled near the corners, still upside down."
+      },
+      "leaves": {
+        "stage": "upright",
+        "description": "Flipped upright, bare oak with legs."
+      },
+      "frame": {
+        "description": "Origin at the centre of the tabletop face that lies on the rollers. X along the table, Z across, Y up while upside down. The flip turns the whole product about its X axis.",
+        "originAtWork": [
+          0,
+          0.85,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Tabletop",
+          "name": "Tabletop",
+          "size": [
+            1.6,
+            0.04,
+            0.8
+          ],
+          "looks": "Light natural oak board, 40 mm thick, with four round holes (0.03 m across) in its upper face.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.02,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.02,
+              0
+            ]
+          },
+          "details": [
+            "Origin: centre of the slab (y 0 to 0.04 in the product frame).",
+            "Holes at x = ±0.6, z = ±0.25, hidden under the legs once fitted."
+          ]
+        },
+        {
+          "id": "Leg_1",
+          "name": "Leg 1",
+          "size": [
+            0.07,
+            0.71,
+            0.07
+          ],
+          "looks": "Light natural oak square leg with a 0.03 m dowel on its foot end.",
+          "handledHere": true,
+          "start": {
+            "place": "LegRack",
+            "at": [
+              -0.85,
+              0.735,
+              0.98
+            ],
+            "yaw": 90,
+            "swing": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.6,
+              0.395,
+              -0.25
+            ]
+          },
+          "grasp": [
+            0,
+            -0.28,
+            0
+          ],
+          "gripWidth": 0.07,
+          "travelHeight": 0.15,
+          "details": [
+            "Origin: the centre of the leg; its foot (dowel) end is local -Y. Lies along Z in the rack, foot end towards the table; swung upright while carried.",
+            "Goes into the hole at the rear right (x 0.6, z -0.25)."
+          ]
+        },
+        {
+          "id": "Leg_2",
+          "name": "Leg 2",
+          "size": [
+            0.07,
+            0.71,
+            0.07
+          ],
+          "looks": "Light natural oak square leg with a 0.03 m dowel on its foot end.",
+          "handledHere": true,
+          "start": {
+            "place": "LegRack",
+            "at": [
+              -1,
+              0.735,
+              0.98
+            ],
+            "yaw": 90,
+            "swing": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.6,
+              0.395,
+              -0.25
+            ]
+          },
+          "grasp": [
+            0,
+            -0.28,
+            0
+          ],
+          "gripWidth": 0.07,
+          "travelHeight": 0.15,
+          "details": [
+            "Same as Leg 1; goes into the rear left hole (x -0.6, z -0.25)."
+          ]
+        },
+        {
+          "id": "Leg_3",
+          "name": "Leg 3",
+          "size": [
+            0.07,
+            0.71,
+            0.07
+          ],
+          "looks": "Light natural oak square leg with a 0.03 m dowel on its foot end.",
+          "handledHere": true,
+          "start": {
+            "place": "LegRack",
+            "at": [
+              -1.15,
+              0.735,
+              0.98
+            ],
+            "yaw": 90,
+            "swing": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.6,
+              0.395,
+              0.25
+            ]
+          },
+          "grasp": [
+            0,
+            -0.28,
+            0
+          ],
+          "gripWidth": 0.07,
+          "travelHeight": 0.15,
+          "details": [
+            "Same as Leg 1; goes into the front right hole (x 0.6, z 0.25)."
+          ]
+        },
+        {
+          "id": "Leg_4",
+          "name": "Leg 4",
+          "size": [
+            0.07,
+            0.71,
+            0.07
+          ],
+          "looks": "Light natural oak square leg with a 0.03 m dowel on its foot end.",
+          "handledHere": true,
+          "start": {
+            "place": "LegRack",
+            "at": [
+              -1.3,
+              0.735,
+              0.98
+            ],
+            "yaw": 90,
+            "swing": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.6,
+              0.395,
+              0.25
+            ]
+          },
+          "grasp": [
+            0,
+            -0.28,
+            0
+          ],
+          "gripWidth": 0.07,
+          "travelHeight": 0.15,
+          "details": [
+            "Same as Leg 1; goes into the front left hole (x -0.6, z 0.25)."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.6,
+        0.02,
+        3.6
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.3,
+          "maxX": 2.3,
+          "minZ": -1.8,
+          "maxZ": 1.8
+        },
+        "walkwayZ": 1.55
+      }
+    },
+    {
+      "id": "RollerConveyor",
+      "name": "Roller conveyor",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.6,
+        0.9,
+        1
+      ],
+      "details": [
+        "46 steel rollers, 0.07 m across, axes along Z at y 0.815 (tops at 0.85), centres at x = -2.25 + 0.1 k; each roller 0.9 m long (z -0.45 to 0.45). They turn so the surface moves +X at 0.425 m/s.",
+        "Two aluminium side rails 0.06 wide, 0.1 tall, the full 4.6 m, at z = ±0.48, centre y 0.80. Square legs 0.05 at z = ±0.48, x = -2, -1, 0, 1, 2, down to the floor.",
+        "A small grey drive motor under the rollers at x = 2.0, z = 0.3, y 0.5, with a chain to the nearest roller.",
+        "Stop flap: a 0.01 thick, 0.3 long steel flap at x = 0.81 (in the gap between the rollers at x 0.75 and 0.85), centred on z = 0. Raised, its top is at y 0.91; lowered, 0.80."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.35
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST2",
+        "title": "Leg Assembly",
+        "color": "#8a5a2b"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        1.6,
+        0,
+        1.2
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        2,
+        0,
+        -0.9
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "LegArm",
+      "name": "Leg-fitting arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        0,
+        0,
+        0.85
+      ],
+      "yaw": 90,
+      "size": [
+        0.5,
+        1.5,
+        0.5
+      ],
+      "options": {
+        "heading": 1.5708,
+        "maxGap": 0.2,
+        "fingerLength": 0.12
+      },
+      "workspace": {
+        "x": [
+          -1.4,
+          0.8
+        ],
+        "y": [
+          0.7,
+          1.3
+        ],
+        "z": [
+          -0.35,
+          1.3
+        ],
+        "reach": 1.35
+      },
+      "home": {
+        "x": -0.6,
+        "y": 1.1,
+        "z": 0.6,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "LegGripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.1,
+          "details": [
+            "Closes on a leg's 0.07 m width."
+          ]
+        }
+      ],
+      "details": [
+        "Base on the floor at z = 0.85, facing -Z. All paths stay at least 0.5 m from its axis."
+      ]
+    },
+    {
+      "id": "LegRack",
+      "name": "Wooden leg supply rack",
+      "kind": "custom",
+      "position": [
+        -1.075,
+        0,
+        0.975
+      ],
+      "size": [
+        0.75,
+        0.8,
+        0.85
+      ],
+      "details": [
+        "Four steel posts 0.05 square, 0.8 tall, at the corners of x -1.425 to -0.725, z 0.575 to 1.375.",
+        "Upper tray: plate 0.7 x 0.02 x 0.8, top at y 0.70, centred x -1.075, z 0.975. Four oak legs lie on it along Z, centres x = -1.3, -1.15, -1.0, -0.85 (pitch 0.15), z centre 0.98, y 0.735; foot (dowel) ends towards -Z.",
+        "Lower tray: same plate, top at y 0.45, holding eight spare legs named apart from the part ids ('Spare leg 1'...), two layers of four at the same pitch.",
+        "The upper tray counts as always full: each slot's leg copy reappears while the table is being flipped.",
+        "Small end lips 0.03 high at both z ends of each tray."
+      ]
+    },
+    {
+      "id": "FlipCradle",
+      "name": "Flip cradle",
+      "kind": "custom",
+      "position": [
+        -1.075,
+        0,
+        -0.315
+      ],
+      "size": [
+        0.55,
+        2.4,
+        1.27
+      ],
+      "details": [
+        "Rear column: steel box 0.2 x 2.3 x 0.2 at x = -1.2, z = -0.8, on a base plate 0.3 x 0.03 x 0.3.",
+        "Carriage: block 0.26 x 0.3 x 0.12 on the column's +Z face, sliding up and down. Hub height 1.225 resting, 1.575 lifted (0.35 m stroke).",
+        "Beam: 0.14 x 0.16 x 0.6 from the carriage along +Z to z = -0.04 at x = -1.2. Hub shaft: cylinder radius 0.04, axis X, from x = -1.2 to -0.99 at z = 0; flange disc radius 0.09, 0.03 thick at x = -0.975.",
+        "Swing arm: box 0.03 x 0.41 x 0.1 at x = -0.945, hanging from the hub; it turns about the X axis through the hub. Resting position: arm up (pad at hub + 0.33). It swings down, empty, before clamping.",
+        "Pad bracket: box 0.1 x 0.06 x 0.6 at the arm's end, x -0.935 to -0.835. Pad plate 0.02 x 0.08 x 0.6, centre 0.33 from the hub along the arm; open its centre is x = -0.85, clamped x = -0.81 (face on the table end at x = -0.8).",
+        "Hold-down tab 0.08 x 0.02 x 0.5 projecting from the pad over the table's top face (x -0.8 to -0.72, 0.89 to 0.91 when down). Support lip 0.02 x 0.02 x 0.5 under the slab end, in the gap between the rollers at x = -0.80.",
+        "Flip: table clamped, lifted 0.35, turned 180 degrees about the X axis through the hub (z = 0), lowered 0.35. The turned table's feet land on the rollers."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A table arrives upside down and stops. The arm fits four legs in turn. The cradle clamps the table, lifts it, turns it upright, lowers it and lets go. The table rolls out.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 1.4,
+          "descend": 0.5,
+          "grip": 0.4,
+          "lift": 0.5,
+          "transfer": 2.4,
+          "place": 0.8,
+          "release": 0.4
+        },
+        "clearance": 0.15,
+        "labels": [
+          "Shows 'Placing <leg>' and 'Sliding <leg> into place'. With the insert, one leg takes 7.4 s in all."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.425,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "stop-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop flap raised",
+        "action": "stop",
+        "duration": 0.5,
+        "equipment": [
+          "RollerConveyor"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "table-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Table rolling to work position",
+        "action": "conveyorTravel",
+        "distance": 1.7,
+        "duration": 4.3,
+        "equipment": [
+          "RollerConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "cradle-down",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Cradle arm swinging down",
+        "action": "custom",
+        "duration": 1.5,
+        "equipment": [
+          "FlipCradle"
+        ],
+        "status": {
+          "conveyor": "STOPPED",
+          "cradle": "OPEN"
+        }
+      },
+      {
+        "id": "fit-leg-1",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Fit leg 1",
+        "action": "pickPlace",
+        "duration": 7.4,
+        "robot": "LegArm",
+        "tool": "LegGripper",
+        "part": "Leg_1",
+        "insert": [
+          0,
+          0.03,
+          0
+        ]
+      },
+      {
+        "id": "rise-1",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Gripper rising",
+        "action": "toolMove",
+        "duration": 0.5,
+        "robot": "LegArm"
+      },
+      {
+        "id": "fit-leg-2",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Fit leg 2",
+        "action": "pickPlace",
+        "duration": 7.4,
+        "robot": "LegArm",
+        "tool": "LegGripper",
+        "part": "Leg_2",
+        "insert": [
+          0,
+          0.03,
+          0
+        ]
+      },
+      {
+        "id": "rise-2",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Gripper rising",
+        "action": "toolMove",
+        "duration": 0.5,
+        "robot": "LegArm"
+      },
+      {
+        "id": "fit-leg-3",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Fit leg 3",
+        "action": "pickPlace",
+        "duration": 7.4,
+        "robot": "LegArm",
+        "tool": "LegGripper",
+        "part": "Leg_3",
+        "insert": [
+          0,
+          0.03,
+          0
+        ]
+      },
+      {
+        "id": "rise-3",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Gripper rising",
+        "action": "toolMove",
+        "duration": 0.5,
+        "robot": "LegArm"
+      },
+      {
+        "id": "fit-leg-4",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Fit leg 4",
+        "action": "pickPlace",
+        "duration": 7.4,
+        "robot": "LegArm",
+        "tool": "LegGripper",
+        "part": "Leg_4",
+        "insert": [
+          0,
+          0.03,
+          0
+        ]
+      },
+      {
+        "id": "rise-4",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Gripper rising",
+        "action": "toolMove",
+        "duration": 0.5,
+        "robot": "LegArm"
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "LEG_FITTING",
+        "name": "Arm returning home",
+        "action": "toolMove",
+        "duration": 1.6,
+        "robot": "LegArm",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        }
+      },
+      {
+        "id": "clamp",
+        "phase": "work",
+        "state": "CLAMPING",
+        "name": "Cradle clamping table",
+        "action": "custom",
+        "duration": 1.5,
+        "equipment": [
+          "FlipCradle"
+        ],
+        "status": {
+          "cradle": "CLAMPED"
+        }
+      },
+      {
+        "id": "lift",
+        "phase": "work",
+        "state": "FLIPPING",
+        "name": "Cradle lifting table",
+        "action": "lift",
+        "duration": 1.2,
+        "equipment": [
+          "FlipCradle"
+        ],
+        "status": {
+          "cradle": "LIFTED"
+        }
+      },
+      {
+        "id": "flip",
+        "phase": "work",
+        "state": "FLIPPING",
+        "name": "Flipping table 180 degrees",
+        "action": "custom",
+        "duration": 5.8,
+        "equipment": [
+          "FlipCradle"
+        ],
+        "status": {
+          "cradle": "FLIPPING"
+        }
+      },
+      {
+        "id": "lower",
+        "phase": "work",
+        "state": "FLIPPING",
+        "name": "Cradle lowering table",
+        "action": "lift",
+        "duration": 1.2,
+        "equipment": [
+          "FlipCradle"
+        ],
+        "status": {
+          "cradle": "LOWERED"
+        }
+      },
+      {
+        "id": "unclamp",
+        "phase": "work",
+        "state": "CLAMPING",
+        "name": "Cradle releasing table",
+        "action": "release",
+        "duration": 1.5,
+        "equipment": [
+          "FlipCradle"
+        ],
+        "status": {
+          "cradle": "OPEN"
+        }
+      },
+      {
+        "id": "table-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Upright table rolling out",
+        "action": "conveyorTravel",
+        "distance": 1.7,
+        "duration": 4.3,
+        "equipment": [
+          "RollerConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        },
+        "details": [
+          "The stop flap is lowered as it starts."
+        ]
+      }
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A table is rolling in and stopping.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "LEG_FITTING",
+        "meaning": "The arm is fitting legs.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "CLAMPING",
+        "meaning": "The cradle is clamping or releasing the table.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "FLIPPING",
+        "meaning": "The cradle is lifting, turning and lowering the table.",
+        "color": "#c78bd8"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The upright table is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "RACK_EMPTY",
+        "meaning": "The leg rack is empty; the station waits for a refill.",
+        "color": "#e05a4f"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No table offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the station downstream is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the table, or a dash when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Arm",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "INSERT",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "cradle",
+        "name": "Cradle",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLAMPED",
+          "LIFTED",
+          "FLIPPING",
+          "LOWERED"
+        ]
+      },
+      {
+        "key": "legs",
+        "name": "Legs fitted",
+        "type": "count"
+      },
+      {
+        "key": "legTotal",
+        "name": "Legs per table",
+        "type": "count",
+        "meaning": "Always 4."
+      },
+      {
+        "key": "completed",
+        "name": "Tables completed",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST2 · LEG ASSEMBLY",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Arm",
+          "show": "{robot}"
+        },
+        {
+          "label": "Gripper",
+          "show": "{gripper}"
+        },
+        {
+          "label": "Cradle",
+          "show": "{cradle}"
+        },
+        {
+          "label": "Tables done",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "legs",
+        "total": "legTotal",
+        "label": "Legs {legs}/{legTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Arm",
+        "show": "{robot}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Cradle",
+        "show": "{cradle}"
+      },
+      {
+        "label": "Legs Fitted",
+        "show": "{legs} / {legTotal}"
+      },
+      {
+        "label": "Tables Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "Waiting for a table, rack empty or table held",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "dining-table-line-tabletop-prep",
+      "name": "ST1 · Tabletop preparation",
+      "stage": "drilled"
+    },
+    "downstream": {
+      "station": "dining-table-line-paint-inspect",
+      "name": "ST3 · Painting and inspection",
+      "stage": "upright"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.85,
+      "details": [
+        "Roller conveyors at 0.85 m, 0.15 m/s; a 3.0 m gap between stations holds one table."
+      ]
+    },
+    "handshake": "One table at a time. The station takes a table only when upstream offers one (otherwise WAITING), and sends it on only when downstream is ready (otherwise HOLDING). If the leg rack is empty it waits (RACK_EMPTY).",
+    "standAlone": "Alone, a new drilled, upside-down table appears at the input each cycle and the upright one is removed at the output. Tables are numbered T-0001, T-0002, ..."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Tables per hour",
+      "unit": "1/h",
+      "target": 60,
+      "headline": true,
+      "how": "3600 divided by the unit-to-unit time (55 s gives about 65 per hour)."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 55,
+      "headline": true,
+      "how": "Time between two tables leaving."
+    },
+    {
+      "id": "workTime",
+      "name": "Work time per table",
+      "unit": "s",
+      "target": 45.9,
+      "how": "Time per unit in LEG_FITTING, CLAMPING and FLIPPING."
+    },
+    {
+      "id": "utilisation",
+      "name": "Station busy",
+      "unit": "fraction",
+      "target": 0.83,
+      "how": "Work time divided by unit-to-unit time."
+    },
+    {
+      "id": "legsPerTable",
+      "name": "Legs fitted per table",
+      "unit": "count",
+      "target": 4,
+      "headline": true,
+      "how": "Legs fitted per unit."
+    },
+    {
+      "id": "refills",
+      "name": "Rack refills per shift",
+      "unit": "count",
+      "target": 13,
+      "how": "An 8 hour shift (28800 s) divided by a refill every 40 tables (2200 s)."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A table leaves every 55 s, give or take 10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 55,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Work time per table is 45.9 s, give or take 10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "LEG_FITTING",
+          "CLAMPING",
+          "FLIPPING"
+        ],
+        "counter": "completed",
+        "target": 45.9,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The four legs are placed in order, then the table is flipped.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Placing Leg 1",
+          "Placing Leg 2",
+          "Placing Leg 3",
+          "Placing Leg 4",
+          "Flipping table"
+        ]
+      }
+    },
+    {
+      "id": "AC-legs",
+      "text": "All 4 legs are fitted on every table.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "legs",
+        "value": 4
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "LEG_FITTING",
+          "CLAMPING",
+          "FLIPPING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 80,000 triangles and 700 meshes.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 80000,
+        "meshes": 700
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Every leg ends within 5 mm of its assembled position.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Leg_1",
+          "Leg_2",
+          "Leg_3",
+          "Leg_4"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-seated",
+      "text": "Each leg stands square on the tabletop in its hole, with no gap or tilt.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:DiningTable",
+        "iso"
+      ],
+      "times": [
+        14,
+        37.6,
+        39.6
+      ]
+    },
+    {
+      "id": "AC-look-flip",
+      "text": "The cradle clamps the table before it lifts it, and the table stays clamped through the turn; it comes down upright with feet on the rollers.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:FlipCradle"
+      ],
+      "times": [
+        40.5,
+        42,
+        45,
+        49.5,
+        51
+      ]
+    },
+    {
+      "id": "AC-look-arm-side",
+      "text": "The arm stays on its own side of the line; only its gripper reaches over the table.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "iso"
+      ],
+      "times": [
+        20,
+        33
+      ]
+    },
+    {
+      "id": "AC-look-rack",
+      "text": "The rack shows four legs lying in the upper tray and spare legs in the lower tray.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:LegRack"
+      ],
+      "times": [
+        3
+      ]
+    },
+    {
+      "id": "AC-look-rollers",
+      "text": "The conveyor is a roller conveyor with side rails, legs and a stop flap.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:RollerConveyor"
+      ],
+      "times": [
+        2
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "No leg, finger or cradle part passes through the table, the rack or another part.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "right",
+        "focus:DiningTable"
+      ],
+      "times": [
+        10,
+        25,
+        46
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "RollerConveyor",
+          "LegArm",
+          "LegRack",
+          "FlipCradle"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.8,
+        "typical": 4.8,
+        "max": 4.8
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 45.9,
+        "typical": 45.9,
+        "max": 50.5
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.3,
+        "typical": 4.3,
+        "max": 4.3
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Leg rack refill stop",
+        "mtbf": 2200,
+        "mttr": 60
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "The station holds one table at a time, from intake to output, so all three phases use the same resource."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-arm",
+      "text": "One six-axis arm standing in front of the line reaches all four corner holes, with the leg rack beside it.",
+      "refs": [
+        "/equipment/5",
+        "/equipment/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-legsize",
+      "text": "Each leg is 0.07 m square and 0.71 m long, with a 0.03 m dowel on its foot, and the tabletop is 40 mm thick with holes 0.03 m across. You gave only the overall table size.",
+      "refs": [
+        "/products/0/parts/1/size",
+        "/products/0/parts/0/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-cradle",
+      "text": "The flip is done by a cradle on a rear column that clamps the table end, lifts it 0.35 m, turns it 180 degrees about its long axis and lowers it. I chose its sizes and timings (12 s for the flip with clamping and release).",
+      "refs": [
+        "/equipment/7",
+        "/process/steps/13",
+        "/process/steps/14"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-rollers",
+      "text": "The roller conveyor is built fresh: 0.07 m rollers every 0.1 m, side rails, legs and a stop flap.",
+      "refs": [
+        "/equipment/1",
+        "/layout/ports"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The panel stands at the front right, the stack light at the rear right and the sign at the back. The panel shows state, current step, legs fitted and the table count.",
+      "refs": [
+        "/states/panel",
+        "/equipment/3",
+        "/equipment/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 5.0 m long and 3.6 m deep, with the rack, walkway and fence inside it (the waiting tables at the ports included).",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-cycle",
+      "text": "One table takes 55 s: about 7.4 s per leg with its rise, plus the flip, the clamping and the moves in and out.",
+      "refs": [
+        "/kpis/1",
+        "/process/steps"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every table takes the same path. If the rack runs empty, the station waits.",
+      "refs": [
+        "/connections/handshake"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The measures are tables per hour (60 target), station busy fraction, legs per table (4) and rack refills per shift (13).",
+      "refs": [
+        "/kpis/0",
+        "/kpis/3",
+        "/kpis/4",
+        "/kpis/5"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The checks cover each leg seated in its hole, the table clamped before it lifts, and the arm staying on its own side of the line.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/11",
+        "/acceptance/12"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Work time varies up to about 10% above the 3D cycle (45.9 to 50.5 s). The rack is refilled every 40 tables with a stop of about 60 s. No tables are scrapped.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-refill",
+      "text": "The upper tray counts as always full during a run; each leg copy reappears while the table is being flipped.",
+      "refs": [
+        "/equipment/6/details"
+      ],
+      "confirmed": true
+    }
+  ]
+}

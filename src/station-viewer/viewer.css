@@ -1,0 +1,166 @@
+/*
+ * Station viewer (station.html): the 3D view fills the window; a glass command bar floats on top,
+ * the run panel (Start, Reset, Speed and the live read-out) at the left. Same palette as the
+ * Station Builder: graphite surfaces, white hairlines and one teal signal for what is live.
+ */
+:root {
+  color-scheme: dark;
+  --font-sans: "Geist", "Aptos", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --app-bg: #0a0b0d;
+  --panel: rgba(13, 14, 17, 0.84);
+  --raise-deep: rgba(0, 0, 0, 0.32);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #edeef0;
+  --muted: #a3a7ae;
+  --subtle: #80858d;
+  --accent: #00c1b6;
+  --accent-hover: #2ee0d4;
+  --accent-soft: rgba(0, 193, 182, 0.14);
+  --accent-border: rgba(0, 193, 182, 0.5);
+  --accent-text: #eafffd;
+  --on-accent: #00211f;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --gap: 14px;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--app-bg); color: var(--text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; }
+canvas { display: block; }
+
+.sv-viewport { position: absolute; inset: 0; overflow: hidden; background: #101114; }
+
+/* ---- Glass surfaces ---------------------------------------------------------------------- */
+.sv-bar, .sv-panel, .sv-status {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: var(--shadow);
+}
+
+/* ---- Command bar ------------------------------------------------------------------------- */
+.sv-bar {
+  position: absolute; z-index: 20; top: var(--gap); left: var(--gap); right: var(--gap);
+  display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 10px 0 12px;
+  border-radius: 14px; animation: sv-drop 0.6s var(--ease) both;
+}
+.sv-brand { display: inline-flex; align-items: center; height: 40px; padding: 0 8px; border-radius: 10px; color: inherit; text-decoration: none; transition: background-color 0.2s var(--ease); }
+.sv-brand:hover, .sv-brand:focus-visible { background: rgba(255, 255, 255, 0.05); }
+.sv-divider { align-self: stretch; width: 1px; margin: 12px 0; background: var(--border); }
+.sv-title { display: grid; gap: 2px; min-width: 0; }
+.sv-title strong { overflow: hidden; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; text-overflow: ellipsis; }
+.sv-kicker { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); font: 500 10px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.sv-kicker i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(0, 193, 182, 0.6); animation: sv-live 1.8s ease-out infinite; }
+.sv-bar-end { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+.sv-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--raise-deep); }
+.sv-seg button {
+  height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--muted);
+  font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+.sv-seg button:hover { color: var(--text); }
+.sv-seg button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.08); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+.sv-cta, .sv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px;
+  border: 1px solid var(--border-strong); border-radius: 9px; background: rgba(255, 255, 255, 0.03); color: var(--text);
+  font-size: 13.5px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.sv-cta { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent-text); }
+.sv-cta span, .sv-btn span { transition: transform 0.25s var(--ease); }
+.sv-cta:hover, .sv-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+.sv-cta:hover span, .sv-btn:hover span { transform: translateX(3px); }
+.sv-btn.is-primary { border-color: transparent; background: var(--accent); color: var(--on-accent); font-weight: 600; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 18px rgba(0, 193, 182, 0.22); }
+.sv-btn.is-primary:hover:not(:disabled) { background: var(--accent-hover); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 10px 28px rgba(0, 193, 182, 0.38); }
+.sv-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sv-btn:focus-visible, .sv-cta:focus-visible, .sv-seg button:focus-visible, .sv-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- Run panel --------------------------------------------------------------------------- */
+.sv-panel {
+  position: absolute; z-index: 10; top: calc(var(--gap) * 2 + 56px); left: var(--gap); bottom: var(--gap);
+  display: flex; flex-direction: column; gap: 14px; width: min(340px, calc(100vw - var(--gap) * 2)); padding: 20px;
+  overflow: auto; border-radius: 16px; animation: sv-slide 0.7s var(--ease) 0.1s both;
+}
+.sv-panel[hidden] { display: none; }
+.sv-panel::before { content: ""; position: absolute; left: 20px; right: 20px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0, 193, 182, 0.6), transparent); }
+.sv-panel-kicker { margin: 0; color: var(--accent); font: 500 10.5px/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.sv-panel-title { margin: -6px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; text-wrap: balance; }
+.sv-panel-text { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+.sv-actions { display: flex; align-items: center; gap: 8px; }
+.sv-speed { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: var(--subtle); font-size: 12.5px; }
+.sv-speed select { height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--raise-deep); color: var(--text); font-family: var(--font-mono); }
+.sv-debug { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.sv-debug[hidden] { display: none; }
+.sv-debug input { accent-color: var(--accent); }
+
+.sv-readout { display: grid; gap: 0; margin: 0; padding: 4px 0 0; border-top: 1px solid var(--border); }
+.sv-readout > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); animation: sv-row 0.45s var(--ease) both; }
+.sv-readout dt { color: var(--muted); font-size: 13px; }
+.sv-readout dd { margin: 0; color: var(--accent-text); font: 500 12.5px/1.35 var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---- Status line ------------------------------------------------------------------------- */
+.sv-status { position: absolute; z-index: 15; left: 50%; bottom: calc(var(--gap) * 2); transform: translateX(-50%); margin: 0; padding: 10px 16px; border-radius: 10px; color: var(--text); font-size: 13px; animation: sv-pop 0.35s var(--ease) both; }
+.sv-status[hidden] { display: none; }
+.sv-status.is-error { border-color: rgba(255, 92, 120, 0.55); background: rgba(40, 8, 22, 0.92); color: #ffd6de; }
+
+/* ---- Nothing open ------------------------------------------------------------------------ */
+.sv-empty {
+  position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: 24px;
+  background:
+    radial-gradient(rgba(0, 193, 182, 0.16) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    radial-gradient(ellipse at 50% 45%, rgba(0, 193, 182, 0.14), transparent 60%),
+    var(--app-bg);
+}
+.sv-empty[hidden] { display: none; }
+body.sv-is-empty .sv-seg { display: none; }
+.sv-empty-card { display: grid; justify-items: center; gap: 14px; max-width: 30rem; text-align: center; animation: sv-pop 0.8s var(--ease) both; }
+.sv-empty-mark { width: 150px; filter: drop-shadow(0 0 30px rgba(0, 193, 182, 0.35)); }
+.sv-empty-mark .fm-badge { width: 100%; height: auto; }
+.sv-empty h1 { margin: 8px 0 0; font-size: clamp(24px, 3vw, 32px); font-weight: 600; letter-spacing: -0.03em; }
+.sv-empty p { margin: 0 0 8px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+
+/* ---- Loading cover while a scene is built (src/station/LoadingScreen.js) ----------------- */
+.scene-loading {
+  position: absolute; inset: 0; z-index: 16; display: grid; place-items: end start; padding: 0 0 14vh 8vw;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(ellipse at 30% 60%, rgba(0, 193, 182, 0.1), transparent 60%),
+    var(--app-bg);
+  opacity: 1; transition: opacity 320ms var(--ease);
+}
+.scene-loading[hidden] { display: none; }
+.scene-loading.is-leaving { opacity: 0; pointer-events: none; }
+.scene-loading-card { display: grid; justify-items: start; gap: 0.8rem; max-width: 40rem; }
+.scene-loading-mark { width: 150px; margin-bottom: 1.4rem; filter: drop-shadow(0 0 28px rgba(0, 193, 182, 0.35)); }
+.scene-loading-mark .fm-badge { width: 100%; height: auto; }
+.scene-loading-kicker { color: var(--accent); font: 500 0.7rem var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.scene-loading-title { margin: 0; font-size: clamp(2rem, 4.2vw, 3.6rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.04; }
+.scene-loading-subtitle { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.45; }
+.scene-loading-bar { position: relative; width: min(26rem, 60vw); height: 2px; margin-top: 1.4rem; overflow: hidden; background: var(--border); }
+.scene-loading-bar span { position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, var(--accent), #b8fff8); animation: sv-loading 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+
+/* Test address with clean=1 (src/verify/TestAddress.js): screenshots of the 3D view only. */
+body.is-test-shot .sv-bar, body.is-test-shot .sv-panel, body.is-test-shot .sv-status { display: none !important; }
+
+@keyframes sv-drop { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes sv-slide { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes sv-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes sv-row { from { opacity: 0; transform: translateY(4px); } }
+@keyframes sv-live { 70% { box-shadow: 0 0 0 7px rgba(0, 193, 182, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 193, 182, 0); } }
+@keyframes sv-loading { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.sv-status { animation-name: sv-pop-center; }
+@keyframes sv-pop-center { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+@media (max-width: 860px) {
+  .sv-title, .sv-divider, .sv-cta { display: none; }
+  .sv-panel { top: auto; height: 46vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-bar, .sv-panel, .sv-readout > div, .sv-status, .sv-empty-card, .sv-kicker i, .scene-loading-bar span { animation: none !important; }
+  .scene-loading { transition-duration: 0s; }
+}

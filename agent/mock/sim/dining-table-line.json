@@ -1,0 +1,15 @@
+{
+  "line": "dining-table-line-sonnet",
+  "answers": [
+    {
+      "role": "simModeller",
+      "modelFile": "src/station/generated/dining-table-line-sonnet/sim/model.py",
+      "notes": [
+        "The specs describe three stations one after another joined by two belts, so I used the plain flow line built from the twinsim blocks.",
+        "ST3's tunnel (five cycles of drying) is not modelled separately, since its phase times in params already cover one table per cycle and the 3D line has no other block for it.",
+        "The reject lane is handled by the `Station` block through ST3's `scrapRate` (0.03), so I added no extra reject process."
+      ],
+      "ms": 0
+    }
+  ]
+}

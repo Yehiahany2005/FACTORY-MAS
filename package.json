@@ -1,0 +1,41 @@
+{
+  "name": "factory-mas",
+  "description": "Intelligent Multi-Agent Factory Simulation: crews of AI agents, orchestrated by LangGraph, turn one sentence into a 3D production line and a validated SimPy simulation.",
+  "repository": "github:Yehiahany2005/FACTORY-MAS",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage --coverage.reportOnFailure",
+    "check:imports": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-imports.mjs",
+    "check:product": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-product.mjs",
+    "verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-station.mjs",
+    "agent": "node --no-warnings --import ./agent/spec-writer/register-json.mjs agent/server/server.mjs",
+    "sim": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/sim.mjs",
+    "test:sim": "node scripts/sim.mjs --pytest"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "playwright": "^1.65.2",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@langchain/core": "^1.5.6",
+    "@langchain/langgraph": "^1.8.1",
+    "ajv": "^8.20.0",
+    "fflate": "^0.8.3",
+    "gsap": "^3.15.1",
+    "lucide": "^1.49.0",
+    "occt-import-js": "^0.0.23",
+    "three": "^0.186.1",
+    "three-stdlib": "^2.36.1"
+  }
+}

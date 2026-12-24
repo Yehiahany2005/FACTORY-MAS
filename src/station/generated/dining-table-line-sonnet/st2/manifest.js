@@ -1,0 +1,23 @@
+import { cycleStation, defineStation, words } from '../../../kit/StationManifest.js';
+
+export default defineStation({
+  id: 'dining-table-line-sonnet-st2',
+  name: 'ST2 · Leg assembly (dining-table-line-sonnet-st2)',
+  type: 'A six-axis arm fits four legs into an upside-down table, a cradle flips it upright',
+  description: 'A drilled, upside-down tabletop rolls in on a roller conveyor and stops. A six-axis arm takes four oak legs from a rack and slides them into the holes. A flip cradle clamps the table end, lifts it, turns it 180 degrees, lowers it and releases it, and the upright table rolls out.',
+  async create({ scene, renderer, cameraManager, controls }) {
+    const { LegAssemblyStation } = await import('./LegAssemblyStation.js');
+    return cycleStation(new LegAssemblyStation({ scene, renderer, cameraManager, controls }));
+  },
+  fields: [
+    ['Process State', (s) => words(s.state)],
+    ['Current Step', (s) => s.step],
+    ['Unit', (s) => s.unit],
+    ['Conveyor', (s) => s.conveyor],
+    ['Arm', (s) => s.robot],
+    ['Gripper', (s) => s.gripper],
+    ['Cradle', (s) => s.cradle],
+    ['Legs Fitted', (s) => `${s.legs} / ${s.legTotal}`],
+    ['Tables Completed', (s) => s.completed],
+  ],
+});

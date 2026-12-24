@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Station viewer · Factory MAS</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
+  </head>
+  <!--
+    The Station viewer: one built station or line in 3D, on its own. The Station Builder's checks
+    and the reviewer's screenshots open stations here (the test address, src/verify/TestAddress.js):
+      /station.html?station=<id>&t=<s>&cam=<view>   held clock, for the harness
+      /station.html?scene=<id>                      the same station, running freely
+    Code: src/station-viewer/.
+  -->
+  <body class="sv-page">
+    <div class="sv-viewport" data-viewport aria-label="3D view">
+      <p class="sv-status" data-status role="status" hidden></p>
+    </div>
+
+    <header class="sv-bar">
+      <a class="sv-brand" href="/agent.html#/crew" title="Back to the Station Builder" data-brand aria-label="Factory MAS: back to the Station Builder"></a>
+      <span class="sv-divider" aria-hidden="true"></span>
+      <div class="sv-title">
+        <span class="sv-kicker"><i aria-hidden="true"></i>Station viewer</span>
+        <strong data-scene-name>No station open</strong>
+      </div>
+      <div class="sv-bar-end">
+        <div class="sv-seg" role="group" aria-label="View" data-switch="view">
+          <button type="button" data-option="CAD View" aria-pressed="true" title="CAD View: the models as they are made">CAD</button>
+          <button type="button" data-option="Holo View" aria-pressed="false" title="Holo View: see-through holographic models on a glowing grid">Holo</button>
+        </div>
+        <div class="sv-seg" role="group" aria-label="Space" data-switch="environment">
+          <button type="button" data-option="Studio" aria-pressed="false">Studio</button>
+          <button type="button" data-option="Factory Hall" aria-pressed="true">Factory hall</button>
+        </div>
+        <a class="sv-cta" href="/agent.html#/crew">Station Builder<span aria-hidden="true">→</span></a>
+      </div>
+      <!-- The view managers drive these; the switches above press them. -->
+      <div hidden>
+        <strong data-view-mode>CAD View</strong>
+        <button type="button" data-view-toggle>Switch View</button>
+        <strong data-environment-mode>Factory Hall</strong>
+        <button type="button" data-environment-toggle>Switch Environment</button>
+      </div>
+    </header>
+
+    <aside class="sv-panel" data-run-card hidden>
+      <p class="sv-panel-kicker" data-run-type></p>
+      <h1 class="sv-panel-title" data-run-title>Station</h1>
+      <p class="sv-panel-text" data-run-description></p>
+      <div class="sv-actions">
+        <button type="button" class="sv-btn is-primary" data-run-start>Start</button>
+        <button type="button" class="sv-btn" data-run-reset>Reset</button>
+        <label class="sv-speed">Speed
+          <select data-run-speed>
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="10">10×</option>
+          </select>
+        </label>
+      </div>
+      <label class="sv-debug" data-run-debug-row hidden><input type="checkbox" data-run-debug /> Show reference frames</label>
+      <dl class="sv-readout" data-run-status></dl>
+    </aside>
+
+    <section class="sv-empty" data-empty hidden>
+      <div class="sv-empty-card">
+        <div class="sv-empty-mark" data-empty-mark></div>
+        <h1>Nothing to show yet</h1>
+        <p>The Station viewer opens one station or line built by the agent crews. Build one in the Station Builder, then watch it run in its simulation.</p>
+        <a class="sv-btn is-primary" href="/agent.html#/crew">Open the Station Builder<span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <script type="module" src="/src/station-viewer/main.js"></script>
+  </body>
+</html>

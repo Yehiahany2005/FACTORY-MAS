@@ -1,0 +1,16 @@
+{
+  "acceptance": [
+    {
+      "id": "AC-contact",
+      "text": "Nothing passes through anything and nothing floats: wherever a part goes into the Wooden dining table (a pin, axle or shaft into its body, the product into a fixture), there is a hole or seat drawn there; grippers and tools touch parts at their faces, not inside them; the product sits on the belt or in its fixture, neither sunk into it nor above it.",
+      "checkedBy": "reviewer",
+      "times": [
+        7.5,
+        38
+      ],
+      "views": [
+        "focus:DiningTable"
+      ]
+    }
+  ]
+}

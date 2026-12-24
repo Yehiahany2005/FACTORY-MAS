@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Factory MAS · Station Builder</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
+  </head>
+  <body class="agent-page">
+    <header class="ag-bar">
+      <a class="ag-brand" href="#/crew" title="Factory MAS: back to the start" aria-label="Factory MAS: back to the start">
+        <span class="ag-wordmark fm-word" aria-hidden="true"><span class="fm-word-a">Factory</span><span class="fm-word-b">MAS</span></span>
+        <span class="ag-brand-sub" aria-hidden="true">Station<br />Builder</span>
+      </a>
+      <nav class="ag-stepper" aria-label="Steps">
+        <div class="ag-stepper-side is-left" data-steps-left></div>
+        <div class="ag-hub" data-hub title="Factory MAS: Intelligent Multi-Agent Factory Simulation">
+          <span class="ag-hub-disc"><span class="ag-hub-ring" aria-hidden="true"></span></span>
+        </div>
+        <div class="ag-stepper-side is-right" data-steps-right></div>
+      </nav>
+      <div class="ag-bar-end">
+        <span class="ag-working" aria-hidden="true"><i></i>Crew at work</span>
+        <span class="ag-spend" data-spend></span>
+      </div>
+    </header>
+    <main id="agent" class="ag-main" aria-live="polite"></main>
+    <footer class="ag-stepfoot" data-stepfoot></footer>
+    <div class="ag-toast" data-toast role="status" hidden></div>
+    <script type="module" src="/src/station-builder/main.js"></script>
+  </body>
+</html>

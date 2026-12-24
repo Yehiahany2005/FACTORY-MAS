@@ -1,0 +1,183 @@
+/* View 1 of Meet the crew: the welcome (hero.js). The views themselves (.cv-view) are laid out
+   in crew.css.
+   Performance: the backgrounds are still; everything that loops animates opacity or transform
+   only (no filters, shadows, background positions or layout properties), so it stays on the
+   compositor. Off screen it is paused (crew.css, .cv-view:not(.is-active)). */
+
+.cv-hero { --mint: #5ee3a1; position: relative; isolation: isolate; display: grid; place-items: center; overflow: clip; }
+
+/* ---- The room: a glow over the floor, a few stars, a floor grid (all still) ---- */
+.cv-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(30% 38% at 50% 38%, rgba(0, 193, 182, 0.18), transparent 70%),
+    radial-gradient(26% 30% at 14% 64%, rgba(0, 153, 153, 0.09), transparent 70%),
+    radial-gradient(26% 30% at 86% 64%, rgba(46, 224, 212, 0.07), transparent 70%),
+    radial-gradient(rgba(255, 255, 255, 0.35) 0.7px, transparent 1.2px) 0 0 / 90px 90px,
+    radial-gradient(rgba(0, 193, 182, 0.55) 0.8px, transparent 1.3px) 45px 30px / 130px 130px;
+  -webkit-mask-image: radial-gradient(80% 75% at 50% 42%, #000 35%, transparent 88%);
+  mask-image: radial-gradient(80% 75% at 50% 42%, #000 35%, transparent 88%);
+}
+.cv-hero::after {
+  content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; height: 38%; z-index: -1; pointer-events: none;
+  transform: perspective(480px) rotateX(66deg); transform-origin: 50% 100%;
+  background:
+    linear-gradient(rgba(0, 193, 182, 0.14) 1px, transparent 1px) 0 0 / 60px 60px,
+    linear-gradient(90deg, rgba(0, 193, 182, 0.14) 1px, transparent 1px) 0 0 / 60px 60px;
+  -webkit-mask-image: radial-gradient(55% 100% at 50% 100%, #000 5%, transparent 75%);
+  mask-image: radial-gradient(55% 100% at 50% 100%, #000 5%, transparent 75%);
+}
+
+.cv-hero-in { display: flex; flex-direction: column; align-items: center; width: min(1240px, 100%); padding: 66px 24px clamp(12px, 2vh, 22px); text-align: center; } /* 66px clears the bar's medallion */
+
+.cv-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 7px 15px 7px 12px; border-radius: 999px;
+  border: 1px solid var(--accent-border); background: rgba(0, 193, 182, 0.07); box-shadow: 0 0 28px rgba(0, 193, 182, 0.14);
+  font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent-text);
+  animation: cv-rise 0.8s var(--ease) both;
+}
+.cv-eyebrow i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+.cv-eyebrow i::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--mint); animation: cv-ping 2.4s ease-out infinite; }
+@keyframes cv-ping { from { transform: scale(0.5); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
+
+/* ---- Headquarters and its departments ---- */
+.cv-hq {
+  --card-w: 288px;
+  --d: clamp(124px, 16vh, 168px); /* headquarters' size */
+  position: relative; width: min(1080px, 100%); margin-top: 8px;
+  height: clamp(330px, calc(100dvh - var(--cv-bar, 64px) - var(--cv-foot, 64px) - 424px), 450px);
+}
+.cv-hq-lines { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: cv-fade 1s ease 0.7s both; }
+.cv-spoke { stroke: rgba(0, 193, 182, 0.42); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.cv-flow { fill: none; stroke: rgba(255, 255, 255, 0.26); stroke-width: 1.4; stroke-dasharray: 2 4; }
+.cv-arrow { fill: rgba(255, 255, 255, 0.5); }
+.cv-spark { position: absolute; left: 0; top: 0; z-index: 3; width: 8px; height: 8px; border-radius: 50%; background: #f0fffd; box-shadow: 0 0 10px 2px rgba(0, 193, 182, 0.8); opacity: 0; pointer-events: none; will-change: transform, opacity; }
+
+/* Headquarters: the mark in a disc, a slow ring around it, the orchestrator named under it. */
+.cv-core {
+  position: absolute; left: calc(50% - var(--d) / 2); top: 14px; z-index: 2;
+  display: grid; place-items: center; width: var(--d); height: var(--d); border-radius: 50%;
+  background: radial-gradient(circle at 50% 36%, #143433, #0b1516 62%, #090b0d);
+  box-shadow: inset 0 0 0 1px rgba(0, 193, 182, 0.4), inset 0 -18px 40px rgba(0, 0, 0, 0.5), 0 0 60px rgba(0, 193, 182, 0.28), 0 30px 60px rgba(0, 0, 0, 0.6);
+  animation: cv-pop 0.9s cubic-bezier(0.34, 1.4, 0.64, 1) 0.1s both;
+}
+.cv-core-glow { position: absolute; inset: -42%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 193, 182, 0.3), transparent); animation: cv-breathe 5s ease-in-out infinite; }
+@keyframes cv-breathe { 50% { opacity: 0.5; } }
+.cv-core-ring { position: absolute; inset: -16px; border-radius: 50%; border: 1px dashed rgba(0, 193, 182, 0.4); animation: cv-spin 40s linear infinite; will-change: transform; }
+.cv-core-ring::before { content: ""; position: absolute; top: -3px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent-hover); box-shadow: 0 0 8px var(--accent); }
+@keyframes cv-spin { to { transform: rotate(360deg); } }
+.cv-logo { width: 66%; height: auto; }
+.cv-core-tag {
+  position: absolute; left: 50%; bottom: -14px; translate: -50% 0; z-index: 1;
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+  border: 1px solid var(--accent-border); background: #0c1a1a; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  font: 600 10px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-text);
+}
+.cv-core-tag i { width: 7px; height: 7px; background: var(--accent-hover); transform: rotate(45deg); border-radius: 1px; }
+
+/* A department: its bot and name, what it does, its team. */
+.cv-dept {
+  position: absolute; z-index: 2; translate: -50% -50%;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; width: var(--card-w); padding: 13px 15px 14px; border-radius: 18px; cursor: pointer; text-align: left;
+  border: 1px solid rgba(0, 193, 182, 0.24); color: inherit; font: inherit;
+  background: radial-gradient(120% 90% at 0% 0%, rgba(0, 193, 182, 0.12), transparent 60%), linear-gradient(180deg, rgba(28, 32, 36, 0.96), rgba(15, 17, 20, 0.97));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 44px rgba(0, 0, 0, 0.5);
+  animation: cv-rise 0.8s var(--ease) both; animation-delay: calc(0.45s + var(--i) * 0.12s);
+  transition: transform 0.35s var(--ease), border-color 0.3s;
+}
+/* Spec and Simulation either side of headquarters, Scene under it: the work goes down and up again. */
+.cv-dept.is-spec { left: max(calc(var(--card-w) / 2), 14%); top: calc(14px + var(--d) / 2); }
+.cv-dept.is-scene { left: 50%; top: auto; bottom: 0; translate: -50% 0; }
+.cv-dept.is-simulation { left: min(calc(100% - var(--card-w) / 2), 86%); top: calc(14px + var(--d) / 2); }
+.cv-dept:hover, .cv-dept:focus-visible { transform: translateY(-4px); border-color: var(--accent); }
+.cv-dept:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cv-dept-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px; }
+.cv-dept-bot { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgba(0, 193, 182, 0.1); border: 1px solid var(--accent-border); }
+.cv-dept-bot .bot { --s: 28px; }
+.cv-dept-name { display: grid; gap: 3px; min-width: 0; }
+.cv-dept-name small { font: 600 9.5px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.cv-dept-name strong { font-size: 15.5px; font-weight: 650; letter-spacing: -0.015em; }
+.cv-dept-go { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--subtle); border: 1px solid var(--border); transition: color 0.25s, border-color 0.25s, transform 0.3s var(--ease); }
+.cv-dept:hover .cv-dept-go { color: var(--accent-hover); border-color: var(--accent-border); transform: translateX(2px); }
+.cv-dept-line { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.cv-dept-team { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding-top: 9px; border-top: 1px dashed var(--border); }
+.cv-dept-team small { color: var(--subtle); font: 10.5px var(--font-mono); white-space: nowrap; }
+
+/* The team: one avatar per member, overlapping like a group; one at a time is "at work". */
+.cv-team { display: flex; padding-left: 6px; }
+.cv-ava {
+  position: relative; display: grid; place-items: center; width: 28px; height: 28px; margin-left: -7px; border-radius: 50%;
+  background: #12282a; border: 1.5px solid rgba(0, 193, 182, 0.55); color: var(--accent-hover); box-shadow: 0 0 0 2px #121518;
+}
+.cv-ava.is-code { background: #15181c; border-style: dashed; border-color: var(--border-strong); color: var(--muted); }
+.cv-ava::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--accent-hover); opacity: 0; animation: cv-busy calc(var(--n) * 1.4s) ease-in-out infinite; animation-delay: calc(var(--k) * 1.4s + var(--o, 0s)); }
+.cv-dept.is-scene .cv-ava::after { --o: 0.5s; }
+.cv-dept.is-simulation .cv-ava::after { --o: 1s; }
+@keyframes cv-busy { 0%, 100% { opacity: 0; transform: scale(0.9); } 8%, 22% { opacity: 1; transform: scale(1); } 34% { opacity: 0; transform: scale(1.15); } }
+
+/* ---- The promise ---- */
+.cv-hero-title { display: grid; gap: 2px; margin: clamp(10px, 1.8vh, 20px) 0 0; font-size: clamp(30px, 3.5vw, 52px); font-weight: 650; letter-spacing: -0.045em; line-height: 1.06; text-wrap: balance; }
+.cv-hero-title span { animation: cv-unveil 0.9s var(--ease) both; animation-delay: 0.3s; }
+.cv-hero-title .is-accent { color: var(--accent-hover); text-shadow: 0 0 34px rgba(0, 193, 182, 0.35); animation-delay: 0.42s; }
+@keyframes cv-unveil { from { opacity: 0; transform: translateY(0.45em); } }
+.cv-hero-lede { max-width: 92ch; margin: 10px 0 0; color: var(--muted); font-size: clamp(14.5px, 1.15vw, 16.5px); line-height: 1.6; text-wrap: balance; animation: cv-rise 0.8s var(--ease) 0.55s both; }
+
+/* The journey: five stops; a light runs along them and lights each in turn. */
+.cv-journey { position: relative; display: flex; align-items: center; gap: clamp(14px, 3vw, 44px); margin: clamp(12px, 2vh, 20px) 0 0; padding: 0; list-style: none; animation: cv-rise 0.8s var(--ease) 0.7s both; }
+.cv-journey::before { content: ""; position: absolute; left: 14px; right: 14px; top: 14px; height: 1px; background: linear-gradient(90deg, transparent, var(--border-strong) 8%, var(--border-strong) 92%, transparent); }
+.cv-journey-track { position: absolute; left: 14px; right: 14px; top: 13px; height: 3px; overflow: hidden; border-radius: 3px; }
+.cv-journey-track i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(100% - 80px), var(--accent-hover) calc(100% - 26px), transparent); transform: translateX(-100%); animation: cv-beam 5s cubic-bezier(0.45, 0, 0.55, 1) 1.4s infinite; will-change: transform; }
+@keyframes cv-beam { 0% { transform: translateX(-100%); opacity: 0; } 6% { opacity: 1; } 92% { opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+.cv-journey li { position: relative; display: grid; justify-items: center; gap: 7px; color: var(--subtle); font-size: 12px; font-weight: 500; }
+.cv-journey-dot { position: relative; isolation: isolate; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: #121417; border: 1px solid var(--border-strong); color: var(--muted); }
+.cv-journey-dot::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: 50%; background: rgba(0, 193, 182, 0.35); box-shadow: 0 0 18px rgba(0, 193, 182, 0.7); opacity: 0; animation: cv-lit 5s ease-in-out infinite; animation-delay: calc(1.4s + 0.3s + var(--i) * 0.92s); }
+@keyframes cv-lit { 0%, 30%, 100% { opacity: 0; } 6%, 16% { opacity: 1; } }
+
+/* The way on. */
+.cv-cue {
+  position: relative; display: inline-flex; align-items: center; gap: 10px; margin-top: clamp(12px, 2.2vh, 22px); padding: 9px 18px 9px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--accent-border); background: rgba(0, 193, 182, 0.08); color: var(--text); font: 600 14px var(--font-sans);
+  animation: cv-rise 0.8s var(--ease) 0.9s both; transition: background 0.25s, border-color 0.25s;
+}
+.cv-cue::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1px solid var(--accent); opacity: 0; pointer-events: none; animation: cv-call 2.8s ease-out 2.4s infinite; }
+@keyframes cv-call { 0% { opacity: 0.8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
+.cv-cue svg { color: var(--accent); animation: cv-nudge 1.8s ease-in-out infinite; }
+.cv-cue:hover { background: rgba(0, 193, 182, 0.16); border-color: var(--accent); }
+.cv-cue:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cv-cue-mouse { position: relative; width: 16px; height: 24px; border-radius: 9px; border: 1.5px solid var(--accent); }
+.cv-cue-mouse i { position: absolute; left: 50%; top: 5px; width: 2px; height: 5px; margin-left: -1px; border-radius: 2px; background: var(--accent-hover); animation: cv-wheel 1.8s ease-in-out infinite; }
+@keyframes cv-wheel { 0% { transform: none; opacity: 1; } 70% { transform: translateY(7px); opacity: 0; } 100% { transform: none; opacity: 0; } }
+@keyframes cv-nudge { 50% { transform: translateY(3px); } }
+
+@keyframes cv-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes cv-fade { from { opacity: 0; } }
+@keyframes cv-pop { from { opacity: 0; transform: scale(0.7); } }
+
+/* Short windows: the promise and the journey closer together. */
+@media (max-height: 840px) {
+  .cv-hero-title { font-size: clamp(28px, 3vw, 40px); margin-top: 10px; }
+  .cv-hero-lede { margin-top: 6px; font-size: 14.5px; }
+  .cv-journey { margin-top: 10px; }
+  .cv-cue { margin-top: 10px; }
+}
+
+/* Narrower: headquarters on top, the departments in a row under it (hero.js still wires them). */
+@media (max-width: 1000px) {
+  .cv-hq { --card-w: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 14px; align-items: start; height: auto; padding-bottom: 6px; }
+  .cv-core { position: relative; left: auto; top: auto; grid-column: 1 / -1; justify-self: center; margin: 18px 0 40px; }
+  .cv-dept, .cv-dept.is-spec, .cv-dept.is-scene, .cv-dept.is-simulation { position: relative; left: auto; top: auto; bottom: auto; translate: none; width: 100%; }
+  .cv-hq-lines .cv-flow { display: none; }
+}
+@media (max-width: 640px) {
+  .cv-hero-in { padding-top: 20px; } /* no medallion over the page on a phone */
+  .cv-hq { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .cv-hq { --d: 120px; }
+  .cv-core { margin-bottom: 26px; }
+  .cv-journey { gap: 10px; }
+  .cv-journey li { font-size: 10.5px; }
+  .cv-eyebrow { font-size: 9.5px; letter-spacing: 0.08em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-hero *, .cv-hero *::before, .cv-hero *::after { animation: none !important; }
+}

@@ -1,0 +1,1182 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "dining-table-line-sonnet-st1",
+    "code": "ST1",
+    "name": "Tabletop preparation",
+    "summary": "A gantry drill head drills four mounting holes near the corners of each upside-down oak tabletop while it is held still on a roller conveyor.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "dining-table-line",
+      "name": "Wooden dining table line",
+      "order": 1
+    },
+    "color": "#c8872e",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "First station of the L-shaped dining table line; the product rides loose on roller conveyors at 0.85 m, upside down.",
+      "Tabletop thickness (0.04 m), hole positions and hole size are assumptions: the brief gave only the overall table size and the hole size as assumed.",
+      "Line build copy: meta.id set to dining-table-line-sonnet-st1."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.05
+      ],
+      "size": [
+        4.4,
+        3.1
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.85,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.9,
+          0.85,
+          0
+        ],
+        "edge": [
+          -2.2,
+          0.85,
+          0
+        ],
+        "details": [
+          "Table centre where a table stops on the belt after arriving (alone: where a new table appears)."
+        ]
+      },
+      "output": {
+        "at": [
+          0.9,
+          0.85,
+          0
+        ],
+        "edge": [
+          2.2,
+          0.85,
+          0
+        ],
+        "details": [
+          "Table centre where a drilled table leaves (alone: where it is removed)."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.2,
+          2.2
+        ],
+        "z": [
+          1.05,
+          1.6
+        ]
+      },
+      {
+        "id": "BehindLine",
+        "name": "Equipment area behind the conveyor",
+        "x": [
+          -2.2,
+          2.2
+        ],
+        "z": [
+          -1.5,
+          -0.55
+        ]
+      }
+    ],
+    "details": [
+      "The roller conveyor runs along the station's centre line (z = 0) with its roller tops at 0.85 m; the table is drilled at x = 0.",
+      "The control panel stands at the front left, angled towards the operator; the stack light at the rear right.",
+      "The dust extractor stands behind the conveyor on the output side, inside the rear guard fence."
+    ]
+  },
+  "products": [
+    {
+      "id": "DiningTable",
+      "name": "Wooden dining table",
+      "description": "A 1.6 m by 0.8 m oak dining table, 0.75 m tall when finished, with four square legs. At this station only the tabletop is present: it lies upside down on the rollers, so its underside, where the holes go, faces up.",
+      "size": [
+        1.6,
+        0.75,
+        0.8
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "bare-top",
+        "description": "Bare oak tabletop, upside down, no holes."
+      },
+      "leaves": {
+        "stage": "drilled",
+        "description": "Four mounting holes drilled near the corners, still upside down."
+      },
+      "frame": {
+        "description": "Table space: origin at the centre of the tabletop's face that rests on the rollers (bottom centre while upside down). +Y points up to the face that gets the holes; axes as the station's. The product never rotates here.",
+        "originAtWork": [
+          0,
+          0.85,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Tabletop",
+          "name": "Oak tabletop",
+          "size": [
+            1.6,
+            0.04,
+            0.8
+          ],
+          "looks": "Light natural oak board with visible grain, slightly rounded edges. Four dark brown holes appear in its upward face as they are drilled; later stations paint it dark walnut.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.02,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.02,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the board; its bounding box runs from [-0.8, -0.02, -0.4] to [0.8, 0.02, 0.4] (part axes). The face on the rollers is at y = -0.02 and the face with the holes at y = +0.02 (product y = 0.04).",
+            "Drilled in place, never gripped. Hole centres (part axes, on the upper face): Hole 1 [-0.7, 0.02, -0.3], Hole 2 [0.7, 0.02, -0.3], Hole 3 [0.7, 0.02, 0.3], Hole 4 [-0.7, 0.02, 0.3]: each 0.1 m in from the nearest short edge and long edge.",
+            "Each hole is 0.01 m across and 0.035 m deep; it is drawn as a dark brown disc 0.01 m across lying 3 mm above the face with a paler ring (0.014 m across) round it. The objects are named 'Hole 1' to 'Hole 4', children of Tabletop, and appear when the bit is back up.",
+            "The oak board has bevelled edges of 3 mm radius."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.05
+      ],
+      "size": [
+        4.4,
+        0.02,
+        3.1
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.2,
+          "maxX": 2.2,
+          "minZ": -1.5,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 1.05
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "RollerConveyor",
+      "name": "Roller conveyor",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.4,
+        0.85,
+        1.1
+      ],
+      "details": [
+        "Runs along X from x = -2.2 to 2.2 on the centre line; the tops of the rollers are at 0.85 m.",
+        "44 stainless rollers, 0.06 m in diameter and 0.95 m long, axis along Z, centres at y = 0.82 and x = -2.14 + 0.1 k (k = 0 to 43): 0.1 m pitch, 0.04 m gaps.",
+        "Two aluminium side frames, 0.05 m wide and 0.12 m high, at z = -0.5 and z = +0.5 (y from 0.72 to 0.84), full 4.4 m length.",
+        "Eight square steel legs, 0.05 m, from the floor to the frame at x = -2.0, -1.0, 1.0, 2.0 on both frames, each on a black rubber foot.",
+        "A grey gear motor 0.2 x 0.12 x 0.14 m under the rollers at x = -1.9, centred at y = 0.66, z = 0.",
+        "Tables ride loose on the rollers. While a table moves, the rollers turn so their top surface moves along +X at the table's speed (0.15 m/s at full speed); otherwise they stand still."
+      ]
+    },
+    {
+      "id": "TableStop",
+      "name": "Stop pin",
+      "kind": "custom",
+      "position": [
+        0.812,
+        0,
+        0
+      ],
+      "size": [
+        0.05,
+        0.93,
+        1
+      ],
+      "details": [
+        "A pneumatic stop pin between two rollers (the gap at x = 0.79 to 0.83) on the centre line at x = 0.812.",
+        "A chrome pin 0.024 m in diameter on an aluminium air cylinder (0.04 m in diameter, 0.12 m long, y from 0.66 to 0.78) that stands on an aluminium cross bar 0.04 x 0.04 m across the frames at y 0.62 to 0.66 (z from -0.5 to 0.5).",
+        "Raised, the pin's top is at y = 0.93 and its face at x = 0.80 stops the table's front edge, so the table's centre is at x = 0. Lowered, its top is at y = 0.80, below the rollers.",
+        "It is raised at the start of each cycle and lowered when the table is released."
+      ]
+    },
+    {
+      "id": "LocatingClamps",
+      "name": "Side clamps",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.2,
+        0.95,
+        1.3
+      ],
+      "details": [
+        "Two mirrored pneumatic clamps at x = 0, one on each side of the conveyor, that centre and hold the table by its long edges.",
+        "Each: an aluminium air cylinder 0.05 m in diameter and 0.12 m long, axis along Z, centred at y = 0.87, from z = 0.53 to 0.65 (and -0.65 to -0.53), on a dark steel bracket plate 0.12 x 0.1 x 0.01 m against the frame's outer face.",
+        "A chrome rod 0.012 m in diameter runs from the cylinder to a black rubber pad 0.2 m long (X), 0.03 m high and 0.01 m thick, at y = 0.87.",
+        "Open: the pad's face is at z = +/-0.47. Closed: the pad's face is at z = +/-0.40, touching the table's long edges. The stroke is 0.07 m and takes the locate step's 0.5 s.",
+        "The pads open again in the release step."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.05
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST1",
+        "title": "Tabletop preparation",
+        "color": "#c8872e"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.55,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen on the operator side; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "DrillGantry",
+      "name": "Drilling gantry",
+      "kind": "cartesianGantry",
+      "kit": "createCartesianGantry",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        0,
+        0
+      ],
+      "size": [
+        2.44,
+        3.34,
+        1.76
+      ],
+      "options": {
+        "x": [
+          -0.8,
+          0.8
+        ],
+        "z": [
+          -0.4,
+          0.4
+        ],
+        "beamY": 2.3,
+        "maxGap": 0.2,
+        "minToolY": 0.8,
+        "screwdriver": false
+      },
+      "workspace": {
+        "x": [
+          -0.8,
+          0.8
+        ],
+        "y": [
+          0.8,
+          2.2
+        ],
+        "z": [
+          -0.4,
+          0.4
+        ]
+      },
+      "home": {
+        "x": 0,
+        "y": 1.75,
+        "z": 0,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "DrillHead",
+          "name": "Drill head with chip hood",
+          "kind": "custom",
+          "details": [
+            "Carried on the gantry's tool in place of the screwdriver; the kit's gripper is left off. The tool point is the tip of the drill bit.",
+            "Spindle motor: a blue cylinder 0.07 m in diameter and 0.2 m tall, centred over the bit, its bottom 0.12 m above the tip.",
+            "Chuck: a steel cylinder 0.03 m in diameter and 0.05 m tall between the motor and the bit (0.07 to 0.12 m above the tip).",
+            "Bit: a chrome twist bit 0.01 m in diameter and 0.1 m long, tip at the tool point, with a slightly darker spiral band. It spins about its vertical axis while the drill works.",
+            "Chip hood: a clear cylinder 0.07 m in radius from 0.04 to 0.10 m above the tip, open at the bottom, with a black plate 0.14 m across on top and a side port 0.03 m across and 0.04 m long pointing +X at 0.07 m above the tip.",
+            "Dust hose: a black hose 0.03 m in diameter runs from the hood port up along the ram's +X side and ends in a fitting on the ram collar 0.35 m above the tip. The gantry's own energy chain stands for the rest of the route to the right rear post."
+          ]
+        }
+      ],
+      "details": [
+        "Four posts, two X rails, a bridge, carriage, vertical ram and wrist, as in the kit. One gantry does all four holes."
+      ]
+    },
+    {
+      "id": "DustExtractor",
+      "name": "Dust extractor",
+      "kind": "custom",
+      "position": [
+        1.55,
+        0,
+        -0.95
+      ],
+      "size": [
+        0.5,
+        0.9,
+        0.4
+      ],
+      "details": [
+        "Stands behind the conveyor on the output side: clear of the gantry's right rear post (x up to 1.16), the sign's right post (x = 0.9), the stack light and the rear fence (z = -1.25).",
+        "A grey body 0.5 x 0.7 x 0.4 m, its bottom 0.1 m above the floor on four black rubber feet 0.1 m high.",
+        "On top, a blue motor cylinder 0.25 m in diameter and 0.1 m high at the body's centre (y 0.8 to 0.9).",
+        "A black inlet stub 0.08 m in diameter at [1.35, 0.8 to 0.9, -0.95] near the body's -X edge.",
+        "A black hose 0.05 m in diameter runs from a round fitting on the +X face of the gantry's right rear post at [1.14, 1.9, -0.72] down to the top of the inlet stub, ending in both. The post fitting is also where the tool's dust hose route ends, via the gantry's energy chain."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A table comes in on the rollers and stops against the stop pin. Side clamps locate it. The gantry's drill head drills four holes near the corners, one after another, then returns home. The clamps open, the pin lowers and the table leaves.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.15,
+        "ramp": 0.4
+      }
+    },
+    "steps": [
+      {
+        "id": "stop-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop raised · table indexing",
+        "action": "stop",
+        "duration": 0.3,
+        "equipment": [
+          "TableStop"
+        ],
+        "status": {
+          "conveyor": "STARTING",
+          "clamp": "OPEN",
+          "drill": "OFF",
+          "holes": 0,
+          "holeTotal": 4
+        }
+      },
+      {
+        "id": "table-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Table transport to drill position",
+        "action": "conveyorTravel",
+        "distance": 0.9,
+        "duration": 6.4,
+        "equipment": [
+          "RollerConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Locating table against stop",
+        "action": "locate",
+        "duration": 0.5,
+        "equipment": [
+          "LocatingClamps",
+          "TableStop"
+        ],
+        "status": {
+          "conveyor": "STOPPED",
+          "clamp": "CLOSED"
+        }
+      },
+      {
+        "id": "drill-hole-1",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drilling hole 1",
+        "action": "custom",
+        "duration": 7.5,
+        "robot": "DrillGantry",
+        "tool": "DrillHead",
+        "part": "Tabletop",
+        "status": {
+          "drill": "POSITIONING"
+        },
+        "details": [
+          "Hole 1 at station [-0.7, 0.89, -0.3]. In the step's 7.5 s: 2.2 s moving over the hole at 1.05 m tool height, 0.9 s lowering with the bit spinning, 2.9 s drilling down to y = 0.855 (35 mm deep) at the hole, 1.0 s rising, 0.5 s rest. The bit spins from the lowering to the end of the rise.",
+          "The holes counter goes up when the bit is back above the table."
+        ]
+      },
+      {
+        "id": "drill-hole-2",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drilling hole 2",
+        "action": "custom",
+        "duration": 7.5,
+        "robot": "DrillGantry",
+        "tool": "DrillHead",
+        "part": "Tabletop",
+        "status": {
+          "drill": "POSITIONING"
+        },
+        "details": [
+          "Hole 2 at station [0.7, 0.89, -0.3]; same timing as hole 1."
+        ]
+      },
+      {
+        "id": "drill-hole-3",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drilling hole 3",
+        "action": "custom",
+        "duration": 7.5,
+        "robot": "DrillGantry",
+        "tool": "DrillHead",
+        "part": "Tabletop",
+        "status": {
+          "drill": "POSITIONING"
+        },
+        "details": [
+          "Hole 3 at station [0.7, 0.89, 0.3]; same timing as hole 1."
+        ]
+      },
+      {
+        "id": "drill-hole-4",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Drilling hole 4",
+        "action": "custom",
+        "duration": 7.5,
+        "robot": "DrillGantry",
+        "tool": "DrillHead",
+        "part": "Tabletop",
+        "status": {
+          "drill": "POSITIONING"
+        },
+        "details": [
+          "Hole 4 at station [-0.7, 0.89, 0.3]; same timing as hole 1."
+        ]
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "DRILLING",
+        "name": "Gantry returning home",
+        "action": "toolMove",
+        "duration": 1,
+        "robot": "DrillGantry",
+        "status": {
+          "drill": "OFF"
+        }
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTFEED",
+        "name": "Releasing table",
+        "action": "release",
+        "duration": 0.4,
+        "equipment": [
+          "LocatingClamps",
+          "TableStop"
+        ],
+        "status": {
+          "conveyor": "STOPPED",
+          "clamp": "OPEN"
+        }
+      },
+      {
+        "id": "table-out",
+        "phase": "output",
+        "state": "OUTFEED",
+        "name": "Transport to output port",
+        "action": "conveyorTravel",
+        "distance": 0.9,
+        "duration": 6.4,
+        "equipment": [
+          "RollerConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "The table does not move while the clamps are closed.",
+      "The completed counter goes up when the table has left, at the end of the last step."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A table is coming in and being located.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "DRILLING",
+        "meaning": "The gantry is drilling the holes, or returning home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "OUTFEED",
+        "meaning": "The drilled table is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No table offered by the line before.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the next station is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the table at the station, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "clamp",
+        "name": "Side clamps",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSED"
+        ]
+      },
+      {
+        "key": "drill",
+        "name": "Drill",
+        "type": "text",
+        "values": [
+          "OFF",
+          "POSITIONING",
+          "SPINNING"
+        ]
+      },
+      {
+        "key": "holes",
+        "name": "Holes drilled",
+        "type": "count"
+      },
+      {
+        "key": "holeTotal",
+        "name": "Holes per table",
+        "type": "count",
+        "meaning": "Always 4."
+      },
+      {
+        "key": "completed",
+        "name": "Tables completed",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST1 · TABLETOP PREPARATION",
+      "rows": [
+        {
+          "label": "Table",
+          "show": "{unit}"
+        },
+        {
+          "label": "Conveyor",
+          "show": "{conveyor}"
+        },
+        {
+          "label": "Clamps",
+          "show": "{clamp}"
+        },
+        {
+          "label": "Drill",
+          "show": "{drill}"
+        },
+        {
+          "label": "Holes",
+          "show": "{holes} / {holeTotal}"
+        },
+        {
+          "label": "Tables done",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "holes",
+        "total": "holeTotal",
+        "label": "Holes {holes}/{holeTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Table",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Side Clamps",
+        "show": "{clamp}"
+      },
+      {
+        "label": "Drill",
+        "show": "{drill}"
+      },
+      {
+        "label": "Holes Drilled",
+        "show": "{holes} / {holeTotal}"
+      },
+      {
+        "label": "Tables Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "dining-table-line-leg-assembly",
+      "name": "ST2 · Leg assembly",
+      "stage": "drilled"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.85,
+      "options": {
+        "width": 0.9,
+        "speed": 0.15
+      },
+      "details": [
+        "Roller conveyors at 0.85 m height, 0.15 m/s; the 3.0 m gap between stations holds one table."
+      ]
+    },
+    "handshake": "One table at a time. The station is fed by the line's first-run release; it sends a table on only when the belt after it has room (otherwise HOLDING).",
+    "standAlone": "Alone, a new bare oak tabletop (stage bare-top, upside down) appears at the input port each cycle, and the drilled table is removed at the output port. Tables are numbered T1-0001, T1-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Tables per hour (line pace)",
+      "unit": "1/h",
+      "target": 60,
+      "headline": true,
+      "how": "The line's pace of one table a minute. At 45 s per table the station alone could do up to 80 per hour."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 45,
+      "headline": true,
+      "how": "Time between two drilled tables leaving."
+    },
+    {
+      "id": "utilisation",
+      "name": "Station busy",
+      "unit": "fraction",
+      "target": 0.75,
+      "how": "Cycle time 45 s ÷ the line's 60 s pace."
+    },
+    {
+      "id": "holesPerTable",
+      "name": "Holes drilled per table",
+      "unit": "count",
+      "target": 4,
+      "headline": true,
+      "how": "Holes drilled in each table."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A drilled table leaves every 45 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 45,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Drilling time per table is 31 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "DRILLING"
+        ],
+        "counter": "completed",
+        "target": 31,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The table is located, then the four holes are drilled in order, then it is released.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Locating table",
+          "Drilling hole 1",
+          "Drilling hole 2",
+          "Drilling hole 3",
+          "Drilling hole 4",
+          "Releasing table"
+        ]
+      }
+    },
+    {
+      "id": "AC-holes",
+      "text": "All 4 holes are drilled in every table.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "holes",
+        "value": 4
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "DRILLING",
+          "OUTFEED"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The tabletop ends within 5 mm of its position when the work is done (it has not moved).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Tabletop"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-holes",
+      "text": "Four dark holes are visible in the table's upward face, each about 0.1 m in from the nearest corner edges.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "focus:Tabletop"
+      ],
+      "times": [
+        38
+      ]
+    },
+    {
+      "id": "AC-drill-stops",
+      "text": "The drill head stops over each hole with the bit spinning and goes down into the board, one hole after another in order.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:DrillHead"
+      ],
+      "times": [
+        11.7,
+        19.2,
+        26.7,
+        34.2
+      ]
+    },
+    {
+      "id": "AC-table-still",
+      "text": "The table stands still against the stop pin with the side clamps closed on its long edges while drilling.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:LocatingClamps"
+      ],
+      "times": [
+        12,
+        30
+      ]
+    },
+    {
+      "id": "AC-look-drill",
+      "text": "The drill head shows a motor, a chuck, a 10 mm bit and a clear chip hood with a dust hose that leads to the dust extractor.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:DrillHead",
+        "iso",
+        "focus:DustExtractor"
+      ],
+      "times": [
+        11.7
+      ]
+    },
+    {
+      "id": "AC-look-conveyor",
+      "text": "A roller conveyor with side frames and legs carries the table, and the raised stop pin stands at its front edge.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:TableStop"
+      ],
+      "times": [
+        7.5
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "RollerConveyor",
+          "DrillGantry"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 7.2,
+        "typical": 7.2,
+        "max": 7.9
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 31,
+        "typical": 31,
+        "max": 34.1
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 6.8,
+        "typical": 6.8,
+        "max": 7.5
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Bit change",
+        "mtbf": 9000,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "The station holds one table at a time, so all three phases use the same resource.",
+      "A bit change every 200 tables at 45 s each is 9,000 s of running."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-supply",
+      "text": "Tabletops arrive on the incoming roller conveyor and stop 0.9 m before the drill position; there is no tray or rack at this station.",
+      "refs": [
+        "/products/0/parts/0/start",
+        "/layout/ports/input"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "One Cartesian gantry over the conveyor does all the drilling.",
+      "refs": [
+        "/equipment/7"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The drill head carries a 10 mm bit that is shown spinning, a clear chip hood, and a dust hose to a dust extractor behind the conveyor.",
+      "refs": [
+        "/equipment/7/tools/0",
+        "/equipment/8"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "Roller conveyor in from the left and out to the right at 0.15 m/s, with a stop pin at the drill and two side clamps to hold the table still. The roller sizes, the stop and the clamps are my design.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes/conveyorTravel",
+        "/equipment/1",
+        "/equipment/2",
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The control panel stands at the front left, the stack light at the rear right and the sign on the back. The panel shows state, current step and the holes drilled out of 4, plus a table counter.",
+      "refs": [
+        "/states/panel",
+        "/equipment/5",
+        "/equipment/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station fits 4.4 m x 3.1 m including walkway and fence.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-cycle",
+      "text": "You asked for 45 s per table, about 8 s per hole. At 0.15 m/s the belt needs 6.4 s to bring the table in and another 6.4 s to take it out, so I used 7.5 s per hole (plus 1 s for the gantry to return home) to keep the total at 45 s. Please check.",
+      "refs": [
+        "/process/steps/3",
+        "/process/steps/4",
+        "/process/steps/5",
+        "/process/steps/6",
+        "/process/steps/7",
+        "/kpis/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every table takes the same path and none is rejected here.",
+      "refs": [
+        "/simulation/scrapRate",
+        "/process/summary"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The tables-per-hour target is the line's 60 per hour; at 45 s per table this station could do about 80 per hour. Station busy is 45 s divided by the line's 60 s pace.",
+      "refs": [
+        "/kpis/0",
+        "/kpis/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "Four holes visible near the corners, the drill head stopping at each hole, and the table held still while drilling are what a reviewer checks.",
+      "refs": [
+        "/acceptance/9",
+        "/acceptance/10",
+        "/acceptance/11"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by about 10% above the 3D times (the 3D cycle always shows 45 s). A bit change every 200 tables stops the station for about 2 minutes (9,000 s of running between changes). No scrap.",
+      "refs": [
+        "/simulation/phases/0",
+        "/simulation/phases/1",
+        "/simulation/phases/2",
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-holes",
+      "text": "I assumed the tabletop is 0.04 m thick and the holes are 0.1 m in from the edges (at x = ±0.7 and z = ±0.3), 10 mm across and 35 mm deep. They are drawn as dark discs with a pale ring (14 mm), which is larger than the real hole edge so they show.",
+      "refs": [
+        "/products/0/parts/0/size",
+        "/products/0/parts/0/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-ports",
+      "text": "A table stops 0.9 m from the drill position on arrival and travels 0.9 m out, so in and out take 6.4 s each at the belt speed. The line's belt and neighbours decide the rest.",
+      "refs": [
+        "/layout/ports",
+        "/process/steps/1",
+        "/process/steps/9"
+      ],
+      "confirmed": true
+    }
+  ]
+}

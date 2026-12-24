@@ -1,0 +1,149 @@
+{
+  "meta": {
+    "id": "dining-table-line-sonnet",
+    "code": "Line",
+    "name": "Wooden dining table line",
+    "revision": 1,
+    "summary": "Oak tabletops are drilled, fitted with four legs and flipped upright, then sprayed dark walnut, dried and camera-checked, on an L-shaped line."
+  },
+  "reviewNote": "**This is a whole production line, not one station:** 3 stations (ST1 → ST2 → ST3), each already reviewed on its own. Judge what happens between and across them: the layout, the belts and the hand-overs from belt to station and back, and contact.\n\n`spec.json` is the line spec: the product and its stages, the stations in order, the layout and the belt. Moments are seconds from the start of the line's run (the first product enters ST1 at 0 s); `Belt 1→2` joins ST1 to ST2. The panel read-out is the whole line's.",
+  "product": {
+    "id": "DiningTable",
+    "name": "Wooden dining table",
+    "description": "A 1.6 m by 0.8 m oak dining table, 0.75 m tall when finished, with four square wooden legs. It rides loose on the roller belt, upside down until the flip at the end of Leg assembly, upright after that.",
+    "size": [
+      1.6,
+      0.75,
+      0.8
+    ],
+    "carrier": null,
+    "stages": [
+      {
+        "stage": "bare-top",
+        "description": "Bare oak tabletop, upside down, no holes."
+      },
+      {
+        "stage": "drilled",
+        "description": "Four mounting holes drilled near the corners, still upside down."
+      },
+      {
+        "stage": "legged",
+        "description": "Four legs fitted into the holes, still upside down."
+      },
+      {
+        "stage": "upright",
+        "description": "Flipped upright, bare oak with legs."
+      },
+      {
+        "stage": "finished",
+        "description": "Dark walnut finish sprayed on, dried and passed by the camera."
+      }
+    ],
+    "looks": [
+      "Before painting: light natural oak on the tabletop and legs.",
+      "After painting: dark brown walnut on the tabletop and legs.",
+      "Legs: square, about 0.07 m by 0.07 m."
+    ]
+  },
+  "stations": [
+    {
+      "id": "dining-table-line-tabletop-prep",
+      "code": "ST1",
+      "name": "Tabletop preparation",
+      "does": "Drills four mounting holes near the corners of the upside-down tabletop.",
+      "takes": "bare-top",
+      "gives": "drilled"
+    },
+    {
+      "id": "dining-table-line-leg-assembly",
+      "code": "ST2",
+      "name": "Leg assembly",
+      "does": "Fits four wooden legs into the holes with a robot arm, then flips the table upright.",
+      "takes": "drilled",
+      "gives": "upright"
+    },
+    {
+      "id": "dining-table-line-paint-inspect",
+      "code": "ST3",
+      "name": "Painting and inspection",
+      "does": "Sprays the table dark walnut in an enclosed booth, dries it in a tunnel, checks it with a camera and sends defects to a reject lane.",
+      "takes": "upright",
+      "gives": "finished"
+    }
+  ],
+  "layout": {
+    "template": "L",
+    "turnAfter": 1,
+    "gap": 3,
+    "radius": 1,
+    "aisle": 1.5,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.85,
+    "width": 0.9,
+    "speed": 0.15,
+    "pitch": 1.7
+  },
+  "runSize": 10,
+  "acceptance": [
+    {
+      "id": "LINE-layout",
+      "text": "The stations stand in line order (ST1 → ST2 → ST3) as a L line, each joined to the next by one belt; no station, belt or fence overlaps another, and nothing stands in the gaps between them.",
+      "checkedBy": "reviewer",
+      "times": [
+        549
+      ],
+      "views": [
+        "top"
+      ]
+    },
+    {
+      "id": "LINE-flow",
+      "text": "Products move through the line: several stations hold a product at once, and products ride on the belts between them, one behind the other, upright, at the stage the station before has given them (bare-top → drilled → legged → upright → finished).",
+      "checkedBy": "reviewer",
+      "times": [
+        549
+      ],
+      "views": [
+        "iso"
+      ]
+    },
+    {
+      "id": "LINE-belt-1",
+      "text": "Belt 1→2 (ST1 → ST2): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST1's output and enters ST2's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        65.2,
+        86.3
+      ],
+      "views": [
+        "focus:Belt 1→2"
+      ]
+    },
+    {
+      "id": "LINE-belt-2",
+      "text": "Belt 2→3 (ST2 → ST3): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST2's output and enters ST3's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        166.7,
+        194.1
+      ],
+      "views": [
+        "focus:Belt 2→3"
+      ]
+    },
+    {
+      "id": "LINE-contact",
+      "text": "Nothing passes through anything and nothing floats, anywhere in the line: products sit on belts and in fixtures; a part goes into another only where a hole or seat is drawn (an axle through its hole, not through solid material); no part of one station reaches into the next station or into a belt.",
+      "checkedBy": "reviewer",
+      "times": [
+        86.3,
+        549
+      ],
+      "views": [
+        "front"
+      ]
+    }
+  ]
+}

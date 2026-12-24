@@ -1,0 +1,232 @@
+/* Meet the crew (crew-view.js): three views, one screen each. On a desktop they page (a GSAP
+   jump, html.cv-paged); elsewhere they just scroll.
+   The welcome has its own sheet (hero.css); the agent cards and crew lines keep theirs in
+   station-builder.css (crew-bay.js) and are only fitted here. */
+
+/* ---- The page: full-bleed views, each the height of the window between the bars ---- */
+html.cv-on { scroll-padding-top: var(--cv-bar, 64px); }
+html.cv-on body { overflow-x: clip; }
+/* The bars, solid here: a blur behind them is worked out again every frame the page moves under
+   them (each jump, every loop), the most costly thing on this page. Opaque, nothing shows through. */
+html.cv-on .ag-bar, html.cv-on .ag-stepfoot { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--app-bg, #0a0b0d); }
+body .ag-main[data-view="crew"] { display: block; max-width: none; min-height: 0; padding: 0; overflow: visible; }
+.cv-view { --view-h: calc(100dvh - var(--cv-bar, 64px) - var(--cv-foot, 64px)); position: relative; isolation: isolate; display: grid; align-items: center; min-height: max(560px, var(--view-h)); }
+/* Only the view on screen keeps its loops running. */
+.cv-view:not(.is-active) *, .cv-view:not(.is-active)::before, .cv-view:not(.is-active) *::before, .cv-view:not(.is-active) *::after { animation-play-state: paused !important; }
+.cv-view + .cv-view::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0, 193, 182, 0.35), transparent); }
+.cv-in { display: flex; flex-direction: column; gap: clamp(12px, 1.8vh, 18px); width: min(1240px, 100%); margin: 0 auto; padding: clamp(20px, 3vh, 34px) 24px; }
+
+/* Scrolled, a view comes in the first time it is seen (crew-view.js adds .is-seen). Paged, the
+   GSAP jump brings it in, so no transition here may fight it. */
+html:not(.cv-paged) .cv-crew .cv-in > *, html:not(.cv-paged) .cv-launch .cv-in > * { transition: opacity 0.7s ease, transform 0.8s var(--ease); }
+html:not(.cv-paged) .cv-view:not(.is-seen) .cv-in > * { opacity: 0; transform: translateY(26px); }
+html:not(.cv-paged) .cv-in > :nth-child(2) { transition-delay: 0.08s; }
+html:not(.cv-paged) .cv-in > :nth-child(3) { transition-delay: 0.16s; }
+html:not(.cv-paged) .cv-in > :nth-child(4) { transition-delay: 0.24s; }
+html:not(.cv-paged) .cv-in > :nth-child(5) { transition-delay: 0.32s; }
+
+/* During a jump the logo's loops rest: SVG animations run on the main thread, the jump wants it. */
+.cv-jumping .fm-mark *, .cv-jumping .fm-badge *, .cv-jumping .fm-word-b { animation-play-state: paused !important; }
+
+/* The jump: a band of light sweeps the screen (under the bars), the next view's number in it. */
+.cv-warp { position: fixed; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+.cv-warp-band {
+  position: absolute; left: 0; right: 0; top: 0; height: 58vh; transform: translateY(-110%); will-change: transform;
+  background: linear-gradient(180deg, transparent, rgba(0, 193, 182, 0.07) 30%, rgba(0, 193, 182, 0.2) 50%, rgba(0, 193, 182, 0.07) 70%, transparent);
+}
+.cv-warp-band::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, rgba(166, 255, 247, 0.95) 30%, rgba(166, 255, 247, 0.95) 70%, transparent); box-shadow: 0 0 26px 2px rgba(0, 193, 182, 0.75); }
+.cv-warp-label { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 4px; opacity: 0; will-change: transform, opacity; }
+.cv-warp-label b { font: 700 clamp(76px, 10vw, 140px)/1 var(--font-mono); letter-spacing: -0.04em; color: rgba(0, 193, 182, 0.08); -webkit-text-stroke: 1.5px rgba(46, 224, 212, 0.75); }
+.cv-warp-label span { font: 600 12px/1 var(--font-mono); letter-spacing: 0.32em; text-transform: uppercase; color: var(--accent-text); }
+
+/* The rooms: a glow from a corner, a faint grid. */
+.cv-crew::before, .cv-launch::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.cv-crew::before {
+  background:
+    radial-gradient(40% 50% at 8% 12%, rgba(0, 193, 182, 0.12), transparent 70%),
+    radial-gradient(36% 40% at 95% 90%, rgba(0, 153, 153, 0.08), transparent 70%);
+}
+.cv-launch::before {
+  background:
+    radial-gradient(46% 46% at 50% 100%, rgba(0, 193, 182, 0.16), transparent 72%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 48px 48px;
+  -webkit-mask-image: radial-gradient(80% 90% at 50% 70%, #000 30%, transparent 90%);
+  mask-image: radial-gradient(80% 90% at 50% 70%, #000 30%, transparent 90%);
+}
+
+/* ---- A view's heading ---- */
+.cv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; }
+.cv-head-text { flex: 1 1 380px; min-width: 0; }
+.cv-head.is-center { justify-content: center; text-align: center; }
+.cv-head.is-center .cv-head-text { flex: 0 1 auto; }
+.cv-head.is-center .cv-head-text p { margin-inline: auto; }
+.cv-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.cv-kicker b { display: grid; place-items: center; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; letter-spacing: 0.04em; }
+.cv-head h2 { margin: 0; font-size: clamp(28px, 3vw, 40px); font-weight: 650; letter-spacing: -0.035em; line-height: 1.05; }
+.cv-head-text p { max-width: 70ch; margin: 6px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+
+.cv-tools { display: grid; justify-items: end; gap: 8px; flex: 0 1 auto; }
+.cv-tools-row { display: flex; align-items: center; gap: 14px; }
+.cv-preset-line { max-width: 56ch; min-height: 2.9em; color: var(--subtle); font-size: 12px; line-height: 1.45; text-align: right; }
+
+/* ---- Saved runs, on Mock: a chip in the header, the runs under it once opened ---- */
+.cv-replay {
+  display: flex; align-items: center; gap: 12px; max-width: 520px; padding: 7px 12px 7px 10px; border-radius: 12px; cursor: pointer; text-align: left;
+  border: 1px dashed rgba(169, 182, 198, 0.45); background: repeating-linear-gradient(135deg, rgba(169, 182, 198, 0.05) 0 1px, transparent 1px 10px), rgba(17, 18, 21, 0.85);
+  color: var(--text); font: inherit; transition: border-color 0.25s;
+}
+.cv-replay:hover { border-color: rgba(169, 182, 198, 0.8); }
+.cv-replay:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cv-replay.has-problem { border-color: rgba(255, 107, 107, 0.6); }
+.cv-replay-tape { display: flex; gap: 4px; }
+.cv-replay-tape i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #a9b6c6; background: radial-gradient(circle, #a9b6c6 2px, transparent 2.5px); animation: cv-reel 2.4s linear infinite; }
+@keyframes cv-reel { to { transform: rotate(360deg); } }
+.cv-replay-label { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.cv-replay-label small { font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--subtle); }
+.cv-replay-label strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.cv-replay-toggle { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--accent); font-size: 12.5px; font-weight: 500; }
+.cv-replay-toggle svg { transition: transform 0.3s var(--ease); }
+.cv-replay[aria-expanded="true"] .cv-replay-toggle svg { transform: rotate(180deg); }
+.cv-runs { display: grid; gap: 10px; }
+@media (min-width: 901px) { .cv-runs .ag-mockbar-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 18px; } }
+
+/* ---- The crews, as tabs; a lit plate glides to the one on screen ---- */
+.cv-tabs { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; padding: 6px; border-radius: 20px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.018); }
+.cv-tabs-glider {
+  position: absolute; top: 6px; bottom: 6px; z-index: 0; border-radius: 14px; pointer-events: none;
+  left: calc(6px + var(--at) * (100% - 2px) / var(--n)); width: calc((100% - 12px - (var(--n) - 1) * 10px) / var(--n));
+  border: 1px solid var(--accent-border);
+  background: radial-gradient(80% 120% at 20% 0%, rgba(0, 193, 182, 0.22), transparent 70%), linear-gradient(180deg, rgba(30, 50, 50, 0.6), rgba(17, 22, 23, 0.8));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 0 30px -6px rgba(0, 193, 182, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: left 0.55s var(--ease);
+}
+.cv-tab { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 7px 12px; border: 0; border-radius: 14px; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; transition: background 0.25s, color 0.25s; }
+.cv-tab:not(.is-on):hover { background: rgba(255, 255, 255, 0.035); color: var(--text); }
+.cv-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cv-tab-bot { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-soft); transition: background 0.3s, border-color 0.3s; }
+.cv-tab-bot .bot { --s: 27px; filter: grayscale(0.7) brightness(0.85); transition: filter 0.3s; }
+.cv-tab.is-on .cv-tab-bot { background: rgba(0, 193, 182, 0.12); border-color: var(--accent-border); }
+.cv-tab.is-on .cv-tab-bot .bot, .cv-tab:hover .cv-tab-bot .bot { filter: none; }
+.cv-tab-text { display: grid; gap: 2px; min-width: 0; }
+.cv-tab-text small { font: 600 10px/1 var(--font-mono); letter-spacing: 0.1em; color: var(--subtle); }
+.cv-tab-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; color: inherit; }
+.cv-tab-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--subtle); }
+.cv-tab.is-on { color: var(--text); }
+.cv-tab.is-on .cv-tab-text small { color: var(--accent); }
+/* The hand-over between crews: a chevron in the gap. */
+.cv-tab + .cv-tab::before { content: "›"; position: absolute; left: -9px; top: 50%; width: 8px; margin-top: -9px; color: var(--border-strong); font-size: 16px; line-height: 18px; text-align: center; }
+
+/* ---- One crew on its stage ---- */
+.cv-stage {
+  position: relative; display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 18px; border-radius: 22px;
+  border: 1px solid var(--border);
+  background: radial-gradient(70% 60% at 0% 0%, rgba(0, 193, 182, 0.08), transparent 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 160px), var(--panel);
+  box-shadow: var(--shadow-panel);
+}
+.cv-stage::before { content: ""; position: absolute; top: -1px; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, rgba(0, 193, 182, 0.7), transparent); }
+.cv-stage-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; }
+.cv-stage-bot { position: relative; display: grid; place-items: center; width: 62px; height: 62px; }
+.cv-stage-bot .bot { --s: 40px; position: relative; z-index: 1; animation: ag-float 4.5s ease-in-out infinite; }
+.cv-stage-halo { position: absolute; inset: 0; border-radius: 50%; border: 1px dashed var(--accent-border); background: radial-gradient(closest-side, rgba(0, 193, 182, 0.2), transparent); animation: cv-spin-slow 24s linear infinite; }
+@keyframes cv-spin-slow { to { transform: rotate(360deg); } }
+.cv-stage-title h3 { margin: 0; font-size: clamp(20px, 1.8vw, 25px); font-weight: 650; letter-spacing: -0.025em; }
+.cv-stage-title p { max-width: 70ch; margin: 3px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.cv-stage-title .ag-bench { margin-top: 6px; }
+
+/* What the crew takes in and hands on. */
+.cv-handoff { display: flex; align-items: center; gap: 8px; }
+.cv-handoff-in, .cv-handoff-out { display: grid; gap: 3px; padding: 8px 12px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.025); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.cv-handoff-out { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent-text); }
+.cv-handoff small { font: 600 9.5px/1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--subtle); }
+.cv-handoff-out small { color: var(--accent); }
+.cv-handoff-wire { position: relative; width: 44px; height: 2px; border-radius: 2px; background: var(--border-strong); overflow: hidden; }
+.cv-handoff-wire i { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(90deg, transparent, var(--accent-hover), transparent); animation: ag-wire 1.6s var(--ease) infinite; }
+
+/* The crew's line, fitted to one row. */
+.cv-stage .ag-crewline.is-scene .ag-line { flex-wrap: nowrap; gap: 0; }
+.cv-stage .ag-crewline.is-scene .ag-agent, .cv-stage .ag-crewline.is-scene .ag-agent:last-child { flex: 1 1 0; }
+.cv-stage .ag-crewline.is-scene .ag-link { display: grid; }
+.cv-stage .ag-link { flex-basis: 40px; }
+.cv-stage .ag-codestep { flex-basis: 140px; }
+/* The Builder's Read → Write → Verify chips: its tagline says it on a narrow card. */
+.cv-stage .ag-crewline.is-scene .ag-agent-phases { display: none; }
+.ag-agent-tag { margin-top: -3px; font-size: 12px; font-weight: 500; color: var(--muted); }
+
+/* Changing crew: the stage slides in from the side you went. */
+.cv-stage.is-enter-next > * { animation: cv-in-next 0.5s var(--ease) both; }
+.cv-stage.is-enter-back > * { animation: cv-in-back 0.5s var(--ease) both; }
+.cv-stage[class*="is-enter"] > :nth-child(2) { animation-delay: 0.06s; }
+.cv-stage[class*="is-enter"] > :nth-child(3) { animation-delay: 0.12s; }
+.cv-stage[class*="is-enter"] .ag-line > * { animation: ag-rise 0.55s var(--ease) both; animation-delay: calc(var(--u, 0) * 80ms + 100ms); }
+.cv-stage[class*="is-enter"] .cv-stage-bot .bot-face { animation: bot-boot 0.9s steps(1) both; }
+@keyframes cv-in-next { from { opacity: 0; transform: translateX(40px); } }
+@keyframes cv-in-back { from { opacity: 0; transform: translateX(-40px); } }
+
+/* ---- View 3: ready to build ---- */
+.cv-crew .cv-in { padding-top: max(52px, 3vh); } /* the bar's medallion hangs over the middle of the top */
+.cv-launch .cv-in { width: min(1080px, 100%); padding-top: max(66px, 5vh); }
+.cv-modes { padding: 16px; }
+.cv-modes .ag-modes-grid { margin-top: 0; }
+.cv-totals { margin-top: 0; }
+.cv-go { display: grid; justify-items: center; gap: 10px; margin-top: 4px; }
+.cv-go-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 30px; border-radius: 999px; text-decoration: none;
+  color: var(--on-accent); font: 650 16.5px var(--font-sans); letter-spacing: -0.01em;
+  background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+  border: 2px solid rgba(240, 255, 253, 0.35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 14px 40px rgba(0, 193, 182, 0.4), 0 0 70px rgba(0, 193, 182, 0.25);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+/* A ring of light leaves the button now and then (transform and opacity only). */
+.cv-go-btn::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--accent-hover); opacity: 0; pointer-events: none; animation: cv-go-ring 3.2s ease-out 1s infinite; }
+@keyframes cv-go-ring { 0% { opacity: 0.85; transform: scale(1); } 60%, 100% { opacity: 0; transform: scale(1.12, 1.45); } }
+.cv-go-btn:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 18px 50px rgba(0, 193, 182, 0.55), 0 0 90px rgba(0, 193, 182, 0.35); }
+.cv-go-btn:hover svg:last-child { transform: translateX(4px); }
+.cv-go-btn svg { transition: transform 0.25s var(--ease); }
+.cv-go-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 4px; }
+.cv-go small { color: var(--subtle); font-size: 12.5px; }
+
+/* ---- Smaller screens ---- */
+@media (max-height: 820px) {
+  .cv-stage { padding: 12px 16px 14px; gap: 10px; }
+  .cv-tab { padding: 5px 10px; }
+  .cv-tab-bot { width: 38px; height: 38px; }
+  .cv-head h2 { font-size: 30px; }
+}
+@media (max-width: 1100px) {
+  .cv-stage-head { grid-template-columns: auto minmax(0, 1fr); }
+  .cv-handoff { grid-column: 1 / -1; }
+  .cv-tools { justify-items: start; }
+  .cv-preset-line { text-align: left; }
+  .cv-stage .ag-crewline.is-scene .ag-line { flex-wrap: wrap; gap: 12px; }
+  .cv-stage .ag-crewline.is-scene .ag-agent { flex: 1 1 240px; }
+  .cv-stage .ag-crewline.is-scene .ag-link { display: none; }
+}
+@media (max-width: 900px) {
+  .cv-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cv-tabs-glider { display: none; }
+  .cv-tab.is-on { background: rgba(0, 193, 182, 0.12); box-shadow: inset 0 0 0 1px var(--accent-border); }
+  .cv-tab + .cv-tab::before { display: none; }
+  .cv-tools-row { flex-wrap: wrap; }
+  .cv-view { min-height: 0; }
+  .cv-crew .cv-in, .cv-launch .cv-in { padding-top: 24px; }
+}
+@media (max-width: 560px) {
+  .cv-in { padding-inline: 16px; }
+  .cv-presets { flex-wrap: wrap; justify-content: center; border-radius: 16px; }
+  .cv-tools { justify-items: stretch; }
+  .cv-replay { max-width: none; }
+  .cv-tabs { grid-template-columns: 1fr; }
+  .cv-stage { padding: 14px; }
+  .cv-stage-head { grid-template-columns: 1fr; }
+  .cv-stage-bot { display: none; }
+  .cv-handoff { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-warp { display: none; }
+  .cv-view .cv-in > * { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .cv-view *, .cv-stage > * { animation: none !important; }
+  .cv-tabs-glider { transition: none; }
+}

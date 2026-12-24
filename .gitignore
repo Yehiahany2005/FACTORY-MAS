@@ -1,0 +1,57 @@
+# Dependencies (recreate with `npm install`)
+node_modules/
+
+# Build output
+dist/
+coverage/
+.vercel/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor folders
+.vscode/
+.idea/
+
+# Logs and local env
+*.log
+.env
+.env.local
+.env.production
+.env.development
+verify-out/
+
+# Local-only planning docs (kept on this machine, not on GitHub)
+docs/planning/SIMPY_INTEGRATION.md
+docs/planning/LUBRICANT_LINE.md
+docs/archive/IK_PLAN.md
+docs/archive/SCENE_PLAN.md
+
+# Python virtual envs and bytecode
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Claude Code instructions (local only, shared by hand)
+CLAUDE.md
+
+# SimPy output (generated; kept local)
+sim/out/
+
+# Pilot run records (step 9; transcripts, screenshots)
+agent/pilot/runs/
+agent/review/runs/
+agent/clarifier/runs/
+agent/spec-writer/runs/
+
+# Agent server: the app's station builds, and this machine's crew choices (D17)
+agent/builds/
+agent/config/crew.json
+
+# Part editor: versions of a line being edited (agent/editor/versions.mjs)
+src/station/drafts/
+agent/edits/
+# pytest cache (sim/)
+.pytest_cache/

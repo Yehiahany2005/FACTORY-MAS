@@ -1,0 +1,426 @@
+{
+  "ok": true,
+  "problems": [],
+  "warnings": [],
+  "runs": {
+    "seed A": {
+      "finished": true,
+      "makespan": 856.5641,
+      "released": 10,
+      "exited": 10,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 42.0284,
+      "taktSeconds": 68.0715,
+      "steadyPerHour": 52.8856,
+      "leadTime": {
+        "mean": 332.6944,
+        "min": 243.9209,
+        "max": 411.6123
+      },
+      "wip": {
+        "mean": 3.8841,
+        "max": 6
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 2,
+          "fullSeconds": 354.5972
+        },
+        "belt-2": {
+          "maxUnits": 2,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "dining-table-line-tabletop-prep": {
+          "units": 10,
+          "busy": 462.0679,
+          "starved": 0,
+          "blocked": 98.4068,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.5394
+        },
+        "dining-table-line-leg-assembly": {
+          "units": 10,
+          "busy": 575.7379,
+          "starved": 78.9777,
+          "blocked": 0,
+          "down": 78.6844,
+          "breakdowns": 1,
+          "utilisation": 0.6721
+        },
+        "dining-table-line-paint-inspect": {
+          "units": 10,
+          "busy": 610.6963,
+          "starved": 245.8678,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.713
+        }
+      },
+      "bottleneck": "dining-table-line-leg-assembly",
+      "bottleneckKind": "station"
+    },
+    "seed A again": {
+      "finished": true,
+      "makespan": 856.5641,
+      "released": 10,
+      "exited": 10,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 42.0284,
+      "taktSeconds": 68.0715,
+      "steadyPerHour": 52.8856,
+      "leadTime": {
+        "mean": 332.6944,
+        "min": 243.9209,
+        "max": 411.6123
+      },
+      "wip": {
+        "mean": 3.8841,
+        "max": 6
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 2,
+          "fullSeconds": 354.5972
+        },
+        "belt-2": {
+          "maxUnits": 2,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "dining-table-line-tabletop-prep": {
+          "units": 10,
+          "busy": 462.0679,
+          "starved": 0,
+          "blocked": 98.4068,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.5394
+        },
+        "dining-table-line-leg-assembly": {
+          "units": 10,
+          "busy": 575.7379,
+          "starved": 78.9777,
+          "blocked": 0,
+          "down": 78.6844,
+          "breakdowns": 1,
+          "utilisation": 0.6721
+        },
+        "dining-table-line-paint-inspect": {
+          "units": 10,
+          "busy": 610.6963,
+          "starved": 245.8678,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.713
+        }
+      },
+      "bottleneck": "dining-table-line-leg-assembly",
+      "bottleneckKind": "station"
+    },
+    "seed B": {
+      "finished": true,
+      "makespan": 796.9466,
+      "released": 10,
+      "exited": 10,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 45.1724,
+      "taktSeconds": 61.7225,
+      "steadyPerHour": 58.3256,
+      "leadTime": {
+        "mean": 309.6696,
+        "min": 241.4442,
+        "max": 379.9936
+      },
+      "wip": {
+        "mean": 3.8857,
+        "max": 7
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 2,
+          "fullSeconds": 235.451
+        },
+        "belt-2": {
+          "maxUnits": 2,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "dining-table-line-tabletop-prep": {
+          "units": 10,
+          "busy": 464.4845,
+          "starved": 0,
+          "blocked": 9.3041,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.5828
+        },
+        "dining-table-line-leg-assembly": {
+          "units": 10,
+          "busy": 569.5057,
+          "starved": 78.1939,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.7146
+        },
+        "dining-table-line-paint-inspect": {
+          "units": 10,
+          "busy": 617.3923,
+          "starved": 179.5543,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.7747
+        }
+      },
+      "bottleneck": "dining-table-line-paint-inspect",
+      "bottleneckKind": "station"
+    },
+    "nominal": {
+      "finished": true,
+      "makespan": 777.8067,
+      "released": 10,
+      "exited": 10,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 46.284,
+      "taktSeconds": 60,
+      "steadyPerHour": 60,
+      "leadTime": {
+        "mean": 305.04,
+        "min": 237.8067,
+        "max": 370.14
+      },
+      "wip": {
+        "mean": 3.9218,
+        "max": 7
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 2,
+          "fullSeconds": 248.3335
+        },
+        "belt-2": {
+          "maxUnits": 2,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "dining-table-line-tabletop-prep": {
+          "units": 10,
+          "busy": 450,
+          "starved": 0,
+          "blocked": 12.6667,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.5785
+        },
+        "dining-table-line-leg-assembly": {
+          "units": 10,
+          "busy": 550,
+          "starved": 77.6667,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.7071
+        },
+        "dining-table-line-paint-inspect": {
+          "units": 10,
+          "busy": 600,
+          "starved": 177.8067,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.7714
+        }
+      },
+      "bottleneck": "dining-table-line-paint-inspect",
+      "bottleneckKind": "station"
+    },
+    "shift": {
+      "finished": true,
+      "makespan": 28800,
+      "released": 418,
+      "exited": 398,
+      "rejected": 12,
+      "inProcess": 8,
+      "throughputPerHour": 49.75,
+      "taktSeconds": 71.8011,
+      "steadyPerHour": 50.1385,
+      "leadTime": {
+        "mean": 536.1237,
+        "min": 243.9209,
+        "max": 2257.629
+      },
+      "wip": {
+        "mean": 7.6843,
+        "max": 8
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 2,
+          "fullSeconds": 28536.8425
+        },
+        "belt-2": {
+          "maxUnits": 3,
+          "fullSeconds": 24522.625
+        }
+      },
+      "stations": {
+        "dining-table-line-tabletop-prep": {
+          "units": 417,
+          "busy": 19418.5227,
+          "starved": 0,
+          "blocked": 9381.4773,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.6743
+        },
+        "dining-table-line-leg-assembly": {
+          "units": 414,
+          "busy": 23478.8804,
+          "starved": 78.9777,
+          "blocked": 4692.3168,
+          "down": 549.6689,
+          "breakdowns": 6,
+          "utilisation": 0.8152
+        },
+        "dining-table-line-paint-inspect": {
+          "units": 410,
+          "busy": 25151.577,
+          "starved": 376.0186,
+          "blocked": 0,
+          "down": 1458.9231,
+          "breakdowns": 1,
+          "utilisation": 0.8733
+        }
+      },
+      "bottleneck": "belt-1",
+      "bottleneckKind": "belt"
+    }
+  },
+  "conformance": [
+    {
+      "measure": "makespan (s)",
+      "simpy": 777.807,
+      "twin": 778.559,
+      "difference": 0.752,
+      "allowed": 15.556,
+      "ok": true
+    },
+    {
+      "measure": "units out",
+      "simpy": 10,
+      "twin": 10,
+      "difference": 0,
+      "allowed": 0,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Tabletop preparation: first unit taken (s)",
+      "simpy": 0,
+      "twin": 0,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Tabletop preparation: intake (s, mean)",
+      "simpy": 7.2,
+      "twin": 7.2,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Tabletop preparation: work (s, mean)",
+      "simpy": 31,
+      "twin": 31,
+      "difference": 0,
+      "allowed": 0.62,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Tabletop preparation: output (s, mean)",
+      "simpy": 6.8,
+      "twin": 6.8,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Leg assembly: first unit taken (s)",
+      "simpy": 77.667,
+      "twin": 78,
+      "difference": 0.333,
+      "allowed": 1.553,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Leg assembly: intake (s, mean)",
+      "simpy": 4.8,
+      "twin": 4.8,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Leg assembly: work (s, mean)",
+      "simpy": 45.9,
+      "twin": 45.9,
+      "difference": 0,
+      "allowed": 0.918,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Leg assembly: output (s, mean)",
+      "simpy": 4.3,
+      "twin": 4.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Painting and inspection: first unit taken (s)",
+      "simpy": 177.807,
+      "twin": 178.5,
+      "difference": 0.693,
+      "allowed": 3.556,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Painting and inspection: intake (s, mean)",
+      "simpy": 7,
+      "twin": 7.006,
+      "difference": 0.006,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Painting and inspection: work (s, mean)",
+      "simpy": 46.7,
+      "twin": 46.7,
+      "difference": 0,
+      "allowed": 0.934,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Painting and inspection: output (s, mean)",
+      "simpy": 6.3,
+      "twin": 6.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    }
+  ]
+}

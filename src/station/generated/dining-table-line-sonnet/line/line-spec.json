@@ -1,0 +1,144 @@
+{
+  "format": "twingen-line-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "dining-table-line",
+    "name": "Wooden dining table line",
+    "summary": "Oak tabletops are drilled, fitted with four legs and flipped upright, then sprayed dark walnut, dried and camera-checked, on an L-shaped line.",
+    "status": "approved",
+    "revision": 1,
+    "units": {
+      "length": "m",
+      "time": "s"
+    }
+  },
+  "product": {
+    "id": "DiningTable",
+    "name": "Wooden dining table",
+    "description": "A 1.6 m by 0.8 m oak dining table, 0.75 m tall when finished, with four square wooden legs. It rides loose on the roller belt, upside down until the flip at the end of Leg assembly, upright after that.",
+    "size": [
+      1.6,
+      0.75,
+      0.8
+    ],
+    "carrier": null,
+    "stages": [
+      {
+        "stage": "bare-top",
+        "description": "Bare oak tabletop, upside down, no holes."
+      },
+      {
+        "stage": "drilled",
+        "description": "Four mounting holes drilled near the corners, still upside down."
+      },
+      {
+        "stage": "legged",
+        "description": "Four legs fitted into the holes, still upside down."
+      },
+      {
+        "stage": "upright",
+        "description": "Flipped upright, bare oak with legs."
+      },
+      {
+        "stage": "finished",
+        "description": "Dark walnut finish sprayed on, dried and passed by the camera."
+      }
+    ],
+    "looks": [
+      "Before painting: light natural oak on the tabletop and legs.",
+      "After painting: dark brown walnut on the tabletop and legs.",
+      "Legs: square, about 0.07 m by 0.07 m."
+    ]
+  },
+  "stations": [
+    {
+      "id": "dining-table-line-tabletop-prep",
+      "code": "ST1",
+      "name": "Tabletop preparation",
+      "does": "Drills four mounting holes near the corners of the upside-down tabletop.",
+      "takes": "bare-top",
+      "gives": "drilled"
+    },
+    {
+      "id": "dining-table-line-leg-assembly",
+      "code": "ST2",
+      "name": "Leg assembly",
+      "does": "Fits four wooden legs into the holes with a robot arm, then flips the table upright.",
+      "takes": "drilled",
+      "gives": "upright"
+    },
+    {
+      "id": "dining-table-line-paint-inspect",
+      "code": "ST3",
+      "name": "Painting and inspection",
+      "does": "Sprays the table dark walnut in an enclosed booth, dries it in a tunnel, checks it with a camera and sends defects to a reject lane.",
+      "takes": "upright",
+      "gives": "finished"
+    }
+  ],
+  "layout": {
+    "template": "L",
+    "turnAfter": 1,
+    "gap": 3,
+    "radius": 1,
+    "aisle": 1.5,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.85,
+    "width": 0.9,
+    "speed": 0.15,
+    "pitch": 1.7
+  },
+  "runSize": 10,
+  "assumptions": [
+    {
+      "id": "stagesSplit",
+      "text": "The stages are as in the brief. Leg assembly does two jobs, fitting the legs and flipping the table, so it takes the drilled table and hands on the upright one. The legs-fitted stage is the state in the middle of that station.",
+      "refs": [
+        "/product/stages",
+        "/stations/1/takes",
+        "/stations/1/gives"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "floorSpace",
+      "text": "No floor limit was given, so the line may use whatever room the L needs, about 9 m along the first leg and 12 m along the second.",
+      "refs": [
+        "/layout/floor"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "beltSetup",
+      "text": "Roller belts at 0.85 m height moving at 0.15 m/s, 0.9 m wide to fit the 0.8 m table. A 3.0 m gap between stations holds about one table as a buffer, and each table needs about 1.7 m of belt.",
+      "refs": [
+        "/belt/height",
+        "/belt/speed",
+        "/belt/width",
+        "/belt/pitch",
+        "/layout/gap"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "turnPlace",
+      "text": "The line turns after Leg assembly, with a 1.0 m curve radius and a 1.5 m aisle where stations face each other after the turn. These numbers are my choice.",
+      "refs": [
+        "/layout/turnAfter",
+        "/layout/radius",
+        "/layout/aisle"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "runSizeGuess",
+      "text": "One run releases 10 tables.",
+      "refs": [
+        "/runSize"
+      ],
+      "confirmed": true
+    }
+  ]
+}

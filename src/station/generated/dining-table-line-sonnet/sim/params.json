@@ -1,0 +1,271 @@
+{
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "dining-table-line-sonnet",
+  "name": "Wooden dining table line",
+  "runSize": 10,
+  "horizon": 12000,
+  "options": {
+    "variability": true,
+    "breakdowns": true,
+    "scrap": true
+  },
+  "operations": {
+    "shift": {
+      "lengthHours": 8,
+      "breaks": [
+        {
+          "name": "Break",
+          "afterHours": 4,
+          "minutes": 30
+        }
+      ]
+    },
+    "shiftsPerWeek": 10,
+    "start": "empty",
+    "warmupHours": 1,
+    "target": {
+      "perShift": 382,
+      "assumed": true
+    },
+    "assumed": true
+  },
+  "economics": {
+    "currency": "EUR",
+    "marginPerUnit": 5,
+    "scrapCostPerUnit": 2,
+    "downtimeCostPerHour": 200,
+    "investments": [
+      {
+        "id": "second-st3",
+        "name": "Second ST3 Painting and inspection machine",
+        "price": 20000,
+        "set": {
+          "/stations/2/resources/cell/capacity": 2
+        }
+      }
+    ],
+    "assumed": true
+  },
+  "product": {
+    "id": "DiningTable",
+    "stages": [
+      "bare-top",
+      "drilled",
+      "legged",
+      "upright",
+      "finished"
+    ]
+  },
+  "belt": {
+    "speed": 0.15,
+    "pitch": 1.7,
+    "width": 0.9,
+    "height": 0.85
+  },
+  "stations": [
+    {
+      "id": "dining-table-line-tabletop-prep",
+      "code": "ST1",
+      "name": "Tabletop preparation",
+      "label": "ST1 Tabletop preparation",
+      "takes": "bare-top",
+      "gives": "drilled",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "RollerConveyor",
+            "DrillGantry"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 7.2,
+          "typical": 7.2,
+          "max": 7.9
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 31,
+          "typical": 31,
+          "max": 34.1
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 6.8,
+          "typical": 6.8,
+          "max": 7.5
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Bit change",
+          "mtbf": 9000,
+          "mttr": 120
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "DRILLING": "work",
+        "OUTFEED": "output"
+      }
+    },
+    {
+      "id": "dining-table-line-leg-assembly",
+      "code": "ST2",
+      "name": "Leg assembly",
+      "label": "ST2 Leg assembly",
+      "takes": "drilled",
+      "gives": "upright",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "RollerConveyor",
+            "LegArm",
+            "LegRack",
+            "FlipCradle"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 4.8,
+          "typical": 4.8,
+          "max": 4.8
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 45.9,
+          "typical": 45.9,
+          "max": 50.5
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 4.3,
+          "typical": 4.3,
+          "max": 4.3
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Leg rack refill stop",
+          "mtbf": 2200,
+          "mttr": 60
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "LEG_FITTING": "work",
+        "CLAMPING": "work",
+        "FLIPPING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "dining-table-line-paint-inspect",
+      "code": "ST3",
+      "name": "Painting and inspection",
+      "label": "ST3 Painting and inspection",
+      "takes": "upright",
+      "gives": "finished",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "SprayBooth",
+            "SprayArmFront",
+            "SprayArmRear",
+            "PaintPot",
+            "DryingTunnel",
+            "InspectionStation",
+            "DiverterGate",
+            "AccumulationConveyor"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 7,
+          "typical": 7,
+          "max": 7
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 46.7,
+          "typical": 46.7,
+          "max": 50.7
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 6.3,
+          "typical": 6.3,
+          "max": 6.3
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Booth cleaning stop",
+          "mtbf": 28800,
+          "mttr": 180
+        }
+      ],
+      "scrapRate": 0.03,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "SPRAYING": "work",
+        "INSPECTING": "work",
+        "OUTPUT": "output"
+      }
+    }
+  ],
+  "belts": [
+    {
+      "id": "belt-1",
+      "from": "dining-table-line-tabletop-prep",
+      "to": "dining-table-line-leg-assembly",
+      "length": 4.9,
+      "capacity": 2,
+      "travelSeconds": 32.6667,
+      "spacingSeconds": 11.3333,
+      "waiting": "Waiting for ST1 Tabletop preparation"
+    },
+    {
+      "id": "belt-2",
+      "from": "dining-table-line-leg-assembly",
+      "to": "dining-table-line-paint-inspect",
+      "length": 6.771,
+      "capacity": 3,
+      "travelSeconds": 45.14,
+      "spacingSeconds": 11.3333,
+      "waiting": "Waiting for ST2 Leg assembly"
+    }
+  ],
+  "sources": {
+    "lineJson": "src/station/generated/dining-table-line-sonnet/line/line.json",
+    "stationSpecs": [
+      "src/station/generated/dining-table-line-sonnet/line/stations/st1.json",
+      "src/station/generated/dining-table-line-sonnet/line/stations/st2.json",
+      "src/station/generated/dining-table-line-sonnet/line/stations/st3.json"
+    ]
+  }
+}

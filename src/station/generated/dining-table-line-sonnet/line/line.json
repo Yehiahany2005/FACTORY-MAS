@@ -1,0 +1,89 @@
+{
+  "format": "twingen-line",
+  "formatVersion": 1,
+  "line": "dining-table-line-sonnet",
+  "name": "Wooden dining table line",
+  "template": "L",
+  "runSize": 10,
+  "product": {
+    "id": "DiningTable",
+    "stages": [
+      "bare-top",
+      "drilled",
+      "legged",
+      "upright",
+      "finished"
+    ]
+  },
+  "belt": {
+    "height": 0.85,
+    "width": 0.9,
+    "speed": 0.15,
+    "pitch": 1.7
+  },
+  "stations": [
+    {
+      "id": "dining-table-line-tabletop-prep",
+      "code": "ST1",
+      "name": "Tabletop preparation",
+      "takes": "bare-top",
+      "gives": "drilled",
+      "position": [
+        0,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 45
+    },
+    {
+      "id": "dining-table-line-leg-assembly",
+      "code": "ST2",
+      "name": "Leg assembly",
+      "takes": "drilled",
+      "gives": "upright",
+      "position": [
+        7.5,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 55
+    },
+    {
+      "id": "dining-table-line-paint-inspect",
+      "code": "ST3",
+      "name": "Painting and inspection",
+      "takes": "upright",
+      "gives": "finished",
+      "position": [
+        12.3,
+        5.8
+      ],
+      "headingDeg": -90,
+      "cycleSeconds": 60
+    }
+  ],
+  "belts": [
+    {
+      "from": "dining-table-line-tabletop-prep",
+      "to": "dining-table-line-leg-assembly",
+      "length": 4.9,
+      "capacity": 2,
+      "travelSeconds": 32.97
+    },
+    {
+      "from": "dining-table-line-leg-assembly",
+      "to": "dining-table-line-paint-inspect",
+      "length": 6.771,
+      "capacity": 3,
+      "travelSeconds": 45.44
+    }
+  ],
+  "bounds": {
+    "minX": -2.2,
+    "maxX": 14.55,
+    "minZ": -1.8,
+    "maxZ": 21.5
+  },
+  "problems": [],
+  "expectedRunSeconds": 1200
+}

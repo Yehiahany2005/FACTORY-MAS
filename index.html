@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Factory MAS · Intelligent Multi-Agent Factory Simulation</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!--
+      The front door. Factory MAS is one pipeline, the Station Builder (agent.html): meet the crew,
+      brief, documents, build, simulation. This page only forwards:
+        /                       → /agent.html#/crew
+        /?station=… or ?scene=… → /station.html?… (older test addresses and links keep working)
+    -->
+    <script>
+      (function () {
+        var query = new URLSearchParams(location.search);
+        var toViewer = query.has('station') || query.has('scene');
+        location.replace(toViewer ? '/station.html' + location.search : '/agent.html' + (location.hash || '#/crew'));
+      })();
+    </script>
+    <style>
+      html { background: #0a0b0d; color: #a3a7ae; font: 14px system-ui, sans-serif; }
+      body { display: grid; place-items: center; min-height: 100vh; margin: 0; }
+      a { color: #2ee0d4; }
+    </style>
+  </head>
+  <body>
+    <noscript><p>Factory MAS needs JavaScript. <a href="/agent.html#/crew">Open the Station Builder</a>.</p></noscript>
+  </body>
+</html>
