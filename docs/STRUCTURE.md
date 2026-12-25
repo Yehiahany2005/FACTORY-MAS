@@ -64,7 +64,7 @@ src/station-builder/
 │   ├── crew/                 STEP 1 · Meet the crew, three full-screen views: crew-view.js (the page, views 2 and 3, saving,
 │                             the GSAP jump between views), hero.js + hero.css (view 1: the mark as headquarters, the crews
 │                             around it as departments), crew-bay.js (one crew's agent cards), crew.css (the views, the
-│                             crew tabs, Ready to build, the jump's light band)
+│                             crew tabs, Ready to build, the fly layer the shared pieces travel in)
 │   ├── brief-to-build.js     STEPS 2–4 for one build: Brief, Documents and Build, on the server's build record
 │   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents)
 │   ├── build/                STEP 4 · run-view.js (one station: build, checks, review), line-build-view.js (a line, station by station)

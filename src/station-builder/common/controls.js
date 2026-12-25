@@ -13,7 +13,7 @@ import { h, icon, toast } from './dom.js';
 import { autopilotHeld, autopilotOn, setApprovalsMode, setAutopilotHeld } from './autopilot.js';
 
 const LOCAL_KEYS = ['twingen.agent.build', 'twingen.agent.reach', 'twingen.agent.builtStation', 'twingen.agent.hold'];
-const SESSION_KEYS = ['twingen.agent.crewStage'];
+const SESSION_KEYS = ['twingen.agent.crewStage', 'twingen.agent.crewSeen'];
 const POLL_MS = 3000;
 /** Who is at work, by the role the server names on a busy build. */
 const WHO = { clarifier: 'Clarifier', specWriter: 'Spec writer', builder: 'Builder', reviewer: 'Reviewer', fixer: 'Fixer' };

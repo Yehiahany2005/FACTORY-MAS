@@ -4,9 +4,14 @@
 // work flows Spec → Scene → Simulation along the arcs between them; now and then headquarters
 // sends a task down a spoke. Under it: the promise, the journey a request takes, and the way on.
 //
+// Over it all, the title: "Intelligent Multi-Agent Factory Simulation" in a glass pill, a beam of
+// light running round its rim, its words blurring in one after another when the page opens (GSAP,
+// once) and a sheen crossing them now and then.
+//
 // Calm on purpose: the layout is still; what moves is opacity and transform only (CSS, and the
 // Web Animations API for the dispatches), so it all runs on the compositor. The spokes and arcs
 // are drawn from the real boxes once, and again on resize, never per frame.
+import gsap from 'gsap';
 import { BRAND, badge } from '../../../brand/mark.js';
 import { botHead } from '../../common/bots.js';
 import { h, icon } from '../../common/dom.js';
@@ -26,6 +31,8 @@ export const CREW_BLURB = {
   scene: { name: 'Scene crew', line: 'Builds it in 3D and reviews it' },
   simulation: { name: 'Simulation crew', line: 'Models the line, runs every shift' },
 };
+
+const TITLE = ['Intelligent', 'Multi-Agent', 'Factory Simulation'];
 
 const JOURNEY = [
   ['message-circle-question-mark', 'Describe'],
@@ -78,15 +85,23 @@ export function hero({ crews, members, onCrew }) {
   const core = h('div', { class: 'cv-core' },
     h('span', { class: 'cv-core-glow', 'aria-hidden': 'true' }),
     h('span', { class: 'cv-core-ring', 'aria-hidden': 'true' }),
-    badge({ label: BRAND, className: 'cv-logo' }),
-    h('span', { class: 'cv-core-tag' }, h('i', { 'aria-hidden': 'true' }), 'LangGraph orchestrator'));
+    badge({ label: BRAND, className: 'cv-logo' }));
+
+  // The title: the words in a glass pill, the middle one lit, a beam running round the rim.
+  const words = TITLE.map((w, k) => h('span', { class: `cv-title-word${k === 1 ? ' is-key' : ''}` }, w));
+  const title = h('p', { class: 'cv-title', 'aria-label': TITLE.join(' ') },
+    h('span', { class: 'cv-title-beam', 'aria-hidden': 'true' }),
+    h('span', { class: 'cv-title-words', 'aria-hidden': 'true' }, words));
+  if (!reduced()) {
+    gsap.from(words, { opacity: 0, y: 12, filter: 'blur(8px)', duration: 0.8, ease: 'power3.out', stagger: 0.12, delay: 0.25, clearProps: 'all' });
+  }
 
   const sparks = crews.map(() => h('span', { class: 'cv-spark', 'aria-hidden': 'true' }));
   const hq = h('div', { class: 'cv-hq' }, lines, core, ...depts, ...sparks);
 
   const root = h('section', { class: 'cv-view cv-hero', 'aria-label': 'Factory MAS' },
     h('div', { class: 'cv-hero-in' },
-      h('p', { class: 'cv-eyebrow' }, h('i', { 'aria-hidden': 'true' }), 'Intelligent Multi-Agent Factory Simulation'),
+      title,
       hq,
       h('h1', { class: 'cv-hero-title' },
         h('span', {}, 'Describe your factory.'),
@@ -117,13 +132,12 @@ export function hero({ crews, members, onCrew }) {
     const stacked = cards.length > 1 && cards.every((p) => Math.abs(p.x - cards[0].x) < 4); // one column: no wiring
     if (stacked) { dispatches.forEach((a) => a.cancel()); dispatches = []; return; }
 
-    // Spokes: from the rim of headquarters to the near edge of each department (a spoke going
-    // down starts below the orchestrator's tag).
+    // Spokes: from the rim of headquarters to the near edge of each department.
     const ends = cards.map((p) => {
       const dx = p.x - c.x;
       const dy = p.y - c.y;
       const len = Math.hypot(dx, dy) || 1;
-      const rim = radius + (dy > Math.abs(dx) ? 24 : 8);
+      const rim = radius + 8;
       const from = { x: c.x + (dx / len) * rim, y: c.y + (dy / len) * rim };
       // Where the line from the core meets the card's box.
       const t = Math.min(Math.abs((p.w / 2) / (dx || 1e-6)), Math.abs((p.h / 2) / (dy || 1e-6)));

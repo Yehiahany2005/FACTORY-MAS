@@ -1,8 +1,10 @@
 // Meet the crew, step 1: three views, one screen each. On a desktop they page with a GSAP jump.
 //   1 Welcome (hero.js)        the mark as headquarters (LangGraph), the three crews around it as
 //                              departments of agents, what Factory MAS does
-//   2 Meet the crew            one crew at a time (tabs), every agent with what it does and its
-//                              settings: preset, Advanced, saved runs, model, Runs on, effort
+//   2 Meet the crew            set up the crew: one crew at a time (tabs), every agent with what it
+//                              does and its settings: preset, Advanced, saved runs, model, Runs on,
+//                              effort. Each crew is checked once opened; until all are, Next goes on
+//                              to the next crew, and Ready to build names the one still to check.
 //   3 Ready to build           how the crew works (approve or Autopilot), the machine's checks,
 //                              what was spent, and only then the way on to the Brief
 // The footer's Next follows the view on screen. Choices are saved through PUT /agent-api/crew
@@ -21,6 +23,7 @@ import './crew.css';
 gsap.registerPlugin(ScrollToPlugin);
 
 const CREW_KEY = 'twingen.agent.crewStage'; // the crew on screen, for the session (cleared by Start over)
+const SEEN_KEY = 'twingen.agent.crewSeen'; // the crews opened so far, for the session (cleared by Start over)
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** What each crew takes in and hands on. */
@@ -107,12 +110,39 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   state.crew = kept >= 0 ? kept : 0;
   let enter = '';
 
+  // The crews opened in Meet the crew: each is checked once seen there.
+  let pillStale = false;
+  const seen = new Set((() => { try { return JSON.parse(sessionStorage.getItem(SEEN_KEY)) ?? []; } catch { return []; } })());
+  const unseen = () => crews.filter((g) => !seen.has(g.id));
+  const crewName = (g) => CREW_BLURB[g.id]?.name ?? g.name;
+  /** The crew still to check that comes next: after the one on screen, else the first. */
+  const nextUnseen = () => {
+    const left = unseen();
+    return left.find((g) => crews.indexOf(g) > state.crew) ?? left[0] ?? null;
+  };
+  /** The crew on screen is seen (while Meet the crew is up): its tab, the meter, Next and Ready to build follow. */
+  function markSeen() {
+    const id = crews[state.crew]?.id;
+    if (state.at !== 1 || !id || seen.has(id)) return;
+    seen.add(id);
+    sessionStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
+    showSeen();
+    paintNav();
+  }
+
   function pickCrew(i) {
     if (i < 0 || i >= crews.length || i === state.crew) return;
     enter = i > state.crew ? 'is-enter-next' : 'is-enter-back';
     state.crew = i;
     sessionStorage.setItem(CREW_KEY, crews[i].id);
     paintCrew();
+    markSeen();
+    paintNav();
+  }
+  /** Go to a crew in Meet the crew, from anywhere on the page. */
+  function openCrew(g) {
+    pickCrew(crews.indexOf(g));
+    go(1);
   }
 
   // ---- The three views ----
@@ -128,13 +158,17 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   const crewView = h('section', { class: 'cv-view cv-crew', 'aria-labelledby': 'cv-crew-title' });
   const launchView = h('section', { class: 'cv-view cv-launch', 'aria-labelledby': 'cv-launch-title' });
   const views = [welcome, crewView, launchView];
-  // The jump between views: a band of light that sweeps the screen, carrying the view's number.
-  const warpNum = h('b');
-  const warpLabel = h('span');
+  // The layer the shared pieces fly in while the page glides from one view to the next (above the bars).
+  // It hangs on <body> only during a move: inside the page an ancestor would carry it along with the scroll.
+  const flyLayer = h('div', { class: 'cv-fly', 'aria-hidden': 'true' });
+  // Over it all: a band of light crossing the whole window the way you go, and in it the next view's
+  // number rolling over from the last one, and its name.
+  const warpRoll = h('span', { class: 'cv-warp-roll' });
+  const warpName = h('span', { class: 'cv-warp-name' });
   const warpBand = h('div', { class: 'cv-warp-band' });
-  const warpTag = h('div', { class: 'cv-warp-label' }, warpNum, warpLabel);
+  const warpTag = h('div', { class: 'cv-warp-tag' }, h('span', { class: 'cv-warp-num' }, warpRoll), h('span', { class: 'cv-warp-mask' }, warpName));
   const warp = h('div', { class: 'cv-warp', 'aria-hidden': 'true' }, warpBand, warpTag);
-  const page = h('div', { class: 'cv' }, ...views, warp);
+  const page = h('div', { class: 'cv' }, ...views);
   root.replaceChildren(page);
 
   // While this page is up the document knows it (crew.css), in place of a :has() rule the browser
@@ -155,11 +189,15 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
 
   // ---- Moving between the views ----
   // On a desktop the views page: a turn of the wheel, a swipe on the trackpad, Page Down or the
-  // footer jumps to the next view with one GSAP timeline. The window glides there, the view you
-  // leave sinks back, a band of light sweeps across with the next view's number, and the next
-  // view's parts rise in one after another. A view taller than the window scrolls as usual
-  // until its end. On a phone, a short window, or with reduced motion, the page just scrolls.
-  // Only transform and opacity move, and nothing in the page runs a CSS transition meanwhile.
+  // footer moves to the next view in one continuous GSAP move, not a slide change. The window
+  // glides, and what the two views share travels between them while it does: the three
+  // departments of the welcome fly and reshape into the three crew tabs, the big mark docks into
+  // the bar's medallion, and going on to Ready to build the crews' bots fly down and line up as
+  // the crew that is ready. Everything else moves with depth: what you leave runs ahead of the
+  // scroll, what comes rises in behind it, layer after layer. Nothing goes blank, and backwards
+  // it all runs the other way. A view taller than the window scrolls as usual until its end. On a
+  // phone, a short window or with reduced motion, the page just scrolls. Only transform and
+  // opacity move.
   let paged = false;
   const paging = gsap.matchMedia();
   paging.add('(min-width: 901px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)', () => {
@@ -177,6 +215,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   function setActive(i) {
     views.forEach((v, k) => v.classList.toggle('is-active', k === i));
     welcome.cvPause?.(i !== 0);
+    if (i === 1) queueMicrotask(markSeen); // once the move has measured what it moves
   }
 
   /** How far the window scrolls to show view i: its top under the bar, or, coming up into a view
@@ -188,6 +227,119 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     return up && v.offsetHeight > room + 2 ? top + v.offsetHeight - room : top;
   }
 
+  const GLIDE = 0.95; // seconds the window takes; the shared pieces travel with it
+
+  /** A copy of `el` in the fly layer, at its own size, its animations settled (a loop at rest). */
+  function ghost(el) {
+    const base = el.getBoundingClientRect();
+    const copy = el.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    copy.classList.add('cv-ghost-el');
+    const lift = h('div', { class: 'cv-ghost-lift' }, copy);
+    const box = h('div', { class: 'cv-ghost' }, lift);
+    box.style.width = `${base.width}px`;
+    box.style.height = `${base.height}px`;
+    flyLayer.append(box);
+    for (const a of copy.getAnimations({ subtree: true })) {
+      try {
+        if (Number.isFinite(a.effect?.getTiming().iterations)) a.finish(); else a.pause();
+      } catch { a.cancel(); }
+    }
+    return { box, lift, w: base.width, h: base.height };
+  }
+  /** Where `el` is on screen now, or (shift) once the window has glided by that much. */
+  const rectOf = (el, shift = 0) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top + shift, w: r.width, h: r.height };
+  };
+  /** The transform that lays a ghost over a box: stretched to it, or (uniform) scaled to its width and centred. */
+  const lay = (g, r, uniform) => {
+    if (!uniform) return { x: r.x, y: r.y, scaleX: r.w / g.w, scaleY: r.h / g.h };
+    const k = r.w / g.w;
+    return { x: r.x + (r.w - g.w * k) / 2, y: r.y + (r.h - g.h * k) / 2, scaleX: k, scaleY: k };
+  };
+
+  /** One element becomes another: both ghosts ride the same path, the first fading as the second appears. */
+  function morph(tl, src, dst, sr, dr, at) {
+    const a = ghost(src);
+    const b = ghost(dst);
+    gsap.set(a.box, lay(a, sr));
+    gsap.set(b.box, { ...lay(b, sr), opacity: 0 });
+    tl.to(a.box, { ...lay(a, dr), duration: GLIDE, ease: 'power3.inOut' }, at)
+      .to(a.box, { opacity: 0, duration: GLIDE * 0.45, ease: 'power1.in' }, at + GLIDE * 0.15)
+      .to(b.box, { ...lay(b, dr), duration: GLIDE, ease: 'power3.inOut' }, at)
+      .to(b.box, { opacity: 1, duration: GLIDE * 0.5, ease: 'power1.out' }, at + GLIDE * 0.3);
+  }
+  /** A piece flies from one place to another along a gentle arc (x and y on different curves); a
+   *  small one (lift) swells and tilts on the way, as if picked up, and settles into its seat. */
+  function travel(tl, el, sr, dr, at, { fadeOut = false, lift = 0 } = {}) {
+    const g = ghost(el);
+    const end = lay(g, dr, true);
+    gsap.set(g.box, lay(g, sr, true));
+    tl.to(g.box, { x: end.x, duration: GLIDE, ease: 'power3.inOut' }, at)
+      .to(g.box, { y: end.y, scaleX: end.scaleX, scaleY: end.scaleY, duration: GLIDE, ease: 'power2.inOut' }, at);
+    if (lift) {
+      tl.to(g.lift, { keyframes: [
+        { scale: 1 + lift, rotation: -10, duration: GLIDE * 0.45, ease: 'sine.out' },
+        { scale: 1, rotation: 0, duration: GLIDE * 0.55, ease: 'back.in(1.4)' },
+      ] }, at);
+    }
+    if (fadeOut) tl.to(g.box, { opacity: 0, duration: 0.18, ease: 'power1.in' }, at + GLIDE - 0.18);
+  }
+
+  /**
+   * What travels between two views, as flights added to the timeline. Returns the real elements to
+   * keep hidden while their ghosts fly (they show again when the ghosts land), and what to do on landing.
+   */
+  function flights(tl, from, to, shift) {
+    const hide = [];
+    const land = [];
+    const ids = crews.map((g) => g.id);
+    const dept = (id) => welcome.querySelector(`.cv-dept.is-${id}`);
+    const tab = (id) => crewView.querySelector(`.cv-tab.is-${id}`);
+    const tabBot = (id) => crewView.querySelector(`.cv-tab.is-${id} .cv-tab-bot`);
+    const readyBot = (id) => launchView.querySelector(`.cv-ready-bot.is-${id}`);
+    const core = welcome.querySelector('.cv-core');
+    const disc = document.querySelector('.ag-hub-disc');
+    const pair = `${from}>${to}`;
+    if (pair === '0>1' || pair === '1>0') {
+      const down = pair === '0>1';
+      ids.forEach((id, k) => {
+        const [src, dst] = down ? [dept(id), tab(id)] : [tab(id), dept(id)];
+        if (!src || !dst) return;
+        morph(tl, src, dst, rectOf(src), rectOf(dst, shift), k * 0.05);
+        hide.push(src, dst);
+      });
+      if (core && disc) {
+        // The mark docks into the medallion (which stays put: the bar doesn't scroll), or grows out of it.
+        if (down) { travel(tl, core, rectOf(core), rectOf(disc), 0, { fadeOut: true }); hide.push(core); land.push(() => gsap.fromTo(disc, { scale: 1.14 }, { scale: 1, duration: 0.6, ease: 'back.out(3)', clearProps: 'transform' })); }
+        else { travel(tl, core, rectOf(disc), rectOf(core, shift), 0); hide.push(core); }
+      }
+    } else if (pair === '1>2' || pair === '2>1') {
+      const down = pair === '1>2';
+      ids.forEach((id, k) => {
+        const [src, dst] = down ? [tabBot(id), readyBot(id)] : [readyBot(id), tabBot(id)];
+        if (!src || !dst) return;
+        travel(tl, src, rectOf(src), rectOf(dst, shift), k * 0.06, { lift: 0.9 });
+        hide.push(src, dst);
+        land.push(() => gsap.fromTo(dst, { scale: 1.18 }, { scale: 1, duration: 0.5, ease: 'back.out(3)', delay: k * 0.06, clearProps: 'transform' }));
+      });
+    }
+    return { hide, land };
+  }
+
+  /** A view's parts that move with depth: its rows, less the ones whose pieces fly (they only fade). */
+  function layers(view) {
+    const inner = view.firstElementChild;
+    const parts = [...inner.children];
+    const still = parts.filter((p) => p.matches('.cv-hq, .cv-tabs, .cv-go'));
+    const go = inner.querySelector('.cv-go');
+    const moving = parts.filter((p) => !still.includes(p));
+    if (go) moving.push(...[...go.children].filter((c) => !c.matches('.cv-ready')));
+    return { moving, still };
+  }
+
   function go(i) {
     if (i < 0 || i >= views.length || busy) return;
     const from = state.at;
@@ -196,36 +348,62 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       views[i].scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
       return;
     }
-    jump?.progress(1); // the last entrance, finished at once
-    const y = yOf(i, up);
+    jump?.progress(1); // the last move, finished at once
+    const y = Math.max(0, Math.min(yOf(i, up), document.documentElement.scrollHeight - window.innerHeight));
     if (i === from) { gsap.to(window, { scrollTo: { y, autoKill: false }, duration: 0.6, ease: 'power3.inOut' }); return; }
     const dir = up ? -1 : 1;
-    const out = views[from].firstElementChild;
-    const parts = [...views[i].firstElementChild.children];
+    const shift = window.scrollY - y; // how far everything on the page moves on screen by the end
+    const leaving = layers(views[from]);
+    const coming = layers(views[i]);
     state.at = i;
     setActive(i);
     paintNav();
-    warpNum.textContent = String(i + 1).padStart(2, '0');
-    warpLabel.textContent = VIEWS[i].label;
     busy = true;
-    html.classList.add('cv-jumping'); // the logo's SVG loops rest meanwhile (crew.css)
-    const arrived = () => {
-      busy = false;
-      quietUntil = performance.now() + 240;
-    };
+
+    let flown = { hide: [], land: [] };
     jump = gsap.timeline({
       onComplete: () => {
-        gsap.set([out, ...parts], { clearProps: 'transform,opacity' });
+        gsap.set([...leaving.moving, ...leaving.still, ...coming.moving, ...coming.still, ...flown.hide], { clearProps: 'transform,opacity' });
+        flyLayer.replaceChildren();
+        flyLayer.remove();
+        warp.remove();
         html.classList.remove('cv-jumping');
+        if (pillStale) { pillStale = false; launchView.querySelector('.cv-ready')?.replaceWith(readyPill()); }
       },
-    })
-      .to(out, { y: -dir * 110, scale: 0.9, opacity: 0, duration: 0.45, ease: 'power2.in' }, 0)
-      .fromTo(warpBand, { yPercent: dir > 0 ? 175 : -105 }, { yPercent: dir > 0 ? -105 : 175, duration: 1, ease: 'power2.inOut' }, 0)
-      .fromTo(warpTag, { opacity: 0, y: dir * 40, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: 'power2.out' }, 0.16)
-      .to(warpTag, { opacity: 0, y: -dir * 40, scale: 1.06, duration: 0.3, ease: 'power2.in' }, 0.56)
-      .to(window, { scrollTo: { y, autoKill: false }, duration: 0.9, ease: 'expo.inOut' }, 0.06)
-      .call(arrived, null, 0.96)
-      .from(parts, { y: dir * 80, opacity: 0, duration: 0.65, ease: 'power3.out', stagger: 0.06 }, 0.52);
+    });
+    // The pieces that travel (measured before anything moves), then the rest of the move around them.
+    document.body.append(warp, flyLayer);
+    flown = flights(jump, from, i, shift);
+    html.classList.add('cv-jumping'); // the logo's SVG loops rest meanwhile (crew.css)
+    gsap.set(flown.hide, { opacity: 0 });
+    jump
+      .to(window, { scrollTo: { y, autoKill: false }, duration: GLIDE, ease: 'power3.inOut' }, 0)
+      .call(() => { busy = false; quietUntil = performance.now() + 240; }, null, GLIDE)
+      .call(() => { gsap.set(flown.hide, { clearProps: 'opacity' }); flyLayer.replaceChildren(); flown.land.forEach((f) => f()); }, null, GLIDE + 0.14) // the last staggered flight lands at GLIDE + 0.12
+      // What you leave runs ahead of the scroll, the deeper rows faster.
+      .to(leaving.moving, { y: (k) => -dir * (70 + k * 28), opacity: 0, duration: GLIDE * 0.55, ease: 'power2.in', stagger: { each: 0.035, from: up ? 'end' : 'start' } }, 0)
+      .to(leaving.still, { opacity: 0, duration: GLIDE * 0.4, ease: 'power1.in' }, 0.05)
+      // What comes rises in behind it, row after row, and settles as the window stops.
+      .from(coming.moving, { y: (k) => dir * (110 + k * 34), opacity: 0, duration: GLIDE * 0.8, ease: 'power3.out', stagger: { each: 0.05, from: up ? 'end' : 'start' }, immediateRender: true }, GLIDE * 0.3)
+      .from(coming.still, { opacity: 0, duration: GLIDE * 0.5, ease: 'power1.out', immediateRender: true }, GLIDE * 0.35);
+    signpost(jump, from, i, dir);
+  }
+
+  /** The band of light and the next view's number, rolling over from the last one, and its name. */
+  function signpost(tl, from, to, dir) {
+    const num = (k) => h('b', {}, String(k + 1).padStart(2, '0'));
+    // The numbers stacked in the order they pass: going down the next one comes up from below.
+    warpRoll.replaceChildren(...(dir > 0 ? [num(from), num(to)] : [num(to), num(from)]));
+    warpName.textContent = VIEWS[to].label;
+    // The band enters at one edge of the window and leaves by the other, at an even pace, over
+    // everything (the bars included), so it reads as one sweep across the whole page.
+    const band = warpBand.offsetHeight || window.innerHeight * 0.5;
+    const [y0, y1] = dir > 0 ? [window.innerHeight, -band] : [-band, window.innerHeight];
+    tl.fromTo(warpBand, { y: y0 }, { y: y1, duration: GLIDE + 0.1, ease: 'sine.inOut' }, 0)
+      .fromTo(warpTag, { opacity: 0, scale: 0.9, y: dir * 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'power2.out' }, 0.08)
+      .fromTo(warpRoll, { yPercent: dir > 0 ? 0 : -50 }, { yPercent: dir > 0 ? -50 : 0, duration: 0.5, ease: 'expo.inOut' }, 0.18)
+      .fromTo(warpName, { yPercent: 115 }, { yPercent: 0, duration: 0.42, ease: 'power3.out' }, 0.3)
+      .to(warpTag, { opacity: 0, scale: 1.05, y: -dir * 26, duration: 0.3, ease: 'power2.in' }, 0.7);
   }
 
   /** Something under the pointer that scrolls itself that way (a list, a menu) keeps the wheel. */
@@ -308,6 +486,8 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   const leave = () => {
     if (location.hash.startsWith('#/crew') && page.isConnected) return;
     jump?.kill();
+    flyLayer.remove();
+    warp.remove();
     gsap.killTweensOf(window);
     paging.revert();
     watch.disconnect();
@@ -331,7 +511,12 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
 
   /** Back and Next in the footer: Next goes down the views, then (the step's own Next) to the Brief. */
   function paintNav() {
-    const next = { 0: { label: 'Meet the crew', onClick: () => go(1) }, 1: { label: 'Ready to build', onClick: () => go(2) } }[state.at] ?? null;
+    // In Meet the crew, Next walks through the crews still to check before it goes on.
+    const todo = nextUnseen();
+    const next = {
+      0: { label: 'Meet the crew', onClick: () => go(1) },
+      1: todo ? { label: `Next: ${crewName(todo)}`, onClick: () => openCrew(todo) } : { label: 'Ready to build', onClick: () => go(2) },
+    }[state.at] ?? null;
     setNav({
       prev: state.at > 0 ? { label: VIEWS[state.at - 1].label, onClick: () => go(state.at - 1) } : null,
       next,
@@ -346,9 +531,11 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     crewView.replaceChildren(h('div', { class: 'cv-in' },
       h('header', { class: 'cv-head' },
         h('div', { class: 'cv-head-text' },
-          h('p', { class: 'cv-kicker' }, h('b', {}, '02'), 'The crew'),
-          h('h2', { id: 'cv-crew-title' }, 'Meet the crew'),
-          h('p', {}, `${crews.length} crews, ${crewCount} members, orchestrated by a LangGraph graph that hands the work from one to the next. Pick a crew, see what each does, choose how it thinks.`)),
+          h('div', { class: 'cv-kick-row' },
+            h('p', { class: 'cv-kicker' }, h('b', {}, '02'), 'Meet the crew'),
+            setupMeter()),
+          h('h2', { id: 'cv-crew-title' }, 'Set up your crew'),
+          h('p', {}, `Choose the model behind every agent: open each of the ${crews.length} crews and set how its ${crewCount} members run. LangGraph hands the work from crew to crew.`)),
         h('div', { class: 'cv-tools' },
           h('div', { class: 'cv-tools-row' },
             h('div', { class: 'ag-segment cv-presets', role: 'radiogroup', 'aria-label': 'Preset' },
@@ -364,6 +551,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       tabs(),
       stage(crews[state.crew])));
     enter = '';
+    showSeen();
   }
 
   /** The crews as tabs along one wire: the work runs left to right, LangGraph carries it. */
@@ -374,7 +562,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
         const list = members.filter((m) => m.group === g.id);
         const on = i === state.crew;
         return h('button', {
-          type: 'button', role: 'tab', class: `cv-tab is-${g.id}${on ? ' is-on' : ''}`, id: `cv-tab-${g.id}`,
+          type: 'button', role: 'tab', class: `cv-tab is-${g.id}${on ? ' is-on' : ''}${seen.has(g.id) ? ' is-seen' : ''}`, id: `cv-tab-${g.id}`,
           'aria-selected': String(on), 'aria-controls': 'cv-stage', tabindex: on ? 0 : -1, style: { '--i': i },
           onclick: () => pickCrew(i),
         },
@@ -382,8 +570,46 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
         h('span', { class: 'cv-tab-text' },
           h('small', {}, String(i + 1).padStart(2, '0')),
           h('strong', {}, CREW_BLURB[g.id]?.name ?? g.name),
-          h('span', {}, makeupLine(list))));
+          h('span', {}, makeupLine(list))),
+        h('span', { class: 'cv-tab-state' },
+          h('span', { class: 'is-done' }, icon('check', 13), 'Checked'),
+          h('span', { class: 'is-todo' }, h('i', { 'aria-hidden': 'true' }), 'To check')));
       }));
+  }
+
+  /** How many crews are checked: one segment each, and the count. */
+  function setupMeter() {
+    return h('span', { class: 'cv-setup', role: 'status' },
+      h('span', { class: 'cv-setup-bar', 'aria-hidden': 'true' }, crews.map((g) => h('i', { class: `is-${g.id}${seen.has(g.id) ? ' is-on' : ''}` }))),
+      h('span', { class: 'cv-setup-text' }));
+  }
+  /** The checked crews, shown where they are (in place: a move may be measuring the views). */
+  function showSeen() {
+    const done = crews.filter((g) => seen.has(g.id)).length;
+    for (const g of crews) {
+      crewView.querySelector(`.cv-tab.is-${g.id}`)?.classList.toggle('is-seen', seen.has(g.id));
+      crewView.querySelector(`.cv-setup-bar .is-${g.id}`)?.classList.toggle('is-on', seen.has(g.id));
+    }
+    const text = crewView.querySelector('.cv-setup-text');
+    if (text) text.textContent = done === crews.length ? 'Every crew checked' : `${done} of ${crews.length} crews checked`;
+    crewView.querySelector('.cv-setup')?.classList.toggle('is-done', done === crews.length);
+    // The pill's bots may be flying in a move: it changes once the move is over.
+    if (jump?.isActive()) pillStale = true;
+    else launchView.querySelector('.cv-ready')?.replaceWith(readyPill());
+  }
+
+  /** On Ready to build: the crews, and (until every one is checked) the way back to the next one. */
+  function readyPill() {
+    const todo = nextUnseen();
+    const left = unseen().length;
+    return h('div', { class: `cv-ready${todo ? ' has-todo' : ''}`, 'aria-label': todo ? `${crews.length - left} of ${crews.length} crews checked` : `${crews.length} crews ready, ${crewCount} members` },
+      h('span', { class: 'cv-ready-bots', 'aria-hidden': 'true' },
+        crews.map((g) => h('span', { class: `cv-ready-bot is-${g.id}${seen.has(g.id) ? '' : ' is-unseen'}`, title: crewName(g) }, botHead(g.id, 'is-small')))),
+      todo
+        ? h('span', { class: 'cv-ready-text' },
+          h('b', {}, `${crews.length - left} of ${crews.length} crews checked`),
+          h('button', { type: 'button', class: 'cv-ready-link', onclick: () => openCrew(todo) }, `Check the ${crewName(todo)}`, icon('arrow-up-right', 12)))
+        : h('span', { class: 'cv-ready-text' }, h('b', {}, `${crews.length} crews ready`), h('small', {}, `${crewCount} members`)));
   }
 
   /** One crew: who it is, what it takes in and hands on, then its members with their settings. */
@@ -466,6 +692,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       approvals(),
       totals(),
       h('div', { class: 'cv-go' },
+        readyPill(),
         h('a', { class: 'cv-go-btn', href: '#/brief' }, icon('sparkles', 18), 'Describe your factory', icon('arrow-right', 18)),
         h('small', {}, 'Next: the Brief. The Clarifier starts by asking what matters.'))));
   }

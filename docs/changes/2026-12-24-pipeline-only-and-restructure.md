@@ -149,7 +149,7 @@ Also:
 ## Last pass: departments, no Pipeline crew, GSAP jumps, and the lag fixed
 
 **Welcome, redrawn as a company** (`hero.js`, `hero.css`). The orbit is gone. The Factory MAS mark
-is now headquarters in the middle, tagged **LangGraph orchestrator**. The three crews sit around
+is now headquarters in the middle (an orchestrator tag under it was later dropped). The three crews sit around
 it as departments: Spec on the left, Scene below, Simulation on the right. Each department card
 shows its bot, its name ("Department 01"), what it does, and its **team**: one avatar per member
 (AI agents solid, plain-code checks dashed) and a count such as "4 AI agents · 1 check". One
@@ -170,10 +170,28 @@ No setting was lost: the Pipeline had none.
 **Jumping between the views** (`crew-view.js`, GSAP 3 with `ScrollToPlugin`, added to
 `package.json`). On a desktop (at least 901px wide and 600px tall, without reduced motion) the
 views page. A turn of the wheel, a trackpad swipe, Page Down/Up, Space, ↓/↑, the footer's
-Back/Next, the pips and the department cards all use one timeline. The view you leave sinks back
-and fades. A band of teal light sweeps the screen in the direction you go, carrying the next
-view's number and name ("02 · Meet the crew"). The window glides there (`expo.inOut`), and the
-next view's parts rise in one after another. Input waits until the window arrives (about 1s), and
+Back/Next, the pips and the department cards all use one timeline. (The first version was only a
+band of teal light with the next view's name sweeping the screen while the views faded; it read
+like a slide change. The band is still there, now under the pieces that travel below.)
+
+The move is one continuous shot: nothing goes blank and no title card comes up. Pieces the two
+views share travel between them as copies in a fixed layer on `<body>` (`.cv-fly`), while the
+window glides (`power3.inOut`, 0.95s):
+
+- Welcome ↔ Meet the crew: each department card flies to its crew tab and turns into it (the card
+  fades as the tab appears on the same path). The mark at the centre docks into the medallion in
+  the top bar, which gives a small bounce as it arrives; going back up it comes out again.
+- Meet the crew ↔ Ready to build: each crew's robot lifts off its tab, swells and tilts on the
+  way, and settles into a new "3 crews ready" pill beside the launch button.
+- Around them, the rest moves with depth: the rows you leave run ahead of the scroll (the lower
+  ones further), and the next view's rows rise in behind it one after another.
+- A pip jump from Welcome to Ready to build (or back) shares no pieces, so it uses only the depth
+  move.
+- Under it all, the signpost: a band of light crosses the screen the way you go, and in it the next
+  view's number rolls over from the last one like a counter (01 → 02), its name rising under it.
+  It sits over the bars and the flying pieces, and the band crosses the whole window.
+
+Input waits until the window arrives (about 1s), and
 the glide a trackpad keeps sending after a swipe is not read as a new one, so one swipe moves
 exactly one view. A view taller than the window (the Scene crew at 900px high) scrolls normally
 to its end before the next jump. Something that scrolls by itself (a list, a menu) keeps the
@@ -215,3 +233,25 @@ The causes, each fixed:
    inside an SVG can only run on the main thread, so the logo still costs a little each frame
    (about 7% of the main thread at idle); it no longer drops frames.
 
+## Follow-up: the title line, the signpost back, and setting up the crew
+
+- **Welcome.** The "LangGraph orchestrator" tag under the mark is gone (the lede of Meet the crew
+  still names LangGraph). The line over the mark, *Intelligent Multi-Agent Factory Simulation*,
+  is now the page's title: a glass pill with a beam of light running round its rim (a conic sweep
+  turning behind the glass, transform only), the words in the display font with *Multi-Agent* lit
+  in a teal gradient, and a sheen crossing them every few seconds. On load the words blur in one
+  after another (GSAP, once). (A first try, a mono line between two hairlines that decoded from
+  noise, was dropped.) On a phone the words wrap inside the pill.
+- **The signpost** is back in the move between views (see above), with the number rolling over.
+  It sits over everything (the bars and the flying pieces included, so nothing hides it), and its
+  band enters at one edge of the window and leaves by the other at an even pace, one sweep across
+  the whole page.
+- **Meet the crew is now a setup.** Its heading is *Set up your crew*, and the lede says what to
+  do: choose the model behind every agent, crew by crew. Each crew tab says **Checked** once it was
+  opened there, or **To check** with a waiting amber dot; a meter by the kicker counts them ("1 of
+  3 crews checked", one segment a crew). Until all are checked, the footer's Next is *Next: Scene
+  crew* (the next crew still to check) instead of *Ready to build*. Nothing is blocked: the wheel
+  and the pips still go on, and on Ready to build the crews pill then reads "2 of 3 crews
+  checked" with the unseen crew's bot greyed out and a link back to it (*Check the Simulation
+  crew*). What was opened is kept for the session (`twingen.agent.crewSeen`), and Start over
+  clears it.

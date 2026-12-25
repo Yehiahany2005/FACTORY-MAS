@@ -55,3 +55,6 @@ src/station/drafts/
 agent/edits/
 # pytest cache (sim/)
 .pytest_cache/
+
+# Vite dev-server cache
+.vite/
