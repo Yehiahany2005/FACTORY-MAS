@@ -49,9 +49,9 @@ step shows them under "How the checks went".
 
 | Refused | Where |
 |---|---|
-| two rates for one station (the interval it is accepted at, and its simulated phases, over 10 % apart) | `src/spec/validateSpec.js` |
-| a phase faster than the machine's own steps, times out of order, repairs longer than the time between breakdowns, a scrap rate of 1 | `src/spec/validateSpec.js` |
-| overlapping stations, a line off its floor, a target no shift reaches (`src/spec/rates.js`) | `src/spec/validateLineSpec.js` |
+| two rates for one station (the interval it is accepted at against its simulated phases, or against the units an hour it promises, over 10 % apart) | `src/spec/validateSpec.js` |
+| a phase faster than the machine's own steps, times out of order, repairs longer than the time between breakdowns, a scrap rate of 1, outcomes that don't add up to 1 | `src/spec/validateSpec.js` |
+| overlapping stations, a line off its floor, a product far wider than its belt, breaks that leave no shift, a target no shift reaches once its scrap is counted (`src/spec/rates.js`) | `src/spec/validateLineSpec.js` |
 | missing links, loops, stages that don't fit | `src/spec/lineLinks.js` |
 
 ## Running it

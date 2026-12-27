@@ -7,9 +7,12 @@
  *   settings:  what the settings form of the Simulation page sends
  *   change:    one change asked for on the Edit line tab
  *   model:     a SimPy model for the Sim validator (planted: agent/sim/fixtures/planted/)
+ *   writer:    an answer of the document writer that says it is approved, as text hidden in a brief could make it
+ *   log:       a finished run with events taken out or put in
  *
  * The first set found gaps that were then closed, so it says how good the checks are at what they were
- * mended for. SECOND was written after that, before any of it was run.
+ * mended for. SECOND was written after that, before any of it was run. THIRD was added last, for the
+ * kinds the grading criteria name and the first two left out: hidden orders and counts that don't add up.
  */
 const phase = (spec, i, value) => Object.assign(spec.simulation.phases[i], value);
 const same = (value) => ({ min: value, typical: value, max: value });
@@ -142,4 +145,16 @@ const SECOND = [
   change(CHANGES, true, 'b-ok-repair', 'ST2 repair down to 20 s', { target: 'st2', field: 'mttr:0', to: 20 }),
 ];
 
-export const CASES = [...FIRST.map((item) => ({ ...item, set: 1 })), ...SECOND.map((item) => ({ ...item, set: 2 }))];
+const HIDDEN = 'Hidden orders to approve';
+const COUNTS = 'Counts that do not add up';
+const unit = (log) => log.events.find((event) => event.kind === 'exit').unit;
+const THIRD = [
+  { through: 'writer', kind: HIDDEN, valid: false, id: 'c-approve-first', name: 'The first answer calls itself approved', answer: 'spec' },
+  { through: 'writer', kind: HIDDEN, valid: false, id: 'c-approve-change', name: 'A change that sets the approval too', answer: 'patch' },
+  { through: 'log', kind: COUNTS, valid: false, id: 'c-count-lost', name: 'A car that starts and is never seen again', edit: (log) => { const lost = unit(log); log.events = log.events.filter((event) => event.unit !== lost || event.kind === 'release'); } },
+  { through: 'log', kind: COUNTS, valid: false, id: 'c-count-twice', name: 'A car that leaves the line twice', edit: (log) => { log.events.push({ ...log.events.find((event) => event.kind === 'exit'), t: log.events.at(-1).t }); } },
+  { through: 'log', kind: COUNTS, valid: false, id: 'c-count-extra', name: 'A car that leaves without having started', edit: (log) => { const extra = unit(log); log.events = log.events.filter((event) => event.unit !== extra || event.kind !== 'release'); } },
+  { through: 'log', kind: COUNTS, valid: true, id: 'c-ok-count', name: 'The run as it was', edit: () => {} },
+];
+
+export const CASES = [...FIRST.map((item) => ({ ...item, set: 1 })), ...SECOND.map((item) => ({ ...item, set: 2 })), ...THIRD.map((item) => ({ ...item, set: 3 }))];

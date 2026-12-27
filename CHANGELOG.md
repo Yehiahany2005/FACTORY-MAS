@@ -4,6 +4,18 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- **Everything measured, in one table** (`results/`): improvement (as it is, tuned, upgraded, both, on
+  two sets of fresh shifts), lines of 3 to 24 stations, and a fixed set of wrong and right inputs. Each
+  is one command that keeps its result, and `npm run results-table` puts them in one table. The
+  scorer for a published line is ready (`npm run accuracy`).
+- **One version followed through every stage.** `npm run trace` takes a line, or one change to it, from the
+  documents through the model, the validator, the 3D line and 30 shifts, plants a wrong link on the way and
+  writes a page of what matched. The five decisions and everything that waits for the engineer are drawn in
+  `docs/architecture/DECISIONS_AND_APPROVALS.md`.
+- **A lost unit is caught** when a run says it finished: every unit must have left the line.
+- **Five more impossible inputs are refused**, found by that set: more units an hour than the station's
+  own pace, a target that forgets the scrap, breaks that leave no shift, outcomes that add up to more
+  than every unit, and a product more than twice as wide as its belt.
 - **Every number can be followed back to its run.** "Where do these numbers come from?" under each
   result shows the line version, the change, the mode, seeds, shift, unit balance, model and commit,
   and "Run it again and compare" checks that the same run gives the same numbers.

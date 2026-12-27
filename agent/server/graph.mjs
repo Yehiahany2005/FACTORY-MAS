@@ -249,7 +249,7 @@ export class Orchestrator {
     return { gate: gate?.gate ?? null, allowed: gate?.allowed ?? [], next: state.next, last: state.values.last ?? null, steps: state.values.steps ?? 0 };
   }
 
-  /** The graph as a Mermaid flowchart (npm run agent:graph). */
+  /** The graph as a Mermaid flowchart (GET /agent-api/graph). */
   async mermaid() {
     return (await this.graph.getGraphAsync()).drawMermaid();
   }

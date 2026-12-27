@@ -25,6 +25,7 @@ FactoryMAS/
 ├── agent/                  the agents and the server that runs them (Node.js)
 ├── sim/                    the SimPy library and each line's simulation model (Python)
 ├── scripts/                command-line tools behind the npm scripts
+├── results/                everything measured, and the one table made from it (README.md: how to read it)
 ├── tests/                  repository-level smoke test
 ├── public/                 files served as they are (favicon, Draco decoder)
 │
@@ -162,7 +163,7 @@ are read by the code at run time: keep their names and places.
 | `pilot/` | **Builder**: Claude Code in an offline Docker sandbox writes the station (`PROMPT*.md`, `run-pilot.sh`) | `pilot/README.md` |
 | `review/` | **Visual reviewer** and **Fixer**: judge screenshots against the spec, fix, repeat (`REVIEWER.md`, `FIXER*.md`) | `review/README.md` |
 | `line-builder/` | plain code that lays out a line's files and its review criteria, writes a version's files (`version-files.mjs`) and the team's inspection station (`inspection-station.mjs`) | – |
-| `sim/` | **simulation crew**: Sim modeller / fixer (`modeller.mjs`, `prompt.mjs`), the plain-code Sim validator, the **Analyst**, the Optimizer's settings (`optimizer.mjs`; the search is `sim/twinsim/optimize.py`); the one format for a change to a line (`changes.mjs`) and the matching report over documents, params, SimPy run and 3D (`layout-diff.mjs`); where a result came from (`source.mjs`) | – |
+| `sim/` | **simulation crew**: Sim modeller / fixer (`modeller.mjs`, `prompt.mjs`), the plain-code Sim validator, the **Analyst**, the Optimizer's settings (`optimizer.mjs`; the search is `sim/twinsim/optimize.py`); the one format for a change to a line (`changes.mjs`) and the matching report over documents, params, SimPy run and 3D (`layout-diff.mjs`); where a result came from (`source.mjs`); the evaluation's plain code (`evaluate.mjs`, `accuracy.mjs`, `results-table.mjs`) | – |
 | `editor/` | **Part editor** agent: one sentence about one part → a new version of the line | – |
 | `mock/` | saved runs every role can replay for free (**Mock** in step 1) | `mock/README.md` |
 | `config/` | `prices.json` (model prices); `crew.json` is this machine's crew choice (git-ignored) | – |
@@ -183,6 +184,15 @@ line's `model.py` and `params.json`. Tests in `sim/tests/` (`npm run test:sim`).
 | `check-imports.mjs` | `npm run check:imports` | generated code imports only what its folder allows |
 | `check-product.mjs` | `npm run check:product` | a line's product passes its checks before stations are built on it |
 | `sim.mjs` | `npm run sim` / `npm run test:sim` | the simulation from the terminal |
+| `layout-diff.mjs` | `npm run layout-diff -- <line>` | counts where a line's documents, params, SimPy run and 3D line differ |
+| `record-trial.mjs` | `npm run trial -- <line>` | keeps a run in `results/trials/`; `--check <file>` runs one again and compares |
+| `improve.mjs` | `npm run improve -- <line>` | the line as it is, tuned, with an upgrade, and both, twice on fresh shifts |
+| `trace.mjs` | `npm run trace -- <line>` | follows one version, or one change, through every stage |
+| `scalability.mjs` | `npm run scalability` | lines of 3 to 24 stations: run times, wrong links, misplaced stations |
+| `robustness.mjs` | `npm run robustness` | a fixed set of wrong and right inputs (`robustness-cases.mjs`) through the checks |
+| `accuracy.mjs` | `npm run accuracy` | a generated line against a published one |
+| `compare-trials.mjs` | `npm run compare-trials` | two kept results, measure by measure |
+| `results-table.mjs` | `npm run results-table` | everything in `results/` as one table |
 
 ## `docs/`
 

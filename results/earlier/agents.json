@@ -1,0 +1,15 @@
+{
+ "about": "Measured before results/ existed. Copied by hand from docs/architecture/STATION_BUILDER_AGENT.md; the run records were never committed, so these rows can't be run again from here. Costs are at API prices.",
+ "rows": [
+  { "what": "Clarifier, seven test conversations, Sonnet 5.5", "measure": "Passed", "value": "7 of 7", "outcome": "chosen", "costUsd": 0.83, "from": "section 23, 2026-12-11" },
+  { "what": "Clarifier, seven test conversations, Opus 5.5", "measure": "Passed", "value": "7 of 7", "outcome": "as good, 2.5 times the cost", "costUsd": 2.09, "from": "section 23, 2026-12-11" },
+  { "what": "Clarifier, seven test conversations, Haiku 5.5", "measure": "Passed", "value": "6 of 7", "outcome": "one failed", "costUsd": 0.06, "from": "section 23, 2026-12-11" },
+  { "what": "Document writer, seven briefs, Sonnet 5.5, first run", "measure": "Passed", "value": "6 of 7", "outcome": "failed: stopped by the usage limit", "costUsd": null, "from": "section 24, 2026-12-11" },
+  { "what": "Document writer, seven briefs, Sonnet 5.5, that one again", "measure": "Passed", "value": "7 of 7", "outcome": "passed", "costUsd": null, "from": "section 24, 2026-12-12" },
+  { "what": "Builder, station ST2, Sonnet 5.5", "measure": "Time", "value": "25 min", "outcome": "chosen", "costUsd": 1.82, "from": "section 21, 2026-12-10" },
+  { "what": "Builder, station ST2, Opus 5.5", "measure": "Time", "value": "22 min", "outcome": "1.9 times the cost", "costUsd": 3.45, "from": "section 21, 2026-12-10" },
+  { "what": "Reviewer, six planted faults, Sonnet 5.5", "measure": "Found", "value": "5 of 6", "outcome": "one missed: gripper fingers through the bed, seen but rated minor", "costUsd": 1.29, "from": "section 22, 2026-12-10" },
+  { "what": "Reviewer, six planted faults, Opus 5.5", "measure": "Found", "value": "6 of 6", "outcome": "all found", "costUsd": 3.18, "from": "section 22, 2026-12-10" },
+  { "what": "First toy car line, line check, Sonnet", "measure": "Cars out", "value": "18 of 20", "outcome": "failed: two rejected cars were not counted; fixed in the program", "costUsd": null, "from": "decision D44, 2026-12-16" }
+ ]
+}

@@ -272,7 +272,7 @@ npm run trial -- --check results/trials/2026-12-27-toy-car-as-built.json   # the
 |---|---|
 | `name`, `date`, `notes`, `outcome` | what it is, when, and what came out in one line |
 | `git` | the commit it ran on, and whether the code had changes not committed (`changed`) |
-| `line`, `source` | the line's id, name, version and document revision; `generated`, `hand-built` or `optimized` |
+| `line`, `source` | the line's id, name, version and document revision; `generated`, `hand-built`, `optimized` or `synthetic` (a line made to measure size) |
 | `mode`, `seeds`, `shift`, `settings` | how it was run, and what the user had set on the page |
 | `hashes` | SHA-256 of the model, the params and the approved documents |
 | `agent`, `runMs` | what the agents took to make the line, in dollars and minutes (0 on Mock, null when not known), and how long the experiment ran |

@@ -8,10 +8,13 @@ Every number in the report and slides should come from here. [RESULTS.md](RESULT
 | `trials/` | whole experiments that run again: params, model, seeds, results | `npm run trial`, `npm run improve`, `npm run scalability`, "Save as trial" on the page |
 | `scalability/` | lines of 3, 6, 12 and 24 stations: run times, wrong links, misplaced stations | `npm run scalability` |
 | `robustness/` | a fixed set of wrong and right inputs through the checks | `npm run robustness` |
+| `trace/` | one change to a line followed through documents, params, model, validator, 3D and 30 shifts; the `.md` beside each file is the page to read | `npm run trace` |
+| `earlier/` | what the agents scored before this folder existed, failures too | copied by hand from the design notes |
 | `reference/`, `accuracy/` | a published line, and how close a generated one comes to it | `npm run accuracy` (not run yet) |
 
 ```bash
 npm run improve -- toy-car-line-sonnet --goal leadTime     # as it is, tuned, upgraded, both; twice
+npm run trace -- toy-car-line-sonnet --change belt:ST1:capacity=1
 npm run compare-trials -- results/baseline/toy-car-line-sonnet.json results/trials/<file>.json
 npm run trial -- --check results/trials/<file>.json         # the same numbers again?
 npm run results-table                                       # after any of them
@@ -29,10 +32,20 @@ No file is ever written over: a second one of a day gets "-2".
   station on the page. The added stations are quick, so the slowest station stays the same: this
   measures the program, not a better factory. A wrong link and a misplaced station are planted at each
   size to show the report would see one.
+  A line document takes at most 12 stations (`src/spec/line-spec.schema.json`), so the 24-station line runs
+  and matches in 3D but could not be ordered from the page: that limit is there because each station is
+  built by an agent.
 - **Robustness.** Set 1 found three gaps on its first run (`2026-12-27.json`), which were then closed, so its later
   results only show they stay closed. Set 2 was written afterwards and run unseen: **2 of 18 wrong inputs
   were accepted** (`2026-12-27-2.json`). That is the fair figure. Both were closed after it. One case of set 1
   was written wrongly (it left a guess pointing at a breakdown it had removed) and was corrected
   before the first kept run. The repairs a document needed come from three saved live runs, chosen because they
   ended well, so they are not a success rate.
+  Set 3 was added last, for hidden orders to approve and counts that don't add up. Its first run accepted 1 of 5:
+  a car that vanished in a run that said it had finished (`2026-12-27-4.json`). That was closed too.
+- **Changes to a line.** Each trace plants a wrong link first and shows it refused, then the change itself. A
+  "mismatch" is a station, link, belt size, time or count that differs between the documents, the params, the
+  SimPy run and the 3D line.
+- **Textbook laws.** Little's law is taken over the whole shift, breaks too. It isn't met exactly because a shift
+  starts with an empty line and ends with a full one.
 - **Accuracy.** Waits for the reference line. Every row of it will say published, hand-built or generated.

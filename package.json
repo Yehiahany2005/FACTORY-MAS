@@ -21,6 +21,7 @@
     "compare-trials": "node scripts/compare-trials.mjs",
     "scalability": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/scalability.mjs",
     "robustness": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/robustness.mjs",
+    "trace": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/trace.mjs",
     "accuracy": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/accuracy.mjs",
     "results-table": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/results-table.mjs",
     "test:sim": "node scripts/sim.mjs --pytest"

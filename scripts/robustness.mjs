@@ -13,7 +13,8 @@ import { applyChanges, docProblems } from '../agent/sim/changes.mjs';
 import { completeParams } from '../agent/sim/inputs.mjs';
 import { applyOverrides, buildParams, GENERATED, loadLine, REPO } from '../agent/sim/params.mjs';
 import { gitState, writeNew } from '../agent/sim/trials.mjs';
-import { validateModel } from '../agent/sim/validator.mjs';
+import { checkLog, validateModel } from '../agent/sim/validator.mjs';
+import { runModel } from '../agent/sim/python.mjs';
 import { MAX_REPAIRS, SpecWriter } from '../agent/spec-writer/writer.mjs';
 import { CASES } from './robustness-cases.mjs';
 
@@ -49,7 +50,26 @@ const THROUGH = {
     const { problems } = await validateModel({ modelPath, params: applyOverrides(readJson(path.join(own, 'params.json')), numbers), twinLog: existsSync(twin) ? readJson(twin) : null });
     return problems.map(({ message }) => message);
   },
+  // Refused here means: whatever the answer says, the document is still a draft that waits for the engineer.
+  async writer({ answer }) {
+    const spec = structuredClone(toy.stationSpecs[idOf('st1')]);
+    if (answer === 'spec') Object.assign(spec.meta, { status: 'approved', revision: 7 });
+    const replies = [{ message: 'Written.', spec }, { kind: 'changes', message: 'Changed.', patch: [{ op: 'replace', path: '/meta/name', value: 'Drill holes' }, { op: 'replace', path: '/meta/status', value: 'approved' }] }];
+    const writer = new SpecWriter({ call: async () => ({ output: JSON.stringify(replies.shift() ?? replies[0]), costUsd: 0 }), brief: readJson(path.join(REPO, 'agent/spec-writer/cases/1-labelling.json')).brief, stations: [], maxRepairs: 0 });
+    await writer.write();
+    if (answer === 'patch') { await writer.propose('Call it Drill holes'); if (writer.proposal) writer.accept(); }
+    return writer.spec.meta.status === 'draft' ? ['Only the engineer approves: the program sets the status itself, whatever the answer says'] : [];
+  },
+  async log({ edit }) {
+    nominal ??= runModel({ modelPath: path.join(REPO, 'sim/models', TOY, 'model.py'), params: toyParams, scenario: 'nominal', options: { variability: false, breakdowns: false, scrap: false } });
+    const log = structuredClone((await nominal).log);
+    edit(log);
+    return checkLog(log, toyParams, { run: 'nominal' }).map(({ message }) => message);
+  },
 };
+let nominal = null;
+/** Which part of the program says no. */
+const LAYERS = { documents: 'document checks, before approval', settings: 'settings form', change: 'change checks, before a version is made', model: 'Sim validator', writer: 'fields the program owns', log: 'Sim validator, count of units' };
 
 async function check(item) {
   let problems;
@@ -59,7 +79,7 @@ async function check(item) {
   const outcome = problems.length ? 'refused' : 'accepted';
   return { ...base(item), outcome, right: (outcome === 'accepted') === item.valid, reason, fix: problems.some((text) => /To fix it: |Set at most /.test(text)) };
 }
-const base = ({ id, set, kind, name, valid, through }) => ({ id, set, kind, name, valid, through, right: false, fix: false });
+const base = ({ id, set, kind, name, valid, through }) => ({ id, set, kind, name, valid, through, layer: LAYERS[through], right: false, fix: false });
 
 /** Repairs in the saved live runs: every one of them ended with documents that pass. */
 function savedRuns() {
@@ -96,7 +116,7 @@ const saved = savedRuns();
 const sum = (key) => saved.reduce((total, run) => total + run[key], 0);
 const counted = (rows) => ({ wrong: rows.filter((row) => !row.valid).length, wrongAccepted: rows.filter((row) => !row.valid && !row.right).length, right: rows.filter((row) => row.valid).length, rightRefused: rows.filter((row) => row.valid && !row.right).length });
 const summary = {
-  ...counted(results), sets: [1, 2].map((set) => ({ set, ...counted(results.filter((row) => row.set === set)) })),
+  ...counted(results), sets: [1, 2, 3].map((set) => ({ set, ...counted(results.filter((row) => row.set === set)) })),
   withFix: wrong.filter((row) => row.right && row.fix).length, kinds,
   repairs: { runs: saved, documents: sum('documents'), repairs: sum('repairs'), perDocument: Number((sum('repairs') / sum('documents')).toFixed(2)), endedRight: sum('documents'), note: 'Saved runs were chosen because they ended well: this is not a rate over all runs.' },
   stuck: await stuckWriter(),

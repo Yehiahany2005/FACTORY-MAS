@@ -232,6 +232,8 @@ export function checkLog(log, params, { run = 'run' } = {}) {
   const inLine = where.size + [...onBelt.values()].reduce((sum, count) => sum + count, 0) + [...released].filter((unit) => !visits.has(unit)).length;
   const [good, scrapped] = ['exit', 'reject'].map((kind) => log.events.filter((event) => event.kind === kind).length);
   if (released.size !== good + scrapped + inLine) add('balance', `the units don't add up: ${released.size} started, but ${good} good + ${scrapped} scrapped + ${inLine} still in the line is ${good + scrapped + inLine}`);
+  // A whole run ends with an empty line, so a unit still in it was lost on the way.
+  if (!shift && summary.finished && inLine) add('balance', `the run says it finished, but ${inLine} of ${released.size} units never left the line`);
 
   // (7) The bottleneck bound.
   const bound = throughputBound(params);

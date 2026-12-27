@@ -96,7 +96,7 @@ for (const size of options.sizes) {
   const nominal = answer(await runModel({ modelPath: MODEL, params: applyOverrides(params), scenario: 'nominal', options: { variability: false, breakdowns: false, scrap: false } }), 'nominal').log;
   const [base] = results.scenarios;
   const row = {
-    stations: size, documentProblems: problems.length, checkSeconds, exactSeconds, seedsSeconds, events: log.events.length,
+    stations: size, documentProblems: problems.length, refusedBecause: problems[0] ?? null, checkSeconds, exactSeconds, seedsSeconds, events: log.events.length,
     logProblems: checkLog(log, params, { run: 'deterministic' }).length,
     output: base.kpis.output, most: idealMaximum(params.stations, params.operations.shift).units, balance: base.balance,
     scene: options.scene ? await scene(size, docs, params, nominal) : null,
@@ -108,7 +108,7 @@ for (const size of options.sizes) {
   row.trial = path.relative(REPO, writeTrial(trial));
   rows.push(row);
   const { scene: s } = row;
-  console.log(`${String(size).padStart(2)} stations · checks ${checkSeconds} s, ${row.documentProblems} problems · one shift ${exactSeconds} s (${row.events} events, ${row.logProblems} problems) · 30 shifts ${seedsSeconds} s, ${row.output.mean} good units (most: ${row.most})${s ? ` · 3D built in ${s.buildSeconds} s, run in ${s.runSeconds} s · ${s.mismatches} of ${s.comparisons} differ: ${s.wrongLinks} wrong links, ${s.misplaced} misplaced (planted: ${s.planted.wrongLinks} and ${s.planted.misplaced} found)` : ''}`);
+  console.log(`${String(size).padStart(2)} stations · checks ${checkSeconds} s, ${row.refusedBecause ? `refused (${row.refusedBecause})` : 'accepted'} · one shift ${exactSeconds} s (${row.events} events, ${row.logProblems} problems) · 30 shifts ${seedsSeconds} s, ${row.output.mean} good units (most: ${row.most})${s ? ` · 3D built in ${s.buildSeconds} s, run in ${s.runSeconds} s · ${s.mismatches} of ${s.comparisons} differ: ${s.wrongLinks} wrong links, ${s.misplaced} misplaced (planted: ${s.planted.wrongLinks} and ${s.planted.misplaced} found)` : ''}`);
 }
 const date = new Date().toISOString();
 const kept = { format: 'factorymas-scalability', formatVersion: 1, date, git: gitState(), computer: { cpu: os.cpus()[0].model, cores: os.cpus().length, node: process.version }, base: BASE, rows };

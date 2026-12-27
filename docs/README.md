@@ -8,6 +8,7 @@ Start with the [repository README](../README.md) (what Factory MAS is, how to ru
 | Document | What it covers |
 |---|---|
 | [architecture/STATION_BUILDER_AGENT.md](architecture/STATION_BUILDER_AGENT.md) | The design record of the multi-agent pipeline: every agent role, the orchestrator, the sandbox, the checks, and the numbered decisions D1–D52 |
+| [architecture/DECISIONS_AND_APPROVALS.md](architecture/DECISIONS_AND_APPROVALS.md) | One picture for each decision the agents make, the rule for the best run, and everything that waits for the engineer |
 | [architecture/PROJECT_OVERVIEW.md](architecture/PROJECT_OVERVIEW.md) | The project at a glance |
 | [architecture/STATIONS_TECHNICAL.md](architecture/STATIONS_TECHNICAL.md) | How the hand-written stations and lines are built |
 
