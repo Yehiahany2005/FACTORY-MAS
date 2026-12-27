@@ -112,6 +112,9 @@ function indexSpec(spec, { error }) {
   };
   const steps = unique(spec.process.steps, '/process/steps', 'step');
   const outcomes = unique(spec.process.outcomes ?? [], '/process/outcomes', 'outcome');
+  const shares = (spec.process.outcomes ?? []).map(({ share }) => share);
+  const total = shares.reduce((sum, share) => sum + share, 0);
+  if (shares.length && shares.every((share) => typeof share === 'number') && Math.abs(total - 1) > 0.001) error('/process/outcomes', `the outcomes' shares add up to ${round3(total)}, not 1: every unit has exactly one outcome`, 'make the shares add up to 1 (0.95 and 0.05)');
   const states = unique(spec.states.list, '/states/list', 'state');
   unique(spec.kpis, '/kpis', 'KPI');
   unique(spec.acceptance, '/acceptance', 'criterion');

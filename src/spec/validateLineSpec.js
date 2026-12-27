@@ -54,6 +54,7 @@ export function validateLineSpec(line, { stations = null } = {}) {
   checkIds(line, report);
   checkChain(line, report);
   checkTemplate(line, report);
+  checkProduct(line, report);
   checkBuffers(line, report);
   checkAssumptions(line, report);
   if (stations) {
@@ -112,6 +113,13 @@ function checkChain(line, { error, warn }) {
   });
   const last = line.stations.at(-1);
   if (last && last.gives !== order.at(-1)) warn(`/stations/${line.stations.length - 1}/gives`, `the last station gives '${last.gives}', not the product's last stage '${order.at(-1)}': the later stages are never reached`);
+}
+
+/** What rides on the belt (the product, or its carrier) may stick out of it, not be twice as wide. */
+function checkProduct(line, { error }) {
+  const riding = line.product.carrier ?? line.product;
+  const [, , width] = riding.size;
+  if (width > 2 * line.belt.width) error(line.product.carrier ? '/product/carrier/size/2' : '/product/size/2', `${riding.name} is ${width} m wide, more than twice the belt's ${line.belt.width} m: it would not ride on it`, `make the belt at least ${Math.ceil(width * 100) / 100} m wide, or check the size (length, height, width in metres)`);
 }
 
 function checkTemplate(line, { error }) {

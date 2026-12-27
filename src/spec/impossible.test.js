@@ -57,6 +57,11 @@ describe('impossible inputs', () => {
     refusal((_, specs) => { specs[ST3].simulation.scrapRate = 1; }, /never make a good one/);
   });
 
+  it('refuses outcomes that add up to more than every unit, and a product that can\'t ride on the belt', () => {
+    refusal((_, specs) => { specs[ST3].process.outcomes[1].share = 0.2; }, /shares add up to 1.15/);
+    refusal((line) => { line.product.size = [0.1, 0.045, 1.1]; }, /more than twice the belt's 0.1 m/);
+  });
+
   it('refuses stations that overlap, and the gap it suggests really clears them', () => {
     const wide = (line, specs) => { const { footprint } = specs[ST1].layout; footprint.size = [footprint.size[0] + 4, footprint.size[1]]; };
     const { fix } = refusal(wide, /overlap/);
