@@ -59,6 +59,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PAYBACK_LIMIT } from '../../src/sim/worth.js';
+import { LEAST_WORK, scrapText } from '../../src/spec/rates.js';
 import { analystPrompt, analystReport, analystTurn, checkScenario, overviewOf, scenariosOf } from '../sim/analyst.mjs';
 import { documentInputs } from '../sim/documents.mjs';
 import { checkInputs, completeParams, inputSet, lineInputs } from '../sim/inputs.mjs';
@@ -192,7 +193,7 @@ const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 function targetProblem({ target, shift }, stations) {
   const most = idealMaximum(stations, shift);
   if (!target?.perShift || target.perShift <= most.units) return [];
-  return [`A target of ${target.perShift} is more than this line could ever make: ${most.station.code} ${most.station.name} takes ${Math.round(most.cycle * 100) / 100} s a unit, so the ${plannedSeconds(shift) / 60} working minutes of a shift give at most ${most.units}. Set at most ${most.units}, or make ${most.station.code} faster.`];
+  return [`A target of ${target.perShift} is more than this line could ever make: ${most.station.code} ${most.station.name} takes ${Math.round(most.cycle * 100) / 100} s a unit, so the ${plannedSeconds(shift) / 60} working minutes of a shift${scrapText(most.good)} give at most ${most.units}. Set at most ${most.units}, or make ${most.station.code} faster.`];
 }
 
 /**
@@ -221,6 +222,8 @@ export function checkSettings(input, base) {
     sorted.slice(1).forEach((item, i) => {
       if (item.afterHours * 60 < sorted[i].afterHours * 60 + sorted[i].minutes) problems.push(`${item.name} starts before ${sorted[i].name} ends.`);
     });
+    const resting = breaks.reduce((sum, item) => sum + item.minutes, 0);
+    if (!problems.length && resting > lengthHours * 60 * (1 - LEAST_WORK)) problems.push(`The breaks leave ${Math.round(lengthHours * 60 - resting)} of the shift's ${lengthHours * 60} minutes to work: keep them to ${lengthHours * 60 * (1 - LEAST_WORK)} minutes, or make the shift longer.`);
     const shiftsPerWeek = Number(ops.shiftsPerWeek);
     if (!(Number.isInteger(shiftsPerWeek) && shiftsPerWeek >= 1 && shiftsPerWeek <= 21)) problems.push('Shifts a week: a whole number from 1 to 21.');
     const start = ops.start === 'running' ? 'running' : ops.start === 'empty' || ops.start == null ? 'empty' : null;

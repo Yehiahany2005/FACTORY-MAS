@@ -7,6 +7,9 @@
  *   settings:  what the settings form of the Simulation page sends
  *   change:    one change asked for on the Edit line tab
  *   model:     a SimPy model for the Sim validator (planted: agent/sim/fixtures/planted/)
+ *
+ * The first set found gaps that were then closed, so it says how good the checks are at what they were
+ * mended for. SECOND was written after that, before any of it was run.
  */
 const phase = (spec, i, value) => Object.assign(spec.simulation.phases[i], value);
 const same = (value) => ({ min: value, typical: value, max: value });
@@ -28,7 +31,7 @@ const SHAPE = 'Missing or wrong values';
 const SETTINGS = 'Shift and money';
 const CHANGES = 'Changes to a line';
 
-export const CASES = [
+const FIRST = [
   documents(RATES, false, 'rate-interval', 'ST3 accepted at one car every 5 s, simulated at 15 s', (line, st) => { interval(st.st3).target = 5; }),
   documents(RATES, false, 'rate-simulated', 'ST1 simulated at over a minute a car, accepted at 12 s', (line, st) => { phase(st.st1, 1, same(60)); }),
   documents(RATES, false, 'rate-faster-than-motion', 'ST1 simulated faster than its own steps', (line, st) => { phase(st.st1, 1, { distribution: 'fixed', ...same(1) }); }),
@@ -84,7 +87,7 @@ export const CASES = [
   model(false, 'model-typed-time', 'A time typed into the model', 'typed-in-time'),
   model(false, 'model-random', 'Its own random numbers', 'uses-random'),
   model(false, 'model-skips', 'A station left out', 'skips-a-station'),
-  model(false, 'model-capacity', 'A belt that never fills up', 'ignores-belt-capacity', { set: { '/belts/1/capacity': 1 } }),
+  model(false, 'model-capacity', 'A belt that never fills up', 'ignores-belt-capacity', { numbers: { '/belts/1/capacity': 1 } }),
   model(false, 'model-fast', 'Every phase at half its time', 'too-fast'),
   model(false, 'model-stuck', 'A run that never finishes', 'never-finishes'),
   model(false, 'model-breaks', 'Work through the break', 'ignores-breaks'),
@@ -111,3 +114,32 @@ export const CASES = [
   model(true, 'ok-model-speaker', 'The speaker line\'s model', null, { line: 'bluetooth-speaker-line-opus' }),
   model(true, 'ok-model-dining', 'The dining table line\'s model', null, { line: 'dining-table-line-sonnet' }),
 ];
+
+const SECOND = [
+  documents(RATES, false, 'b-interval-zero', 'ST1 accepted at a car every 0 s', (line, st) => { interval(st.st1).target = 0; }),
+  documents(RATES, false, 'b-step-longer', 'ST1 drills twice as long in 3D, its simulated time left as it was', (line, st) => { st.st1.process.steps.filter((step) => step.phase === 'work').forEach((step) => { step.duration *= 2; }); }),
+  documents(TIMES, false, 'b-mtbf-hours', 'ST1 breaks down every 8 (hours, written as seconds)', (line, st) => { st.st1.simulation.breakdowns[0].mtbf = 8; }),
+  documents(TIMES, false, 'b-repair-negative', 'A repair of -30 s at ST2', (line, st) => { st.st2.simulation.breakdowns[0].mttr = -30; }),
+  documents(TIMES, false, 'b-outcomes', 'ST3 passes 95 % and rejects 20 % of the cars', (line, st) => { st.st3.process.outcomes[1].share = 0.2; }),
+  documents(LAYOUT, false, 'b-floor-negative', 'A floor of -10 × 4 m', (line) => { line.layout.floor = [-10, 4]; }),
+  documents(LAYOUT, false, 'b-product-flat', 'A product of no size', (line) => { line.product.size = [0, 0, 0]; }),
+  documents(LAYOUT, false, 'b-product-wide', 'A car wider than the 10 cm belt it rides on, by a metre', (line) => { line.product.size = [0.1, 0.045, 1.1]; }),
+  documents(TARGET, false, 'b-target-half', 'A target of 1,500.5 cars', (line) => { line.production = { targetPerShift: 1500.5 }; }),
+  documents(TARGET, false, 'b-shift-zero', 'A shift of 0 hours', (line) => { line.production = { targetPerShift: 100, lengthHours: 0 }; }),
+  documents(LINKS, false, 'b-code-twice', 'Two stations called ST1', (line) => { line.stations[1].code = 'ST1'; }),
+  documents(LINKS, false, 'b-first-stage', 'The line starts with a car that is already drilled', (line) => { line.stations[0].takes = 'drilled'; }),
+  documents(LINKS, false, 'b-stage-unknown', 'ST3 gives a stage the product does not have', (line) => { line.stations[2].gives = 'painted'; }),
+  documents(SHAPE, false, 'b-run-zero', 'A run of 0 cars', (line) => { line.runSize = 0; }),
+  settings(SETTINGS, false, 'b-money-text', 'A margin written as "a lot"', money({ marginPerUnit: 'a lot' })),
+  settings(SETTINGS, false, 'b-week', '30 shifts a week', shift({ shiftsPerWeek: 30 })),
+  change(CHANGES, false, 'b-change-repair', 'ST2 repair to -5 s', { target: 'st2', field: 'mttr:0', to: -5 }),
+  change(CHANGES, false, 'b-change-text', 'A buffer of "many" places', { target: 'belt:st1', field: 'capacity', to: 'many' }),
+  documents(TARGET, true, 'b-ok-target-most', 'A target of 1,710, the very most', (line) => { line.production = { targetPerShift: 1710 }; }),
+  documents(TIMES, true, 'b-ok-short-stop', 'ST2 stops for 1 s now and then', (line, st) => { st.st2.simulation.breakdowns[0].mttr = 1; }),
+  documents(SHAPE, true, 'b-ok-run-one', 'A run of one car', (line) => { line.runSize = 1; }),
+  documents(LAYOUT, true, 'b-ok-buffer', 'A first belt that holds 5 cars', (line) => { line.buffers = [{ after: line.stations[0].id, capacity: 5 }]; }),
+  settings(SETTINGS, true, 'b-ok-running', 'A shift that starts with the line full', shift({ start: 'running' })),
+  change(CHANGES, true, 'b-ok-repair', 'ST2 repair down to 20 s', { target: 'st2', field: 'mttr:0', to: 20 }),
+];
+
+export const CASES = [...FIRST.map((item) => ({ ...item, set: 1 })), ...SECOND.map((item) => ({ ...item, set: 2 }))];

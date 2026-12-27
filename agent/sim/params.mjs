@@ -103,11 +103,15 @@ export function plannedSeconds(shift) {
   return shift.lengthHours * 3600 - (shift.breaks ?? []).reduce((sum, item) => sum + item.minutes * 60, 0);
 }
 
-/** The station that limits the line and the most good units a shift could give at its ideal pace. */
+/**
+ * The station that limits the line and the most good units a shift could give at its ideal pace, with
+ * no stop. What it or a later station scraps took its time all the same, so it doesn't count
+ * (mostPerShift in src/spec/rates.js says the same of the documents).
+ */
 export function idealMaximum(stations, shift) {
-  const slowest = stations.reduce((a, b) => (idealCycle(b) > idealCycle(a) ? b : a));
-  const cycle = idealCycle(slowest);
-  return { station: slowest, cycle, units: cycle > 0 ? Math.floor(plannedSeconds(shift) / cycle + 1e-9) : Infinity };
+  const paces = stations.map((station, i) => ({ station, cycle: idealCycle(station), good: stations.slice(i).reduce((share, later) => share * (1 - (later.scrapRate ?? 0)), 1) }));
+  const slowest = paces.reduce((a, b) => (b.cycle / b.good > a.cycle / a.good ? b : a));
+  return { ...slowest, units: slowest.cycle > 0 ? Math.floor((plannedSeconds(shift) / slowest.cycle) * slowest.good + 1e-6) : Infinity };
 }
 
 /** The default target of these stations on this shift: a share of what the bottleneck could make. */

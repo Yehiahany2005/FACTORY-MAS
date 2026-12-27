@@ -708,7 +708,7 @@ function settingsSection(state, sim, actions) {
         h('div', { class: 'ag-sim-fields' },
           field('Length and breaks', o, 'shift', unit(input('ops', 'lengthHours', { min: '1', max: '12', step: '0.5', 'aria-label': 'Shift length' }, redraw), 'hours')),
           field('Shifts a week', o, 'shiftsPerWeek', unit(input('ops', 'shiftsPerWeek', { min: '1', max: '21', step: '1', 'aria-label': 'Shifts a week' }), 'shifts')),
-          field('Target a shift', o, 'target', unit(input('ops', 'target', { min: '1', max: String(o.most), step: '1', placeholder: o.targetAssumed ? `${o.target} (default)` : '', title: `At most ${num(o.most)}: what the slowest station could make with no stop and no scrap`, 'aria-label': 'Target a shift' }), 'units')),
+          field('Target a shift', o, 'target', unit(input('ops', 'target', { min: '1', max: String(o.most), step: '1', placeholder: o.targetAssumed ? `${o.target} (default)` : '', title: `At most ${num(o.most)}: what the slowest station could make with no stop, at its usual scrap`, 'aria-label': 'Target a shift' }), 'units')),
           h('label', { class: 'ag-field' }, h('span', {}, 'The line at the start'),
             h('select', { class: 'ag-input', 'aria-label': 'The line at the start', onchange: set('ops', 'start') }, [['empty', 'Empty (fills up first)'], ['running', 'Running (warmed up)']].map(([v, l]) => h('option', { value: v, selected: draft.ops.start === v }, l))))),
         timeline,

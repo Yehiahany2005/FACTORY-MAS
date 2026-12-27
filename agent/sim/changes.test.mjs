@@ -45,8 +45,8 @@ describe('changes to numbers', () => {
   });
 
   it('refuses a target no shift reaches when it is asked for, not one that a slower station leaves behind', () => {
-    expect(one(toy, { target: 'line', field: 'targetPerShift', to: 5000 }).result).toMatchObject({ refused: true, why: expect.stringMatching(/more than this line could ever make.*To fix it: lower the target to 1800 or less/) });
-    const { docs } = applyChanges(toy, [{ target: 'line', field: 'targetPerShift', to: 1790 }]);
+    expect(one(toy, { target: 'line', field: 'targetPerShift', to: 5000 }).result).toMatchObject({ refused: true, why: expect.stringMatching(/more than this line could ever make.*To fix it: lower the target to 1710 or less/) });
+    const { docs } = applyChanges(toy, [{ target: 'line', field: 'targetPerShift', to: 1700 }]);
     expect(docProblems(docs)).toEqual([]);
     docs.lineSpec.production.targetPerShift = 1900;
     expect(docProblems(docs)).toEqual([]);

@@ -1,0 +1,953 @@
+{
+ "format": "factorymas-robustness",
+ "formatVersion": 1,
+ "date": "2026-12-27T16:37:19.282Z",
+ "git": {
+  "commit": "3cc45bc0514bee204918e54d32c377f35c2580ac",
+  "changed": false
+ },
+ "summary": {
+  "wrong": 51,
+  "wrongAccepted": 3,
+  "right": 23,
+  "rightRefused": 0,
+  "withFix": 17,
+  "kinds": [
+   {
+    "kind": "Contradictory rates",
+    "wrong": 5,
+    "accepted": 1,
+    "right": 1,
+    "refused": 0
+   },
+   {
+    "kind": "Impossible times and shares",
+    "wrong": 6,
+    "accepted": 0,
+    "right": 2,
+    "refused": 0
+   },
+   {
+    "kind": "Layout",
+    "wrong": 5,
+    "accepted": 0,
+    "right": 2,
+    "refused": 0
+   },
+   {
+    "kind": "Impossible targets",
+    "wrong": 5,
+    "accepted": 1,
+    "right": 2,
+    "refused": 0
+   },
+   {
+    "kind": "Missing or wrong links",
+    "wrong": 6,
+    "accepted": 0,
+    "right": 0,
+    "refused": 0
+   },
+   {
+    "kind": "Missing or wrong values",
+    "wrong": 6,
+    "accepted": 0,
+    "right": 2,
+    "refused": 0
+   },
+   {
+    "kind": "Shift and money",
+    "wrong": 6,
+    "accepted": 1,
+    "right": 3,
+    "refused": 0
+   },
+   {
+    "kind": "Changes to a line",
+    "wrong": 5,
+    "accepted": 0,
+    "right": 4,
+    "refused": 0
+   },
+   {
+    "kind": "Lines as built",
+    "wrong": 0,
+    "accepted": 0,
+    "right": 4,
+    "refused": 0
+   },
+   {
+    "kind": "Simulation models",
+    "wrong": 7,
+    "accepted": 0,
+    "right": 3,
+    "refused": 0
+   }
+  ],
+  "repairs": {
+   "runs": [
+    {
+     "run": "toy-car-line",
+     "model": "sonnet",
+     "recorded": "20261215",
+     "documents": 4,
+     "repairs": 4
+    },
+    {
+     "run": "car-paint-line",
+     "model": "sonnet",
+     "recorded": "20261216",
+     "documents": 4,
+     "repairs": 3
+    },
+    {
+     "run": "dining-table-line",
+     "model": "sonnet",
+     "recorded": "20261220",
+     "documents": 4,
+     "repairs": 6
+    }
+   ],
+   "documents": 12,
+   "repairs": 13,
+   "perDocument": 1.08,
+   "endedRight": 12,
+   "note": "Saved runs were chosen because they ended well: this is not a rate over all runs."
+  },
+  "stuck": {
+   "calls": 4,
+   "limit": 3,
+   "doc": "station",
+   "code": "The station",
+   "stage": "write",
+   "retries": 0,
+   "repairs": 3,
+   "found": [
+    "/simulation/scrapRate: every unit would be scrapped, so the line would never make a good one. To fix it: give the share as a fraction (0.05 is 5 %)",
+    "/connections/downstream/station: 'toy-car-line-axle' is not one of the existing stations listed; use one of them or null.",
+    "/equipment: the brief's handling topic asks for a sixAxisArm and the spec has none. Robot kinds are never swapped.",
+    "/products/0/size: the brief's product is 0.6 × 0.4 × 0.4 m and no size in the product (product, carrier, containers or parts) matches it. Use the brief's value, or, if it truly can't work, add an assumption that points here and says what the brief asked, what you used and why."
+   ],
+   "left": 4,
+   "outcome": "person",
+   "at": "2026-12-27T16:37:19.280Z",
+   "approvable": false
+  }
+ },
+ "results": [
+  {
+   "id": "rate-interval",
+   "kind": "Contradictory rates",
+   "name": "ST3 accepted at one car every 5 s, simulated at 15 s",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "ST3: /simulation/phases: the simulated phases take 15 s a unit, but the station is accepted at one every 5 s (/acceptance/0/check/target): two rates for one station. To fix it: make the phases add up to 5 s, or change the interval it is accepted at"
+  },
+  {
+   "id": "rate-simulated",
+   "kind": "Contradictory rates",
+   "name": "ST1 simulated at over a minute a car, accepted at 12 s",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "ST1: /simulation/phases: the simulated phases take 66.8 s a unit, but the station is accepted at one every 12 s (/acceptance/0/check/target): two rates for one station. To fix it: make the phases add up to 12 s, or change the interval it is accepted at"
+  },
+  {
+   "id": "rate-faster-than-motion",
+   "kind": "Contradictory rates",
+   "name": "ST1 simulated faster than its own steps",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "ST1: /simulation/phases/1/min: 1 s is faster than the 3D cycle's work steps (5.20 s). To fix it: use at least 5.20 s, or shorten those steps"
+  },
+  {
+   "id": "rate-minutes",
+   "kind": "Contradictory rates",
+   "name": "ST2 work time written in minutes instead of seconds",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "ST2: /simulation/phases/1/min: 0.12666666666666665 s is faster than the 3D cycle's work steps (7.60 s). To fix it: use at least 7.60 s, or shorten those steps"
+  },
+  {
+   "id": "rate-kpi",
+   "kind": "Contradictory rates",
+   "name": "ST3 promises 720 cars an hour in its KPIs, its cycle allows 240",
+   "valid": false,
+   "through": "documents",
+   "right": false,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "time-order",
+   "kind": "Impossible times and shares",
+   "name": "ST1 shortest time longer than its usual one",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "ST1: /simulation/phases/1: needs min ≤ typical ≤ max (it has 9, 6, 7). To fix it: put the shortest time in min and the longest in max"
+  },
+  {
+   "id": "time-negative",
+   "kind": "Impossible times and shares",
+   "name": "ST1 work of -5 s",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST1: /simulation/phases/1/min: must be >= 0"
+  },
+  {
+   "id": "repair-longer",
+   "kind": "Impossible times and shares",
+   "name": "ST2 stops every minute for 10 minutes",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "ST2: /simulation/breakdowns/0: 'Jammed insertion' lasts 600 s and comes after every 60 s of work: the station would be stopped more than it works. To fix it: check the units (both are seconds), then raise mtbf or lower mttr"
+  },
+  {
+   "id": "mtbf-zero",
+   "kind": "Impossible times and shares",
+   "name": "ST2 breaks down every 0 s",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST2: /simulation/breakdowns/0/mtbf: must be > 0"
+  },
+  {
+   "id": "scrap-all",
+   "kind": "Impossible times and shares",
+   "name": "ST3 scraps every car",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "ST3: /simulation/scrapRate: every unit would be scrapped, so the line would never make a good one. To fix it: give the share as a fraction (0.05 is 5 %)"
+  },
+  {
+   "id": "scrap-percent",
+   "kind": "Impossible times and shares",
+   "name": "ST3 scrap written as 5 instead of 5 %",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST3: /simulation/scrapRate: must be <= 1"
+  },
+  {
+   "id": "overlap-footprint",
+   "kind": "Layout",
+   "name": "ST1 four metres longer than its place",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Line: /layout: the straight layout doesn't work: stations 1 and 2 overlap. To fix it: set the gap between stations to at least 2 m, or make their footprints smaller"
+  },
+  {
+   "id": "overlap-gap",
+   "kind": "Layout",
+   "name": "Stations 1 m into each other",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /layout/gap: must be >= 0.2"
+  },
+  {
+   "id": "floor-small",
+   "kind": "Layout",
+   "name": "A floor of 5 × 3 m for a line of 11.7 m",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /layout/floor: the straight line needs 11.7 × 3.05 m of floor, more than the 5 × 3 m it has; try another template, smaller gaps or smaller stations"
+  },
+  {
+   "id": "belt-height",
+   "kind": "Layout",
+   "name": "ST2 works at 0.7 m, the belts are at 0.9 m",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /stations/1: ST2's spec's layout.ports.input.at is at 0.7 m; the line's belts are at 0.9 m"
+  },
+  {
+   "id": "belt-places",
+   "kind": "Layout",
+   "name": "60 cars on a belt with room for 23",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /buffers/0/capacity: the belt after ST1 is 3.7 m long and holds at most 23, not 60: make it longer (gap) or ask for fewer places"
+  },
+  {
+   "id": "target-high",
+   "kind": "Impossible targets",
+   "name": "5,000 good cars a shift, at most 1,800 fit",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Line: /production/targetPerShift: 5000 good units a shift is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so 450 working minutes give at most 1800. To fix it: lower the target to 1800 or less, make ST3 faster (at most 5.4 s a unit) or give it a second machine, or make the shift longer"
+  },
+  {
+   "id": "target-short-shift",
+   "kind": "Impossible targets",
+   "name": "1,000 good cars in a shift of 2 hours",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Line: /production/targetPerShift: 1000 good units a shift is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so 120 working minutes give at most 480. To fix it: lower the target to 480 or less, make ST3 faster (at most 7.2 s a unit) or give it a second machine, or make the shift longer"
+  },
+  {
+   "id": "target-negative",
+   "kind": "Impossible targets",
+   "name": "A target of -100 cars",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /production/targetPerShift: must be >= 1"
+  },
+  {
+   "id": "target-form",
+   "kind": "Impossible targets",
+   "name": "2,500 cars a shift on the settings form",
+   "valid": false,
+   "through": "settings",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "A target of 2500 is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so the 450 working minutes of a shift give at most 1800. Set at most 1800, or make ST3 faster."
+  },
+  {
+   "id": "target-scrap",
+   "kind": "Impossible targets",
+   "name": "1,790 good cars a shift with 5 % scrapped (at most 1,710 are good)",
+   "valid": false,
+   "through": "documents",
+   "right": false,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "link-missing",
+   "kind": "Missing or wrong links",
+   "name": "ST2 has nothing before it",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Line: /stations/1: ST2's spec must have connections.upstream.station 'toy-car-line-drill' (ST1); it has none. To fix it: join it to 'toy-car-line-drill'"
+  },
+  {
+   "id": "link-loop",
+   "kind": "Missing or wrong links",
+   "name": "ST3 gives its cars back to ST1",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Line: /stations: ST1 → ST2 → ST3 → ST1 is a loop: a product would never leave the line. To fix it: let each station hand on to the next one only, and the last one to none"
+  },
+  {
+   "id": "link-unknown",
+   "kind": "Missing or wrong links",
+   "name": "ST1 leads to a station that is not in the line",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Line: /stations: the link ST1 → toy-car-line-paint names 'toy-car-line-paint', which is not a station of this line. To fix it: name a station of this line"
+  },
+  {
+   "id": "link-stage",
+   "kind": "Missing or wrong links",
+   "name": "ST2 takes cars that are already checked",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Line: /stations/1/gives: ST2 gives 'axled', an earlier stage than the 'checked' it takes"
+  },
+  {
+   "id": "station-twice",
+   "kind": "Missing or wrong links",
+   "name": "Two stations with one id",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Line: /stations/1/id: 'toy-car-line-drill' is also station 1's id; every station needs its own"
+  },
+  {
+   "id": "station-without-document",
+   "kind": "Missing or wrong links",
+   "name": "ST3 has no document",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /stations/2: ST3 (toy-car-line-check) has no station spec yet"
+  },
+  {
+   "id": "no-stations",
+   "kind": "Missing or wrong values",
+   "name": "A line without stations",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /stations: must NOT have fewer than 1 items"
+  },
+  {
+   "id": "no-phases",
+   "kind": "Missing or wrong values",
+   "name": "ST1 without simulated times",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST1: /simulation/phases: must NOT have fewer than 1 items"
+  },
+  {
+   "id": "text-number",
+   "kind": "Missing or wrong values",
+   "name": "A belt speed written as text",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /belt/speed: must be number"
+  },
+  {
+   "id": "belt-stopped",
+   "kind": "Missing or wrong values",
+   "name": "A belt that does not move",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Line: /belt/speed: must be > 0"
+  },
+  {
+   "id": "capacity-zero",
+   "kind": "Missing or wrong values",
+   "name": "A machine that holds no car",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST3: /simulation/resources/0/capacity: must be >= 1"
+  },
+  {
+   "id": "unknown-machine",
+   "kind": "Missing or wrong values",
+   "name": "A breakdown of a machine ST1 does not have",
+   "valid": false,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST1: /simulation/breakdowns/0/resource: no resource 'laser'"
+  },
+  {
+   "id": "shift-long",
+   "kind": "Shift and money",
+   "name": "A shift of 30 hours",
+   "valid": false,
+   "through": "settings",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "A shift lasts between 1 and 12 hours."
+  },
+  {
+   "id": "breaks-overlap",
+   "kind": "Shift and money",
+   "name": "Two breaks at the same time",
+   "valid": false,
+   "through": "settings",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "B starts before A ends."
+  },
+  {
+   "id": "break-after",
+   "kind": "Shift and money",
+   "name": "A break after the shift ends",
+   "valid": false,
+   "through": "settings",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "Late: it starts inside the shift (after more than 0 and less than 8 hours)."
+  },
+  {
+   "id": "break-all",
+   "kind": "Shift and money",
+   "name": "Breaks that leave nothing of the shift",
+   "valid": false,
+   "through": "settings",
+   "right": false,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "money-negative",
+   "kind": "Shift and money",
+   "name": "A margin of -5 a car",
+   "valid": false,
+   "through": "settings",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "The margin a good unit is a number of at least 0."
+  },
+  {
+   "id": "currency",
+   "kind": "Shift and money",
+   "name": "A currency called \"euros\"",
+   "valid": false,
+   "through": "settings",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "The currency is a three-letter code (EUR, USD, EGP)."
+  },
+  {
+   "id": "change-scrap",
+   "kind": "Changes to a line",
+   "name": "ST3 scrap to 500 %",
+   "valid": false,
+   "through": "change",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST3's scrap is between 0 % and 50 %."
+  },
+  {
+   "id": "change-unknown",
+   "kind": "Changes to a line",
+   "name": "A change to a station that is not there",
+   "valid": false,
+   "through": "change",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "The line has no such station (it may have been removed)."
+  },
+  {
+   "id": "change-target",
+   "kind": "Changes to a line",
+   "name": "A target of 5,000 cars",
+   "valid": false,
+   "through": "change",
+   "right": true,
+   "fix": true,
+   "outcome": "refused",
+   "reason": "Target per shift: not given → 5000 units doesn't work: Line: 5000 good units a shift is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so 450 working minutes give at most 1800. To fix it: lower the target to 1800 or less, make ST3 faster (at most 5.4 s a unit) or give it a second machine, or make the shift longer"
+  },
+  {
+   "id": "change-buffer-zero",
+   "kind": "Changes to a line",
+   "name": "A belt with no places",
+   "valid": false,
+   "through": "change",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "The places on a belt is between 1 and 200."
+  },
+  {
+   "id": "change-middle",
+   "kind": "Changes to a line",
+   "name": "ST2 taken out, though ST3 checks its work",
+   "valid": false,
+   "through": "change",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST3 was made for a product that ST2 has already worked on (stage \"axled\"). Without ST2 it would get one at stage \"drilled\". Have ST3 built again to do what is missing, or keep ST2."
+  },
+  {
+   "id": "line-toy-car-line-sonnet",
+   "kind": "Lines as built",
+   "name": "toy-car-line-sonnet as it was built",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "line-bluetooth-speaker-line-opus",
+   "kind": "Lines as built",
+   "name": "bluetooth-speaker-line-opus as it was built",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "line-dining-table-line-sonnet",
+   "kind": "Lines as built",
+   "name": "dining-table-line-sonnet as it was built",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "line-car-paint-line-sonnet-3",
+   "kind": "Lines as built",
+   "name": "car-paint-line-sonnet-3 as it was built",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-rate-near",
+   "kind": "Contradictory rates",
+   "name": "ST3 simulated 6 % slower than it is accepted at",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-bad-machine",
+   "kind": "Impossible times and shares",
+   "name": "ST2 stopped a third of the time",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-scrap-high",
+   "kind": "Impossible times and shares",
+   "name": "ST3 scraps 40 %",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-gap-wide",
+   "kind": "Layout",
+   "name": "Stations 3 m apart",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-floor-tight",
+   "kind": "Layout",
+   "name": "A floor of 12 × 4 m, just enough",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-target-low",
+   "kind": "Impossible targets",
+   "name": "A target of 1,500 good cars",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-target-long",
+   "kind": "Impossible targets",
+   "name": "2,200 good cars in a 12-hour shift",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-two-machines",
+   "kind": "Missing or wrong values",
+   "name": "ST3 with room for two cars at a time",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-no-breakdowns",
+   "kind": "Missing or wrong values",
+   "name": "ST1 that never breaks down",
+   "valid": true,
+   "through": "documents",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-shift",
+   "kind": "Shift and money",
+   "name": "A 12-hour shift with two breaks",
+   "valid": true,
+   "through": "settings",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-no-break",
+   "kind": "Shift and money",
+   "name": "A shift without a break",
+   "valid": true,
+   "through": "settings",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-money",
+   "kind": "Shift and money",
+   "name": "Everything free but the margin",
+   "valid": true,
+   "through": "settings",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-change-buffer",
+   "kind": "Changes to a line",
+   "name": "The first belt down to 4 places",
+   "valid": true,
+   "through": "change",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-change-long-belt",
+   "kind": "Changes to a line",
+   "name": "The first belt up to 30 places",
+   "valid": true,
+   "through": "change",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-change-scrap",
+   "kind": "Changes to a line",
+   "name": "ST3 scrap down to 2 %",
+   "valid": true,
+   "through": "change",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-change-remove",
+   "kind": "Changes to a line",
+   "name": "The last station taken out",
+   "valid": true,
+   "through": "change",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "model-typed-time",
+   "kind": "Simulation models",
+   "name": "A time typed into the model",
+   "valid": false,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "env.timeout gets the number 5.2: every time comes from params (params.sample, a phase, a belt)"
+  },
+  {
+   "id": "model-random",
+   "kind": "Simulation models",
+   "name": "Its own random numbers",
+   "valid": false,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "imports random: a model may import only simpy, twinsim and math"
+  },
+  {
+   "id": "model-skips",
+   "kind": "Simulation models",
+   "name": "A station left out",
+   "valid": false,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "unit 1 arrives at ST3 Check wheels after ST1 Drill axle holes: every unit goes through ST1 Drill axle holes → ST2 Insert axles → ST3 Check wheels in order"
+  },
+  {
+   "id": "model-capacity",
+   "kind": "Simulation models",
+   "name": "A belt that never fills up",
+   "valid": false,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "belt-2 holds 2 units at 71.306688 s; its capacity is 1"
+  },
+  {
+   "id": "model-fast",
+   "kind": "Simulation models",
+   "name": "Every phase at half its time",
+   "valid": false,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST1 Drill axle holes intake took 1.800 s for unit 1: faster than its minimum 3.6 s (the 3D line can't go faster than its own steps)"
+  },
+  {
+   "id": "model-stuck",
+   "kind": "Simulation models",
+   "name": "A run that never finishes",
+   "valid": false,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST3 Check wheels puts units on belt-1, but its belt out is none (it is the last station)"
+  },
+  {
+   "id": "model-breaks",
+   "kind": "Simulation models",
+   "name": "Work through the break",
+   "valid": false,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "refused",
+   "reason": "ST3 Check wheels starts unit 940 at 14409.496118 s, during the break 'Break' (14400–16200 s): a station finishes its unit, then waits for the break to end (params.calendar.hold)"
+  },
+  {
+   "id": "ok-model-toy",
+   "kind": "Simulation models",
+   "name": "The toy car line's model",
+   "valid": true,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-model-speaker",
+   "kind": "Simulation models",
+   "name": "The speaker line's model",
+   "valid": true,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  },
+  {
+   "id": "ok-model-dining",
+   "kind": "Simulation models",
+   "name": "The dining table line's model",
+   "valid": true,
+   "through": "model",
+   "right": true,
+   "fix": false,
+   "outcome": "accepted",
+   "reason": null
+  }
+ ]
+}

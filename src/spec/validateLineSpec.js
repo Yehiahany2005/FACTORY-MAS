@@ -1,7 +1,7 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from './line-spec.schema.json';
 import { linkProblems } from './lineLinks.js';
-import { mostPerShift } from './rates.js';
+import { LEAST_WORK, mostPerShift, scrapText, USUAL_SHIFT } from './rates.js';
 import { resolvePointer } from './validateSpec.js';
 import { fitsOn, layoutOptions, layoutStations } from './lineLayout.js';
 import { LINE_TEMPLATES, layoutLine } from '../station/kit/LineLayout.js';
@@ -218,12 +218,17 @@ function roomierGap(placed, options) {
   return null;
 }
 
-/** A target the user gave that no shift of this line could reach, even without a stop or a reject. */
+/** Breaks that leave no shift, and a target no shift of this line could reach, even without a stop. */
 function checkTarget(line, stations, { error }) {
+  const { lengthHours = USUAL_SHIFT.lengthHours, breakMinutes = USUAL_SHIFT.breakMinutes } = line.production ?? {};
+  if (breakMinutes > lengthHours * 60 * (1 - LEAST_WORK)) {
+    error('/production/breakMinutes', `${breakMinutes} minutes of breaks leave ${Math.max(0, lengthHours * 60 - breakMinutes)} of the shift's ${lengthHours * 60} minutes to work`, `keep the breaks to ${lengthHours * 60 * (1 - LEAST_WORK)} minutes, or make the shift longer`);
+    return;
+  }
   const target = line.production?.targetPerShift;
   const most = target ? mostPerShift(line, stations) : null;
   if (!most || target <= most.units) return;
-  error('/production/targetPerShift', `${target} good units a shift is more than this line could ever make: ${most.code} ${most.name} takes ${most.seconds} s a unit, so ${most.minutes} working minutes give at most ${most.units}`, `lower the target to ${most.units} or less, make ${most.code} faster (at most ${Math.floor((most.minutes * 600) / target) / 10} s a unit) or give it a second machine, or make the shift longer`);
+  error('/production/targetPerShift', `${target} good units a shift is more than this line could ever make: ${most.code} ${most.name} takes ${most.seconds} s a unit, so ${most.minutes} working minutes${scrapText(most.good)} give at most ${most.units}`, `lower the target to ${most.units} or less, make ${most.code} faster (at most ${Math.floor((most.minutes * 600 * most.good) / target) / 10} s a unit) or give it a second machine, or make the shift longer`);
 }
 
 /**

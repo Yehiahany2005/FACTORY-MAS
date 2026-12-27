@@ -42,11 +42,11 @@ const THROUGH = {
     const target = asked.target.startsWith('belt:') ? `belt:${idOf(asked.target.slice(5))}` : idOf(asked.target);
     return applyChanges(toy, [{ ...asked, target }]).results.filter((result) => result.refused).map((result) => result.why);
   },
-  async model({ file, line = TOY, set = {} }) {
+  async model({ file, line = TOY, numbers = {} }) {
     const own = [path.join(REPO, 'sim/models', line), path.join(GENERATED, line, 'sim')].find((folder) => existsSync(path.join(folder, 'model.py')));
     const modelPath = file ? path.join(REPO, 'agent/sim/fixtures/planted', `${file}.py`) : path.join(own, 'model.py');
     const twin = path.join(own, 'twin-nominal.log.json');
-    const { problems } = await validateModel({ modelPath, params: applyOverrides(readJson(path.join(own, 'params.json')), set), twinLog: existsSync(twin) ? readJson(twin) : null });
+    const { problems } = await validateModel({ modelPath, params: applyOverrides(readJson(path.join(own, 'params.json')), numbers), twinLog: existsSync(twin) ? readJson(twin) : null });
     return problems.map(({ message }) => message);
   },
 };
@@ -59,7 +59,7 @@ async function check(item) {
   const outcome = problems.length ? 'refused' : 'accepted';
   return { ...base(item), outcome, right: (outcome === 'accepted') === item.valid, reason, fix: problems.some((text) => /To fix it: |Set at most /.test(text)) };
 }
-const base = ({ id, kind, name, valid, through }) => ({ id, kind, name, valid, through, right: false, fix: false });
+const base = ({ id, set, kind, name, valid, through }) => ({ id, set, kind, name, valid, through, right: false, fix: false });
 
 /** Repairs in the saved live runs: every one of them ended with documents that pass. */
 function savedRuns() {
@@ -87,15 +87,16 @@ const results = [];
 for (const item of quick) results.push(await check(item));
 for (let i = 0; i < models.length; i += 4) results.push(...await Promise.all(models.slice(i, i + 4).map(check))); // four Python runs at a time
 
-const [wrong, right] = [results.filter((row) => !row.valid), results.filter((row) => row.valid)];
+const wrong = results.filter((row) => !row.valid);
 const kinds = [...new Set(results.map(({ kind }) => kind))].map((kind) => {
   const of = results.filter((row) => row.kind === kind);
   return { kind, wrong: of.filter((row) => !row.valid).length, accepted: of.filter((row) => !row.valid && !row.right).length, right: of.filter((row) => row.valid).length, refused: of.filter((row) => row.valid && !row.right).length };
 });
 const saved = savedRuns();
 const sum = (key) => saved.reduce((total, run) => total + run[key], 0);
+const counted = (rows) => ({ wrong: rows.filter((row) => !row.valid).length, wrongAccepted: rows.filter((row) => !row.valid && !row.right).length, right: rows.filter((row) => row.valid).length, rightRefused: rows.filter((row) => row.valid && !row.right).length });
 const summary = {
-  wrong: wrong.length, wrongAccepted: wrong.filter((row) => !row.right).length, right: right.length, rightRefused: right.filter((row) => !row.right).length,
+  ...counted(results), sets: [1, 2].map((set) => ({ set, ...counted(results.filter((row) => row.set === set)) })),
   withFix: wrong.filter((row) => row.right && row.fix).length, kinds,
   repairs: { runs: saved, documents: sum('documents'), repairs: sum('repairs'), perDocument: Number((sum('repairs') / sum('documents')).toFixed(2)), endedRight: sum('documents'), note: 'Saved runs were chosen because they ended well: this is not a rate over all runs.' },
   stuck: await stuckWriter(),
@@ -103,6 +104,7 @@ const summary = {
 results.filter((row) => options.all || !row.right).forEach((row) => console.log(`${row.right ? 'ok   ' : 'WRONG'} ${row.outcome.padEnd(8)} ${row.kind} · ${row.name}${row.reason ? ` · ${row.reason.slice(0, 220)}` : ''}`));
 kinds.forEach((item) => console.log(`${item.kind.padEnd(30)} ${item.wrong - item.accepted}/${item.wrong} wrong refused · ${item.right - item.refused}/${item.right} right accepted`));
 console.log(`${summary.wrongAccepted} of ${summary.wrong} wrong inputs accepted, ${summary.rightRefused} of ${summary.right} right ones refused; ${summary.withFix} refusals say how to fix it`);
+summary.sets.forEach((item) => console.log(`  set ${item.set}: ${item.wrongAccepted} of ${item.wrong} wrong accepted, ${item.rightRefused} of ${item.right} right refused`));
 console.log(`saved live runs: ${summary.repairs.repairs} repairs for ${summary.repairs.documents} documents; a writer that never gets it right: stopped after ${summary.stuck.repairs} repairs, outcome "${summary.stuck.outcome}"`);
 const date = new Date().toISOString();
 const kept = { format: 'factorymas-robustness', formatVersion: 1, date, git: gitState(), summary, results };

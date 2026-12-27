@@ -800,8 +800,10 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
     const bad = checkSettings({ operations: { lengthHours: 8, breaks: [{ name: 'A', afterHours: 2, minutes: 60 }, { name: 'B', afterHours: 2.5, minutes: 10 }, { name: 'C', afterHours: 9, minutes: 5 }], shiftsPerWeek: 0, target: 2.5 }, economics: { currency: 'euro', marginPerUnit: -1, scrapCostPerUnit: 0, downtimeCostPerHour: 0, prices: { 'second-st3': 0 } } }, params);
     // A target of yours above what the slowest station could ever make is refused, by name.
     const high = (target) => checkSettings({ operations: { lengthHours: 8, breaks: [{ name: 'Break', afterHours: 4, minutes: 30 }], shiftsPerWeek: 10, start: 'empty', target } }, params).problems;
-    expect(high(1800)).toEqual([]);
-    expect(high(1801)).toEqual(['A target of 1801 is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so the 450 working minutes of a shift give at most 1800. Set at most 1800, or make ST3 faster.']);
+    expect(high(1710)).toEqual([]);
+    expect(high(1711)).toEqual(['A target of 1711 is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so the 450 working minutes of a shift, with 5 % scrapped, give at most 1710. Set at most 1710, or make ST3 faster.']);
+    const { problems } = checkSettings({ operations: { lengthHours: 2, breaks: [{ name: 'Long', afterHours: 0.01, minutes: 119 }], shiftsPerWeek: 10, start: 'empty', target: null } }, params);
+    expect(problems).toEqual([expect.stringContaining('The breaks leave 1 of the shift\'s 120 minutes')]);
     expect(bad.problems).toEqual([
       'C: it starts inside the shift (after more than 0 and less than 8 hours).',
       'B starts before A ends.',
