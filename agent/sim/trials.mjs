@@ -4,6 +4,7 @@
  *
  *   makeTrial({ name, line, source, params, modelText, experiment, results, … })  the record
  *   writeTrial(trial, { dir })     → the file it wrote (never over another: "-2" is added)
+ *   writeNew(dir, stem, value)     the same for any other kept result
  *   rerunTrial(trial, { mode })    → { same, differences, results }   runs it again and compares
  *   gitState()                     → { commit, changed } of this folder, or nulls without git
  *   specHash({ lineSpec, stationSpecs })
@@ -21,7 +22,7 @@ import { runExperiment } from './python.mjs';
 
 export const TRIALS = path.join(REPO, 'results', 'trials');
 export const TRIAL_FORMAT = 'twinsim-trial';
-export const SOURCES = ['generated', 'hand-built', 'optimized'];
+export const SOURCES = ['generated', 'hand-built', 'optimized', 'synthetic'];
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 /** The JSON text of a value with its keys sorted, so equal data gives an equal hash. */
@@ -93,11 +94,15 @@ export function makeTrial({ name, line, source = 'generated', params, modelText,
 const slug = (text) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'trial';
 
 export function writeTrial(trial, { dir = TRIALS } = {}) {
+  return writeNew(dir, `${trial.date.slice(0, 10)}-${slug(trial.name)}`, trial);
+}
+
+/** Writes a result under its name, or as "-2", "-3" when there is one: a kept result is never lost. */
+export function writeNew(dir, stem, value) {
   mkdirSync(dir, { recursive: true });
-  const stem = `${trial.date.slice(0, 10)}-${slug(trial.name)}`;
   let file = path.join(dir, `${stem}.json`);
   for (let n = 2; existsSync(file); n += 1) file = path.join(dir, `${stem}-${n}.json`);
-  writeFileSync(file, `${JSON.stringify(trial, null, 1)}\n`, { flag: 'wx' });
+  writeFileSync(file, `${JSON.stringify(value, null, 1)}\n`, { flag: 'wx' });
   return file;
 }
 

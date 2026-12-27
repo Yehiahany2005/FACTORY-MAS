@@ -17,6 +17,10 @@
     "sim": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/sim.mjs",
     "layout-diff": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/layout-diff.mjs",
     "trial": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/record-trial.mjs",
+    "improve": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/improve.mjs",
+    "compare-trials": "node scripts/compare-trials.mjs",
+    "scalability": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/scalability.mjs",
+    "robustness": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/robustness.mjs",
     "test:sim": "node scripts/sim.mjs --pytest"
   },
   "devDependencies": {
