@@ -1,0 +1,181 @@
+{
+ "format": "factorymas-scalability",
+ "formatVersion": 1,
+ "date": "2026-12-27T16:51:47.172Z",
+ "git": {
+  "commit": "5a8c4ab497a24d0b0f9d9bcec575ece5e72253e7",
+  "changed": false
+ },
+ "computer": {
+  "cpu": "Apple M2",
+  "cores": 8,
+  "node": "v25.5.0"
+ },
+ "base": "toy-car-line-sonnet",
+ "rows": [
+  {
+   "stations": 3,
+   "documentProblems": 0,
+   "refusedBecause": null,
+   "checkSeconds": 0.01,
+   "exactSeconds": 0.44,
+   "seedsSeconds": 2.17,
+   "events": 47537,
+   "logProblems": 0,
+   "output": {
+    "n": 30,
+    "mean": 1666.1667,
+    "sd": 21.1205,
+    "low": 1658.281,
+    "high": 1674.0523,
+    "min": 1619,
+    "max": 1696
+   },
+   "most": 1710,
+   "balance": {
+    "before": 0,
+    "started": 54047,
+    "good": 49985,
+    "scrapped": 2639,
+    "inLine": 1423
+   },
+   "scene": {
+    "finished": true,
+    "buildSeconds": 0.06,
+    "runSeconds": 0.07,
+    "comparisons": 48,
+    "mismatches": 0,
+    "wrongLinks": 0,
+    "misplaced": 0,
+    "planted": {
+     "wrongLinks": 6,
+     "misplaced": 2
+    }
+   },
+   "trial": "results/trials/2026-12-27-synthetic-line-of-3-stations.json"
+  },
+  {
+   "stations": 6,
+   "documentProblems": 0,
+   "refusedBecause": null,
+   "checkSeconds": 0,
+   "exactSeconds": 0.86,
+   "seedsSeconds": 4.66,
+   "events": 92395,
+   "logProblems": 0,
+   "output": {
+    "n": 30,
+    "mean": 1658.4333,
+    "sd": 20.7592,
+    "low": 1650.6826,
+    "high": 1666.1841,
+    "min": 1611,
+    "max": 1688
+   },
+   "most": 1710,
+   "balance": {
+    "before": 0,
+    "started": 54040,
+    "good": 49753,
+    "scrapped": 2639,
+    "inLine": 1648
+   },
+   "scene": {
+    "finished": true,
+    "buildSeconds": 0.06,
+    "runSeconds": 0.11,
+    "comparisons": 90,
+    "mismatches": 0,
+    "wrongLinks": 0,
+    "misplaced": 0,
+    "planted": {
+     "wrongLinks": 6,
+     "misplaced": 5
+    }
+   },
+   "trial": "results/trials/2026-12-27-synthetic-line-of-6-stations.json"
+  },
+  {
+   "stations": 12,
+   "documentProblems": 0,
+   "refusedBecause": null,
+   "checkSeconds": 0,
+   "exactSeconds": 1.69,
+   "seedsSeconds": 10.31,
+   "events": 181031,
+   "logProblems": 0,
+   "output": {
+    "n": 30,
+    "mean": 1643.8667,
+    "sd": 20.7908,
+    "low": 1636.1041,
+    "high": 1651.6292,
+    "min": 1597,
+    "max": 1673
+   },
+   "most": 1710,
+   "balance": {
+    "before": 0,
+    "started": 54040,
+    "good": 49316,
+    "scrapped": 2639,
+    "inLine": 2085
+   },
+   "scene": {
+    "finished": true,
+    "buildSeconds": 0.11,
+    "runSeconds": 0.24,
+    "comparisons": 174,
+    "mismatches": 0,
+    "wrongLinks": 0,
+    "misplaced": 0,
+    "planted": {
+     "wrongLinks": 6,
+     "misplaced": 11
+    }
+   },
+   "trial": "results/trials/2026-12-27-synthetic-line-of-12-stations.json"
+  },
+  {
+   "stations": 24,
+   "documentProblems": 1,
+   "refusedBecause": "Line: /stations: must NOT have more than 12 items",
+   "checkSeconds": 0,
+   "exactSeconds": 3.29,
+   "seedsSeconds": 23.69,
+   "events": 353955,
+   "logProblems": 0,
+   "output": {
+    "n": 30,
+    "mean": 1614.1333,
+    "sd": 20.3058,
+    "low": 1606.5519,
+    "high": 1621.7148,
+    "min": 1569,
+    "max": 1642
+   },
+   "most": 1710,
+   "balance": {
+    "before": 0,
+    "started": 54040,
+    "good": 48424,
+    "scrapped": 2639,
+    "inLine": 2977
+   },
+   "scene": {
+    "finished": true,
+    "buildSeconds": 0.23,
+    "runSeconds": 0.67,
+    "comparisons": 342,
+    "mismatches": 0,
+    "wrongLinks": 0,
+    "misplaced": 0,
+    "planted": {
+     "wrongLinks": 6,
+     "misplaced": 23
+    }
+   },
+   "trial": "results/trials/2026-12-27-synthetic-line-of-24-stations.json"
+  }
+ ]
+}

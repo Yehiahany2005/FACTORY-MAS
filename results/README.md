@@ -27,7 +27,9 @@ No file is ever written over: a second one of a day gets "-2".
 - **Improvement.** The Optimizer searches on exact shifts and chooses on seeds 1–30; the upgrade is chosen on
   seeds 1–30 too. What is reported ran on seeds 101–130, and again on 201–230, which nothing was chosen on.
   A gain is the difference on the same seeds, with its 95 % range. "Money after the equipment" takes the
-  price off, spread over 500 shifts. **No price has a source yet**: they are round assumptions.
+  price off, spread over 500 shifts. **No price has a source yet**: they are round assumptions, so each row
+  also says what is left if the equipment costs half as much or half as much again. The upgrade picked
+  for the speaker line is a quicker repair, which the Optimizer may also tune: there the two gains overlap.
 - **Scalability.** The toy car line with the team's camera stations added at its end, by the code that adds a
   station on the page. The added stations are quick, so the slowest station stays the same: this
   measures the program, not a better factory. A wrong link and a misplaced station are planted at each
@@ -45,7 +47,11 @@ No file is ever written over: a second one of a day gets "-2".
   a car that vanished in a run that said it had finished (`2026-12-27-4.json`). That was closed too.
 - **Changes to a line.** Each trace plants a wrong link first and shows it refused, then the change itself. A
   "mismatch" is a station, link, belt size, time or count that differs between the documents, the params, the
-  SimPy run and the 3D line.
+  SimPy run and the 3D line. Without its last station the toy car line gives more cars, but nobody checks
+  them any more: the 5 % that used to be scrapped now leave as good. That is not a better line.
 - **Textbook laws.** Little's law is taken over the whole shift, breaks too. It isn't met exactly because a shift
   starts with an empty line and ends with a full one.
+- **Against the earlier results.** The production numbers are the same as on the baseline. The speaker line's money is not:
+  its rates are now read from its own documents instead of the defaults (margin 5 → 12, scrap 2 → 9, running cost
+  150 an hour), so only its units and times are compared.
 - **Accuracy.** Waits for the reference line. Every row of it will say published, hand-built or generated.

@@ -73,7 +73,7 @@ function change({ file, data }) {
   const about = { area: 'change', line: data.name, what: data.changes.map(({ text }) => text).join('; ') || 'As built', source: 'generated', mode: 'nominal', seeds: '–', shift: 'one run', equipment: null, clear: null, range: null, unit: '', file };
   const effect = (data.effect?.rows ?? []).filter(({ key }) => ['output', 'leadTimeMean', 'contribution'].includes(key)).map((row) => ({ ...about, measure: row.name, value: `${digits(row.a)} → ${digits(row.b)}`, range: spread(row), unit: row.unit, clear: row.clear, mode: 'seeds', seeds: data.chain.results.seeds.join('–'), shift: '30 shifts' }));
   return [
-    { ...about, measure: 'Mismatches between documents, SimPy and 3D', value: `${data.matching.mismatches} of ${data.matching.checked ?? data.matching.rows.length}` },
+    { ...about, measure: 'Mismatches between documents, SimPy and 3D', value: `${data.matching.mismatches} of ${data.matching.rows.length}` },
     { ...about, measure: 'Wrong link planted first', value: data.wrongLink.refused ? 'refused' : 'accepted' },
     ...effect,
   ];

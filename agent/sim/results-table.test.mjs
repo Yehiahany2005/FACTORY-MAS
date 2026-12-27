@@ -39,7 +39,7 @@ describe('the results table', () => {
   });
 
   it('counts the mismatches of a traced change and keeps the failures measured earlier', () => {
-    const data = { name: 'Toy car', changes: [{ text: 'Belt ST1 → ST2: 23 → 1 place' }], wrongLink: { refused: true }, matching: { mismatches: 0, checked: 48, rows: [] }, chain: { results: { seeds: [1, 30] } }, effect: { rows: [{ key: 'output', name: 'Good units a shift', a: 1666, b: 685, low: -989, high: -973, clear: true, unit: 'units' }] } };
+    const data = { name: 'Toy car', changes: [{ text: 'Belt ST1 → ST2: 23 → 1 place' }], wrongLink: { refused: true }, matching: { mismatches: 0, checked: ['documents'], rows: Array(48) }, chain: { results: { seeds: [1, 30] } }, effect: { rows: [{ key: 'output', name: 'Good units a shift', a: 1666, b: 685, low: -989, high: -973, clear: true, unit: 'units' }] } };
     expect(tableRows({ trace: [{ file: 'trace/a.json', data }] }).map(({ value }) => value)).toEqual(['0 of 48', 'refused', '1666 → 685']);
     const agents = JSON.parse(readFileSync(path.join(REPO, 'results/earlier/agents.json'), 'utf8'));
     expect(tableRows({ agents: [{ file: 'earlier/agents.json', data: agents }] }).filter(({ value }) => /failed|missed/.test(value))).toHaveLength(4);

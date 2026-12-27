@@ -1,0 +1,897 @@
+{
+ "format": "factorymas-trace",
+ "formatVersion": 1,
+ "date": "2026-12-27T16:52:26.485Z",
+ "git": {
+  "commit": "5a8c4ab497a24d0b0f9d9bcec575ece5e72253e7",
+  "changed": false
+ },
+ "line": "toy-car-line-sonnet",
+ "name": "Wooden toy car line",
+ "changes": [
+  {
+   "text": "Belt ST1 → ST2: 23 → 4 places",
+   "label": "scene",
+   "why": null
+  }
+ ],
+ "wrongLink": {
+  "planted": "ST3 leads back to ST1",
+  "refused": true,
+  "reason": "Line: /stations: ST1 → ST2 → ST3 → ST1 is a loop: a product would never leave the line. To fix it: let each station hand on to the next one only, and the last one to none"
+ },
+ "chain": {
+  "documents": {
+   "revision": 1,
+   "hash": "2bc60acaa6",
+   "problems": []
+  },
+  "params": {
+   "hash": "e8de770957"
+  },
+  "model": {
+   "hash": "1af3e7a0c8",
+   "by": "the same model, on the new numbers"
+  },
+  "validator": {
+   "ok": true,
+   "problems": [],
+   "against3d": "14 of 14"
+  },
+  "scene": {
+   "finished": true
+  },
+  "results": {
+   "modelHash": "1af3e7a0c8",
+   "paramsHash": "e8de770957",
+   "seeds": [
+    1,
+    30
+   ]
+  }
+ },
+ "matching": {
+  "checked": "documents, params, SimPy run and 3D",
+  "mismatches": 0,
+  "rows": [
+   {
+    "group": "IDs",
+    "what": "Station ids",
+    "document": [
+     "toy-car-line-drill",
+     "toy-car-line-axle",
+     "toy-car-line-check"
+    ],
+    "params": [
+     "toy-car-line-drill",
+     "toy-car-line-axle",
+     "toy-car-line-check"
+    ],
+    "simpy": [
+     "toy-car-line-drill",
+     "toy-car-line-axle",
+     "toy-car-line-check"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "Stations, in order",
+    "document": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "params": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "simpy": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "scene": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST1: what can stop it",
+    "document": [
+     "Bit change"
+    ],
+    "params": [
+     "Bit change"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST2: what can stop it",
+    "document": [
+     "Jammed insertion"
+    ],
+    "params": [
+     "Jammed insertion"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST3: what can stop it",
+    "document": [
+     "Bin full, waiting to be emptied"
+    ],
+    "params": [
+     "Bin full, waiting to be emptied"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "Belts, in order",
+    "document": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "params": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "simpy": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "scene": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST1: its neighbours",
+    "document": [
+     "start",
+     "ST2"
+    ],
+    "params": [
+     "start",
+     "ST2"
+    ],
+    "scene": [
+     "start",
+     "ST2"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST1: takes and gives",
+    "document": [
+     "body",
+     "drilled"
+    ],
+    "params": [
+     "body",
+     "drilled"
+    ],
+    "scene": [
+     "body",
+     "drilled"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST2: its neighbours",
+    "document": [
+     "ST1",
+     "ST3"
+    ],
+    "params": [
+     "ST1",
+     "ST3"
+    ],
+    "scene": [
+     "ST1",
+     "ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST2: takes and gives",
+    "document": [
+     "drilled",
+     "axled"
+    ],
+    "params": [
+     "drilled",
+     "axled"
+    ],
+    "scene": [
+     "drilled",
+     "axled"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST3: its neighbours",
+    "document": [
+     "ST2",
+     "end"
+    ],
+    "params": [
+     "ST2",
+     "end"
+    ],
+    "scene": [
+     "ST2",
+     "end"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST3: takes and gives",
+    "document": [
+     "axled",
+     "checked"
+    ],
+    "params": [
+     "axled",
+     "checked"
+    ],
+    "scene": [
+     "axled",
+     "checked"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST1 → ST2: places",
+    "document": 4,
+    "params": 4,
+    "simpy": 4,
+    "scene": 4,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST2 → ST3: places",
+    "document": 22,
+    "params": 22,
+    "simpy": 22,
+    "scene": 22,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST1: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST2: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST3: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "Belt speed (m/s)",
+    "document": 0.1,
+    "params": 0.1,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "Belt height (m)",
+    "document": 0.9,
+    "params": 0.9,
+    "scene": 0.9,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1 → ST2: length (m)",
+    "document": 3.7,
+    "params": 3.7,
+    "scene": 3.7,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1 → ST2: ride (s)",
+    "document": 37,
+    "params": 37,
+    "simpy": 37,
+    "scene": 37,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2 → ST3: length (m)",
+    "document": 3.55,
+    "params": 3.55,
+    "scene": 3.55,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2 → ST3: ride (s)",
+    "document": 35.5,
+    "params": 35.5,
+    "simpy": 35.5,
+    "scene": 35.5,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: intake (s)",
+    "document": 3.6,
+    "params": 3.6,
+    "simpy": 3.6,
+    "scene": 3.6,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: work (s)",
+    "document": 5.2,
+    "params": 5.2,
+    "simpy": 5.2,
+    "scene": 5.2,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: output (s)",
+    "document": 3.2,
+    "params": 3.2,
+    "simpy": 3.2,
+    "scene": 3.2,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: Bit change, every and for (s)",
+    "document": [
+     3000,
+     30
+    ],
+    "params": [
+     3000,
+     30
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: scrapped (share)",
+    "document": 0,
+    "params": 0,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: intake (s)",
+    "document": 1.2,
+    "params": 1.2,
+    "simpy": 1.2,
+    "scene": 1.2,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: work (s)",
+    "document": 7.6,
+    "params": 7.6,
+    "simpy": 7.6,
+    "scene": 7.6,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: output (s)",
+    "document": 1.2,
+    "params": 1.2,
+    "simpy": 1.2,
+    "scene": 1.2,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: Jammed insertion, every and for (s)",
+    "document": [
+     500,
+     30
+    ],
+    "params": [
+     500,
+     30
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: scrapped (share)",
+    "document": 0,
+    "params": 0,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: intake (s)",
+    "document": 5,
+    "params": 5,
+    "simpy": 5,
+    "scene": 5,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: work (s)",
+    "document": 5,
+    "params": 5,
+    "simpy": 5,
+    "scene": 5,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: output (s)",
+    "document": 5,
+    "params": 5,
+    "simpy": 5,
+    "scene": 5,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: Bin full, waiting to be emptied, every and for (s)",
+    "document": [
+     14400,
+     120
+    ],
+    "params": [
+     14400,
+     120
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: scrapped (share)",
+    "document": 0.05,
+    "params": 0.05,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Stations",
+    "document": 3,
+    "params": 3,
+    "simpy": 3,
+    "scene": 3,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Belts",
+    "document": 2,
+    "params": 2,
+    "simpy": 2,
+    "scene": 2,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Units in a run",
+    "document": 20,
+    "params": 20,
+    "simpy": 20,
+    "scene": 20,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Units that came out",
+    "document": 20,
+    "simpy": 20,
+    "scene": 20,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST1: where it stands (m)",
+    "document": [
+     0,
+     0
+    ],
+    "scene": [
+     0,
+     0
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST1: the way it faces (°)",
+    "document": 0,
+    "scene": 0,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST2: where it stands (m)",
+    "document": [
+     4.1,
+     0
+    ],
+    "scene": [
+     4.1,
+     0
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST2: the way it faces (°)",
+    "document": 0,
+    "scene": 0,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST3: where it stands (m)",
+    "document": [
+     8.2,
+     0
+    ],
+    "scene": [
+     8.2,
+     0
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST3: the way it faces (°)",
+    "document": 0,
+    "scene": 0,
+    "ok": true
+   }
+  ]
+ },
+ "balance": [
+  {
+   "stage": "The run its documents ask for",
+   "started": 20
+  },
+  {
+   "stage": "SimPy, one run",
+   "started": 20,
+   "good": 20,
+   "scrapped": 0,
+   "inLine": 0
+  },
+  {
+   "stage": "3D line, the same run",
+   "started": 20,
+   "good": 20,
+   "scrapped": 0,
+   "inLine": 0
+  },
+  {
+   "stage": "SimPy, one exact shift",
+   "before": 0,
+   "started": 1787,
+   "good": 1670,
+   "scrapped": 88,
+   "inLine": 29
+  },
+  {
+   "stage": "SimPy, 30 random shifts",
+   "before": 0,
+   "started": 53481,
+   "good": 49984,
+   "scrapped": 2639,
+   "inLine": 858
+  }
+ ],
+ "bottleneck": [
+  "toy-car-line-check",
+  "toy-car-line-check"
+ ],
+ "effect": {
+  "rows": [
+   {
+    "key": "output",
+    "name": "Good units a shift",
+    "unit": "units",
+    "a": 1666.1667,
+    "b": 1666.1333,
+    "difference": -0.0334,
+    "paired": true,
+    "low": -0.1016,
+    "high": 0.0348,
+    "clear": false
+   },
+   {
+    "key": "throughputPerHour",
+    "name": "Good units an hour",
+    "unit": "1/h",
+    "a": 222.1556,
+    "b": 222.1511,
+    "difference": -0.0045,
+    "paired": false,
+    "low": -1.4907,
+    "high": 1.4817,
+    "clear": false
+   },
+   {
+    "key": "oee",
+    "name": "OEE",
+    "unit": "share",
+    "a": 0.9256,
+    "b": 0.9256,
+    "difference": 0,
+    "paired": true,
+    "low": 0,
+    "high": 0,
+    "clear": false
+   },
+   {
+    "key": "scrap",
+    "name": "Scrapped a shift",
+    "unit": "units",
+    "a": 87.9667,
+    "b": 87.9667,
+    "difference": 0,
+    "paired": false,
+    "low": -5.0255,
+    "high": 5.0255,
+    "clear": false
+   },
+   {
+    "key": "leadTimeMean",
+    "name": "Lead time",
+    "unit": "s",
+    "a": 741.9736,
+    "b": 454.9011,
+    "difference": -287.0725,
+    "paired": false,
+    "low": -291.6638,
+    "high": -282.4812,
+    "clear": true
+   },
+   {
+    "key": "wipMean",
+    "name": "Units in the line",
+    "unit": "units",
+    "a": 45.7842,
+    "b": 27.927,
+    "difference": -17.8572,
+    "paired": false,
+    "low": -17.9775,
+    "high": -17.7369,
+    "clear": true
+   },
+   {
+    "key": "downtimeMinutes",
+    "name": "Stopped",
+    "unit": "min",
+    "a": 26.2152,
+    "b": 26.1638,
+    "difference": -0.0514,
+    "paired": false,
+    "low": -3.1979,
+    "high": 3.0951,
+    "clear": false
+   },
+   {
+    "key": "contribution",
+    "name": "Contribution a shift",
+    "unit": "money",
+    "a": 8154.9,
+    "b": 8154.7333,
+    "difference": -0.1667,
+    "paired": true,
+    "low": -0.5079,
+    "high": 0.1745,
+    "clear": false
+   },
+   {
+    "key": "profit",
+    "name": "Profit a shift",
+    "unit": "money",
+    "a": 8067.5163,
+    "b": 8067.521,
+    "difference": 0.0047,
+    "paired": false,
+    "low": -68.1398,
+    "high": 68.1492,
+    "clear": false
+   }
+  ],
+  "stations": [
+   {
+    "code": "ST1",
+    "name": "Drill axle holes",
+    "utilisation": [
+     {
+      "mean": 0.8062,
+      "low": 0.803,
+      "high": 0.8094
+     },
+     {
+      "mean": 0.7977,
+      "low": 0.7945,
+      "high": 0.8009
+     }
+    ],
+    "blockedShare": [
+     {
+      "mean": 0.1872,
+      "low": 0.1837,
+      "high": 0.1907
+     },
+     {
+      "mean": 0.1958,
+      "low": 0.1922,
+      "high": 0.1993
+     }
+    ],
+    "starvedShare": [
+     {
+      "mean": 0,
+      "low": 0,
+      "high": 0
+     },
+     {
+      "mean": 0,
+      "low": 0,
+      "high": 0
+     }
+    ],
+    "bottleneckShare": [
+     {
+      "mean": 0.0048,
+      "low": 0.0036,
+      "high": 0.006
+     },
+     {
+      "mean": 0.0042,
+      "low": 0.0036,
+      "high": 0.0049
+     }
+    ]
+   },
+   {
+    "code": "ST2",
+    "name": "Insert axles",
+    "utilisation": [
+     {
+      "mean": 0.6666,
+      "low": 0.664,
+      "high": 0.6693
+     },
+     {
+      "mean": 0.6666,
+      "low": 0.6639,
+      "high": 0.6692
+     }
+    ],
+    "blockedShare": [
+     {
+      "mean": 0.2845,
+      "low": 0.2802,
+      "high": 0.2888
+     },
+     {
+      "mean": 0.2715,
+      "low": 0.266,
+      "high": 0.2769
+     }
+    ],
+    "starvedShare": [
+     {
+      "mean": 0.008,
+      "low": 0.0071,
+      "high": 0.0089
+     },
+     {
+      "mean": 0.0211,
+      "low": 0.019,
+      "high": 0.0232
+     }
+    ],
+    "bottleneckShare": [
+     {
+      "mean": 0,
+      "low": 0,
+      "high": 0
+     },
+     {
+      "mean": 0.0002,
+      "low": 0,
+      "high": 0.0005
+     }
+    ]
+   },
+   {
+    "code": "ST3",
+    "name": "Check wheels",
+    "utilisation": [
+     {
+      "mean": 0.9854,
+      "low": 0.9816,
+      "high": 0.9893
+     },
+     {
+      "mean": 0.9854,
+      "low": 0.9815,
+      "high": 0.9893
+     }
+    ],
+    "blockedShare": [
+     {
+      "mean": 0,
+      "low": 0,
+      "high": 0
+     },
+     {
+      "mean": 0,
+      "low": 0,
+      "high": 0
+     }
+    ],
+    "starvedShare": [
+     {
+      "mean": 0.0038,
+      "low": 0.0035,
+      "high": 0.0041
+     },
+     {
+      "mean": 0.0039,
+      "low": 0.0035,
+      "high": 0.0042
+     }
+    ],
+    "bottleneckShare": [
+     {
+      "mean": 0.9952,
+      "low": 0.994,
+      "high": 0.9964
+     },
+     {
+      "mean": 0.9955,
+      "low": 0.9948,
+      "high": 0.9963
+     }
+    ]
+   }
+  ]
+ }
+}

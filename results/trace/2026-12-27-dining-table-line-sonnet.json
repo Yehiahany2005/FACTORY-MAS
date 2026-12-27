@@ -1,0 +1,622 @@
+{
+ "format": "factorymas-trace",
+ "formatVersion": 1,
+ "date": "2026-12-27T16:52:06.114Z",
+ "git": {
+  "commit": "5a8c4ab497a24d0b0f9d9bcec575ece5e72253e7",
+  "changed": false
+ },
+ "line": "dining-table-line-sonnet",
+ "name": "Wooden dining table line",
+ "changes": [],
+ "wrongLink": {
+  "planted": "ST3 leads back to ST1",
+  "refused": true,
+  "reason": "Line: /stations: ST1 → ST2 → ST3 → ST1 is a loop: a product would never leave the line. To fix it: let each station hand on to the next one only, and the last one to none"
+ },
+ "chain": {
+  "documents": {
+   "revision": 1,
+   "hash": "1dacd04f59",
+   "problems": []
+  },
+  "params": {
+   "hash": "fd11fe87d2"
+  },
+  "model": {
+   "hash": "24488a7a34",
+   "by": "the same model, on the new numbers"
+  },
+  "validator": {
+   "ok": true,
+   "problems": [],
+   "against3d": "14 of 14"
+  },
+  "scene": {
+   "finished": true
+  },
+  "results": {
+   "modelHash": "24488a7a34",
+   "paramsHash": "fd11fe87d2",
+   "seeds": [
+    1,
+    30
+   ]
+  }
+ },
+ "matching": {
+  "checked": "documents, params, SimPy run and 3D",
+  "mismatches": 0,
+  "rows": [
+   {
+    "group": "IDs",
+    "what": "Station ids",
+    "document": [
+     "dining-table-line-tabletop-prep",
+     "dining-table-line-leg-assembly",
+     "dining-table-line-paint-inspect"
+    ],
+    "params": [
+     "dining-table-line-tabletop-prep",
+     "dining-table-line-leg-assembly",
+     "dining-table-line-paint-inspect"
+    ],
+    "simpy": [
+     "dining-table-line-tabletop-prep",
+     "dining-table-line-leg-assembly",
+     "dining-table-line-paint-inspect"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "Stations, in order",
+    "document": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "params": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "simpy": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "scene": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST1: what can stop it",
+    "document": [
+     "Bit change"
+    ],
+    "params": [
+     "Bit change"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST2: what can stop it",
+    "document": [
+     "Leg rack refill stop"
+    ],
+    "params": [
+     "Leg rack refill stop"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST3: what can stop it",
+    "document": [
+     "Booth cleaning stop"
+    ],
+    "params": [
+     "Booth cleaning stop"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "Belts, in order",
+    "document": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "params": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "simpy": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "scene": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST1: its neighbours",
+    "document": [
+     "start",
+     "ST2"
+    ],
+    "params": [
+     "start",
+     "ST2"
+    ],
+    "scene": [
+     "start",
+     "ST2"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST1: takes and gives",
+    "document": [
+     "bare-top",
+     "drilled"
+    ],
+    "params": [
+     "bare-top",
+     "drilled"
+    ],
+    "scene": [
+     "bare-top",
+     "drilled"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST2: its neighbours",
+    "document": [
+     "ST1",
+     "ST3"
+    ],
+    "params": [
+     "ST1",
+     "ST3"
+    ],
+    "scene": [
+     "ST1",
+     "ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST2: takes and gives",
+    "document": [
+     "drilled",
+     "upright"
+    ],
+    "params": [
+     "drilled",
+     "upright"
+    ],
+    "scene": [
+     "drilled",
+     "upright"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST3: its neighbours",
+    "document": [
+     "ST2",
+     "end"
+    ],
+    "params": [
+     "ST2",
+     "end"
+    ],
+    "scene": [
+     "ST2",
+     "end"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST3: takes and gives",
+    "document": [
+     "upright",
+     "finished"
+    ],
+    "params": [
+     "upright",
+     "finished"
+    ],
+    "scene": [
+     "upright",
+     "finished"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST1 → ST2: places",
+    "document": 2,
+    "params": 2,
+    "simpy": 2,
+    "scene": 2,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST2 → ST3: places",
+    "document": 3,
+    "params": 3,
+    "simpy": 3,
+    "scene": 3,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST1: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST2: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST3: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "Belt speed (m/s)",
+    "document": 0.15,
+    "params": 0.15,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "Belt height (m)",
+    "document": 0.85,
+    "params": 0.85,
+    "scene": 0.85,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1 → ST2: length (m)",
+    "document": 4.9,
+    "params": 4.9,
+    "scene": 4.9,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1 → ST2: ride (s)",
+    "document": 32.667,
+    "params": 32.6667,
+    "simpy": 32.667,
+    "scene": 33,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2 → ST3: length (m)",
+    "document": 6.771,
+    "params": 6.771,
+    "scene": 6.771,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2 → ST3: ride (s)",
+    "document": 45.139,
+    "params": 45.14,
+    "simpy": 45.14,
+    "scene": 45.5,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: intake (s)",
+    "document": 7.2,
+    "params": 7.2,
+    "simpy": 7.2,
+    "scene": 7.2,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: work (s)",
+    "document": 31,
+    "params": 31,
+    "simpy": 31,
+    "scene": 31,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: output (s)",
+    "document": 6.8,
+    "params": 6.8,
+    "simpy": 6.8,
+    "scene": 6.8,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: Bit change, every and for (s)",
+    "document": [
+     9000,
+     120
+    ],
+    "params": [
+     9000,
+     120
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: scrapped (share)",
+    "document": 0,
+    "params": 0,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: intake (s)",
+    "document": 4.8,
+    "params": 4.8,
+    "simpy": 4.8,
+    "scene": 4.8,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: work (s)",
+    "document": 45.9,
+    "params": 45.9,
+    "simpy": 45.9,
+    "scene": 45.9,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: output (s)",
+    "document": 4.3,
+    "params": 4.3,
+    "simpy": 4.3,
+    "scene": 4.3,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: Leg rack refill stop, every and for (s)",
+    "document": [
+     2200,
+     60
+    ],
+    "params": [
+     2200,
+     60
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: scrapped (share)",
+    "document": 0,
+    "params": 0,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: intake (s)",
+    "document": 7,
+    "params": 7,
+    "simpy": 7,
+    "scene": 7.006,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: work (s)",
+    "document": 46.7,
+    "params": 46.7,
+    "simpy": 46.7,
+    "scene": 46.7,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: output (s)",
+    "document": 6.3,
+    "params": 6.3,
+    "simpy": 6.3,
+    "scene": 6.3,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: Booth cleaning stop, every and for (s)",
+    "document": [
+     28800,
+     180
+    ],
+    "params": [
+     28800,
+     180
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: scrapped (share)",
+    "document": 0.03,
+    "params": 0.03,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Stations",
+    "document": 3,
+    "params": 3,
+    "simpy": 3,
+    "scene": 3,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Belts",
+    "document": 2,
+    "params": 2,
+    "simpy": 2,
+    "scene": 2,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Units in a run",
+    "document": 10,
+    "params": 10,
+    "simpy": 10,
+    "scene": 10,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Units that came out",
+    "document": 10,
+    "simpy": 10,
+    "scene": 10,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST1: where it stands (m)",
+    "document": [
+     0,
+     0
+    ],
+    "scene": [
+     0,
+     0
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST1: the way it faces (°)",
+    "document": 0,
+    "scene": 0,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST2: where it stands (m)",
+    "document": [
+     7.5,
+     0
+    ],
+    "scene": [
+     7.5,
+     0
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST2: the way it faces (°)",
+    "document": 0,
+    "scene": 0,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST3: where it stands (m)",
+    "document": [
+     12.3,
+     5.8
+    ],
+    "scene": [
+     12.3,
+     5.8
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST3: the way it faces (°)",
+    "document": 270,
+    "scene": 270,
+    "ok": true
+   }
+  ]
+ },
+ "balance": [
+  {
+   "stage": "The run its documents ask for",
+   "started": 10
+  },
+  {
+   "stage": "SimPy, one run",
+   "started": 10,
+   "good": 10,
+   "scrapped": 0,
+   "inLine": 0
+  },
+  {
+   "stage": "3D line, the same run",
+   "started": 10,
+   "good": 10,
+   "scrapped": 0,
+   "inLine": 0
+  },
+  {
+   "stage": "SimPy, one exact shift",
+   "before": 0,
+   "started": 442,
+   "good": 421,
+   "scrapped": 13,
+   "inLine": 8
+  },
+  {
+   "stage": "SimPy, 30 random shifts",
+   "before": 0,
+   "started": 13171,
+   "good": 12587,
+   "scrapped": 354,
+   "inLine": 230
+  }
+ ],
+ "bottleneck": [
+  "dining-table-line-paint-inspect",
+  "dining-table-line-paint-inspect"
+ ],
+ "effect": null
+}

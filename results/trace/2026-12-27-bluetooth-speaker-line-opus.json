@@ -1,0 +1,622 @@
+{
+ "format": "factorymas-trace",
+ "formatVersion": 1,
+ "date": "2026-12-27T16:52:07.461Z",
+ "git": {
+  "commit": "5a8c4ab497a24d0b0f9d9bcec575ece5e72253e7",
+  "changed": false
+ },
+ "line": "bluetooth-speaker-line-opus",
+ "name": "Bluetooth speaker assembly line",
+ "changes": [],
+ "wrongLink": {
+  "planted": "ST3 leads back to ST1",
+  "refused": true,
+  "reason": "Line: /stations: ST1 → ST2 → ST3 → ST1 is a loop: a product would never leave the line. To fix it: let each station hand on to the next one only, and the last one to none"
+ },
+ "chain": {
+  "documents": {
+   "revision": 1,
+   "hash": "bbfa4b6a5f",
+   "problems": []
+  },
+  "params": {
+   "hash": "80538255a1"
+  },
+  "model": {
+   "hash": "bd806332ac",
+   "by": "the same model, on the new numbers"
+  },
+  "validator": {
+   "ok": true,
+   "problems": [],
+   "against3d": "14 of 14"
+  },
+  "scene": {
+   "finished": true
+  },
+  "results": {
+   "modelHash": "bd806332ac",
+   "paramsHash": "80538255a1",
+   "seeds": [
+    1,
+    30
+   ]
+  }
+ },
+ "matching": {
+  "checked": "documents, params, SimPy run and 3D",
+  "mismatches": 0,
+  "rows": [
+   {
+    "group": "IDs",
+    "what": "Station ids",
+    "document": [
+     "bluetooth-speaker-line-st1",
+     "bluetooth-speaker-line-st2",
+     "bluetooth-speaker-line-st3"
+    ],
+    "params": [
+     "bluetooth-speaker-line-st1",
+     "bluetooth-speaker-line-st2",
+     "bluetooth-speaker-line-st3"
+    ],
+    "simpy": [
+     "bluetooth-speaker-line-st1",
+     "bluetooth-speaker-line-st2",
+     "bluetooth-speaker-line-st3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "Stations, in order",
+    "document": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "params": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "simpy": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "scene": [
+     "ST1",
+     "ST2",
+     "ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST1: what can stop it",
+    "document": [
+     "Missed pick or empty tray swap"
+    ],
+    "params": [
+     "Missed pick or empty tray swap"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST2: what can stop it",
+    "document": [
+     "Screw feeder jam"
+    ],
+    "params": [
+     "Screw feeder jam"
+    ],
+    "ok": true
+   },
+   {
+    "group": "IDs",
+    "what": "ST3: what can stop it",
+    "document": [
+     "Short stop (jam or sensor fault)"
+    ],
+    "params": [
+     "Short stop (jam or sensor fault)"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "Belts, in order",
+    "document": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "params": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "simpy": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "scene": [
+     "ST1 → ST2",
+     "ST2 → ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST1: its neighbours",
+    "document": [
+     "start",
+     "ST2"
+    ],
+    "params": [
+     "start",
+     "ST2"
+    ],
+    "scene": [
+     "start",
+     "ST2"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST1: takes and gives",
+    "document": [
+     "open-housing",
+     "loaded"
+    ],
+    "params": [
+     "open-housing",
+     "loaded"
+    ],
+    "scene": [
+     "open-housing",
+     "loaded"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST2: its neighbours",
+    "document": [
+     "ST1",
+     "ST3"
+    ],
+    "params": [
+     "ST1",
+     "ST3"
+    ],
+    "scene": [
+     "ST1",
+     "ST3"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST2: takes and gives",
+    "document": [
+     "loaded",
+     "capped"
+    ],
+    "params": [
+     "loaded",
+     "capped"
+    ],
+    "scene": [
+     "loaded",
+     "capped"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST3: its neighbours",
+    "document": [
+     "ST2",
+     "end"
+    ],
+    "params": [
+     "ST2",
+     "end"
+    ],
+    "scene": [
+     "ST2",
+     "end"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Links",
+    "what": "ST3: takes and gives",
+    "document": [
+     "capped",
+     "tested"
+    ],
+    "params": [
+     "capped",
+     "tested"
+    ],
+    "scene": [
+     "capped",
+     "tested"
+    ],
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST1 → ST2: places",
+    "document": 46,
+    "params": 46,
+    "simpy": 46,
+    "scene": 46,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST2 → ST3: places",
+    "document": 23,
+    "params": 23,
+    "simpy": 23,
+    "scene": 23,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST1: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST2: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Capacities",
+    "what": "ST3: units at a time",
+    "document": 1,
+    "params": 1,
+    "simpy": 1,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "Belt speed (m/s)",
+    "document": 0.2,
+    "params": 0.2,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "Belt height (m)",
+    "document": 0.9,
+    "params": 0.9,
+    "scene": 0.9,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1 → ST2: length (m)",
+    "document": 9.385,
+    "params": 9.385,
+    "scene": 9.385,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1 → ST2: ride (s)",
+    "document": 46.925,
+    "params": 46.925,
+    "simpy": 46.925,
+    "scene": 47,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2 → ST3: length (m)",
+    "document": 4.6,
+    "params": 4.6,
+    "scene": 4.6,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2 → ST3: ride (s)",
+    "document": 23,
+    "params": 23,
+    "simpy": 23,
+    "scene": 23,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: intake (s)",
+    "document": 4,
+    "params": 4,
+    "simpy": 4,
+    "scene": 4,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: work (s)",
+    "document": 14.35,
+    "params": 14.35,
+    "simpy": 14.35,
+    "scene": 14.35,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: output (s)",
+    "document": 3.65,
+    "params": 3.65,
+    "simpy": 3.65,
+    "scene": 3.65,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: Missed pick or empty tray swap, every and for (s)",
+    "document": [
+     14400,
+     120
+    ],
+    "params": [
+     14400,
+     120
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST1: scrapped (share)",
+    "document": 0,
+    "params": 0,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: intake (s)",
+    "document": 4.3,
+    "params": 4.3,
+    "simpy": 4.3,
+    "scene": 4.3,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: work (s)",
+    "document": 21.9,
+    "params": 21.9,
+    "simpy": 21.9,
+    "scene": 21.9,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: output (s)",
+    "document": 3.8,
+    "params": 3.8,
+    "simpy": 3.8,
+    "scene": 3.8,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: Screw feeder jam, every and for (s)",
+    "document": [
+     5400,
+     240
+    ],
+    "params": [
+     5400,
+     240
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST2: scrapped (share)",
+    "document": 0,
+    "params": 0,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: intake (s)",
+    "document": 2.5,
+    "params": 2.5,
+    "simpy": 2.5,
+    "scene": 2.5,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: work (s)",
+    "document": 20.4,
+    "params": 20.4,
+    "simpy": 20.4,
+    "scene": 20.4,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: output (s)",
+    "document": 2.1,
+    "params": 2.1,
+    "simpy": 2.1,
+    "scene": 2.1,
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: Short stop (jam or sensor fault), every and for (s)",
+    "document": [
+     14400,
+     120
+    ],
+    "params": [
+     14400,
+     120
+    ],
+    "ok": true
+   },
+   {
+    "group": "Units",
+    "what": "ST3: scrapped (share)",
+    "document": 0.03,
+    "params": 0.03,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Stations",
+    "document": 3,
+    "params": 3,
+    "simpy": 3,
+    "scene": 3,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Belts",
+    "document": 2,
+    "params": 2,
+    "simpy": 2,
+    "scene": 2,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Units in a run",
+    "document": 30,
+    "params": 30,
+    "simpy": 30,
+    "scene": 30,
+    "ok": true
+   },
+   {
+    "group": "Counts",
+    "what": "Units that came out",
+    "document": 30,
+    "simpy": 30,
+    "scene": 30,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST1: where it stands (m)",
+    "document": [
+     0,
+     0
+    ],
+    "scene": [
+     0,
+     0
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST1: the way it faces (°)",
+    "document": 0,
+    "scene": 0,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST2: where it stands (m)",
+    "document": [
+     0,
+     4.4
+    ],
+    "scene": [
+     0,
+     4.4
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST2: the way it faces (°)",
+    "document": 180,
+    "scene": 180,
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST3: where it stands (m)",
+    "document": [
+     -5.5,
+     4.4
+    ],
+    "scene": [
+     -5.5,
+     4.4
+    ],
+    "ok": true
+   },
+   {
+    "group": "Floor",
+    "what": "ST3: the way it faces (°)",
+    "document": 180,
+    "scene": 180,
+    "ok": true
+   }
+  ]
+ },
+ "balance": [
+  {
+   "stage": "The run its documents ask for",
+   "started": 30
+  },
+  {
+   "stage": "SimPy, one run",
+   "started": 30,
+   "good": 30,
+   "scrapped": 0,
+   "inLine": 0
+  },
+  {
+   "stage": "3D line, the same run",
+   "started": 30,
+   "good": 30,
+   "scrapped": 0,
+   "inLine": 0
+  },
+  {
+   "stage": "SimPy, one exact shift",
+   "before": 0,
+   "started": 878,
+   "good": 804,
+   "scrapped": 25,
+   "inLine": 49
+  },
+  {
+   "stage": "SimPy, 30 random shifts",
+   "before": 0,
+   "started": 26316,
+   "good": 24051,
+   "scrapped": 772,
+   "inLine": 1493
+  }
+ ],
+ "bottleneck": [
+  "bluetooth-speaker-line-st2",
+  "bluetooth-speaker-line-st2"
+ ],
+ "effect": null
+}

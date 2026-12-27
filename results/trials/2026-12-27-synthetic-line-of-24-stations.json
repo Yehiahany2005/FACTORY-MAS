@@ -1,0 +1,7623 @@
+{
+ "format": "twinsim-trial",
+ "formatVersion": 1,
+ "name": "Synthetic line of 24 stations",
+ "date": "2026-12-27T16:51:47.128Z",
+ "git": {
+  "commit": "5a8c4ab497a24d0b0f9d9bcec575ece5e72253e7",
+  "changed": false
+ },
+ "line": {
+  "id": "synthetic-24",
+  "name": "Toy car line grown to 24 stations",
+  "version": null,
+  "documentRevision": null
+ },
+ "source": "synthetic",
+ "mode": "seeds",
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30
+ ],
+ "shift": {
+  "start": 0,
+  "end": 28800,
+  "plannedSeconds": 27000,
+  "breaks": [
+   {
+    "name": "Break",
+    "start": 14400,
+    "end": 16200
+   }
+  ],
+  "lengthHours": 8,
+  "startState": "empty",
+  "perWeek": 10,
+  "target": {
+   "perShift": 1530,
+   "assumed": true
+  }
+ },
+ "settings": null,
+ "hashes": {
+  "model": "09267e158f74a85222d3332170f08d4e960ab0096f408a0d6ad6adeae88544f6",
+  "params": "79369c3e68f1abb6d8c8ca6225d08aa26d89c4c1b1d14104224273229fe56aa7",
+  "spec": "573737ef469be92f0653be511806baac8606765e69382fbcfb7750be0f3d4a9a"
+ },
+ "agent": {
+  "costUsd": null,
+  "minutes": null
+ },
+ "runMs": 23690,
+ "outcome": "1614.1333 good units a shift, target 1530 reached in 100 % of the shifts",
+ "notes": "Made by scripts/scalability.mjs.",
+ "experiment": {
+  "compare": [],
+  "scenarios": [],
+  "runs": 30,
+  "ranIn": "local"
+ },
+ "params": {
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "toy-car-line",
+  "name": "Wooden toy car line",
+  "runSize": 20,
+  "horizon": 18900,
+  "options": {
+   "variability": true,
+   "breakdowns": true,
+   "scrap": true
+  },
+  "operations": {
+   "shift": {
+    "lengthHours": 8,
+    "breaks": [
+     {
+      "name": "Break",
+      "afterHours": 4,
+      "minutes": 30
+     }
+    ]
+   },
+   "shiftsPerWeek": 10,
+   "start": "empty",
+   "warmupHours": 1,
+   "target": {
+    "perShift": 1530,
+    "assumed": true
+   },
+   "assumed": true
+  },
+  "economics": {
+   "currency": "EUR",
+   "marginPerUnit": 5,
+   "scrapCostPerUnit": 2,
+   "downtimeCostPerHour": 200,
+   "investments": [
+    {
+     "id": "second-st3",
+     "name": "Second ST3 Check wheels machine",
+     "price": 20000,
+     "set": {
+      "/stations/2/resources/cell/capacity": 2
+     }
+    }
+   ],
+   "assumed": true,
+   "runningCostPerHour": 0
+  },
+  "product": {
+   "id": "ToyCar",
+   "stages": [
+    "body",
+    "drilled",
+    "axled",
+    "checked"
+   ]
+  },
+  "belt": {
+   "speed": 0.1,
+   "pitch": 0.16,
+   "width": 0.1,
+   "height": 0.9
+  },
+  "stations": [
+   {
+    "id": "toy-car-line-drill",
+    "code": "ST1",
+    "name": "Drill axle holes",
+    "label": "ST1 Drill axle holes",
+    "takes": "body",
+    "gives": "drilled",
+    "resources": {
+     "drill": {
+      "capacity": 1,
+      "equipment": [
+       "DrillUnit",
+       "ClampHead",
+       "StationBelt"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "drill",
+      "distribution": "fixed",
+      "min": 3.6,
+      "typical": 3.6,
+      "max": 3.6
+     },
+     "work": {
+      "resource": "drill",
+      "distribution": "triangular",
+      "min": 5.2,
+      "typical": 5.2,
+      "max": 5.46
+     },
+     "output": {
+      "resource": "drill",
+      "distribution": "fixed",
+      "min": 3.2,
+      "typical": 3.2,
+      "max": 3.2
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "drill",
+      "name": "Bit change",
+      "mtbf": 3000,
+      "mttr": 30,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CLAMPING": "work",
+     "DRILLING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-axle",
+    "code": "ST2",
+    "name": "Insert axles",
+    "label": "ST2 Insert axles",
+    "takes": "drilled",
+    "gives": "axled",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "MainBelt",
+       "CarStop",
+       "AxleRobot"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 1.2,
+      "typical": 1.2,
+      "max": 1.2
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 7.6,
+      "typical": 7.6,
+      "max": 7.98
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 1.2,
+      "typical": 1.2,
+      "max": 1.2
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Jammed insertion",
+      "mtbf": 500,
+      "mttr": 30,
+      "planned": false,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "AXLE_INSERTION": "work",
+     "PRESSING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-check",
+    "code": "ST3",
+    "name": "Check wheels",
+    "label": "ST3 Check wheels",
+    "takes": "axled",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraHead",
+       "PusherPaddle"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 5,
+      "typical": 5,
+      "max": 5.5
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Bin full, waiting to be emptied",
+      "mtbf": 14400,
+      "mttr": 120,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0.05,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output",
+     "REJECTING": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect",
+    "code": "ST4",
+    "name": "Camera inspection",
+    "label": "ST4 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-2",
+    "code": "ST5",
+    "name": "Camera inspection",
+    "label": "ST5 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-3",
+    "code": "ST6",
+    "name": "Camera inspection",
+    "label": "ST6 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-4",
+    "code": "ST7",
+    "name": "Camera inspection",
+    "label": "ST7 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-5",
+    "code": "ST8",
+    "name": "Camera inspection",
+    "label": "ST8 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-6",
+    "code": "ST9",
+    "name": "Camera inspection",
+    "label": "ST9 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-7",
+    "code": "ST10",
+    "name": "Camera inspection",
+    "label": "ST10 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-8",
+    "code": "ST11",
+    "name": "Camera inspection",
+    "label": "ST11 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-9",
+    "code": "ST12",
+    "name": "Camera inspection",
+    "label": "ST12 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-10",
+    "code": "ST13",
+    "name": "Camera inspection",
+    "label": "ST13 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-11",
+    "code": "ST14",
+    "name": "Camera inspection",
+    "label": "ST14 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-12",
+    "code": "ST15",
+    "name": "Camera inspection",
+    "label": "ST15 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-13",
+    "code": "ST16",
+    "name": "Camera inspection",
+    "label": "ST16 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-14",
+    "code": "ST17",
+    "name": "Camera inspection",
+    "label": "ST17 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-15",
+    "code": "ST18",
+    "name": "Camera inspection",
+    "label": "ST18 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-16",
+    "code": "ST19",
+    "name": "Camera inspection",
+    "label": "ST19 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-17",
+    "code": "ST20",
+    "name": "Camera inspection",
+    "label": "ST20 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-18",
+    "code": "ST21",
+    "name": "Camera inspection",
+    "label": "ST21 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-19",
+    "code": "ST22",
+    "name": "Camera inspection",
+    "label": "ST22 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-20",
+    "code": "ST23",
+    "name": "Camera inspection",
+    "label": "ST23 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "toy-car-line-inspect-21",
+    "code": "ST24",
+    "name": "Camera inspection",
+    "label": "ST24 Camera inspection",
+    "takes": "checked",
+    "gives": "checked",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "LineBelt",
+       "CameraGate"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.625
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "fixed",
+      "min": 5,
+      "typical": 5,
+      "max": 5
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Camera lens needs cleaning",
+      "mtbf": 14400,
+      "mttr": 60,
+      "planned": true,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   }
+  ],
+  "belts": [
+   {
+    "id": "belt-1",
+    "from": "toy-car-line-drill",
+    "to": "toy-car-line-axle",
+    "length": 3.7,
+    "capacity": 23,
+    "travelSeconds": 37,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST1 Drill axle holes"
+   },
+   {
+    "id": "belt-2",
+    "from": "toy-car-line-axle",
+    "to": "toy-car-line-check",
+    "length": 3.55,
+    "capacity": 22,
+    "travelSeconds": 35.5,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST2 Insert axles"
+   },
+   {
+    "id": "belt-3",
+    "from": "toy-car-line-check",
+    "to": "toy-car-line-inspect",
+    "length": 2.95,
+    "capacity": 18,
+    "travelSeconds": 29.5,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST3 Check wheels"
+   },
+   {
+    "id": "belt-4",
+    "from": "toy-car-line-inspect",
+    "to": "toy-car-line-inspect-2",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST4 Camera inspection"
+   },
+   {
+    "id": "belt-5",
+    "from": "toy-car-line-inspect-2",
+    "to": "toy-car-line-inspect-3",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST5 Camera inspection"
+   },
+   {
+    "id": "belt-6",
+    "from": "toy-car-line-inspect-3",
+    "to": "toy-car-line-inspect-4",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST6 Camera inspection"
+   },
+   {
+    "id": "belt-7",
+    "from": "toy-car-line-inspect-4",
+    "to": "toy-car-line-inspect-5",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST7 Camera inspection"
+   },
+   {
+    "id": "belt-8",
+    "from": "toy-car-line-inspect-5",
+    "to": "toy-car-line-inspect-6",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST8 Camera inspection"
+   },
+   {
+    "id": "belt-9",
+    "from": "toy-car-line-inspect-6",
+    "to": "toy-car-line-inspect-7",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST9 Camera inspection"
+   },
+   {
+    "id": "belt-10",
+    "from": "toy-car-line-inspect-7",
+    "to": "toy-car-line-inspect-8",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST10 Camera inspection"
+   },
+   {
+    "id": "belt-11",
+    "from": "toy-car-line-inspect-8",
+    "to": "toy-car-line-inspect-9",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST11 Camera inspection"
+   },
+   {
+    "id": "belt-12",
+    "from": "toy-car-line-inspect-9",
+    "to": "toy-car-line-inspect-10",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST12 Camera inspection"
+   },
+   {
+    "id": "belt-13",
+    "from": "toy-car-line-inspect-10",
+    "to": "toy-car-line-inspect-11",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST13 Camera inspection"
+   },
+   {
+    "id": "belt-14",
+    "from": "toy-car-line-inspect-11",
+    "to": "toy-car-line-inspect-12",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST14 Camera inspection"
+   },
+   {
+    "id": "belt-15",
+    "from": "toy-car-line-inspect-12",
+    "to": "toy-car-line-inspect-13",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST15 Camera inspection"
+   },
+   {
+    "id": "belt-16",
+    "from": "toy-car-line-inspect-13",
+    "to": "toy-car-line-inspect-14",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST16 Camera inspection"
+   },
+   {
+    "id": "belt-17",
+    "from": "toy-car-line-inspect-14",
+    "to": "toy-car-line-inspect-15",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST17 Camera inspection"
+   },
+   {
+    "id": "belt-18",
+    "from": "toy-car-line-inspect-15",
+    "to": "toy-car-line-inspect-16",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST18 Camera inspection"
+   },
+   {
+    "id": "belt-19",
+    "from": "toy-car-line-inspect-16",
+    "to": "toy-car-line-inspect-17",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST19 Camera inspection"
+   },
+   {
+    "id": "belt-20",
+    "from": "toy-car-line-inspect-17",
+    "to": "toy-car-line-inspect-18",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST20 Camera inspection"
+   },
+   {
+    "id": "belt-21",
+    "from": "toy-car-line-inspect-18",
+    "to": "toy-car-line-inspect-19",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST21 Camera inspection"
+   },
+   {
+    "id": "belt-22",
+    "from": "toy-car-line-inspect-19",
+    "to": "toy-car-line-inspect-20",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST22 Camera inspection"
+   },
+   {
+    "id": "belt-23",
+    "from": "toy-car-line-inspect-20",
+    "to": "toy-car-line-inspect-21",
+    "length": 2.7,
+    "capacity": 16,
+    "travelSeconds": 27,
+    "spacingSeconds": 1.6,
+    "waiting": "Waiting for ST23 Camera inspection"
+   }
+  ],
+  "sources": {
+   "lineJson": "src/station/generated/toy-car-line/line/line.json",
+   "stationSpecs": [
+    "src/station/generated/toy-car-line/line/stations/st1.json",
+    "src/station/generated/toy-car-line/line/stations/st2.json",
+    "src/station/generated/toy-car-line/line/stations/st3.json",
+    "src/station/generated/toy-car-line/line/stations/st4.json",
+    "src/station/generated/toy-car-line/line/stations/st5.json",
+    "src/station/generated/toy-car-line/line/stations/st6.json",
+    "src/station/generated/toy-car-line/line/stations/st7.json",
+    "src/station/generated/toy-car-line/line/stations/st8.json",
+    "src/station/generated/toy-car-line/line/stations/st9.json",
+    "src/station/generated/toy-car-line/line/stations/st10.json",
+    "src/station/generated/toy-car-line/line/stations/st11.json",
+    "src/station/generated/toy-car-line/line/stations/st12.json",
+    "src/station/generated/toy-car-line/line/stations/st13.json",
+    "src/station/generated/toy-car-line/line/stations/st14.json",
+    "src/station/generated/toy-car-line/line/stations/st15.json",
+    "src/station/generated/toy-car-line/line/stations/st16.json",
+    "src/station/generated/toy-car-line/line/stations/st17.json",
+    "src/station/generated/toy-car-line/line/stations/st18.json",
+    "src/station/generated/toy-car-line/line/stations/st19.json",
+    "src/station/generated/toy-car-line/line/stations/st20.json",
+    "src/station/generated/toy-car-line/line/stations/st21.json",
+    "src/station/generated/toy-car-line/line/stations/st22.json",
+    "src/station/generated/toy-car-line/line/stations/st23.json",
+    "src/station/generated/toy-car-line/line/stations/st24.json"
+   ]
+  }
+ },
+ "model": "\"\"\"A line of any number of stations in a row: the model the program gives a line whose stations\nwere added or taken out (agent/line-builder/version-files.mjs). Written by the team, not by an\nagent. Every number comes from params.json; the belts join the stations in line order and a full\nbelt holds the station before it.\"\"\"\nfrom twinsim import Belt, Sink, Source, Station\n\n\ndef build(env, params, rec):\n    supply = Source(env, rec, params)\n    finished = Sink(env, rec)\n    stations = params.stations  # in line order\n\n    belts = [\n        Belt(env, rec, params.belt_between(before['id'], after['id']))\n        for before, after in zip(stations, stations[1:])\n    ]\n    for station, inlet, outlet in zip(stations, [supply, *belts], [*belts, finished]):\n        Station(env, rec, params, station, inlet=inlet, outlet=outlet)\n",
+ "results": {
+  "format": "twinsim-results",
+  "formatVersion": 1,
+  "line": "toy-car-line",
+  "name": "Wooden toy car line",
+  "modelHash": "09267e158f74a85222d3332170f08d4e960ab0096f408a0d6ad6adeae88544f6",
+  "paramsHash": "79369c3e68f1abb6d8c8ca6225d08aa26d89c4c1b1d14104224273229fe56aa7",
+  "mode": "seeds",
+  "runs": 30,
+  "seeds": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30
+  ],
+  "shift": {
+   "start": 0,
+   "end": 28800,
+   "plannedSeconds": 27000,
+   "breaks": [
+    {
+     "name": "Break",
+     "start": 14400,
+     "end": 16200
+    }
+   ],
+   "lengthHours": 8,
+   "startState": "empty"
+  },
+  "shiftsPerWeek": 10,
+  "target": {
+   "perShift": 1530,
+   "assumed": true
+  },
+  "operationsAssumed": true,
+  "economics": {
+   "currency": "EUR",
+   "marginPerUnit": 5,
+   "scrapCostPerUnit": 2,
+   "downtimeCostPerHour": 200,
+   "runningCostPerHour": 0,
+   "assumed": true
+  },
+  "bottleneck": "toy-car-line-check",
+  "week": {
+   "output": {
+    "n": 30,
+    "mean": 16141.333,
+    "sd": 203.058,
+    "low": 16065.519,
+    "high": 16217.148,
+    "min": 15690,
+    "max": 16420
+   },
+   "scrap": {
+    "n": 30,
+    "mean": 879.667,
+    "sd": 95.176,
+    "low": 844.131,
+    "high": 915.202,
+    "min": 720,
+    "max": 1110
+   },
+   "contribution": {
+    "n": 30,
+    "mean": 78947.333,
+    "sd": 1115.629,
+    "low": 78530.798,
+    "high": 79363.869,
+    "min": 76510,
+    "max": 80560
+   },
+   "downtimeMinutes": {
+    "n": 30,
+    "mean": 546.077,
+    "sd": 92.813,
+    "low": 511.424,
+    "high": 580.73,
+    "min": 373.005,
+    "max": 742.757
+   },
+   "profit": {
+    "n": 30,
+    "mean": 77127.08,
+    "sd": 1271.986,
+    "low": 76652.166,
+    "high": 77601.994,
+    "min": 74483.6,
+    "max": 79316.7
+   }
+  },
+  "breakdownCost": {
+   "unitsPerShift": {
+    "n": 30,
+    "mean": 18.8,
+    "sd": 17.0767,
+    "low": 12.4242,
+    "high": 25.1758,
+    "min": 0,
+    "max": 60
+   },
+   "lostContributionPerShift": {
+    "n": 30,
+    "mean": 94,
+    "sd": 85.3835,
+    "low": 62.121,
+    "high": 125.879,
+    "min": 0,
+    "max": 300
+   },
+   "downtimeCostPerShift": {
+    "n": 30,
+    "mean": 182.0253,
+    "sd": 30.9376,
+    "low": 170.4743,
+    "high": 193.5763,
+    "min": 124.33,
+    "max": 247.59
+   },
+   "moneyPerShift": 276.03,
+   "moneyPerWeek": 2760.25,
+   "unitsPerWeek": {
+    "n": 30,
+    "mean": 188,
+    "sd": 170.767,
+    "low": 124.242,
+    "high": 251.758,
+    "min": 0,
+    "max": 600
+   }
+  },
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base case",
+    "kind": "base",
+    "set": {},
+    "kpis": {
+     "output": {
+      "n": 30,
+      "mean": 1614.1333,
+      "sd": 20.3058,
+      "low": 1606.5519,
+      "high": 1621.7148,
+      "min": 1569,
+      "max": 1642
+     },
+     "scrap": {
+      "n": 30,
+      "mean": 87.9667,
+      "sd": 9.5176,
+      "low": 84.4131,
+      "high": 91.5202,
+      "min": 72,
+      "max": 111
+     },
+     "attainment": {
+      "n": 30,
+      "mean": 1.055,
+      "sd": 0.0133,
+      "low": 1.05,
+      "high": 1.0599,
+      "min": 1.0255,
+      "max": 1.0732
+     },
+     "hit": {
+      "n": 30,
+      "mean": 1,
+      "sd": 0,
+      "low": 1,
+      "high": 1,
+      "min": 1,
+      "max": 1
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 215.2178,
+      "sd": 2.7074,
+      "low": 214.2069,
+      "high": 216.2286,
+      "min": 209.2,
+      "max": 218.9333
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.8967,
+      "sd": 0.0113,
+      "low": 0.8925,
+      "high": 0.901,
+      "min": 0.8717,
+      "max": 0.9122
+     },
+     "availability": {
+      "n": 30,
+      "mean": 0.9893,
+      "sd": 0.0104,
+      "low": 0.9854,
+      "high": 0.9931,
+      "min": 0.9643,
+      "max": 1
+     },
+     "performance": {
+      "n": 30,
+      "mean": 0.9559,
+      "sd": 0.0017,
+      "low": 0.9553,
+      "high": 0.9565,
+      "min": 0.9521,
+      "max": 0.9593
+     },
+     "quality": {
+      "n": 30,
+      "mean": 0.9483,
+      "sd": 0.0056,
+      "low": 0.9462,
+      "high": 0.9504,
+      "min": 0.9353,
+      "max": 0.9577
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 7894.7333,
+      "sd": 111.5629,
+      "low": 7853.0798,
+      "high": 7936.3869,
+      "min": 7651,
+      "max": 8056
+     },
+     "downtimeCost": {
+      "n": 30,
+      "mean": 182.0253,
+      "sd": 30.9376,
+      "low": 170.4743,
+      "high": 193.5763,
+      "min": 124.33,
+      "max": 247.59
+     },
+     "runningCost": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "profit": {
+      "n": 30,
+      "mean": 7712.708,
+      "sd": 127.1986,
+      "low": 7665.2166,
+      "high": 7760.1994,
+      "min": 7448.36,
+      "max": 7931.67
+     },
+     "energyKwh": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "energyPerUnit": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 54.6077,
+      "sd": 9.2813,
+      "low": 51.1424,
+      "high": 58.073,
+      "min": 37.3005,
+      "max": 74.2757
+     },
+     "stops": {
+      "n": 30,
+      "mean": 74.7,
+      "sd": 7.6119,
+      "low": 71.858,
+      "high": 77.542,
+      "min": 59,
+      "max": 89
+     },
+     "wipMean": {
+      "n": 30,
+      "mean": 97.6257,
+      "sd": 0.9278,
+      "low": 97.2793,
+      "high": 97.9722,
+      "min": 95.7505,
+      "max": 99.9705
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": 1654.3121,
+      "sd": 13.0042,
+      "low": 1649.4568,
+      "high": 1659.1674,
+      "min": 1633.8831,
+      "max": 1682.8433
+     },
+     "leadTimeP95": {
+      "n": 30,
+      "mean": 3345.9051,
+      "sd": 10.0586,
+      "low": 3342.1496,
+      "high": 3349.6607,
+      "min": 3314.2283,
+      "max": 3358.4521
+     },
+     "lossBreakdowns": {
+      "n": 30,
+      "mean": 19.3487,
+      "sd": 18.7464,
+      "low": 12.3494,
+      "high": 26.3479,
+      "min": 0,
+      "max": 64.1881
+     },
+     "lossStarved": {
+      "n": 30,
+      "mean": 6.8756,
+      "sd": 1.331,
+      "low": 6.3786,
+      "high": 7.3725,
+      "min": 6.3018,
+      "max": 11.0905
+     },
+     "lossBlocked": {
+      "n": 30,
+      "mean": 0.2337,
+      "sd": 1.28,
+      "low": -0.2442,
+      "high": 0.7116,
+      "min": 0,
+      "max": 7.011
+     },
+     "lossSpeed": {
+      "n": 30,
+      "mean": 19.6421,
+      "sd": 0.6498,
+      "low": 19.3995,
+      "high": 19.8847,
+      "min": 17.867,
+      "max": 20.6927
+     },
+     "lossAfterBottleneck": {
+      "n": 30,
+      "mean": 139.7667,
+      "sd": 9.0007,
+      "low": 136.4061,
+      "high": 143.1272,
+      "min": 124,
+      "max": 161
+     }
+    },
+    "stations": {
+     "toy-car-line-drill": {
+      "units": {
+       "n": 30,
+       "mean": 1800.3333,
+       "sd": 18.9142,
+       "low": 1793.2714,
+       "high": 1807.3952,
+       "min": 1754,
+       "max": 1821
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.8001,
+       "sd": 0.0084,
+       "low": 0.797,
+       "high": 0.8033,
+       "min": 0.7796,
+       "max": 0.8093
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9934,
+       "sd": 0.0042,
+       "low": 0.9918,
+       "high": 0.9949,
+       "min": 0.981,
+       "max": 0.999
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.8061,
+       "sd": 0.0085,
+       "low": 0.8029,
+       "high": 0.8092,
+       "min": 0.7854,
+       "max": 0.8151
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.1873,
+       "sd": 0.0094,
+       "low": 0.1838,
+       "high": 0.1908,
+       "min": 0.1716,
+       "max": 0.2105
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 2.9882,
+       "sd": 1.9099,
+       "low": 2.2751,
+       "high": 3.7013,
+       "min": 0.47,
+       "max": 8.5617
+      },
+      "stops": {
+       "n": 30,
+       "mean": 6.2,
+       "sd": 2.5784,
+       "low": 5.2373,
+       "high": 7.1627,
+       "min": 2,
+       "max": 11
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.0048,
+       "sd": 0.0032,
+       "low": 0.0036,
+       "high": 0.006,
+       "min": 0.0035,
+       "max": 0.0181
+      },
+      "observed": {
+       "stops": 186,
+       "mtbf": 3510.27,
+       "mttr": 28.92
+      }
+     },
+     "toy-car-line-axle": {
+      "units": {
+       "n": 30,
+       "mean": 1776.7,
+       "sd": 18.7472,
+       "low": 1769.7005,
+       "high": 1783.6995,
+       "min": 1730,
+       "max": 1797
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.658,
+       "sd": 0.0069,
+       "low": 0.6555,
+       "high": 0.6606,
+       "min": 0.6407,
+       "max": 0.6656
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9591,
+       "sd": 0.0088,
+       "low": 0.9559,
+       "high": 0.9624,
+       "min": 0.9418,
+       "max": 0.9768
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.6666,
+       "sd": 0.007,
+       "low": 0.6639,
+       "high": 0.6692,
+       "min": 0.6489,
+       "max": 0.6741
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.008,
+       "sd": 0.0025,
+       "low": 0.0071,
+       "high": 0.0089,
+       "min": 0.0033,
+       "max": 0.0141
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.2845,
+       "sd": 0.0115,
+       "low": 0.2802,
+       "high": 0.2889,
+       "min": 0.2661,
+       "max": 0.3092
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 18.3899,
+       "sd": 3.9354,
+       "low": 16.9206,
+       "high": 19.8592,
+       "min": 10.4558,
+       "max": 26.1847
+      },
+      "stops": {
+       "n": 30,
+       "mean": 36.7667,
+       "sd": 6.3392,
+       "low": 34.3998,
+       "high": 39.1335,
+       "min": 24,
+       "max": 51
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 1103,
+       "mtbf": 489.5,
+       "mttr": 30.01
+      }
+     },
+     "toy-car-line-check": {
+      "units": {
+       "n": 30,
+       "mean": 1753.9,
+       "sd": 18.2744,
+       "low": 1747.077,
+       "high": 1760.723,
+       "min": 1710,
+       "max": 1774
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.9255,
+       "sd": 0.0116,
+       "low": 0.9212,
+       "high": 0.9298,
+       "min": 0.8994,
+       "max": 0.9422
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9893,
+       "sd": 0.0104,
+       "low": 0.9854,
+       "high": 0.9931,
+       "min": 0.9643,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9853,
+       "sd": 0.0103,
+       "low": 0.9815,
+       "high": 0.9891,
+       "min": 0.9608,
+       "max": 0.9965
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.0038,
+       "sd": 0.0007,
+       "low": 0.0035,
+       "high": 0.0041,
+       "min": 0.0035,
+       "max": 0.0062
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0001,
+       "sd": 0.0007,
+       "low": -0.0001,
+       "high": 0.0004,
+       "min": 0,
+       "max": 0.0039
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 4.8372,
+       "sd": 4.6866,
+       "low": 3.0874,
+       "high": 6.587,
+       "min": 0,
+       "max": 16.047
+      },
+      "stops": {
+       "n": 30,
+       "mean": 2.1,
+       "sd": 1.2959,
+       "low": 1.6162,
+       "high": 2.5838,
+       "min": 0,
+       "max": 5
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.995,
+       "sd": 0.0032,
+       "low": 0.9938,
+       "high": 0.9962,
+       "min": 0.9819,
+       "max": 0.9965
+      },
+      "observed": {
+       "stops": 63,
+       "mtbf": 12668.16,
+       "mttr": 138.2
+      }
+     },
+     "toy-car-line-inspect": {
+      "units": {
+       "n": 30,
+       "mean": 1663.4,
+       "sd": 20.8386,
+       "low": 1655.6196,
+       "high": 1671.1804,
+       "min": 1616,
+       "max": 1693
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7701,
+       "sd": 0.0097,
+       "low": 0.7665,
+       "high": 0.7737,
+       "min": 0.7481,
+       "max": 0.7838
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9975,
+       "sd": 0.0036,
+       "low": 0.9961,
+       "high": 0.9988,
+       "min": 0.9847,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7727,
+       "sd": 0.0096,
+       "low": 0.7691,
+       "high": 0.7763,
+       "min": 0.7506,
+       "max": 0.7863
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2247,
+       "sd": 0.0107,
+       "low": 0.2208,
+       "high": 0.2287,
+       "min": 0.2031,
+       "max": 0.2465
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.1376,
+       "sd": 1.6171,
+       "low": 0.5339,
+       "high": 1.7414,
+       "min": 0,
+       "max": 6.8954
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3333,
+       "sd": 1.1244,
+       "low": 0.9135,
+       "high": 1.7532,
+       "min": 0,
+       "max": 3
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.0001,
+       "sd": 0.0007,
+       "low": -0.0001,
+       "high": 0.0004,
+       "min": 0,
+       "max": 0.0039
+      },
+      "observed": {
+       "stops": 40,
+       "mtbf": 15647.63,
+       "mttr": 51.19
+      }
+     },
+     "toy-car-line-inspect-2": {
+      "units": {
+       "n": 30,
+       "mean": 1660.9667,
+       "sd": 20.8632,
+       "low": 1653.1771,
+       "high": 1668.7563,
+       "min": 1613,
+       "max": 1691
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.769,
+       "sd": 0.0097,
+       "low": 0.7654,
+       "high": 0.7726,
+       "min": 0.7468,
+       "max": 0.7829
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9969,
+       "sd": 0.0036,
+       "low": 0.9956,
+       "high": 0.9983,
+       "min": 0.9874,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7715,
+       "sd": 0.0097,
+       "low": 0.7679,
+       "high": 0.7751,
+       "min": 0.7491,
+       "max": 0.7854
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2254,
+       "sd": 0.0105,
+       "low": 0.2215,
+       "high": 0.2294,
+       "min": 0.2099,
+       "max": 0.2509
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0.0002,
+       "low": 0,
+       "high": 0.0001,
+       "min": 0,
+       "max": 0.0013
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.3724,
+       "sd": 1.6327,
+       "low": 0.7629,
+       "high": 1.982,
+       "min": 0,
+       "max": 5.6484
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.2333,
+       "sd": 1.2229,
+       "low": 0.7768,
+       "high": 1.6899,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 37,
+       "mtbf": 16889.4,
+       "mttr": 66.77
+      }
+     },
+     "toy-car-line-inspect-3": {
+      "units": {
+       "n": 30,
+       "mean": 1658.4333,
+       "sd": 20.7592,
+       "low": 1650.6826,
+       "high": 1666.1841,
+       "min": 1611,
+       "max": 1688
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7678,
+       "sd": 0.0096,
+       "low": 0.7642,
+       "high": 0.7714,
+       "min": 0.7458,
+       "max": 0.7815
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9976,
+       "sd": 0.0035,
+       "low": 0.9963,
+       "high": 0.9989,
+       "min": 0.9874,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7704,
+       "sd": 0.0097,
+       "low": 0.7668,
+       "high": 0.774,
+       "min": 0.748,
+       "max": 0.7844
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2272,
+       "sd": 0.0098,
+       "low": 0.2235,
+       "high": 0.2308,
+       "min": 0.2075,
+       "max": 0.2466
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0001,
+       "sd": 0.0004,
+       "low": -0.0001,
+       "high": 0.0002,
+       "min": 0,
+       "max": 0.0022
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.0751,
+       "sd": 1.5937,
+       "low": 0.4801,
+       "high": 1.6702,
+       "min": 0,
+       "max": 5.6603
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.4,
+       "sd": 1.2484,
+       "low": 0.9339,
+       "high": 1.8661,
+       "min": 0,
+       "max": 5
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 42,
+       "mtbf": 14857.31,
+       "mttr": 46.08
+      }
+     },
+     "toy-car-line-inspect-4": {
+      "units": {
+       "n": 30,
+       "mean": 1656.1,
+       "sd": 20.8051,
+       "low": 1648.3321,
+       "high": 1663.8679,
+       "min": 1608,
+       "max": 1686
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7667,
+       "sd": 0.0096,
+       "low": 0.7631,
+       "high": 0.7703,
+       "min": 0.7444,
+       "max": 0.7806
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9966,
+       "sd": 0.0036,
+       "low": 0.9953,
+       "high": 0.998,
+       "min": 0.9883,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7692,
+       "sd": 0.0096,
+       "low": 0.7656,
+       "high": 0.7728,
+       "min": 0.7472,
+       "max": 0.7828
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2274,
+       "sd": 0.0097,
+       "low": 0.2238,
+       "high": 0.231,
+       "min": 0.2132,
+       "max": 0.2502
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0.0001
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.5129,
+       "sd": 1.6063,
+       "low": 0.9132,
+       "high": 2.1126,
+       "min": 0,
+       "max": 5.2836
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.2798,
+       "low": 1.0222,
+       "high": 1.9778,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 45,
+       "mtbf": 13845.81,
+       "mttr": 60.52
+      }
+     },
+     "toy-car-line-inspect-5": {
+      "units": {
+       "n": 30,
+       "mean": 1653.3333,
+       "sd": 20.8679,
+       "low": 1645.542,
+       "high": 1661.1247,
+       "min": 1606,
+       "max": 1683
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7654,
+       "sd": 0.0097,
+       "low": 0.7618,
+       "high": 0.7691,
+       "min": 0.7435,
+       "max": 0.7792
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9969,
+       "sd": 0.0033,
+       "low": 0.9956,
+       "high": 0.9981,
+       "min": 0.9898,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.768,
+       "sd": 0.0097,
+       "low": 0.7644,
+       "high": 0.7717,
+       "min": 0.7462,
+       "max": 0.7819
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2288,
+       "sd": 0.0106,
+       "low": 0.2249,
+       "high": 0.2328,
+       "min": 0.2147,
+       "max": 0.2538
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.4129,
+       "sd": 1.5029,
+       "low": 0.8518,
+       "high": 1.974,
+       "min": 0,
+       "max": 4.5918
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.4333,
+       "sd": 1.4308,
+       "low": 0.8991,
+       "high": 1.9675,
+       "min": 0,
+       "max": 6
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 43,
+       "mtbf": 14467.46,
+       "mttr": 59.14
+      }
+     },
+     "toy-car-line-inspect-6": {
+      "units": {
+       "n": 30,
+       "mean": 1650.7333,
+       "sd": 20.9003,
+       "low": 1642.9299,
+       "high": 1658.5368,
+       "min": 1604,
+       "max": 1680
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7642,
+       "sd": 0.0097,
+       "low": 0.7606,
+       "high": 0.7678,
+       "min": 0.7426,
+       "max": 0.7778
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9977,
+       "sd": 0.0027,
+       "low": 0.9967,
+       "high": 0.9988,
+       "min": 0.9899,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7668,
+       "sd": 0.0097,
+       "low": 0.7632,
+       "high": 0.7704,
+       "min": 0.745,
+       "max": 0.7808
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2309,
+       "sd": 0.0099,
+       "low": 0.2272,
+       "high": 0.2346,
+       "min": 0.2138,
+       "max": 0.2537
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0.0002,
+       "low": 0,
+       "high": 0.0001,
+       "min": 0,
+       "max": 0.0011
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.0196,
+       "sd": 1.2277,
+       "low": 0.5612,
+       "high": 1.4779,
+       "min": 0,
+       "max": 4.5452
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.1667,
+       "sd": 1.0532,
+       "low": 0.7734,
+       "high": 1.5599,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 35,
+       "mtbf": 17746.09,
+       "mttr": 52.43
+      }
+     },
+     "toy-car-line-inspect-7": {
+      "units": {
+       "n": 30,
+       "mean": 1648.5,
+       "sd": 20.9511,
+       "low": 1640.6776,
+       "high": 1656.3224,
+       "min": 1601,
+       "max": 1678
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7632,
+       "sd": 0.0097,
+       "low": 0.7596,
+       "high": 0.7668,
+       "min": 0.7412,
+       "max": 0.7769
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9975,
+       "sd": 0.0029,
+       "low": 0.9964,
+       "high": 0.9985,
+       "min": 0.9898,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7657,
+       "sd": 0.0097,
+       "low": 0.762,
+       "high": 0.7693,
+       "min": 0.7436,
+       "max": 0.7793
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2318,
+       "sd": 0.0099,
+       "low": 0.2281,
+       "high": 0.2355,
+       "min": 0.2186,
+       "max": 0.2558
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.1412,
+       "sd": 1.2812,
+       "low": 0.6628,
+       "high": 1.6195,
+       "min": 0,
+       "max": 4.5773
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3667,
+       "sd": 1.2994,
+       "low": 0.8815,
+       "high": 1.8518,
+       "min": 0,
+       "max": 6
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 41,
+       "mtbf": 15127,
+       "mttr": 50.1
+      }
+     },
+     "toy-car-line-inspect-8": {
+      "units": {
+       "n": 30,
+       "mean": 1646.1333,
+       "sd": 20.7177,
+       "low": 1638.3981,
+       "high": 1653.8686,
+       "min": 1600,
+       "max": 1675
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7621,
+       "sd": 0.0096,
+       "low": 0.7585,
+       "high": 0.7657,
+       "min": 0.7407,
+       "max": 0.7755
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9967,
+       "sd": 0.004,
+       "low": 0.9952,
+       "high": 0.9982,
+       "min": 0.9858,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7647,
+       "sd": 0.0096,
+       "low": 0.7611,
+       "high": 0.7683,
+       "min": 0.7431,
+       "max": 0.7783
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.232,
+       "sd": 0.0105,
+       "low": 0.2281,
+       "high": 0.2359,
+       "min": 0.2143,
+       "max": 0.2569
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.47,
+       "sd": 1.8132,
+       "low": 0.793,
+       "high": 2.147,
+       "min": 0,
+       "max": 6.3697
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.2667,
+       "sd": 1.0483,
+       "low": 0.8753,
+       "high": 1.658,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 38,
+       "mtbf": 16300.48,
+       "mttr": 69.63
+      }
+     },
+     "toy-car-line-inspect-9": {
+      "units": {
+       "n": 30,
+       "mean": 1643.8667,
+       "sd": 20.7908,
+       "low": 1636.1041,
+       "high": 1651.6292,
+       "min": 1597,
+       "max": 1673
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.761,
+       "sd": 0.0096,
+       "low": 0.7574,
+       "high": 0.7646,
+       "min": 0.7394,
+       "max": 0.7745
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9963,
+       "sd": 0.0039,
+       "low": 0.9949,
+       "high": 0.9977,
+       "min": 0.9874,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7636,
+       "sd": 0.0096,
+       "low": 0.76,
+       "high": 0.7672,
+       "min": 0.742,
+       "max": 0.7769
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2326,
+       "sd": 0.0101,
+       "low": 0.2288,
+       "high": 0.2363,
+       "min": 0.2176,
+       "max": 0.258
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0002,
+       "sd": 0.0008,
+       "low": -0.0001,
+       "high": 0.0004,
+       "min": 0,
+       "max": 0.0041
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.6666,
+       "sd": 1.7278,
+       "low": 1.0215,
+       "high": 2.3117,
+       "min": 0,
+       "max": 5.6551
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.6333,
+       "sd": 1.2452,
+       "low": 1.1684,
+       "high": 2.0983,
+       "min": 0,
+       "max": 5
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 49,
+       "mtbf": 12622.15,
+       "mttr": 61.22
+      }
+     },
+     "toy-car-line-inspect-10": {
+      "units": {
+       "n": 30,
+       "mean": 1641.3667,
+       "sd": 20.8285,
+       "low": 1633.59,
+       "high": 1649.1433,
+       "min": 1594,
+       "max": 1671
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7599,
+       "sd": 0.0096,
+       "low": 0.7563,
+       "high": 0.7635,
+       "min": 0.738,
+       "max": 0.7736
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9967,
+       "sd": 0.0043,
+       "low": 0.9951,
+       "high": 0.9983,
+       "min": 0.9831,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7624,
+       "sd": 0.0097,
+       "low": 0.7588,
+       "high": 0.766,
+       "min": 0.7406,
+       "max": 0.7759
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2343,
+       "sd": 0.0106,
+       "low": 0.2303,
+       "high": 0.2382,
+       "min": 0.2163,
+       "max": 0.2587
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.4985,
+       "sd": 1.9342,
+       "low": 0.7763,
+       "high": 2.2206,
+       "min": 0,
+       "max": 7.6049
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.0086,
+       "low": 1.1234,
+       "high": 1.8766,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 45,
+       "mtbf": 13722.94,
+       "mttr": 59.94
+      }
+     },
+     "toy-car-line-inspect-11": {
+      "units": {
+       "n": 30,
+       "mean": 1638.8333,
+       "sd": 20.7515,
+       "low": 1631.0855,
+       "high": 1646.5812,
+       "min": 1592,
+       "max": 1668
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7587,
+       "sd": 0.0096,
+       "low": 0.7551,
+       "high": 0.7623,
+       "min": 0.737,
+       "max": 0.7722
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9975,
+       "sd": 0.0028,
+       "low": 0.9964,
+       "high": 0.9985,
+       "min": 0.9897,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7613,
+       "sd": 0.0097,
+       "low": 0.7577,
+       "high": 0.7649,
+       "min": 0.7396,
+       "max": 0.7753
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2362,
+       "sd": 0.0101,
+       "low": 0.2324,
+       "high": 0.24,
+       "min": 0.2216,
+       "max": 0.2573
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.1366,
+       "sd": 1.2746,
+       "low": 0.6607,
+       "high": 1.6125,
+       "min": 0,
+       "max": 4.6431
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3667,
+       "sd": 1.3257,
+       "low": 0.8717,
+       "high": 1.8616,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 41,
+       "mtbf": 15040.21,
+       "mttr": 49.9
+      }
+     },
+     "toy-car-line-inspect-12": {
+      "units": {
+       "n": 30,
+       "mean": 1636.4,
+       "sd": 21.0018,
+       "low": 1628.5587,
+       "high": 1644.2413,
+       "min": 1589,
+       "max": 1666
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7576,
+       "sd": 0.0097,
+       "low": 0.754,
+       "high": 0.7612,
+       "min": 0.7356,
+       "max": 0.7713
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9973,
+       "sd": 0.0029,
+       "low": 0.9963,
+       "high": 0.9984,
+       "min": 0.9909,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.76,
+       "sd": 0.0098,
+       "low": 0.7564,
+       "high": 0.7637,
+       "min": 0.7379,
+       "max": 0.7737
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2373,
+       "sd": 0.0099,
+       "low": 0.2336,
+       "high": 0.241,
+       "min": 0.2242,
+       "max": 0.2617
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.1993,
+       "sd": 1.2906,
+       "low": 0.7175,
+       "high": 1.6812,
+       "min": 0,
+       "max": 4.0739
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.2667,
+       "sd": 1.1725,
+       "low": 0.8289,
+       "high": 1.7044,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 38,
+       "mtbf": 16200.64,
+       "mttr": 56.81
+      }
+     },
+     "toy-car-line-inspect-13": {
+      "units": {
+       "n": 30,
+       "mean": 1633.6667,
+       "sd": 21.044,
+       "low": 1625.8096,
+       "high": 1641.5237,
+       "min": 1587,
+       "max": 1663
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7563,
+       "sd": 0.0097,
+       "low": 0.7527,
+       "high": 0.76,
+       "min": 0.7347,
+       "max": 0.7699
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9971,
+       "sd": 0.003,
+       "low": 0.996,
+       "high": 0.9983,
+       "min": 0.9909,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7589,
+       "sd": 0.0098,
+       "low": 0.7552,
+       "high": 0.7625,
+       "min": 0.737,
+       "max": 0.7727
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2383,
+       "sd": 0.0104,
+       "low": 0.2344,
+       "high": 0.2422,
+       "min": 0.2225,
+       "max": 0.263
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.2922,
+       "sd": 1.3653,
+       "low": 0.7824,
+       "high": 1.802,
+       "min": 0,
+       "max": 4.08
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.1963,
+       "low": 1.0534,
+       "high": 1.9466,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 45,
+       "mtbf": 13659.48,
+       "mttr": 51.69
+      }
+     },
+     "toy-car-line-inspect-14": {
+      "units": {
+       "n": 30,
+       "mean": 1631.2333,
+       "sd": 21.2971,
+       "low": 1623.2818,
+       "high": 1639.1849,
+       "min": 1585,
+       "max": 1661
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7552,
+       "sd": 0.0099,
+       "low": 0.7515,
+       "high": 0.7589,
+       "min": 0.7338,
+       "max": 0.769
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.997,
+       "sd": 0.0038,
+       "low": 0.9956,
+       "high": 0.9984,
+       "min": 0.9835,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7576,
+       "sd": 0.0098,
+       "low": 0.754,
+       "high": 0.7613,
+       "min": 0.7365,
+       "max": 0.771
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2391,
+       "sd": 0.0102,
+       "low": 0.2353,
+       "high": 0.2429,
+       "min": 0.2251,
+       "max": 0.2606
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0002,
+       "sd": 0.001,
+       "low": -0.0002,
+       "high": 0.0006,
+       "min": 0,
+       "max": 0.0055
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.3488,
+       "sd": 1.7045,
+       "low": 0.7124,
+       "high": 1.9852,
+       "min": 0,
+       "max": 7.4196
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.2,
+       "sd": 1.0954,
+       "low": 0.791,
+       "high": 1.609,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 36,
+       "mtbf": 17047.03,
+       "mttr": 67.44
+      }
+     },
+     "toy-car-line-inspect-15": {
+      "units": {
+       "n": 30,
+       "mean": 1628.4667,
+       "sd": 21.2388,
+       "low": 1620.5369,
+       "high": 1636.3965,
+       "min": 1582,
+       "max": 1658
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7539,
+       "sd": 0.0098,
+       "low": 0.7502,
+       "high": 0.7576,
+       "min": 0.7324,
+       "max": 0.7676
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9967,
+       "sd": 0.0037,
+       "low": 0.9953,
+       "high": 0.9981,
+       "min": 0.9863,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7565,
+       "sd": 0.0098,
+       "low": 0.7529,
+       "high": 0.7602,
+       "min": 0.7349,
+       "max": 0.77
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2399,
+       "sd": 0.011,
+       "low": 0.2358,
+       "high": 0.244,
+       "min": 0.222,
+       "max": 0.2635
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0002,
+       "sd": 0.0012,
+       "low": -0.0002,
+       "high": 0.0007,
+       "min": 0,
+       "max": 0.0067
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.4919,
+       "sd": 1.6557,
+       "low": 0.8737,
+       "high": 2.1101,
+       "min": 0,
+       "max": 6.1604
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.6667,
+       "sd": 1.2411,
+       "low": 1.2033,
+       "high": 2.13,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 50,
+       "mtbf": 12255.88,
+       "mttr": 53.71
+      }
+     },
+     "toy-car-line-inspect-16": {
+      "units": {
+       "n": 30,
+       "mean": 1625.5333,
+       "sd": 21.289,
+       "low": 1617.5848,
+       "high": 1633.4819,
+       "min": 1580,
+       "max": 1655
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7526,
+       "sd": 0.0099,
+       "low": 0.7489,
+       "high": 0.7562,
+       "min": 0.7315,
+       "max": 0.7662
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9963,
+       "sd": 0.0038,
+       "low": 0.9948,
+       "high": 0.9977,
+       "min": 0.9852,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7552,
+       "sd": 0.0099,
+       "low": 0.7515,
+       "high": 0.7589,
+       "min": 0.7339,
+       "max": 0.7688
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2411,
+       "sd": 0.0116,
+       "low": 0.2367,
+       "high": 0.2454,
+       "min": 0.2212,
+       "max": 0.2641
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.6905,
+       "sd": 1.729,
+       "low": 1.0449,
+       "high": 2.336,
+       "min": 0,
+       "max": 6.6804
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.1064,
+       "low": 1.0869,
+       "high": 1.9131,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 45,
+       "mtbf": 13593.2,
+       "mttr": 67.62
+      }
+     },
+     "toy-car-line-inspect-17": {
+      "units": {
+       "n": 30,
+       "mean": 1623.2667,
+       "sd": 21.4555,
+       "low": 1615.2559,
+       "high": 1631.2774,
+       "min": 1577,
+       "max": 1653
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7515,
+       "sd": 0.0099,
+       "low": 0.7478,
+       "high": 0.7552,
+       "min": 0.7301,
+       "max": 0.7653
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9969,
+       "sd": 0.0032,
+       "low": 0.9957,
+       "high": 0.9981,
+       "min": 0.988,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.754,
+       "sd": 0.01,
+       "low": 0.7502,
+       "high": 0.7577,
+       "min": 0.7323,
+       "max": 0.7679
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2426,
+       "sd": 0.0109,
+       "low": 0.2385,
+       "high": 0.2467,
+       "min": 0.2276,
+       "max": 0.2657
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0004,
+       "sd": 0.0015,
+       "low": -0.0002,
+       "high": 0.001,
+       "min": 0,
+       "max": 0.0074
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.3829,
+       "sd": 1.4576,
+       "low": 0.8387,
+       "high": 1.9271,
+       "min": 0,
+       "max": 5.3934
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.2526,
+       "low": 1.0323,
+       "high": 1.9677,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 45,
+       "mtbf": 13570.98,
+       "mttr": 55.32
+      }
+     },
+     "toy-car-line-inspect-18": {
+      "units": {
+       "n": 30,
+       "mean": 1620.8667,
+       "sd": 21.1737,
+       "low": 1612.9612,
+       "high": 1628.7722,
+       "min": 1576,
+       "max": 1650
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7504,
+       "sd": 0.0098,
+       "low": 0.7467,
+       "high": 0.7541,
+       "min": 0.7296,
+       "max": 0.7639
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9969,
+       "sd": 0.0047,
+       "low": 0.9951,
+       "high": 0.9986,
+       "min": 0.9824,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7529,
+       "sd": 0.0099,
+       "low": 0.7492,
+       "high": 0.7566,
+       "min": 0.7318,
+       "max": 0.7666
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.244,
+       "sd": 0.0116,
+       "low": 0.2397,
+       "high": 0.2483,
+       "min": 0.2189,
+       "max": 0.2667
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.4064,
+       "sd": 2.1004,
+       "low": 0.6222,
+       "high": 2.1906,
+       "min": 0,
+       "max": 7.9105
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3667,
+       "sd": 1.129,
+       "low": 0.9451,
+       "high": 1.7882,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 41,
+       "mtbf": 14874.11,
+       "mttr": 61.75
+      }
+     },
+     "toy-car-line-inspect-19": {
+      "units": {
+       "n": 30,
+       "mean": 1618.8333,
+       "sd": 20.9648,
+       "low": 1611.0058,
+       "high": 1626.6608,
+       "min": 1573,
+       "max": 1648
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7495,
+       "sd": 0.0097,
+       "low": 0.7458,
+       "high": 0.7531,
+       "min": 0.7282,
+       "max": 0.763
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9966,
+       "sd": 0.0034,
+       "low": 0.9954,
+       "high": 0.9979,
+       "min": 0.9891,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7519,
+       "sd": 0.0098,
+       "low": 0.7483,
+       "high": 0.7555,
+       "min": 0.7308,
+       "max": 0.7653
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2445,
+       "sd": 0.0101,
+       "low": 0.2407,
+       "high": 0.2483,
+       "min": 0.2296,
+       "max": 0.2687
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0002,
+       "sd": 0.001,
+       "low": -0.0001,
+       "high": 0.0006,
+       "min": 0,
+       "max": 0.0053
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.5145,
+       "sd": 1.5144,
+       "low": 0.9491,
+       "high": 2.0799,
+       "min": 0,
+       "max": 4.9048
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5333,
+       "sd": 1.306,
+       "low": 1.0457,
+       "high": 2.021,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 46,
+       "mtbf": 13239.93,
+       "mttr": 59.26
+      }
+     },
+     "toy-car-line-inspect-20": {
+      "units": {
+       "n": 30,
+       "mean": 1616.5,
+       "sd": 20.6243,
+       "low": 1608.7996,
+       "high": 1624.2004,
+       "min": 1570,
+       "max": 1645
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7484,
+       "sd": 0.0095,
+       "low": 0.7448,
+       "high": 0.7519,
+       "min": 0.7269,
+       "max": 0.7616
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9965,
+       "sd": 0.004,
+       "low": 0.995,
+       "high": 0.998,
+       "min": 0.986,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7509,
+       "sd": 0.0096,
+       "low": 0.7473,
+       "high": 0.7545,
+       "min": 0.7293,
+       "max": 0.7641
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2456,
+       "sd": 0.0093,
+       "low": 0.2422,
+       "high": 0.2491,
+       "min": 0.2306,
+       "max": 0.2683
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.5679,
+       "sd": 1.8045,
+       "low": 0.8941,
+       "high": 2.2416,
+       "min": 0,
+       "max": 6.3004
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.4667,
+       "sd": 1.1366,
+       "low": 1.0423,
+       "high": 1.891,
+       "min": 0,
+       "max": 3
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 44,
+       "mtbf": 13823.07,
+       "mttr": 64.14
+      }
+     },
+     "toy-car-line-inspect-21": {
+      "units": {
+       "n": 30,
+       "mean": 1614.1333,
+       "sd": 20.3058,
+       "low": 1606.5519,
+       "high": 1621.7148,
+       "min": 1569,
+       "max": 1642
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7473,
+       "sd": 0.0094,
+       "low": 0.7438,
+       "high": 0.7508,
+       "min": 0.7264,
+       "max": 0.7602
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9977,
+       "sd": 0.0027,
+       "low": 0.9966,
+       "high": 0.9987,
+       "min": 0.9865,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7498,
+       "sd": 0.0094,
+       "low": 0.7463,
+       "high": 0.7533,
+       "min": 0.7287,
+       "max": 0.7631
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2479,
+       "sd": 0.0095,
+       "low": 0.2443,
+       "high": 0.2514,
+       "min": 0.2354,
+       "max": 0.2713
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 1.0547,
+       "sd": 1.2265,
+       "low": 0.5967,
+       "high": 1.5126,
+       "min": 0,
+       "max": 6.0828
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.4333,
+       "sd": 1.1043,
+       "low": 1.021,
+       "high": 1.8456,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 43,
+       "mtbf": 14123.77,
+       "mttr": 44.15
+      }
+     }
+    },
+    "downtime": [
+     {
+      "station": "toy-car-line-axle",
+      "cause": "Jammed insertion",
+      "minutes": {
+       "n": 30,
+       "mean": 18.3899,
+       "sd": 3.9354,
+       "low": 16.9206,
+       "high": 19.8592,
+       "min": 10.4558,
+       "max": 26.1847
+      },
+      "stops": {
+       "n": 30,
+       "mean": 36.7667,
+       "sd": 6.3392,
+       "low": 34.3998,
+       "high": 39.1335,
+       "min": 24,
+       "max": 51
+      }
+     },
+     {
+      "station": "toy-car-line-check",
+      "cause": "Bin full, waiting to be emptied",
+      "minutes": {
+       "n": 30,
+       "mean": 4.8372,
+       "sd": 4.6866,
+       "low": 3.0874,
+       "high": 6.587,
+       "min": 0,
+       "max": 16.047
+      },
+      "stops": {
+       "n": 30,
+       "mean": 2.1,
+       "sd": 1.2959,
+       "low": 1.6162,
+       "high": 2.5838,
+       "min": 0,
+       "max": 5
+      }
+     },
+     {
+      "station": "toy-car-line-drill",
+      "cause": "Bit change",
+      "minutes": {
+       "n": 30,
+       "mean": 2.9882,
+       "sd": 1.9099,
+       "low": 2.2751,
+       "high": 3.7013,
+       "min": 0.47,
+       "max": 8.5617
+      },
+      "stops": {
+       "n": 30,
+       "mean": 6.2,
+       "sd": 2.5784,
+       "low": 5.2373,
+       "high": 7.1627,
+       "min": 2,
+       "max": 11
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-16",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.6905,
+       "sd": 1.729,
+       "low": 1.0449,
+       "high": 2.336,
+       "min": 0,
+       "max": 6.6804
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.1064,
+       "low": 1.0869,
+       "high": 1.9131,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-9",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.6666,
+       "sd": 1.7278,
+       "low": 1.0215,
+       "high": 2.3117,
+       "min": 0,
+       "max": 5.6551
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.6333,
+       "sd": 1.2452,
+       "low": 1.1684,
+       "high": 2.0983,
+       "min": 0,
+       "max": 5
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-20",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.5679,
+       "sd": 1.8045,
+       "low": 0.8941,
+       "high": 2.2416,
+       "min": 0,
+       "max": 6.3004
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.4667,
+       "sd": 1.1366,
+       "low": 1.0423,
+       "high": 1.891,
+       "min": 0,
+       "max": 3
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-19",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.5145,
+       "sd": 1.5144,
+       "low": 0.9491,
+       "high": 2.0799,
+       "min": 0,
+       "max": 4.9048
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5333,
+       "sd": 1.306,
+       "low": 1.0457,
+       "high": 2.021,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-4",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.5129,
+       "sd": 1.6063,
+       "low": 0.9132,
+       "high": 2.1126,
+       "min": 0,
+       "max": 5.2836
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.2798,
+       "low": 1.0222,
+       "high": 1.9778,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-10",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.4985,
+       "sd": 1.9342,
+       "low": 0.7763,
+       "high": 2.2206,
+       "min": 0,
+       "max": 7.6049
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.0086,
+       "low": 1.1234,
+       "high": 1.8766,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-15",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.4919,
+       "sd": 1.6557,
+       "low": 0.8737,
+       "high": 2.1101,
+       "min": 0,
+       "max": 6.1604
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.6667,
+       "sd": 1.2411,
+       "low": 1.2033,
+       "high": 2.13,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-8",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.47,
+       "sd": 1.8132,
+       "low": 0.793,
+       "high": 2.147,
+       "min": 0,
+       "max": 6.3697
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.2667,
+       "sd": 1.0483,
+       "low": 0.8753,
+       "high": 1.658,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-5",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.4129,
+       "sd": 1.5029,
+       "low": 0.8518,
+       "high": 1.974,
+       "min": 0,
+       "max": 4.5918
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.4333,
+       "sd": 1.4308,
+       "low": 0.8991,
+       "high": 1.9675,
+       "min": 0,
+       "max": 6
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-18",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.4064,
+       "sd": 2.1004,
+       "low": 0.6222,
+       "high": 2.1906,
+       "min": 0,
+       "max": 7.9105
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3667,
+       "sd": 1.129,
+       "low": 0.9451,
+       "high": 1.7882,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-17",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.3829,
+       "sd": 1.4576,
+       "low": 0.8387,
+       "high": 1.9271,
+       "min": 0,
+       "max": 5.3934
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.2526,
+       "low": 1.0323,
+       "high": 1.9677,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-2",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.3724,
+       "sd": 1.6327,
+       "low": 0.7629,
+       "high": 1.982,
+       "min": 0,
+       "max": 5.6484
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.2333,
+       "sd": 1.2229,
+       "low": 0.7768,
+       "high": 1.6899,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-14",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.3488,
+       "sd": 1.7045,
+       "low": 0.7124,
+       "high": 1.9852,
+       "min": 0,
+       "max": 7.4196
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.2,
+       "sd": 1.0954,
+       "low": 0.791,
+       "high": 1.609,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-13",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.2922,
+       "sd": 1.3653,
+       "low": 0.7824,
+       "high": 1.802,
+       "min": 0,
+       "max": 4.08
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.5,
+       "sd": 1.1963,
+       "low": 1.0534,
+       "high": 1.9466,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-12",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.1993,
+       "sd": 1.2906,
+       "low": 0.7175,
+       "high": 1.6812,
+       "min": 0,
+       "max": 4.0739
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.2667,
+       "sd": 1.1725,
+       "low": 0.8289,
+       "high": 1.7044,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-7",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.1412,
+       "sd": 1.2812,
+       "low": 0.6628,
+       "high": 1.6195,
+       "min": 0,
+       "max": 4.5773
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3667,
+       "sd": 1.2994,
+       "low": 0.8815,
+       "high": 1.8518,
+       "min": 0,
+       "max": 6
+      }
+     },
+     {
+      "station": "toy-car-line-inspect",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.1376,
+       "sd": 1.6171,
+       "low": 0.5339,
+       "high": 1.7414,
+       "min": 0,
+       "max": 6.8954
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3333,
+       "sd": 1.1244,
+       "low": 0.9135,
+       "high": 1.7532,
+       "min": 0,
+       "max": 3
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-11",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.1366,
+       "sd": 1.2746,
+       "low": 0.6607,
+       "high": 1.6125,
+       "min": 0,
+       "max": 4.6431
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3667,
+       "sd": 1.3257,
+       "low": 0.8717,
+       "high": 1.8616,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-3",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.0751,
+       "sd": 1.5937,
+       "low": 0.4801,
+       "high": 1.6702,
+       "min": 0,
+       "max": 5.6603
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.4,
+       "sd": 1.2484,
+       "low": 0.9339,
+       "high": 1.8661,
+       "min": 0,
+       "max": 5
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-21",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.0547,
+       "sd": 1.2265,
+       "low": 0.5967,
+       "high": 1.5126,
+       "min": 0,
+       "max": 6.0828
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.4333,
+       "sd": 1.1043,
+       "low": 1.021,
+       "high": 1.8456,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "toy-car-line-inspect-6",
+      "cause": "Camera lens needs cleaning",
+      "minutes": {
+       "n": 30,
+       "mean": 1.0196,
+       "sd": 1.2277,
+       "low": 0.5612,
+       "high": 1.4779,
+       "min": 0,
+       "max": 4.5452
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.1667,
+       "sd": 1.0532,
+       "low": 0.7734,
+       "high": 1.5599,
+       "min": 0,
+       "max": 4
+      }
+     }
+    ],
+    "balance": {
+     "before": 0,
+     "started": 54040,
+     "good": 48424,
+     "scrapped": 2639,
+     "inLine": 2977
+    },
+    "perRun": [
+     {
+      "seed": 1,
+      "output": 1603,
+      "oee": 0.8906,
+      "contribution": 7827
+     },
+     {
+      "seed": 2,
+      "output": 1601,
+      "oee": 0.8894,
+      "contribution": 7831
+     },
+     {
+      "seed": 3,
+      "output": 1622,
+      "oee": 0.9011,
+      "contribution": 7938
+     },
+     {
+      "seed": 4,
+      "output": 1609,
+      "oee": 0.8939,
+      "contribution": 7893
+     },
+     {
+      "seed": 5,
+      "output": 1632,
+      "oee": 0.9067,
+      "contribution": 7978
+     },
+     {
+      "seed": 6,
+      "output": 1628,
+      "oee": 0.9044,
+      "contribution": 7996
+     },
+     {
+      "seed": 7,
+      "output": 1616,
+      "oee": 0.8978,
+      "contribution": 7926
+     },
+     {
+      "seed": 8,
+      "output": 1611,
+      "oee": 0.895,
+      "contribution": 7891
+     },
+     {
+      "seed": 9,
+      "output": 1615,
+      "oee": 0.8972,
+      "contribution": 7903
+     },
+     {
+      "seed": 10,
+      "output": 1583,
+      "oee": 0.8794,
+      "contribution": 7733
+     },
+     {
+      "seed": 11,
+      "output": 1642,
+      "oee": 0.9122,
+      "contribution": 8056
+     },
+     {
+      "seed": 12,
+      "output": 1569,
+      "oee": 0.8717,
+      "contribution": 7651
+     },
+     {
+      "seed": 13,
+      "output": 1630,
+      "oee": 0.9056,
+      "contribution": 7968
+     },
+     {
+      "seed": 14,
+      "output": 1632,
+      "oee": 0.9067,
+      "contribution": 7984
+     },
+     {
+      "seed": 15,
+      "output": 1633,
+      "oee": 0.9072,
+      "contribution": 7997
+     },
+     {
+      "seed": 16,
+      "output": 1604,
+      "oee": 0.8911,
+      "contribution": 7798
+     },
+     {
+      "seed": 17,
+      "output": 1607,
+      "oee": 0.8928,
+      "contribution": 7827
+     },
+     {
+      "seed": 18,
+      "output": 1570,
+      "oee": 0.8722,
+      "contribution": 7660
+     },
+     {
+      "seed": 19,
+      "output": 1575,
+      "oee": 0.875,
+      "contribution": 7709
+     },
+     {
+      "seed": 20,
+      "output": 1636,
+      "oee": 0.9089,
+      "contribution": 8018
+     },
+     {
+      "seed": 21,
+      "output": 1597,
+      "oee": 0.8872,
+      "contribution": 7789
+     },
+     {
+      "seed": 22,
+      "output": 1633,
+      "oee": 0.9072,
+      "contribution": 8007
+     },
+     {
+      "seed": 23,
+      "output": 1634,
+      "oee": 0.9078,
+      "contribution": 7996
+     },
+     {
+      "seed": 24,
+      "output": 1630,
+      "oee": 0.9056,
+      "contribution": 7982
+     },
+     {
+      "seed": 25,
+      "output": 1614,
+      "oee": 0.8967,
+      "contribution": 7876
+     },
+     {
+      "seed": 26,
+      "output": 1604,
+      "oee": 0.8911,
+      "contribution": 7808
+     },
+     {
+      "seed": 27,
+      "output": 1631,
+      "oee": 0.9061,
+      "contribution": 7979
+     },
+     {
+      "seed": 28,
+      "output": 1632,
+      "oee": 0.9067,
+      "contribution": 8016
+     },
+     {
+      "seed": 29,
+      "output": 1626,
+      "oee": 0.9033,
+      "contribution": 7960
+     },
+     {
+      "seed": 30,
+      "output": 1605,
+      "oee": 0.8917,
+      "contribution": 7845
+     }
+    ]
+   },
+   {
+    "id": "no-breakdowns",
+    "name": "No breakdowns (reference)",
+    "kind": "reference",
+    "set": {},
+    "options": {
+     "breakdowns": false
+    },
+    "kpis": {
+     "output": {
+      "n": 30,
+      "mean": 1632.9333,
+      "sd": 9.4648,
+      "low": 1629.3995,
+      "high": 1636.4671,
+      "min": 1611,
+      "max": 1649
+     },
+     "scrap": {
+      "n": 30,
+      "mean": 89.1,
+      "sd": 9.939,
+      "low": 85.3892,
+      "high": 92.8108,
+      "min": 72,
+      "max": 112
+     },
+     "attainment": {
+      "n": 30,
+      "mean": 1.0673,
+      "sd": 0.0062,
+      "low": 1.065,
+      "high": 1.0696,
+      "min": 1.0529,
+      "max": 1.0778
+     },
+     "hit": {
+      "n": 30,
+      "mean": 1,
+      "sd": 0,
+      "low": 1,
+      "high": 1,
+      "min": 1,
+      "max": 1
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 217.7244,
+      "sd": 1.262,
+      "low": 217.2533,
+      "high": 218.1956,
+      "min": 214.8,
+      "max": 219.8667
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.9072,
+      "sd": 0.0053,
+      "low": 0.9052,
+      "high": 0.9091,
+      "min": 0.895,
+      "max": 0.9161
+     },
+     "availability": {
+      "n": 30,
+      "mean": 1,
+      "sd": 0,
+      "low": 1,
+      "high": 1,
+      "min": 1,
+      "max": 1
+     },
+     "performance": {
+      "n": 30,
+      "mean": 0.9567,
+      "sd": 0.0012,
+      "low": 0.9562,
+      "high": 0.9571,
+      "min": 0.955,
+      "max": 0.9594
+     },
+     "quality": {
+      "n": 30,
+      "mean": 0.9483,
+      "sd": 0.0058,
+      "low": 0.9461,
+      "high": 0.9504,
+      "min": 0.935,
+      "max": 0.9581
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 7986.4667,
+      "sd": 66.8507,
+      "low": 7961.507,
+      "high": 8011.4263,
+      "min": 7831,
+      "max": 8097
+     },
+     "downtimeCost": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "runningCost": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "profit": {
+      "n": 30,
+      "mean": 7986.4667,
+      "sd": 66.8507,
+      "low": 7961.507,
+      "high": 8011.4263,
+      "min": 7831,
+      "max": 8097
+     },
+     "energyKwh": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "energyPerUnit": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "stops": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "wipMean": {
+      "n": 30,
+      "mean": 97.438,
+      "sd": 0.315,
+      "low": 97.3204,
+      "high": 97.5556,
+      "min": 96.7955,
+      "max": 98.0808
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": 1631.2192,
+      "sd": 2.0936,
+      "low": 1630.4375,
+      "high": 1632.0009,
+      "min": 1627.5269,
+      "max": 1635.1363
+     },
+     "leadTimeP95": {
+      "n": 30,
+      "mean": 3348.182,
+      "sd": 1.1745,
+      "low": 3347.7435,
+      "high": 3348.6205,
+      "min": 3345.6725,
+      "max": 3350.515
+     },
+     "lossBreakdowns": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "lossStarved": {
+      "n": 30,
+      "mean": 6.3171,
+      "sd": 0.0093,
+      "low": 6.3137,
+      "high": 6.3206,
+      "min": 6.3018,
+      "max": 6.3335
+     },
+     "lossBlocked": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "lossSpeed": {
+      "n": 30,
+      "mean": 19.6495,
+      "sd": 0.6716,
+      "low": 19.3988,
+      "high": 19.9002,
+      "min": 18.6665,
+      "max": 20.6935
+     },
+     "lossAfterBottleneck": {
+      "n": 30,
+      "mean": 141.1,
+      "sd": 9.5063,
+      "low": 137.5507,
+      "high": 144.6493,
+      "min": 126,
+      "max": 163
+     }
+    },
+    "stations": {
+     "toy-car-line-drill": {
+      "units": {
+       "n": 30,
+       "mean": 1821.0333,
+       "sd": 0.6687,
+       "low": 1820.7837,
+       "high": 1821.283,
+       "min": 1820,
+       "max": 1822
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.8093,
+       "sd": 0.0003,
+       "low": 0.8092,
+       "high": 0.8094,
+       "min": 0.8089,
+       "max": 0.8098
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.8152,
+       "sd": 0.0002,
+       "low": 0.8152,
+       "high": 0.8153,
+       "min": 0.8148,
+       "max": 0.8159
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.1848,
+       "sd": 0.0002,
+       "low": 0.1847,
+       "high": 0.1848,
+       "min": 0.1841,
+       "max": 0.1852
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.0035,
+       "sd": 0,
+       "low": 0.0035,
+       "high": 0.0035,
+       "min": 0.0035,
+       "max": 0.0035
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-axle": {
+      "units": {
+       "n": 30,
+       "mean": 1797.0333,
+       "sd": 0.6687,
+       "low": 1796.7837,
+       "high": 1797.283,
+       "min": 1796,
+       "max": 1798
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.6656,
+       "sd": 0.0002,
+       "low": 0.6655,
+       "high": 0.6657,
+       "min": 0.6652,
+       "max": 0.6659
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.6741,
+       "sd": 0.0003,
+       "low": 0.674,
+       "high": 0.6742,
+       "min": 0.6734,
+       "max": 0.6745
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.0089,
+       "sd": 0,
+       "low": 0.0089,
+       "high": 0.0089,
+       "min": 0.0088,
+       "max": 0.009
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.317,
+       "sd": 0.0002,
+       "low": 0.3169,
+       "high": 0.3171,
+       "min": 0.3166,
+       "max": 0.3176
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-check": {
+      "units": {
+       "n": 30,
+       "mean": 1774.0333,
+       "sd": 0.6687,
+       "low": 1773.7837,
+       "high": 1774.283,
+       "min": 1773,
+       "max": 1775
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.9361,
+       "sd": 0.0055,
+       "low": 0.934,
+       "high": 0.9381,
+       "min": 0.9233,
+       "max": 0.9456
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9965,
+       "sd": 0,
+       "low": 0.9965,
+       "high": 0.9965,
+       "min": 0.9965,
+       "max": 0.9965
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.0035,
+       "sd": 0,
+       "low": 0.0035,
+       "high": 0.0035,
+       "min": 0.0035,
+       "max": 0.0035
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.9965,
+       "sd": 0,
+       "low": 0.9965,
+       "high": 0.9965,
+       "min": 0.9965,
+       "max": 0.9965
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect": {
+      "units": {
+       "n": 30,
+       "mean": 1682.3667,
+       "sd": 10.0086,
+       "low": 1678.6298,
+       "high": 1686.1035,
+       "min": 1659,
+       "max": 1700
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7789,
+       "sd": 0.0046,
+       "low": 0.7771,
+       "high": 0.7806,
+       "min": 0.7681,
+       "max": 0.787
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7814,
+       "sd": 0.0046,
+       "low": 0.7797,
+       "high": 0.7831,
+       "min": 0.7708,
+       "max": 0.7893
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2186,
+       "sd": 0.0046,
+       "low": 0.2169,
+       "high": 0.2203,
+       "min": 0.2107,
+       "max": 0.2292
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-2": {
+      "units": {
+       "n": 30,
+       "mean": 1679.8,
+       "sd": 9.7782,
+       "low": 1676.1492,
+       "high": 1683.4508,
+       "min": 1657,
+       "max": 1697
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7777,
+       "sd": 0.0045,
+       "low": 0.776,
+       "high": 0.7794,
+       "min": 0.7671,
+       "max": 0.7856
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7803,
+       "sd": 0.0046,
+       "low": 0.7786,
+       "high": 0.782,
+       "min": 0.7693,
+       "max": 0.7883
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2197,
+       "sd": 0.0046,
+       "low": 0.218,
+       "high": 0.2214,
+       "min": 0.2117,
+       "max": 0.2307
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-3": {
+      "units": {
+       "n": 30,
+       "mean": 1677.3333,
+       "sd": 9.7214,
+       "low": 1673.7037,
+       "high": 1680.963,
+       "min": 1655,
+       "max": 1694
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7765,
+       "sd": 0.0045,
+       "low": 0.7749,
+       "high": 0.7782,
+       "min": 0.7662,
+       "max": 0.7843
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7791,
+       "sd": 0.0046,
+       "low": 0.7774,
+       "high": 0.7808,
+       "min": 0.7688,
+       "max": 0.7873
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2209,
+       "sd": 0.0046,
+       "low": 0.2191,
+       "high": 0.2226,
+       "min": 0.2127,
+       "max": 0.2312
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-4": {
+      "units": {
+       "n": 30,
+       "mean": 1674.8,
+       "sd": 9.7747,
+       "low": 1671.1505,
+       "high": 1678.4495,
+       "min": 1653,
+       "max": 1692
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7754,
+       "sd": 0.0045,
+       "low": 0.7737,
+       "high": 0.7771,
+       "min": 0.7653,
+       "max": 0.7833
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7779,
+       "sd": 0.0045,
+       "low": 0.7763,
+       "high": 0.7796,
+       "min": 0.7682,
+       "max": 0.7857
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2221,
+       "sd": 0.0044,
+       "low": 0.2204,
+       "high": 0.2237,
+       "min": 0.2143,
+       "max": 0.2318
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-5": {
+      "units": {
+       "n": 30,
+       "mean": 1672.2667,
+       "sd": 9.6631,
+       "low": 1668.6588,
+       "high": 1675.8745,
+       "min": 1651,
+       "max": 1689
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7742,
+       "sd": 0.0045,
+       "low": 0.7725,
+       "high": 0.7759,
+       "min": 0.7644,
+       "max": 0.7819
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7769,
+       "sd": 0.0045,
+       "low": 0.7752,
+       "high": 0.7786,
+       "min": 0.7666,
+       "max": 0.7848
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2231,
+       "sd": 0.0045,
+       "low": 0.2214,
+       "high": 0.2248,
+       "min": 0.2152,
+       "max": 0.2334
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-6": {
+      "units": {
+       "n": 30,
+       "mean": 1669.9333,
+       "sd": 9.6022,
+       "low": 1666.3482,
+       "high": 1673.5185,
+       "min": 1648,
+       "max": 1687
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7731,
+       "sd": 0.0044,
+       "low": 0.7715,
+       "high": 0.7748,
+       "min": 0.763,
+       "max": 0.781
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7756,
+       "sd": 0.0044,
+       "low": 0.774,
+       "high": 0.7772,
+       "min": 0.7657,
+       "max": 0.7832
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2244,
+       "sd": 0.0044,
+       "low": 0.2228,
+       "high": 0.226,
+       "min": 0.2168,
+       "max": 0.2343
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-7": {
+      "units": {
+       "n": 30,
+       "mean": 1667.4333,
+       "sd": 9.3318,
+       "low": 1663.9492,
+       "high": 1670.9175,
+       "min": 1647,
+       "max": 1684
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.772,
+       "sd": 0.0043,
+       "low": 0.7703,
+       "high": 0.7736,
+       "min": 0.7625,
+       "max": 0.7796
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7745,
+       "sd": 0.0044,
+       "low": 0.7729,
+       "high": 0.7762,
+       "min": 0.7646,
+       "max": 0.7823
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2254,
+       "sd": 0.0044,
+       "low": 0.2238,
+       "high": 0.2271,
+       "min": 0.2177,
+       "max": 0.2354
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-8": {
+      "units": {
+       "n": 30,
+       "mean": 1665,
+       "sd": 9.4614,
+       "low": 1661.4675,
+       "high": 1668.5325,
+       "min": 1644,
+       "max": 1681
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7708,
+       "sd": 0.0044,
+       "low": 0.7692,
+       "high": 0.7725,
+       "min": 0.7611,
+       "max": 0.7782
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7734,
+       "sd": 0.0044,
+       "low": 0.7717,
+       "high": 0.7751,
+       "min": 0.7636,
+       "max": 0.7813
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2266,
+       "sd": 0.0044,
+       "low": 0.2249,
+       "high": 0.2282,
+       "min": 0.2187,
+       "max": 0.2364
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-9": {
+      "units": {
+       "n": 30,
+       "mean": 1662.6667,
+       "sd": 9.6431,
+       "low": 1659.0663,
+       "high": 1666.267,
+       "min": 1641,
+       "max": 1679
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7697,
+       "sd": 0.0045,
+       "low": 0.7681,
+       "high": 0.7714,
+       "min": 0.7597,
+       "max": 0.7773
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7723,
+       "sd": 0.0044,
+       "low": 0.7707,
+       "high": 0.7739,
+       "min": 0.7626,
+       "max": 0.7799
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2277,
+       "sd": 0.0044,
+       "low": 0.2261,
+       "high": 0.2293,
+       "min": 0.2201,
+       "max": 0.2374
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-10": {
+      "units": {
+       "n": 30,
+       "mean": 1660.0333,
+       "sd": 9.5862,
+       "low": 1656.4542,
+       "high": 1663.6125,
+       "min": 1639,
+       "max": 1676
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7685,
+       "sd": 0.0044,
+       "low": 0.7669,
+       "high": 0.7702,
+       "min": 0.7588,
+       "max": 0.7759
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7712,
+       "sd": 0.0045,
+       "low": 0.7695,
+       "high": 0.7728,
+       "min": 0.761,
+       "max": 0.7788
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2288,
+       "sd": 0.0045,
+       "low": 0.2272,
+       "high": 0.2305,
+       "min": 0.2212,
+       "max": 0.239
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-11": {
+      "units": {
+       "n": 30,
+       "mean": 1657.7333,
+       "sd": 9.6452,
+       "low": 1654.1322,
+       "high": 1661.3345,
+       "min": 1636,
+       "max": 1675
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7675,
+       "sd": 0.0045,
+       "low": 0.7658,
+       "high": 0.7691,
+       "min": 0.7574,
+       "max": 0.7755
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.77,
+       "sd": 0.0044,
+       "low": 0.7683,
+       "high": 0.7716,
+       "min": 0.7601,
+       "max": 0.7777
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.23,
+       "sd": 0.0044,
+       "low": 0.2284,
+       "high": 0.2317,
+       "min": 0.2223,
+       "max": 0.2399
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-12": {
+      "units": {
+       "n": 30,
+       "mean": 1655.1333,
+       "sd": 9.4822,
+       "low": 1651.593,
+       "high": 1658.6737,
+       "min": 1634,
+       "max": 1672
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7663,
+       "sd": 0.0044,
+       "low": 0.7646,
+       "high": 0.7679,
+       "min": 0.7565,
+       "max": 0.7741
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7688,
+       "sd": 0.0044,
+       "low": 0.7672,
+       "high": 0.7705,
+       "min": 0.759,
+       "max": 0.7768
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2312,
+       "sd": 0.0044,
+       "low": 0.2295,
+       "high": 0.2328,
+       "min": 0.2232,
+       "max": 0.241
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-13": {
+      "units": {
+       "n": 30,
+       "mean": 1652.6667,
+       "sd": 9.4224,
+       "low": 1649.1487,
+       "high": 1656.1847,
+       "min": 1632,
+       "max": 1670
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7651,
+       "sd": 0.0044,
+       "low": 0.7635,
+       "high": 0.7667,
+       "min": 0.7556,
+       "max": 0.7731
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7677,
+       "sd": 0.0045,
+       "low": 0.766,
+       "high": 0.7693,
+       "min": 0.7579,
+       "max": 0.7753
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2323,
+       "sd": 0.0044,
+       "low": 0.2307,
+       "high": 0.234,
+       "min": 0.2247,
+       "max": 0.2421
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-14": {
+      "units": {
+       "n": 30,
+       "mean": 1650.2667,
+       "sd": 9.5842,
+       "low": 1646.6883,
+       "high": 1653.8451,
+       "min": 1629,
+       "max": 1667
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.764,
+       "sd": 0.0044,
+       "low": 0.7624,
+       "high": 0.7657,
+       "min": 0.7542,
+       "max": 0.7718
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7665,
+       "sd": 0.0044,
+       "low": 0.7648,
+       "high": 0.7681,
+       "min": 0.757,
+       "max": 0.7743
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2335,
+       "sd": 0.0044,
+       "low": 0.2319,
+       "high": 0.2351,
+       "min": 0.2257,
+       "max": 0.243
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-15": {
+      "units": {
+       "n": 30,
+       "mean": 1647.7667,
+       "sd": 9.4966,
+       "low": 1644.221,
+       "high": 1651.3124,
+       "min": 1627,
+       "max": 1664
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7629,
+       "sd": 0.0044,
+       "low": 0.7612,
+       "high": 0.7645,
+       "min": 0.7532,
+       "max": 0.7704
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7655,
+       "sd": 0.0045,
+       "low": 0.7638,
+       "high": 0.7671,
+       "min": 0.7554,
+       "max": 0.7733
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2345,
+       "sd": 0.0045,
+       "low": 0.2329,
+       "high": 0.2362,
+       "min": 0.2267,
+       "max": 0.2446
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-16": {
+      "units": {
+       "n": 30,
+       "mean": 1645.2667,
+       "sd": 9.5229,
+       "low": 1641.7112,
+       "high": 1648.8222,
+       "min": 1624,
+       "max": 1662
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7617,
+       "sd": 0.0044,
+       "low": 0.76,
+       "high": 0.7633,
+       "min": 0.7519,
+       "max": 0.7694
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7642,
+       "sd": 0.0044,
+       "low": 0.7626,
+       "high": 0.7659,
+       "min": 0.7544,
+       "max": 0.7717
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2358,
+       "sd": 0.0044,
+       "low": 0.2341,
+       "high": 0.2374,
+       "min": 0.2283,
+       "max": 0.2456
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-17": {
+      "units": {
+       "n": 30,
+       "mean": 1642.8333,
+       "sd": 9.4544,
+       "low": 1639.3034,
+       "high": 1646.3633,
+       "min": 1622,
+       "max": 1659
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7606,
+       "sd": 0.0044,
+       "low": 0.7589,
+       "high": 0.7622,
+       "min": 0.7509,
+       "max": 0.7681
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7631,
+       "sd": 0.0044,
+       "low": 0.7614,
+       "high": 0.7647,
+       "min": 0.7534,
+       "max": 0.7708
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2369,
+       "sd": 0.0044,
+       "low": 0.2353,
+       "high": 0.2386,
+       "min": 0.2292,
+       "max": 0.2466
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-18": {
+      "units": {
+       "n": 30,
+       "mean": 1640.2333,
+       "sd": 9.4748,
+       "low": 1636.6958,
+       "high": 1643.7709,
+       "min": 1619,
+       "max": 1657
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7594,
+       "sd": 0.0044,
+       "low": 0.7577,
+       "high": 0.761,
+       "min": 0.7495,
+       "max": 0.7671
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7619,
+       "sd": 0.0045,
+       "low": 0.7603,
+       "high": 0.7636,
+       "min": 0.7519,
+       "max": 0.7693
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2381,
+       "sd": 0.0045,
+       "low": 0.2364,
+       "high": 0.2397,
+       "min": 0.2307,
+       "max": 0.2481
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-19": {
+      "units": {
+       "n": 30,
+       "mean": 1638,
+       "sd": 9.4541,
+       "low": 1634.4702,
+       "high": 1641.5298,
+       "min": 1616,
+       "max": 1654
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7583,
+       "sd": 0.0044,
+       "low": 0.7567,
+       "high": 0.76,
+       "min": 0.7481,
+       "max": 0.7657
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7608,
+       "sd": 0.0043,
+       "low": 0.7592,
+       "high": 0.7624,
+       "min": 0.751,
+       "max": 0.7683
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2392,
+       "sd": 0.0043,
+       "low": 0.2376,
+       "high": 0.2408,
+       "min": 0.2317,
+       "max": 0.249
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-20": {
+      "units": {
+       "n": 30,
+       "mean": 1635.3333,
+       "sd": 9.3857,
+       "low": 1631.829,
+       "high": 1638.8376,
+       "min": 1614,
+       "max": 1651
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7571,
+       "sd": 0.0043,
+       "low": 0.7555,
+       "high": 0.7587,
+       "min": 0.7472,
+       "max": 0.7644
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7597,
+       "sd": 0.0044,
+       "low": 0.758,
+       "high": 0.7613,
+       "min": 0.7494,
+       "max": 0.7673
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2403,
+       "sd": 0.0044,
+       "low": 0.2387,
+       "high": 0.242,
+       "min": 0.2327,
+       "max": 0.2506
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "toy-car-line-inspect-21": {
+      "units": {
+       "n": 30,
+       "mean": 1632.9333,
+       "sd": 9.4648,
+       "low": 1629.3995,
+       "high": 1636.4671,
+       "min": 1611,
+       "max": 1649
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.756,
+       "sd": 0.0044,
+       "low": 0.7543,
+       "high": 0.7576,
+       "min": 0.7458,
+       "max": 0.7634
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7585,
+       "sd": 0.0044,
+       "low": 0.7568,
+       "high": 0.7601,
+       "min": 0.7484,
+       "max": 0.7657
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.2416,
+       "sd": 0.0044,
+       "low": 0.2399,
+       "high": 0.2432,
+       "min": 0.2343,
+       "max": 0.2516
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     }
+    },
+    "downtime": [],
+    "balance": {
+     "before": 0,
+     "started": 54661,
+     "good": 48988,
+     "scrapped": 2673,
+     "inLine": 3000
+    },
+    "perRun": [
+     {
+      "seed": 1,
+      "output": 1628,
+      "oee": 0.9044,
+      "contribution": 7946
+     },
+     {
+      "seed": 2,
+      "output": 1635,
+      "oee": 0.9083,
+      "contribution": 7993
+     },
+     {
+      "seed": 3,
+      "output": 1636,
+      "oee": 0.9089,
+      "contribution": 8006
+     },
+     {
+      "seed": 4,
+      "output": 1644,
+      "oee": 0.9133,
+      "contribution": 8066
+     },
+     {
+      "seed": 5,
+      "output": 1634,
+      "oee": 0.9078,
+      "contribution": 7988
+     },
+     {
+      "seed": 6,
+      "output": 1649,
+      "oee": 0.9161,
+      "contribution": 8097
+     },
+     {
+      "seed": 7,
+      "output": 1645,
+      "oee": 0.9139,
+      "contribution": 8071
+     },
+     {
+      "seed": 8,
+      "output": 1636,
+      "oee": 0.9089,
+      "contribution": 8012
+     },
+     {
+      "seed": 9,
+      "output": 1634,
+      "oee": 0.9078,
+      "contribution": 7998
+     },
+     {
+      "seed": 10,
+      "output": 1629,
+      "oee": 0.905,
+      "contribution": 7953
+     },
+     {
+      "seed": 11,
+      "output": 1642,
+      "oee": 0.9122,
+      "contribution": 8056
+     },
+     {
+      "seed": 12,
+      "output": 1622,
+      "oee": 0.9011,
+      "contribution": 7908
+     },
+     {
+      "seed": 13,
+      "output": 1630,
+      "oee": 0.9056,
+      "contribution": 7968
+     },
+     {
+      "seed": 14,
+      "output": 1633,
+      "oee": 0.9072,
+      "contribution": 7989
+     },
+     {
+      "seed": 15,
+      "output": 1637,
+      "oee": 0.9094,
+      "contribution": 8017
+     },
+     {
+      "seed": 16,
+      "output": 1611,
+      "oee": 0.895,
+      "contribution": 7831
+     },
+     {
+      "seed": 17,
+      "output": 1620,
+      "oee": 0.9,
+      "contribution": 7890
+     },
+     {
+      "seed": 18,
+      "output": 1622,
+      "oee": 0.9011,
+      "contribution": 7910
+     },
+     {
+      "seed": 19,
+      "output": 1635,
+      "oee": 0.9083,
+      "contribution": 8005
+     },
+     {
+      "seed": 20,
+      "output": 1642,
+      "oee": 0.9122,
+      "contribution": 8048
+     },
+     {
+      "seed": 21,
+      "output": 1624,
+      "oee": 0.9022,
+      "contribution": 7924
+     },
+     {
+      "seed": 22,
+      "output": 1640,
+      "oee": 0.9111,
+      "contribution": 8042
+     },
+     {
+      "seed": 23,
+      "output": 1637,
+      "oee": 0.9094,
+      "contribution": 8011
+     },
+     {
+      "seed": 24,
+      "output": 1641,
+      "oee": 0.9117,
+      "contribution": 8033
+     },
+     {
+      "seed": 25,
+      "output": 1622,
+      "oee": 0.9011,
+      "contribution": 7916
+     },
+     {
+      "seed": 26,
+      "output": 1614,
+      "oee": 0.8967,
+      "contribution": 7856
+     },
+     {
+      "seed": 27,
+      "output": 1632,
+      "oee": 0.9067,
+      "contribution": 7984
+     },
+     {
+      "seed": 28,
+      "output": 1648,
+      "oee": 0.9156,
+      "contribution": 8096
+     },
+     {
+      "seed": 29,
+      "output": 1635,
+      "oee": 0.9083,
+      "contribution": 8005
+     },
+     {
+      "seed": 30,
+      "output": 1631,
+      "oee": 0.9061,
+      "contribution": 7975
+     }
+    ],
+    "vsBase": {
+     "output": {
+      "n": 30,
+      "mean": 18.8,
+      "sd": 17.0767,
+      "low": 12.4242,
+      "high": 25.1758,
+      "min": 0,
+      "max": 60
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.0104,
+      "sd": 0.0095,
+      "low": 0.0069,
+      "high": 0.014,
+      "min": 0,
+      "max": 0.0333
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 2.5067,
+      "sd": 2.2769,
+      "low": 1.6566,
+      "high": 3.3568,
+      "min": 0,
+      "max": 8
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 91.7333,
+      "sd": 83.0409,
+      "low": 60.7288,
+      "high": 122.7378,
+      "min": 0,
+      "max": 296
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": -54.6077,
+      "sd": 9.2813,
+      "low": -58.073,
+      "high": -51.1424,
+      "min": -74.2757,
+      "max": -37.3005
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": -23.0929,
+      "sd": 12.4202,
+      "low": -27.7301,
+      "high": -18.4556,
+      "min": -47.8899,
+      "max": -1.2646
+     },
+     "profit": {
+      "n": 30,
+      "mean": 273.7587,
+      "sd": 100.1637,
+      "low": 236.3611,
+      "high": 311.1562,
+      "min": 124.33,
+      "max": 543.51
+     }
+    }
+   }
+  ]
+ }
+}
