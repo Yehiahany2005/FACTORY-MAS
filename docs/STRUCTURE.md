@@ -68,8 +68,8 @@ src/station-builder/
 │   ├── brief-to-build.js     STEPS 2–4 for one build: Brief, Documents and Build, on the server's build record
 │   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents)
 │   ├── build/                STEP 4 · run-view.js (one station: build, checks, review), line-build-view.js (a line, station by station)
-│   └── simulation/           STEP 5 · sim-view.js (KPIs, what-ifs, Analyst, settings), sim-theatre.js (one shift played in 3D),
-│                             edit-line.js (change the line, its versions), sim-model.js / theatre-model.js / versions-model.js
+│   └── simulation/           STEP 5 · sim-view.js (KPIs, Analyst, settings), lab.js (what-ifs, results, upgrades), sim-theatre.js (one shift played in 3D),
+│                             edit-line.js (change the line, its versions), sim-model.js / lab-model.js / theatre-model.js / versions-model.js
 │                             (their logic, unit-tested), editor-hud.js (the Part editor's HUD)
 └── test-data/                saved server responses the tests read
 ```

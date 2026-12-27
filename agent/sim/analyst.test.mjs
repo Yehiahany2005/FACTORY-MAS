@@ -8,7 +8,7 @@ import {
   KPIS, QUESTION_TYPES, allowedNumbers, analystPrompt, analystReport, analystTurn, checkPlan, checkScenario, compactResults,
   numberCheck, numbersIn, overviewOf, planInput, reportInput, scenariosOf,
 } from './analyst.mjs';
-import { REPO } from './params.mjs';
+import { GENERATED, loadLine, REPO } from './params.mjs';
 import { hasLocalPython, runExperiment } from './python.mjs';
 
 const MODEL_DIR = path.join(REPO, 'sim/models/toy-car-line-sonnet');
@@ -48,8 +48,8 @@ describe('the checklist, by code', () => {
   it('passes the saved plan, resolving the investment to its change and its price', () => {
     const { plan, checks, problems } = checkPlan(saved.plan.plan, params);
     expect(problems).toEqual([]);
-    expect(checks.map((c) => c.id)).toEqual(['question', 'type', 'kpis', 'scenarios', 'runs', 'horizon', 'assumptions']);
-    expect(plan.scenarios).toEqual([{ id: 'second-st3', name: 'Second ST3 Check wheels machine', kind: 'investment', set: { '/stations/2/resources/cell/capacity': 2 }, price: 20000 }]);
+    expect(checks.map((c) => c.id)).toEqual(['question', 'type', 'kpis', 'scenarios', 'why', 'prices', 'runs', 'horizon', 'assumptions']);
+    expect(plan.scenarios).toMatchObject([{ id: 'second-st3', name: 'Second ST3 Check wheels machine', kind: 'investment', why: expect.stringContaining('slowest'), set: { '/stations/2/resources/cell/capacity': 2 }, price: 20000, upgrades: [{ id: 'second-st3', assumed: true }] }]);
     expect(scenariosOf(plan)).toEqual([{ id: 'second-st3', name: 'Second ST3 Check wheels machine', kind: 'investment', set: { '/stations/2/resources/cell/capacity': 2 }, price: 20000 }]);
   });
 
@@ -88,6 +88,37 @@ describe('the checklist, by code', () => {
   });
 });
 
+describe('what a plan may change and buy', () => {
+  const docs = loadLine(path.join(GENERATED, 'toy-car-line-sonnet'));
+  const base = { question: 'q', type: 'whatif', kpis: ['output'], horizon: 'shift', assumptions: ['The money rates are placeholders.'] };
+  const check = (scenarios, more = {}, options = {}) => checkPlan({ ...base, ...more, scenarios }, params, { mode: 'deterministic', docs, ...options });
+
+  it('takes upgrades and changes in one scenario, with the catalogue\'s price and what the line would need', () => {
+    const { plan, problems } = check([{ id: 'both', name: 'Camera and queue', why: 'ST3 limits the line.', upgrades: ['camera-st3'], changes: [{ target: 'toy-car-line-drill', field: 'mttr:0', to: 15 }] }]);
+    expect(problems).toEqual([]);
+    expect(plan.scenarios[0]).toMatchObject({ kind: 'investment', price: 5000, label: 'scene', why: 'ST3 limits the line.', set: { '/stations/2/phases/work/typical': 3.5, '/stations/0/breakdowns/0/mttr': 15 } });
+    expect(check([{ id: 'two', why: 'w', upgrades: ['second-st3'] }]).plan.scenarios[0]).toMatchObject({ label: 'sim', labelWhy: expect.stringContaining('side by side') });
+  });
+
+  it('refuses an upgrade the line has no equipment for, a price of its own, and a scenario without a reason', () => {
+    expect(check([{ id: 'x', why: 'w', upgrades: ['robot-st3'] }]).problems.join()).toMatch(/ST3 has no robot to make faster/);
+    expect(check([{ id: 'x', why: 'w', upgrades: ['camera-st3'], price: 100 }]).problems.join()).toMatch(/a price comes from the catalogue/);
+    expect(check([{ id: 'x', why: 'A €7,500 camera would do.', upgrades: ['camera-st3'] }]).problems.join()).toMatch(/7500 is not an amount/);
+    expect(check([{ id: 'x', why: 'You said €7,500; ours is €5,000.', upgrades: ['camera-st3'] }], {}, { said: [7500] }).problems).toEqual([]);
+    expect(check([{ id: 'x', upgrades: ['camera-st3'] }]).problems).toEqual(['A reason for each experiment: no "why" for "x"']);
+    expect(check([{ id: 'x', why: 'w', changes: [{ target: 'toy-car-line-check', field: 'remove', to: 1 }] }]).problems.join()).toMatch(/do it in Edit line/);
+  });
+
+  it('tells the Analyst what can change, the upgrades with their labels, and never raw pointers', () => {
+    const text = planInput({ params, docs, thread: [] });
+    expect(text).toContain('"field":"pace:AxleRobot"');
+    expect(text).toMatch(/"id": "camera-st3"[^}]*"label": "Updates the scene"/);
+    expect(text).toMatch(/"id": "second-st3"[^}]*"label": "Simulation only"/);
+    expect(analystPrompt()).toMatch(/Never write a price of your own/);
+    expect(analystPrompt()).not.toMatch(/JSON pointer/);
+  });
+});
+
 describe('the number check', () => {
   it('reads the numbers a text writes, not the ones in names', () => {
     expect(numbersIn('ST3 makes 1,666 cars (92.6 %), €20,000 pays back in 9.5 shifts; D47').map((n) => [n.text, n.value, n.decimals]))
@@ -122,7 +153,7 @@ describe('a chat turn', () => {
     expect(turn.reply).toBe('plan');
     expect(turn.problems).toEqual([]);
     expect(turn.calls.map((c) => c.purpose)).toEqual(['plan', 'repair the plan']);
-    expect(seen[1]).toMatch(/<checklist_problems>[\s\S]*no investment "third-st3" \(there are: second-st3\)/);
+    expect(seen[1]).toMatch(/<checklist_problems>[\s\S]*no upgrade "third-st3" for this line \(there are: [^)]*second-st3/);
 
     const stubborn = scripted([bad]);
     const last = await analystTurn({ call: stubborn.call, params, thread: [{ role: 'user', text: 'q' }] });

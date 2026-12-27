@@ -195,6 +195,7 @@ const ACTIONS = {
   'sim/trial': (build, body) => pipeline.simTrial(build, body),
   'sim/save': (build, body) => pipeline.simSave(build, body),
   'sim/forget': (build, body) => pipeline.simForget(build, body),
+  'sim/upgrade': (build, body) => pipeline.simUpgrade(build, body),
   'sim/twin-line': (build, body) => pipeline.simTwinLine(build, body),
   'version/edit': (build, body) => pipeline.version(build).edit(body),
   'version/request': (build, body) => pipeline.version(build).request(body.text),

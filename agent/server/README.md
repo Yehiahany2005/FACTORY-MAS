@@ -68,7 +68,7 @@ listed and remade in `agent/mock/README.md`.
 | `agent/config/prices.json` | API prices used for every cost shown | yes |
 | `agent/builds/<id>/build.json` | one build: conversation, spec revisions, build and review records, a ledger of every call with its model, effort and cost | no |
 | `agent/builds/<id>/spec.approved.json` | the spec as approved, what the builder gets | no |
-| `agent/builds/<id>/sim/` | a line's simulation: `round-<n>.model.py`, `model.py`, `params.json`, `twin-nominal.log.json`, `MODEL-NOTES.md`, `validation.json`; from the Simulation step, `analyst/report-<n>.json` and `results-<n>.json` (each Analyst report with the results it was checked against) and `logs/` (runs played in 3D, and whole shifts with their timelines, `r<rev>-<scenario>-shift2-seed<n>.json`; `shift2` since the timeline carries each station's KPIs so far, D50) | no |
+| `agent/builds/<id>/sim/` | a line's simulation: `round-<n>.model.py`, `model.py`, `params.json`, `twin-nominal.log.json`, `MODEL-NOTES.md`, `validation.json`; from the Simulation step, `analyst/report-<n>.json` and `results-<n>.json` (each Analyst report with the results it was checked against), `what-ifs/<mode>-<id>.json` (each result of the list with what it ran on, so it can be saved as a trial) and `logs/` (runs played in 3D, and whole shifts with their timelines, `r<rev>-<scenario>-<hash of its changes>-shift2-seed<n>.json`, no hash for the base case; `shift2` since the timeline carries each station's KPIs so far, D50) | no |
 | `agent/builds/<id>/versions/v<n>/` | a version of the line being edited or kept (`versions.mjs`): `sim/` (its `model.py`, `params.json`, 3D run and validation) and `layout-diff.json` | no |
 | `src/station/drafts/<line>-v<n>/` | the line files of a version while it is edited and tested; kept, they move to `src/station/generated/<line>-v<n>/` | no; kept: yes |
 | `src/station/generated/<line>/sim/` | an accepted model from a live run, beside its line (`npm run sim -- <line>` finds it) | with the line |
@@ -78,7 +78,9 @@ listed and remade in `agent/mock/README.md`.
 `server.mjs` lists every route at the top. In short: `GET /health`, `GET|PUT /crew`,
 `GET /stations`, `GET|POST /builds`, `GET|DELETE /builds/:id`, `POST /builds/:id/<action>`
 (clarifier, spec, build and review actions; `build/sim-again` models a built line again; the
-Simulation step's `sim/settings`, `sim/experiment`, `sim/what-if`, `sim/analyst/message`,
+Simulation step's `sim/settings`, `sim/experiment`, `sim/what-if { changes, upgrades | saved }`,
+`sim/upgrade { id, price, amount, powerKw, equipment, source | reset }` or `{ paybackLimit }`,
+`sim/trial { name, notes, result }` (one result of the list, or the overview without it), `sim/analyst/message`,
 `sim/analyst/run` and `sim/analyst/restart`; batch 8's `sim/save { name, scenario | set }` and
 `sim/forget { id }` for saved scenarios, in `simulation.mjs`; line versions, in `versions.mjs`:
 `version/edit { changes | set }`, `version/request { text }`, `version/accept`, `version/reject`,
@@ -91,8 +93,8 @@ case's run of the newest build of the line with an accepted model: the twin play
 `GET /events?build=<id>` (server-sent events) and
 `GET /file?path=` (screenshots and notes from run records, image and text files in the run folders only).
 `view(build)` carries `simulation`: whether the step is open (`ready`) or why not, the settings
-and what they come to, the what-if options, the overview's `results.json`, the what-ifs, the
-Analyst's record, the saved scenarios (`saved`) and every scenario the theatre can play or
+and what they come to, the what-if options, the upgrades and payback limit, the overview's
+`results.json`, the results list (`whatIfs`, yours and the Analyst's), the Analyst's record, the saved scenarios (`saved`) and every scenario the theatre can play or
 compare (`scenarios`, each with `playable`). It also carries `versions` once a line has passed: the
 default, the list, what a form can change (`options`) and the version being edited (`draft`). The
 Simulation step, the documents, the trials and the 3D log all follow the default version
@@ -148,6 +150,6 @@ none it works by measuring alone.
 `server.test.mjs` (in `npm test`): the crew rules, the record and transcript readers, the mock
 replays through the real clarifier and spec checks, and the build stages; the line build's
 simulation (its settings, the Mock answers, and with `sim/.venv` a whole replay with the real Sim
-validator and "Model again"); the Simulation step (the settings and what-if forms checked by code,
+validator and "Model again"); the Simulation step (the settings and the upgrades checked by code,
 which scenarios play in 3D, settling after a failure, and with `sim/.venv` the whole step on Mock:
 overview, what-if, the Analyst's plan, Run it, the report and its number check, a played log).

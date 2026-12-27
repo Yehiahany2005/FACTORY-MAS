@@ -4,6 +4,13 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- **One Analyst tab: questions, what-ifs, upgrades.** "What-ifs" and "Ask the Analyst" are one tab
+  with one list of results. A what-if can make several changes at once and now covers belts, a
+  machine's own speed, the shift's length and breaks. Upgrades (faster robot or camera, second
+  machine, bigger buffer, more reliable parts, quicker repair, better tooling) are offered only where
+  the equipment exists, with prices marked "assumed" until you give a source, and each result says
+  whether it pays back in time. The Analyst says why it chose each experiment and can't make up a
+  price. Results can be compared side by side, saved as a trial, or built as a version of the line.
 - **Edit line: versions of a line.** A new tab on the Simulation page changes a built line: numbers,
   machine speeds, belts, taking any station out, adding one, or a request in words. Every change says
   what it affects, and a set of changes becomes a new version with its own documents, simulation and

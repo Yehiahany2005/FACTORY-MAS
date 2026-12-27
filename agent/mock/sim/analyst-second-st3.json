@@ -9,7 +9,7 @@
       "question": "Should we buy a second ST3 machine?",
       "type": "investment",
       "kpis": ["output", "oee", "contribution", "hit"],
-      "scenarios": [{ "investment": "second-st3" }],
+      "scenarios": [{ "investment": "second-st3", "why": "ST3 is the slowest station, so only more capacity there can lift the output of the whole line." }],
       "runs": 30,
       "horizon": "week",
       "assumptions": ["The margin, scrap cost and downtime rate are placeholders until you set them, so the payback is only as good as the margin.", "The machine's price is the default investment's."]

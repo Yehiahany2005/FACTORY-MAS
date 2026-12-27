@@ -5,12 +5,9 @@
 // below, where one is made the default (with a reason), and going back is the same button.
 import { h, icon, notice } from '../../common/dom.js';
 import { modeOf } from './sim-model.js';
-import { LABELS, compareRows, nameOf, nextOf, partOf, shown, typed } from './versions-model.js';
+import { changeLabel } from './sim-parts.js';
+import { compareRows, nameOf, nextOf, partOf, shown, typed } from './versions-model.js';
 
-const label = (id) => {
-  const { text, icon: name, hint } = LABELS[id] ?? LABELS.no;
-  return h('span', { class: `ag-ver-label is-${id}`, title: hint }, icon(name, 12), text);
-};
 const when = (at) => (at ? new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 const s = (n) => (n === 1 ? '' : 's');
 
@@ -89,10 +86,10 @@ function stationActions(form, part, actions, locked) {
   };
   return h('div', { class: 'ag-ver-station' },
     h('div', { class: 'ag-ver-station-row' },
-      h('button', { type: 'button', class: 'ag-btn is-small', disabled: locked || cannot, onclick: take }, icon('minus', 14), `Take ${part.code} out`), !cannot && label(remove.rebuild ? 'build' : remove.label)),
+      h('button', { type: 'button', class: 'ag-btn is-small', disabled: locked || cannot, onclick: take }, icon('minus', 14), `Take ${part.code} out`), !cannot && changeLabel(remove.rebuild ? 'build' : remove.label)),
     remove.why && h('p', { class: 'ag-ver-hint' }, remove.why),
     h('div', { class: 'ag-ver-station-row' },
-      h('button', { type: 'button', class: `ag-btn is-small${form.add ? ' is-on' : ''}`, 'aria-expanded': String(form.add), disabled: locked, onclick: () => { form.add = !form.add; actions.repaint(); } }, icon('plus', 14), `Add a station after ${part.code}`), label('build')),
+      h('button', { type: 'button', class: `ag-btn is-small${form.add ? ' is-on' : ''}`, 'aria-expanded': String(form.add), disabled: locked, onclick: () => { form.add = !form.add; actions.repaint(); } }, icon('plus', 14), `Add a station after ${part.code}`), changeLabel('build')),
     form.add && h('div', { class: 'ag-ver-add' },
       h('textarea', { class: 'ag-input', rows: 3, maxlength: 2000, value: form.added, placeholder: 'What it does, e.g. "a camera that checks every unit"', 'aria-label': 'What the new station does', oninput: (event) => { form.added = event.target.value; } }),
       h('button', { type: 'button', class: 'ag-btn is-small is-primary', disabled: locked, onclick: add }, 'Ask for it')));
@@ -123,7 +120,7 @@ function draftCard(state, sim, versions, next, actions) {
   return h('article', { class: 'ag-ver-draft' },
     h('header', {},
       h('div', {}, h('small', {}, 'Being edited'), h('h3', {}, `Version ${draft.n}`), h('p', {}, `Made from ${nameOf(list, draft.parent)}. ${draft.stations.map((station) => station.code).join(' → ')}`)),
-      draft.steps.length > 0 && label(draft.affects.label)),
+      draft.steps.length > 0 && changeLabel(draft.affects.label)),
     draft.error && h('p', { class: 'ag-sim-error', role: 'alert' }, draft.error),
     next === 'busy' && h('p', { class: 'ag-sim-now', role: 'status' }, icon('loader-circle', 14), draft.status === 'testing' ? `${PHASES[draft.test?.phase] ?? 'Testing it'}…` : BUSY[draft.status]),
     draft.proposal && proposalCard(draft.proposal, state, actions),
@@ -131,7 +128,7 @@ function draftCard(state, sim, versions, next, actions) {
     draft.steps.length > 0 && h('div', { class: 'ag-ver-block' },
       h('h4', {}, 'Your changes'),
       h('ol', { class: 'ag-ver-steps' }, draft.steps.map((step, i) => h('li', {},
-        h('span', {}, step.text, step.why && h('small', {}, step.why)), label(step.label ?? 'scene'),
+        h('span', {}, step.text, step.why && h('small', {}, step.why)), changeLabel(step.label ?? 'scene'),
         i === draft.steps.length - 1 && h('button', { type: 'button', class: 'ag-icon-btn is-small', disabled: state.busy || next === 'decide', title: 'Undo this change', 'aria-label': 'Undo the last change', onclick: () => actions.versionUndo() }, icon('undo-2', 14)))))),
     draft.steps.length > 0 && affectsList(draft.affects.items),
     draft.problems.length > 0 && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('div', {}, h('p', {}, h('strong', {}, 'The documents don\'t fit together yet:')), h('ul', {}, draft.problems.slice(0, 5).map((problem) => h('li', {}, problem))))),
@@ -145,13 +142,13 @@ function affectsList(items) {
   if (!items.length) return null;
   return h('details', { class: 'ag-ver-block', open: items.length <= 5 },
     h('summary', {}, h('h4', {}, `What it changes in the documents (${items.length})`)),
-    h('ul', { class: 'ag-ver-affects' }, items.map((item) => h('li', {}, h('b', {}, item.code), h('span', {}, item.text, item.why && h('small', {}, item.why)), label(item.label)))));
+    h('ul', { class: 'ag-ver-affects' }, items.map((item) => h('li', {}, h('b', {}, item.code), h('span', {}, item.text, item.why && h('small', {}, item.why)), changeLabel(item.label)))));
 }
 
 function proposalCard(proposal, state, actions) {
   const no = proposal.affects.label === 'no';
   return h('div', { class: 'ag-ver-proposal' },
-    h('header', {}, h('h4', {}, 'The document writer proposes'), label(proposal.affects.label)),
+    h('header', {}, h('h4', {}, 'The document writer proposes'), changeLabel(proposal.affects.label)),
     h('p', {}, proposal.message || proposal.request),
     affectsList(proposal.affects.items),
     proposal.problems.length > 0 && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('ul', {}, proposal.problems.slice(0, 6).map((problem) => h('li', {}, problem)))),

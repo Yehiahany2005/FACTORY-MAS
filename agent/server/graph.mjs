@@ -51,6 +51,7 @@ export const NODE_OF = {
   'sim/mode': 'simulation',
   'sim/trial': 'simulation',
   'sim/forget': 'simulation',
+  'sim/upgrade': 'simulation',
   'sim/twin-line': 'simulation',
   'version/edit': 'specWriter',
   'version/request': 'specWriter',

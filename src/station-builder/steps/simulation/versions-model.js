@@ -7,6 +7,7 @@ export const LABELS = {
   ready: { text: 'Ready now', icon: 'zap', hint: 'New numbers: the simulation runs again, nothing is built.' },
   scene: { text: 'Updates the scene', icon: 'boxes', hint: 'The program writes the line\'s 3D files again; no agent is needed.' },
   build: { text: 'Needs a station build', icon: 'hammer', hint: 'A builder makes the station before the version can be tested.' },
+  sim: { text: 'Simulation only', icon: 'activity', hint: 'The simulation can try it, but the 3D line can\'t show it yet: it can\'t become a version.' },
   no: { text: 'Not possible', icon: 'circle-x', hint: 'This line can\'t have it.' },
 };
 

@@ -13,6 +13,7 @@ import { renderLineDocs } from './documents/line-docs.js';
 import { thread } from '../common/thread.js';
 import { buildLaunch, renderRun } from './build/run-view.js';
 import { renderLineBuild } from './build/line-build-view.js';
+import { draftWhatIf } from './simulation/lab.js';
 import { renderSim } from './simulation/sim-view.js';
 import { agentOrb, readingView, thinkingCard } from '../common/reading.js';
 import { autopilotHeld, autopilotNext, autopilotOn, setAutopilotHeld } from '../common/autopilot.js';
@@ -196,6 +197,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simRestart: () => post('sim/analyst/restart'),
     simMode: (mode) => post('sim/mode', { mode }),
     simTrial: (body) => post('sim/trial', body),
+    /** An upgrade's price, effect, power, equipment and source, or the payback limit. */
+    simUpgrade: (body) => post('sim/upgrade', body),
     simSave: (body) => post('sim/save', body),
     simForget: (id) => post('sim/forget', { id }),
     /** The line the twin shows: the Part editor's saved version of the built line, or null for the built one. */
@@ -205,8 +208,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       const options = state.build?.simulation?.whatIfOptions ?? [];
       const station = options.find((o) => o.index === index) ?? options[0];
       if (!station) return;
-      state.simWhatIf = { station: station.index, field: station.fields[0].key, value: '' };
-      // The form is on the What-ifs tab (sim-view.js): open it there.
+      Object.assign(draftWhatIf(state), { target: station.target, field: null, value: '', problem: null });
+      // The form is on the Analyst tab (lab.js): open it there.
       state.simTab = 'lab';
       paint();
       const form = document.getElementById('ag-sim-whatif');

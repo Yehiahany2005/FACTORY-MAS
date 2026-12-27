@@ -275,6 +275,7 @@ npm run trial -- --check results/trials/2026-12-27-toy-car-as-built.json   # the
 | `mode`, `seeds`, `shift`, `settings` | how it was run, and what the user had set on the page |
 | `hashes` | SHA-256 of the model, the params and the approved documents |
 | `agent`, `runMs` | what the agents took to make the line, in dollars and minutes (0 on Mock, null when not known), and how long the experiment ran |
+| `tried` | for one result of the Analyst tab: who tried it (`you` or `analyst`), the question, `why`, its `changes`, `upgrades` (with price and whether it is assumed) and label; null for a whole overview |
 | `experiment`, `params`, `model` | all it takes to run it again: what was compared, the params as run, and the model's text. They are kept whole because a build's folder is not in git |
 | `results` | results.json, as above |
 

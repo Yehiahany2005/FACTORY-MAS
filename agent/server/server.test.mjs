@@ -12,7 +12,7 @@ import st2Loop from '../mock/review/st2-loop.json';
 import pizzaClarifier from '../mock/clarifier/pizza-topping.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
 import { MockSpecWriter, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls } from './mock.mjs';
-import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView, whatIfOptions, whatIfSet } from './simulation.mjs';
+import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
 import { LineBuild, lineSteps, reviewSettings, simSettings } from './line-build.mjs';
 import { hasLocalPython } from '../sim/python.mjs';
 import { rerunTrial } from '../sim/trials.mjs';
@@ -813,16 +813,7 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
     ]);
   });
 
-  it('makes a what-if from the form, and plays in 3D only what the 3D line can show', () => {
-    expect(whatIfOptions(params)[1].fields.map((f) => [f.key, f.value])).toEqual([['machines', 1], ['workTime', 7.6], ['scrapRate', 0], ['mtbf:0', 500], ['mttr:0', 30]]);
-    expect(whatIfSet(params, { station: 1, field: 'mttr:0', value: 15 })).toEqual({ name: 'ST2 Jammed insertion: MTTR 30 s → 15 s', set: { '/stations/1/breakdowns/0/mttr': 15 } });
-    expect(whatIfSet(params, { station: 2, field: 'scrapRate', value: 2 })).toEqual({ name: 'ST3 scrap rate 5 % → 2 %', set: { '/stations/2/scrapRate': 0.02 } });
-    // A phase time moves its whole spread.
-    expect(whatIfSet(params, { station: 1, field: 'workTime', value: 3.8 }).set).toEqual({ '/stations/1/phases/work/min': 3.8, '/stations/1/phases/work/typical': 3.8, '/stations/1/phases/work/max': 3.99 });
-    expect(whatIfSet(params, { station: 2, field: 'machines', value: 2 }).set).toEqual({ '/stations/2/resources/cell/capacity': 2 });
-    expect(whatIfSet(params, { station: 2, field: 'machines', value: 1 }).problem).toMatch(/already 1/);
-    expect(whatIfSet(params, { station: 2, field: 'machines', value: 1.5 }).problem).toMatch(/whole number/);
-    expect(whatIfSet(params, { station: 7, field: 'machines', value: 2 }).problem).toMatch(/Choose a station/);
+  it('plays in 3D only what the 3D line can show', () => {
     expect(playable({ '/stations/1/breakdowns/0/mttr': 15, '/stations/2/scrapRate': 0.02 })).toBe(true);
     expect(playable({ '/stations/2/resources/cell/capacity': 2 })).toBe(false);
     expect(playable({ '/stations/1/phases/work/typical': 6 })).toBe(false);
@@ -858,10 +849,10 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         expect(overview.status).toBe('done');
         expect(overview.results.scenarios.map((s) => [s.id, s.kpis.output.mean])).toEqual([['base', 1666.1667], ['second-st3', 2093.8], ['no-breakdowns', 1684.9333]]);
 
-        const item = await sim.whatIf({ station: 1, field: 'mttr:0', value: 15 });
+        const item = await sim.whatIf({ changes: [{ target: 'toy-car-line-axle', field: 'mttr:0', to: 15 }] });
         expect(item).toMatchObject({ id: 'what-if-1', status: 'done', playable: true, name: 'ST2 Jammed insertion: MTTR 30 s → 15 s' });
         expect(item.scenario.vsBase.output.mean).toBeGreaterThan(0);
-        await expect(sim.whatIf({ station: 2, field: 'machines', value: 1 })).rejects.toThrow(/already 1/);
+        await expect(sim.whatIf({ changes: [{ target: 'toy-car-line-check', field: 'machines', to: 1 }] })).rejects.toThrow(/already/);
 
         // The Analyst: refused with no plan, then the saved question → a plan that passes its checklist.
         expect(sim.analystRefusal('run')).toMatch(/no plan to run/);
@@ -880,7 +871,7 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         const log = await sim.log({ scenario: 'what-if-1', seed: 2 });
         expect(log).toMatchObject({ format: 'twinlog', scenario: 'what-if-1', seed: 2 });
         expect(log.summary.exited).toBe(20);
-        expect(existsSync(path.join(folder, 'logs/r0-what-if-1-seeds-seed2.log.json'))).toBe(true);
+        expect(readdirSync(path.join(folder, 'logs')).some((name) => /^r0-what-if-1-[0-9a-f]{8}-seeds-seed2\.log\.json$/.test(name))).toBe(true);
         await expect(sim.log({ scenario: 'second-st3' })).rejects.toThrow(/can't show/);
         await expect(sim.log({ scenario: 'nothing' })).rejects.toThrow(/No scenario/);
 
@@ -908,7 +899,7 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         expect(simulationView(build)).toMatchObject({ overview: null, whatIfs: [], analyst: null });
         sim.record();
         expect(build.simulation).toMatchObject({ rev: 2, overview: null, settings: { economics: { marginPerUnit: 8 } } });
-        expect(MAX_WHAT_IFS).toBe(6);
+        expect(MAX_WHAT_IFS).toBe(12);
       } finally {
         rmSync(folder, { recursive: true, force: true });
       }
@@ -1007,6 +998,77 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         rmSync(folder, { recursive: true, force: true });
       }
     }, 60_000);
+
+    it('runs a camera upgrade, a buffer change and both together in each mode, in one list with the Analyst\'s', async () => {
+      const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-step-'));
+      const trialsDir = path.join(folder, 'trials');
+      try {
+        const build = acceptedBuild(folder);
+        const sim = new Simulation({ ...stubPipeline(), trialsDir }, build, { pace: 0 });
+        const buffer = { target: 'belt:toy-car-line-drill', field: 'capacity', to: 3 };
+        for (const mode of ['deterministic', 'seeds']) {
+          sim.setMode({ mode });
+          const camera = await sim.whatIf({ upgrades: ['camera-st3'] });
+          // The check takes half its 3 s; the station's other times, and every other station, stay.
+          expect(camera).toMatchObject({ status: 'done', price: 5000, label: 'scene', upgrades: [{ id: 'camera-st3', assumed: true }] });
+          expect(camera.set).toEqual({ '/stations/2/phases/work/min': 3.5, '/stations/2/phases/work/typical': 3.5, '/stations/2/phases/work/max': 4 });
+          expect(camera.scenario.vsBase.output.mean).toBeGreaterThan(100);
+          expect(camera.scenario.payback.shifts).toBeGreaterThan(0);
+          const queue = await sim.whatIf({ changes: [buffer] });
+          expect(queue.scenario.vsBase.leadTimeMean.mean).toBeLessThan(-100);
+          const both = await sim.whatIf({ upgrades: ['camera-st3'], changes: [buffer] });
+          expect(both.set).toEqual({ ...camera.set, ...queue.set });
+          expect(both.scenario.vsBase.output.low === null).toBe(mode === 'deterministic');
+        }
+        await expect(sim.whatIf({ upgrades: ['robot-st3'] })).rejects.toThrow('ST3 has no robot to make faster.');
+
+        // The Analyst's scenarios join the list, each with its reason; one saved as a trial reruns the same.
+        sim.setMode({ mode: 'deterministic' });
+        await sim.analystMessage('What would lift output at ST3?');
+        expect(build.simulation.analyst.problems).toEqual([]);
+        await sim.analystRun();
+        const { analyst, whatIfs } = build.simulation;
+        expect(analyst).toMatchObject({ status: 'reported', unknown: [] });
+        const suggested = whatIfs.find((item) => item.id === analyst.resultIds['camera-st3']);
+        expect(suggested).toMatchObject({ by: 'analyst', status: 'done', price: 5000, why: expect.stringContaining('limits the line'), question: 'What would lift output at ST3?' });
+        expect(simulationView(build).scenarios.filter((item) => item.kind === 'analyst')).toHaveLength(analyst.plan.scenarios.length);
+        sim.saveTrial({ name: 'Faster camera', result: suggested.id });
+        const trial = JSON.parse(readFileSync(path.join(trialsDir, readdirSync(trialsDir)[0]), 'utf8'));
+        expect(trial.tried).toMatchObject({ by: 'analyst', why: suggested.why, upgrades: [{ id: 'camera-st3', price: 5000 }] });
+        expect(trial.outcome).toMatch(/^Faster Wheel camera and arm at ST3: \+\d+ good units/);
+        expect(await rerunTrial(trial, { mode: 'local' })).toMatchObject({ same: true });
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    }, 120_000);
+
+    it('keeps the catalogue\'s prices, their source and the payback limit, and reruns only when the overview needs it', () => {
+      const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-step-'));
+      try {
+        const build = acceptedBuild(folder);
+        const sim = new Simulation(stubPipeline(), build, { pace: 0 });
+        const upgrade = (id) => simulationView(build).upgrades.find((item) => item.id === id);
+        expect(simulationView(build).paybackLimit).toBe(500);
+        sim.saveUpgrade({ id: 'camera-st3', price: 7500, amount: 1.5, equipment: 'Line-scan camera', source: 'Quote of 3 January' });
+        expect(upgrade('camera-st3')).toMatchObject({ price: 7500, amount: 1.5, equipment: 'Line-scan camera', source: 'Quote of 3 January', assumed: false, text: 'ST3 Camera checking four wheels: 3 s → 2 s' });
+        expect(build.simulation.rev).toBe(0);
+        // The second machine at the bottleneck is run by the overview too: one price for both.
+        sim.saveUpgrade({ id: 'second-st3', price: 30000 });
+        expect(build.simulation.rev).toBe(1);
+        expect(simulationView(build).effective.economics.investments[0].price).toBe(30000);
+        expect(upgrade('second-st3')).toMatchObject({ price: 30000, assumed: true });
+        expect(() => sim.saveUpgrade({ id: 'camera-st3', price: 0 })).toThrow(/more than 0/);
+        expect(() => sim.saveUpgrade({ paybackLimit: 0 })).toThrow(/whole number/);
+        sim.saveUpgrade({ paybackLimit: 200 });
+        // The settings form doesn't touch the catalogue.
+        sim.saveSettings({ operations: null, economics: null, line: null });
+        expect(simulationView(build).paybackLimit).toBe(200);
+        sim.saveUpgrade({ id: 'camera-st3', reset: true });
+        expect(upgrade('camera-st3')).toMatchObject({ price: 5000, amount: 2, assumed: true, edited: false });
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
 
     it('runs every scenario on the numbers you set, and shows the built line when it can\'t build yours', async () => {
       const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-step-'));

@@ -593,6 +593,12 @@ export class Pipeline {
     this.simulation(build).saveTrial(body);
   }
 
+  /** A price, a source or the payback limit of the upgrade catalogue: quick, so no job. */
+  simUpgrade(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).saveUpgrade(body);
+  }
+
   simForget(build, body) {
     this.assertIdle(build);
     this.simulation(build).forgetScenario(body);

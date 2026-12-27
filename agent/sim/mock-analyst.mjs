@@ -4,24 +4,27 @@
  * is one of theirs. It answers in the same JSON a model does, so the real checklist, the real
  * experiment and the real number check run on it, on any line.
  *
- *   rulesAnalystCall({ mode, params, thread, saved, overview }) → async (text) → { output, costUsd, ms }
+ *   rulesAnalystCall({ mode, params, docs, upgrades, thread, saved, overview }) → async (text) → { output, costUsd, ms }
  *     text with <results>: the report on them; any other text: a plan (or a question back)
- *   planFor(question, { mode, params, saved, overview })  → the reply JSON, for the tests
+ *   planFor(question, { mode, params, docs, upgrades, saved, overview })  → the reply JSON, for the tests
  *   reportFor(plan, compact)                              → the report JSON
  *
- * What it understands: an investment ("should we buy the second ST2?"), the bottleneck, what
- * breakdowns cost, whether the line makes its target, and a what-if on one station: faster or
- * slower (by a %, or to a time in seconds), one more machine, more or less scrap, quicker repairs,
- * fewer breakdowns. A saved scenario named in the question is run as it is.
+ * What it understands: an upgrade of the catalogue ("should we buy a faster camera for ST3?"), what
+ * would lift a station's output (it tries the upgrades that station has), the bottleneck, what
+ * breakdowns cost, whether the line makes its target, and a what-if: one station faster or slower
+ * (by a %, or to a time in seconds), one more machine, more or less scrap, quicker repairs, fewer
+ * breakdowns, the places on a belt, a longer or shorter shift or break. A saved scenario named in the
+ * question is run as it is. Each scenario says why it was chosen, from the base case.
  */
-import { checkScenario } from './analyst.mjs';
+import { upgradeCatalogue, whyMissing } from './upgrades.mjs';
+import { resolveChanges } from './what-if.mjs';
 
 const round = (value, digits = 4) => Number(Number(value).toFixed(digits));
 const lower = (text) => String(text ?? '').toLowerCase();
 /** 'Second ST2 Cap screwing machine' → 'second ST2 Cap screwing machine' */
 const lead = (text) => String(text).replace(/^[A-Z](?![A-Z0-9])/, (c) => c.toLowerCase());
 
-const ASK = 'On Mock I plan from plain rules, so ask one of these: "Should we buy the second machine?", "Which station is the bottleneck?", "What do breakdowns cost us a week?", "Can we reach the target every shift?", or a what-if on one station, such as "What if ST2 were 20 % faster?", "What if ST3 had a second machine?", "What if repairs at ST1 took half as long?" or "What if ST3 scrapped 2 %?".';
+const ASK = 'On Mock I plan from plain rules, so ask one of these: "Should we buy the second machine?", "Which station is the bottleneck?", "What do breakdowns cost us a week?", "Can we reach the target every shift?", or a what-if on one station, such as "What if ST2 were 20 % faster?", "What if ST3 had a second machine?", "What if repairs at ST1 took half as long?" or "What if ST3 scrapped 2 %?". Upgrades work too: "Should we buy a faster camera for ST3?" or "What would lift output at ST3?".';
 
 /** The station a question names (ST2, "the bottleneck", or a station's name), as its index. */
 function stationIn(q, params, overview) {
@@ -41,46 +44,80 @@ const percentIn = (q) => { const m = q.match(/(\d+(?:\.\d+)?)\s*(%|percent)/); r
 const secondsIn = (q) => { const m = q.match(/(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?)\b/); return m ? Number(m[1]) : null; };
 const workPhase = (station) => (station.phases.work ? 'work' : Object.keys(station.phases)[0]);
 
-/** One what-if on one station from the question: { id, name, set } or null. */
+/** One what-if on one station from the question: { id, changes } or null. */
 function whatIfIn(q, params, index) {
   const station = params.stations[index];
-  const code = station.code;
-  const at = `/stations/${index}`;
-  const tag = lower(code).replace(/\s+/g, '');
+  const tag = lower(station.code).replace(/\s+/g, '');
   const phase = workPhase(station);
   const p = station.phases[phase];
   const resource = p?.resource;
+  const one = (id, field, to) => ({ id: `${id}-${tag}`, changes: [{ target: station.id, field, to }] });
   if (/\b(second|another|extra|one more|two|double|add(?:ed)? a)\b.*\b(machine|cell|robot|unit|station)\b|\b(machine|cell)s?\b.*\b(two|2|double)\b/.test(q) && resource) {
-    const now = station.resources[resource].capacity;
-    return { id: `more-machines-${tag}`, name: `${code}: ${now + 1} machines instead of ${now}`, set: { [`${at}/resources/${resource}/capacity`]: now + 1 } };
+    return one('more-machines', 'machines', station.resources[resource].capacity + 1);
   }
   if (/\bscrap|reject|defect|quality\b/.test(q)) {
     const share = percentIn(q);
     const value = share != null ? share : station.scrapRate > 0 ? station.scrapRate / 2 : null;
     if (value == null || value === station.scrapRate || !(value >= 0 && value < 1)) return null;
-    return { id: `${value < station.scrapRate ? 'less' : 'more'}-scrap-${tag}`, name: `${code} scrap rate ${round(station.scrapRate * 100, 2)} % → ${round(value * 100, 2)} %`, set: { [`${at}/scrapRate`]: round(value) } };
+    return one(value < station.scrapRate ? 'less-scrap' : 'more-scrap', 'scrapRate', round(value));
   }
   const breakdown = station.breakdowns[0];
   if (breakdown && /\b(repair|fix|mttr|recover)/.test(q)) {
     const seconds = secondsIn(q);
     const value = seconds ?? round(breakdown.mttr * (/\bhalf|twice as fast|double speed\b/.test(q) || !percentIn(q) ? 0.5 : 1 - percentIn(q)), 2);
-    if (!(value > 0) || value === breakdown.mttr) return null;
-    return { id: `quicker-repair-${tag}`, name: `${code} ${breakdown.name}: repairs ${breakdown.mttr} s → ${value} s`, set: { [`${at}/breakdowns/0/mttr`]: value } };
+    return value > 0 && value !== breakdown.mttr ? one('quicker-repair', 'mttr:0', value) : null;
   }
   if (breakdown && /\b(mtbf|fewer|less often|breakdowns?|breaks? down|jams?|failures?)\b/.test(q)) {
     const never = /\b(no|never|without|zero)\b/.test(q);
-    const value = never ? breakdown.mtbf * 100 : round(breakdown.mtbf * (percentIn(q) ? 1 + percentIn(q) : 2), 1);
-    return { id: `fewer-breakdowns-${tag}`, name: `${code} ${breakdown.name}: ${never ? 'practically never' : `every ${breakdown.mtbf} s → every ${value} s`}`, set: { [`${at}/breakdowns/0/mtbf`]: value } };
+    return one('fewer-breakdowns', 'mtbf:0', never ? breakdown.mtbf * 100 : round(breakdown.mtbf * (percentIn(q) ? 1 + percentIn(q) : 2), 1));
   }
   if (p && /\b(faster|quicker|slower|speed|cycle|work time|takes?|seconds?|time)\b/.test(q)) {
     const seconds = secondsIn(q);
-    const slower = /\bslower\b/.test(q);
-    const factor = seconds ? seconds / p.typical : slower ? 1 + (percentIn(q) ?? 0.2) : 1 - (percentIn(q) ?? 0.2);
-    if (!(factor > 0) || factor === 1) return null;
-    const set = { [`${at}/phases/${phase}/min`]: round(p.min * factor), [`${at}/phases/${phase}/typical`]: round(p.typical * factor), [`${at}/phases/${phase}/max`]: round(p.max * factor) };
-    return { id: `${factor < 1 ? 'faster' : 'slower'}-${tag}`, name: `${code} ${phase} ${round(p.typical, 2)} s → ${round(p.typical * factor, 2)} s`, set };
+    const factor = seconds ? seconds / p.typical : /\bslower\b/.test(q) ? 1 + (percentIn(q) ?? 0.2) : 1 - (percentIn(q) ?? 0.2);
+    return factor > 0 && factor !== 1 ? one(factor < 1 ? 'faster' : 'slower', `phase:${phase}`, round(p.typical * factor)) : null;
   }
   return null;
+}
+
+/** A what-if on the shift or on a belt: { id, changes, about } or null. */
+function lineChangeIn(q, params, index) {
+  const said = q.replace(/\bst\s?\d+\b/g, '').match(/\d+(?:\.\d+)?/)?.[0];
+  if (/\b(belt|buffer|queue)\b/.test(q) && said && index >= 0) {
+    const belt = params.belts.find((item) => item.from === params.stations[index].id) ?? params.belts.find((item) => item.to === params.stations[index].id);
+    const to = Number(said);
+    return belt && Number.isInteger(to) ? { id: 'buffer', about: 'A belt decides how long the stations beside it can keep going when the other one stops.', changes: [{ target: `belt:${belt.from}`, field: 'capacity', to }] } : null;
+  }
+  if (/\bbreak\b/.test(q) && /\bmin/.test(q) && said) return { id: 'break', about: 'Planned time is what every station has to work in, and a break takes from it.', changes: [{ target: 'line', field: 'breakMinutes', to: Number(said) }] };
+  if (/\bshifts?\b/.test(q) && /\d\s*-?\s*h(ours?)?\b/.test(q) && said) return { id: 'shift', about: 'Planned time is what every station has to work in, so its length moves the whole shift.', changes: [{ target: 'line', field: 'lengthHours', to: Number(said) }] };
+  return null;
+}
+
+const ASKED = [
+  ['camera', /\b(camera|tester|inspection|vision)\b/], ['robot', /\b(robot|arm|scara|gantry)\b/], ['tooling', /\btooling\b|\bbetter tools?\b/],
+  ['reliable', /\b(more reliable|reliability|better parts)\b/], ['buffer', /\b(bigger|larger|longer) (buffer|belt)\b/],
+];
+/** The upgrades a question asks for by their kind: { found } or { missing: why the line has none }, or null. */
+function upgradeIn(q, params, upgrades, index) {
+  if (/\b(second|another|extra|one more)\b/.test(q)) return null; // that is one more machine
+  const kind = ASKED.find(([, words]) => words.test(q))?.[0];
+  if (!kind || (['camera', 'robot'].includes(kind) && !/\b(faster|quicker|better|new|upgrade)\b/.test(q))) return null;
+  const station = params.stations[index];
+  const found = upgrades.filter((item) => item.kind === kind && (!station || (kind === 'buffer' ? item.code.includes(station.code) : item.target === station.id)));
+  if (found.length) return { found: found.slice(0, 4) };
+  return { missing: station ? whyMissing(params, upgrades, `${kind}-${lower(station.code).replace(/\s+/g, '')}`) : `No station of this line has equipment for that.` };
+}
+
+/** Why an upgrade is worth an experiment here, from the base case, without a number of its own. */
+function reasonOf(item, params, overview) {
+  const neck = params.stations.find((station) => station.id === overview?.bottleneck);
+  const at = params.stations.find((station) => station.id === item.target);
+  const limits = neck && at && neck.id === at.id;
+  const where = limits ? `${at.code} is the station that limits the line, so ` : neck && at ? `${neck.code} limits the line, not ${at.code}, so this tests whether ` : '';
+  const says = {
+    robot: 'a shorter cycle there', camera: 'a shorter check there', machine: 'more capacity there', reliable: 'fewer stops there', repair: 'shorter stops there', tooling: 'less scrap there',
+  }[item.kind];
+  if (item.kind === 'buffer') return 'It tests whether a longer queue between the two keeps them working through each other\'s stops.';
+  return limits ? `${where}${says} should reach the output of the whole line.` : where ? `${where}${says} changes the output at all.` : `It tests what ${says} is worth.`;
 }
 
 function assumptionsOf(params) {
@@ -93,13 +130,14 @@ function assumptionsOf(params) {
 const plan = (message, body) => ({ reply: 'plan', message, plan: { runs: 30, assumptions: [], ...body } });
 
 /** The plan for the user's question, as the Analyst's reply JSON. */
-export function planFor(question, { mode = 'seeds', params, saved = [], overview = null }) {
+export function planFor(question, { mode = 'seeds', params, docs = null, upgrades = upgradeCatalogue({ params, docs }), saved = [], overview = null }) {
   const q = lower(question);
   const runs = Number(q.match(/(\d+)\s*(shifts|runs)\b/)?.[1]) || 30;
   const horizon = /\bweek|weekly\b/.test(q) ? 'week' : 'shift';
   const exact = mode === 'deterministic';
   const common = { question: String(question).trim().replace(/\s+/g, ' ').slice(0, 200), runs: exact ? 1 : Math.min(100, Math.max(10, runs)), horizon, assumptions: assumptionsOf(params) };
-  const investments = params.economics?.investments ?? [];
+  const investments = upgrades.filter((item) => item.kind === 'machine');
+  const listed = params.economics?.investments?.[0]?.id;
   // How each kind of plan says what it runs.
   const together = exact ? 'for one exact shift' : `over ${common.runs} shifts on the same seeds`;
   const each = exact ? 'for one exact shift each' : `over ${common.runs} shifts each on the same seeds`;
@@ -107,20 +145,31 @@ export function planFor(question, { mode = 'seeds', params, saved = [], overview
   const named = saved.find((item) => q.includes(lower(item.name)));
   if (named) {
     return plan(`I'll run your saved scenario "${named.name}" against the base case ${together}, and compare good output, OEE and the money.`,
-      { ...common, type: 'whatif', kpis: ['output', 'oee', 'contribution', 'hit'], scenarios: [{ id: 'saved-scenario', name: named.name, set: named.set }] });
+      { ...common, type: 'whatif', kpis: ['output', 'oee', 'contribution', 'hit'], scenarios: [{ id: 'saved-scenario', name: named.name, why: 'You saved it to try, and named it in your question.', ...(named.changes ? { changes: named.changes.filter((item) => item.source !== 'upgrade'), upgrades: (named.upgrades ?? []).map((item) => item.id) } : { set: named.set }) }] });
   }
   const index = stationIn(q, params, overview);
-  const change = index >= 0 ? whatIfIn(q, params, index) : null;
+  const buy = (items, message) => plan(message, { ...common, horizon: 'week', type: 'investment', kpis: ['output', 'oee', 'contribution', 'hit'], scenarios: items.map((item) => ({ id: item.id, name: item.name, why: reasonOf(item, params, overview), upgrades: [item.id] })) });
+  const wanted = upgradeIn(q, params, upgrades, index);
+  if (wanted?.missing) return { reply: 'ask', message: `${wanted.missing} Which other change would you like to try?` };
+  if (wanted) return buy(wanted.found, `I'll run the base case and ${wanted.found.map((item) => `"${item.name}"`).join(' and ')} from the upgrade catalogue ${each}, and compare good output, OEE, the contribution and the payback.`);
+  // "What would lift output at ST3?": the upgrades that station has, side by side.
+  if (index >= 0 && /\b(lift|raise|improve|increase|boost|upgrades?|best)\b/.test(q) && !/\d\s*(%|percent|s\b|sec)/.test(q)) {
+    const mine = upgrades.filter((item) => item.target === params.stations[index].id && item.label !== 'no').slice(0, 6);
+    if (mine.length) return buy(mine, `I'll try each upgrade ${params.stations[index].code} has the equipment for, ${each}, and compare what they gain with what they cost.`);
+  }
+  const change = lineChangeIn(q, params, index) ?? (index >= 0 ? whatIfIn(q, params, index) : null);
   const buying = /\b(buy|invest|investment|purchase|worth|pay(?:s|back)?)\b/.test(q);
   const investment = investments.find((item) => q.includes(lower(item.name)) || q.includes(item.id))
-    ?? (buying ? investments.find((item) => index >= 0 && lower(item.name).includes(lower(params.stations[index].code))) ?? (index < 0 ? investments[0] : null) : null);
+    ?? (buying ? investments.find((item) => index >= 0 && item.target === params.stations[index].id) ?? (index < 0 ? investments.find((item) => item.id === listed) ?? investments[0] : null) : null);
   if (investment && (buying || !change)) {
-    return plan(`I'll run the base case and the ${lead(investment.name)} from your investments ${each}, and compare good output, OEE, the contribution and the payback.`,
-      { ...common, horizon: 'week', type: 'investment', kpis: ['output', 'oee', 'contribution', 'hit'], scenarios: [{ investment: investment.id }] });
+    return buy([investment], `I'll run the base case and the ${lead(investment.name)} from the upgrade catalogue ${each}, and compare good output, OEE, the contribution and the payback.`);
   }
-  if (change && !checkScenario(params, change.set)) {
-    return plan(`I'll run the base case and one change, ${change.name}, ${each}, and compare good output, OEE and the money${exact ? '' : ', with the 95 % range of each difference'}.`,
-      { ...common, type: 'whatif', kpis: ['output', 'oee', 'contribution', 'hit', 'throughputPerHour'], scenarios: [{ id: change.id, name: change.name, set: change.set }] });
+  if (change) {
+    const made = resolveChanges({ params, docs }, change.changes);
+    if (made.problem) return { reply: 'ask', message: `I can't try that: ${made.problem} What else would you like to know?` };
+    const why = change.about ?? reasonOf({ kind: { 'more-machines': 'machine', 'less-scrap': 'tooling', 'more-scrap': 'tooling', 'quicker-repair': 'repair', 'fewer-breakdowns': 'reliable' }[change.id.replace(/-st\d+$/, '')] ?? 'robot', target: params.stations[index].id }, params, overview);
+    return plan(`I'll run the base case and one change, ${made.name}, ${each}, and compare good output, OEE and the money${exact ? '' : ', with the 95 % range of each difference'}.`,
+      { ...common, type: 'whatif', kpis: ['output', 'oee', 'contribution', 'hit', 'throughputPerHour'], scenarios: [{ id: change.id, name: made.name, why, changes: change.changes }] });
   }
   if (/\b(bottleneck|slowest|limits?|holds? (?:the line )?back|constrain)/.test(q)) {
     return plan(`The base case answers this: I'll run it ${exact ? 'for one exact shift' : `over ${common.runs} shifts`} and show which station limits the line, how busy each one is and how long they wait.`,
@@ -154,12 +203,12 @@ const sizeWord = (value, up, down) => (value >= 0 ? up : down);
 /** What a scenario is, in words without numbers (its name may hold numbers the results don't). */
 function label(scenario) {
   if (scenario.kind === 'investment') return `the ${lead(scenario.name)}`;
-  const [, kind, code] = scenario.id.match(/^(more-machines|less-scrap|more-scrap|quicker-repair|fewer-breakdowns|faster|slower|saved-scenario)-?(.*)$/) ?? [];
+  const [, kind, code] = scenario.id.match(/^(more-machines|less-scrap|more-scrap|quicker-repair|fewer-breakdowns|faster|slower|saved-scenario|buffer|shift|break)-?(.*)$/) ?? [];
   const at = code ? code.toUpperCase() : '';
   return {
     'more-machines': `one more machine at ${at}`, 'less-scrap': `less scrap at ${at}`, 'more-scrap': `more scrap at ${at}`,
     'quicker-repair': `quicker repairs at ${at}`, 'fewer-breakdowns': `fewer breakdowns at ${at}`, faster: `a faster ${at}`, slower: `a slower ${at}`,
-    'saved-scenario': 'your saved scenario',
+    'saved-scenario': 'your saved scenario', buffer: 'that belt', shift: 'that shift', break: 'that break',
   }[kind] ?? 'the change';
 }
 
@@ -182,8 +231,9 @@ function changeReport(compact, base, scenario, currency) {
   const sections = [];
   const contribution = scenario.vsBase?.contribution;
   if (contribution && scenario.kpis.contribution && base.kpis.contribution) {
-    sections.push({ heading: 'Money', text: `The contribution goes from ${money(base.kpis.contribution.mean, currency)} to ${money(scenario.kpis.contribution.mean, currency)} a shift, ${sizeWord(contribution.mean, 'a gain', 'a loss')} of ${money(Math.abs(contribution.mean), currency)}.${scenario.price ? (scenario.payback ? ` The ${money(scenario.price, currency)} it costs pays back in ${n(scenario.payback.shifts)} shifts, about ${n(scenario.payback.weeks)} week${scenario.payback.weeks === 1 ? '' : 's'}.` : ` At this gain the ${money(scenario.price, currency)} it costs never pays back.`) : ''}` });
+    sections.push({ heading: 'Money', text: `The contribution goes from ${money(base.kpis.contribution.mean, currency)} to ${money(scenario.kpis.contribution.mean, currency)} a shift, ${sizeWord(contribution.mean, 'a gain', 'a loss')} of ${money(Math.abs(contribution.mean), currency)}.${scenario.price ? (scenario.payback ? ` The ${money(scenario.price, currency)} it costs pays back in ${n(scenario.payback.shifts)} shifts, about ${n(scenario.payback.weeks)} week${scenario.payback.weeks === 1 ? '' : 's'}.` : ` At this gain the ${money(scenario.price, currency)} it costs never pays back.`) : ''}${scenario.worth && scenario.payback ? ` Against the limit of ${n(compact.paybackLimitShifts)} shifts: ${lower(scenario.worth)}.` : ''}` });
   }
+  if (scenario.label === 'Simulation only') sections.push({ heading: 'Can it be built?', text: 'Only the simulation can have it: it can\'t become a version of the line yet.' });
   const moved = (a, b) => pc(a) !== pc(b);
   if (scenario.kpis.oee && base.kpis.oee) sections.push({ heading: 'OEE', text: moved(base.kpis.oee.mean, scenario.kpis.oee.mean) ? `OEE at the bottleneck goes from ${pc(base.kpis.oee.mean)} to ${pc(scenario.kpis.oee.mean)}.` : `OEE at the bottleneck stays at ${pc(base.kpis.oee.mean)}.` });
   if (exact && scenario.kpis.hit && base.kpis.hit && compact.target != null) {
@@ -191,6 +241,23 @@ function changeReport(compact, base, scenario, currency) {
     sections.push({ heading: 'The target', text: before === after ? `The line ${after} the target of ${n(compact.target)} units either way.` : `The line ${after} the target of ${n(compact.target)} units with the change; without it, it ${before} it.` });
   } else if (scenario.kpis.hit && base.kpis.hit && compact.target != null) sections.push({ heading: 'The target', text: moved(base.kpis.hit.mean, scenario.kpis.hit.mean) ? `The target of ${n(compact.target)} units is reached in ${pc(scenario.kpis.hit.mean)} of the shifts, against ${pc(base.kpis.hit.mean)} in the base case.` : `The target of ${n(compact.target)} units is reached in ${pc(base.kpis.hit.mean)} of the shifts either way.` });
   return { answer, sections };
+}
+
+/** Several changes, best first: what a shift gains with each, and whether its price is worth it. */
+function rankReport(compact, changes, currency) {
+  const gain = (scenario) => scenario.vsBase?.contribution?.mean ?? 0;
+  const ranked = [...changes].sort((a, b) => gain(b) - gain(a));
+  const [best] = ranked;
+  const soonest = ranked.filter((scenario) => scenario.payback && scenario.worth === 'Worth it').sort((a, b) => a.payback.shifts - b.payback.shifts)[0];
+  const answer = !(gain(best) > 0) ? 'None of them earns more a shift than the line does now.'
+    : `${best.name} gains most: ${n(Math.abs(best.vsBase.output.mean))} ${best.vsBase.output.mean < 0 ? 'fewer' : 'more'} good units and ${money(gain(best), currency)} more a shift.${soonest && soonest !== best ? ` ${soonest.name} pays back soonest, in ${n(soonest.payback.shifts)} shifts.` : best.payback ? ` It pays back in ${n(best.payback.shifts)} shifts.` : ''}`;
+  return {
+    answer,
+    sections: ranked.map((scenario) => ({
+      heading: scenario.name,
+      text: `${n(Math.abs(scenario.vsBase.output.mean))} ${scenario.vsBase.output.mean < 0 ? 'fewer' : 'more'} good units a shift${rangeText(scenario.vsBase.output)}, and ${sizeWord(gain(scenario), 'a gain', 'a loss')} of ${money(Math.abs(gain(scenario)), currency)}.${scenario.price ? ` It costs ${money(scenario.price, currency)}: ${scenario.payback ? `${n(scenario.payback.shifts)} shifts to pay back, ` : ''}${lower(scenario.worth)}.` : ''}${scenario.label === 'Simulation only' ? ' Only the simulation can have it for now.' : ''}`,
+    })),
+  };
 }
 
 function bottleneckReport(compact) {
@@ -236,7 +303,8 @@ export function reportFor(planned, compact) {
   const base = compact.scenarios.find((scenario) => scenario.kind === 'base') ?? compact.scenarios[0];
   const changes = compact.scenarios.filter((scenario) => !['base', 'reference'].includes(scenario.kind));
   let body;
-  if (changes.length) {
+  if (changes.length > 1) body = rankReport(compact, changes, currency);
+  else if (changes.length) {
     const parts = changes.map((scenario) => changeReport(compact, base, scenario, currency)).filter(Boolean);
     body = parts.length ? { answer: parts.map((part) => part.answer).join(' '), sections: parts.flatMap((part) => part.sections) } : capacityReport(compact, base);
   } else if (planned.type === 'bottleneck') body = bottleneckReport(compact);
@@ -244,6 +312,7 @@ export function reportFor(planned, compact) {
   else body = capacityReport(compact, base);
   const caveats = [
     compact.ratesAssumed && 'The money rates are placeholders until you set them on the Settings tab.',
+    compact.pricesAssumed && 'The prices are assumed until you write where yours come from in the upgrade catalogue.',
     compact.targetAssumed && 'The target is a placeholder until you set it.',
     'Written by the Mock Analyst from plain rules; every number comes from the results, and the number check read them.',
   ].filter(Boolean);
@@ -259,7 +328,7 @@ function block(text, tag) {
   try { return JSON.parse(inside); } catch { return null; }
 }
 
-export function rulesAnalystCall({ mode = 'seeds', params, thread = () => [], saved = () => [], overview = () => null, pace = 1 }) {
+export function rulesAnalystCall({ mode = 'seeds', params, docs = null, upgrades, thread = () => [], saved = () => [], overview = () => null, pace = 1 }) {
   return async (text) => {
     const ms = Math.round((text.includes('<results>') ? 1800 : 1100) * pace);
     await new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -268,6 +337,6 @@ export function rulesAnalystCall({ mode = 'seeds', params, thread = () => [], sa
       return { output: JSON.stringify(value), costUsd: 0, ms, usage: null, recordedCostUsd: null };
     }
     const question = [...thread()].reverse().find((turn) => turn.role === 'user')?.text ?? '';
-    return { output: JSON.stringify(planFor(question, { mode, params, saved: saved(), overview: overview() })), costUsd: 0, ms, usage: null, recordedCostUsd: null };
+    return { output: JSON.stringify(planFor(question, { mode, params, docs, upgrades, saved: saved(), overview: overview() })), costUsd: 0, ms, usage: null, recordedCostUsd: null };
   };
 }

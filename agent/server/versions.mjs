@@ -325,12 +325,16 @@ export class Versions {
     const draft = this.editable(true);
     try {
       const { docs, results } = applyChanges(docsOf(draft), list);
-      const refused = results.filter((result) => result.refused);
+      // What a what-if changes may be in the documents already (it ran on your own settings too).
+      const said = results.filter((result) => result.same && result.change.source !== 'you');
+      if (said.length === results.length) throw new Error('This version says all of that already.');
+      const refused = results.filter((result) => result.refused && !said.includes(result));
       if (refused.length) throw new Error(refused.map((result) => (result.why.includes(result.text) ? result.why : `${result.text}: ${result.why}`)).join(' '));
       const hard = results.filter((result) => result.writer);
+      const made = results.filter((result) => !result.refused);
       if (hard.length && results.length > 1) throw new Error('Do the change that needs the document writer on its own.');
       if (hard.length) return this.write(draft, hard[0], docs);
-      return this.commit(draft, docs, results, list[0].source);
+      return this.commit(draft, docs, made, list[0].source);
     } catch (error) {
       // A first change that is refused leaves no empty draft behind.
       if (fresh && !draft.steps.length) this.drop();

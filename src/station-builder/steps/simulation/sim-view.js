@@ -1,10 +1,10 @@
 // Step 5, Simulation (simulation crew, batch 7): the line's accepted SimPy model, run as one exact
 // shift (the default) or over 30 random shifts on the same seeds; every result says which, and the
-// two are never compared (sim/KPIS.md, "Two ways to run"). KPI instruments of the base case, the diagnostics behind them, the
-// scenario lab (investments and what-ifs against the base case; on random shifts paired on the
-// same seeds, with the 95 % range drawn), the Analyst (a question → a plan you approve → code runs it → a
-// report whose every number is checked), and the settings (the shift, the target, the money, and
-// every number of the line itself).
+// two are never compared (sim/KPIS.md, "Two ways to run"). KPI instruments of the base case and the
+// diagnostics behind them; the Analyst tab (a question → a plan you approve → code runs it → a
+// report whose every number is checked; then what-ifs without AI, the one results list and the
+// upgrades, in lab.js); Edit line (edit-line.js); and the settings (the shift, the target, the
+// money, and every number of the line itself).
 // Every number comes from results.json; the page only lays it out (sim-model.js). Batch 8: the
 // shift theatre (sim-theatre.js) plays one shift on the line's 3D stations, alone or against
 // another scenario on the same seed; "Show in 3D" on the instruments, charts, scenarios and the
@@ -12,11 +12,14 @@
 import { h, icon, notice, toast } from '../../common/dom.js';
 import { showInTheatre, theatreView } from './sim-theatre.js';
 import { editSection } from './edit-line.js';
+import { buildButton, labSection } from './lab.js';
+import { resultRows } from './lab-model.js';
+import { changeLabel, modeChip, sectionHead, table } from './sim-parts.js';
 import { thread } from '../../common/thread.js';
 import { money } from '../../common/api.js';
 import {
-  RUN_MODES, analystNow, baseOf, cash, downtimeRows, investmentRows, isExact, lossSteps, markUnknown, modeOf, num, numberCheckBadge, overviewStale, pct,
-  planScenarios, runningFigures, shiftStrip, shiftsWord, signed, signedCash, simCards, stationRows, versus,
+  RUN_MODES, analystNow, baseOf, cash, downtimeRows, isExact, lossSteps, markUnknown, modeOf, num, numberCheckBadge, overviewStale, pct,
+  planScenarios, runningFigures, shiftStrip, shiftsWord, signed, simCards, stationRows,
 } from './sim-model.js';
 
 const TYPE = { investment: 'Investment', capacity: 'Capacity', bottleneck: 'Bottleneck', breakdowns: 'Breakdowns', whatif: 'What-if' };
@@ -26,20 +29,21 @@ const KPI_NAME = { output: 'Good output', oee: 'OEE', contribution: 'Contributio
 const entered = new Set();
 
 /**
- * The page's tabs: one part of the step at a time, so the KPIs, the 3D shift, the what-ifs, the
- * Analyst and the settings don't all stack up. Every panel stays in the page (hidden), so the 3D
+ * The page's tabs: one part of the step at a time, so the KPIs, the 3D shift, the Analyst with
+ * its results, the versions and the settings don't all stack up. Every panel stays in the page (hidden), so the 3D
  * view, a half-typed question and the what-if form carry on when you switch.
  */
 export const SIM_TABS = [
   ['overview', 'gauge', 'Overview'],
   ['twin', 'boxes', 'Watch in 3D'],
-  ['lab', 'flask-conical', 'What-ifs'],
+  ['lab', 'bot', 'Analyst'],
   ['edit', 'pencil-ruler', 'Edit line'],
-  ['analyst', 'bot', 'Ask the Analyst'],
   ['settings', 'settings-2', 'Settings'],
 ];
 /** Where each old section id lives now (the 3D theatre, "Try a what-if here" and the chips jump to them). */
-const TAB_OF = { 'ag-sim-kpis': 'overview', 'ag-sim-why': 'overview', 'ag-sim-twin': 'twin', 'ag-sim-lab': 'lab', 'ag-sim-whatif': 'lab', 'ag-sim-analyst': 'analyst', 'ag-sim-settings': 'settings', 'ag-sim-edit': 'edit' };
+const TAB_OF = { 'ag-sim-kpis': 'overview', 'ag-sim-why': 'overview', 'ag-sim-twin': 'twin', 'ag-sim-lab': 'lab', 'ag-sim-whatif': 'lab', 'ag-sim-analyst': 'lab', 'ag-sim-upgrades': 'lab', 'ag-sim-settings': 'settings', 'ag-sim-edit': 'edit' };
+/** The section a tab opens with: jumping to it goes to the tabs, to any other section to itself. */
+const FIRST = new Set(['ag-sim-twin', 'ag-sim-analyst', 'ag-sim-settings', 'ag-sim-edit']);
 /** Another page may ask for a tab ("Revise" on the documents): read once, on arrival. */
 export const OPEN_TAB = 'twingen.agent.simTab';
 const LAST_TAB = 'twingen.agent.simLastTab';
@@ -72,7 +76,7 @@ function jumpTo(id, { focus = null } = {}) {
   if (pageState && TAB_OF[id] && pageState.simTab !== TAB_OF[id]) showSimTab(pageState, TAB_OF[id]);
   const el = document.getElementById(id);
   const tabs = document.querySelector('.ag-sim-tabs');
-  (TAB_OF[id] === 'overview' || !tabs ? el : tabs)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  (FIRST.has(id) && tabs ? tabs : el)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (focus) setTimeout(() => el?.querySelector(focus)?.focus({ preventScroll: true }), 350);
 }
 
@@ -111,23 +115,21 @@ export function renderSim(state, actions) {
     tabBar(state, sim, results, tab),
     panel('overview', results && [kpiBand(results, sim), nextSteps(state, sim, results, actions), diagnostics(results, sim), trialsList(sim)]),
     panel('twin', results && h('div', { class: 'ag-sim-stage', id: 'ag-sim-twin' }, theatreView(state, sim, results, actions))),
-    panel('lab', compareSection(state, sim, results, actions)),
+    panel('lab', analystSection(state, sim, results, actions), labSection(state, sim, results, actions, { jumpTo })),
     panel('edit', editSection(state, sim, actions, { openTwin: () => jumpTo('ag-sim-twin') })),
-    panel('analyst', analystSection(state, sim, results, actions)),
     panel('settings', settingsSection(state, sim, actions)));
 }
 
-/** The tabs, each with what waits there: a plan to approve, a report, what-ifs, assumed settings. */
+/** The tabs, each with what waits there: a plan to approve, a report, results, assumed settings. */
 function tabBar(state, sim, results, tab) {
   const analyst = sim.analyst;
   const done = sim.whatIfs.filter((w) => w.status === 'done').length;
   const running = sim.whatIfs.some((w) => w.status === 'running');
   const assumed = assumedNames(sim).length > 0;
   const badge = {
-    lab: running ? ['is-busy', 'running'] : done ? ['', String(done)] : null,
-    analyst: analyst?.status === 'planned' && !analyst.problems?.length ? ['is-wait', 'plan to approve']
-      : ['thinking', 'running', 'writing'].includes(analyst?.status) ? ['is-busy', 'working']
-        : analyst?.status === 'reported' ? ['is-done', 'report'] : null,
+    lab: analyst?.status === 'planned' && !analyst.problems?.length ? ['is-wait', 'plan to approve']
+      : running || ['thinking', 'running', 'writing'].includes(analyst?.status) ? ['is-busy', 'working']
+        : analyst?.status === 'reported' ? ['is-done', 'report'] : done ? ['', `${done} result${done === 1 ? '' : 's'}`] : null,
     settings: assumed ? ['is-warn', 'assumed'] : null,
     edit: state.build.versions?.draft ? [state.build.versions.draft.status === 'editing' ? '' : 'is-busy', `version ${state.build.versions.draft.n}`] : null,
   };
@@ -164,25 +166,15 @@ function nextSteps(state, sim, results, actions) {
       h('button', { type: 'button', class: 'ag-btn is-small', onclick: () => jumpTo('ag-sim-analyst', { focus: 'textarea, input' }) }, icon('message-circle-question-mark', 14), 'Ask your own')),
     h('div', { class: 'ag-sim-next-side' },
       h('button', { type: 'button', class: 'ag-sim-next-card', onclick: () => jumpTo('ag-sim-whatif', { focus: 'input' }) },
-        icon('flask-conical', 16), h('span', {}, h('b', {}, 'Try a what-if'), h('small', {}, `Change one number, run ${shiftsWord(sim.runMode)}`))),
+        icon('flask-conical', 16), h('span', {}, h('b', {}, 'Try a what-if'), h('small', {}, `Change one number or several, run ${shiftsWord(sim.runMode)}`))),
+      sim.upgrades?.length > 0 && h('button', { type: 'button', class: 'ag-sim-next-card', onclick: () => jumpTo('ag-sim-upgrades') },
+        icon('zap', 16), h('span', {}, h('b', {}, 'See the upgrades'), h('small', {}, `${sim.upgrades.filter((item) => !item.problem).length} this line can take, and when they pay back`))),
       h('button', { type: 'button', class: 'ag-sim-next-card', onclick: () => { jumpTo('ag-sim-twin'); showInTheatre({ a: 'base', b: null, which: 'typical' }); } },
         icon('play', 16), h('span', {}, h('b', {}, 'Watch a shift in 3D'), h('small', {}, 'Click a part there to edit it')))));
 }
 
-/** A section's head: its title over one line of what it is for. */
-const sectionHead = (iconName, title, lede, end = null) => h('header', { class: 'ag-sim-shead' },
-  h('span', { class: 'ag-sim-shead-icon', 'aria-hidden': 'true' }, icon(iconName, 18)),
-  h('div', {}, h('h2', {}, title), lede && h('p', {}, lede)),
-  end);
-
 /** The numbers of the shift and the money that are still guesses, by name. */
 const assumedNames = (sim) => [...sim.effective.operations.assumedNames, ...sim.effective.economics.assumedNames];
-
-/** Says how a result was run: every result carries it, since the two modes are never compared. */
-function modeChip(mode) {
-  const { id, short, hint } = modeOf(mode);
-  return h('span', { class: `ag-chip is-mode is-${id}`, title: hint }, icon(id === 'deterministic' ? 'target' : 'activity', 12), short);
-}
 
 /** Switches how shifts are run. Each mode keeps its own results, so switching back is instant. */
 function modeSwitch(state, sim, actions) {
@@ -231,7 +223,7 @@ function head(state, sim, results, actions) {
       modeSwitch(state, sim, actions)),
     h('div', { class: 'ag-sim-head-actions' },
       results && h('button', { type: 'button', class: 'ag-btn is-primary', title: 'Ask a question about the line in plain words', onclick: () => jumpTo('ag-sim-analyst', { focus: 'textarea, input' }) }, icon('bot', 16), 'Ask the Analyst'),
-      results && h('button', { type: 'button', class: 'ag-btn', title: `Change one number and run ${sim.runMode === 'deterministic' ? 'the exact shift again' : 'the same 30 shifts'}`, onclick: () => jumpTo('ag-sim-whatif', { focus: 'input' }) }, icon('flask-conical', 15), 'Try a what-if'),
+      results && h('button', { type: 'button', class: 'ag-btn', title: `Change one number or several and run ${sim.runMode === 'deterministic' ? 'the exact shift again' : 'the same 30 shifts'}`, onclick: () => jumpTo('ag-sim-whatif', { focus: 'input' }) }, icon('flask-conical', 15), 'Try a what-if'),
       results && h('button', { type: 'button', class: 'ag-btn', title: `Plays the ${sim.runMode === 'deterministic' ? 'exact' : 'typical'} shift of the base case on the line's 3D stations, from the start`, onclick: () => { jumpTo('ag-sim-twin'); showInTheatre({ a: 'base', b: null, which: 'typical' }); } }, icon('play', 15), 'Watch a shift'),
       results && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy || stale, title: stale ? 'Run the shifts on the new settings first' : 'Keeps these results with everything needed to run them again, as a file in results/trials', onclick: () => saveTrial(state, sim, actions) }, icon('folder', 15), 'Save as trial'),
       h('button', { type: 'button', class: 'ag-icon-btn', disabled: state.busy, title: 'Run the shifts again: the base case, the investments and the line without breakdowns', 'aria-label': 'Run the shifts again', onclick: () => actions.simExperiment() }, icon('refresh-ccw', 15))));
@@ -362,10 +354,6 @@ function chartCard(cls, iconName, title, lede, chart, tableView) {
     tableView && h('details', { class: 'ag-sim-table-view' }, h('summary', {}, icon('layout-grid', 13), 'As a table'), tableView));
 }
 
-const table = (heads, rows) => h('table', { class: 'ag-sim-table' },
-  h('thead', {}, h('tr', {}, heads.map((x) => h('th', {}, x)))),
-  h('tbody', {}, rows.map((r) => h('tr', {}, r.map((x) => h('td', {}, x))))));
-
 function diagnostics(results, sim) {
   return h('section', { class: 'ag-sim-section', id: 'ag-sim-why' },
     sectionHead('chart-column', 'Why the line performs this way', isExact(results) ? 'Where the bottleneck\'s capacity goes, and what each station does all shift.' : 'Where the bottleneck\'s capacity goes, how the shifts spread, and what each station does all shift.', modeChip(results.mode)),
@@ -471,160 +459,6 @@ function downtimeChart(results, stations) {
       : table(['Station', 'Cause', 'Minutes a shift', '95 % range', 'Stops a shift'], rows.map((r) => [r.code, r.cause, num(r.minutes, 1), `${num(r.low, 1)} to ${num(r.high, 1)}`, num(r.stops, 1)])));
 }
 
-// ---------- the scenario lab: investments and what-ifs ----------
-
-const VERDICT = {
-  better: ['trending-up', 'Clear gain'],
-  worse: ['trending-down', 'Clear loss'],
-  same: ['equal', 'No clear change'],
-};
-/** With no luck in the numbers a change is there or it isn't. */
-const VERDICT_EXACT = { better: 'Gain', worse: 'Loss', same: 'No change' };
-
-/** A gain on a scale centred on zero: its 95 % range (what makes a change real, not lucky), or for an exact shift a bar from zero to it. */
-function rangeBar(row, maxAbs) {
-  const at = (v) => `${50 + (v / maxAbs) * 50}%`;
-  if (row.exact) {
-    return h('div', { class: 'ag-sim-ci is-exact', role: 'img', 'aria-label': `Gain ${signed(row.gain, 0)} units a shift` },
-      h('span', { class: 'ag-sim-ci-zero' }),
-      h('span', { class: 'ag-sim-ci-range', style: { left: at(Math.min(0, row.gain)), width: `${(Math.abs(row.gain) / maxAbs) * 50}%` } }),
-      h('span', { class: 'ag-sim-ci-mean', style: { left: at(row.gain) } }));
-  }
-  return h('div', { class: 'ag-sim-ci', role: 'img', 'aria-label': `Gain ${signed(row.gain)} units a shift, 95 % range ${signed(row.low)} to ${signed(row.high)}` },
-    h('span', { class: 'ag-sim-ci-zero' }),
-    h('span', { class: 'ag-sim-ci-range', style: { left: at(row.low), width: `max(3px, ${((row.high - row.low) / maxAbs) * 50}%)` } }),
-    h('span', { class: 'ag-sim-ci-mean', style: { left: at(row.gain) } }));
-}
-
-/** One scenario against the base case, with its play link when the 3D line can show it. */
-function scenarioCard(row, { playable, currency, extra, actions, save = true, kind, maxAbs, i }) {
-  const [verdictIcon, verdictText] = [VERDICT[row.verdict][0], row.exact ? VERDICT_EXACT[row.verdict] : VERDICT[row.verdict][1]];
-  return h('li', { class: `ag-sim-sc is-${row.verdict}`, style: { '--i': i }, title: row.text },
-    h('div', { class: 'ag-sim-sc-info' },
-      h('div', { class: 'ag-sim-sc-top' },
-        h('span', { class: `ag-sim-sc-kind is-${kind}` }, icon(kind === 'investment' ? 'coins' : 'flask-conical', 12), kind === 'investment' ? 'Investment' : 'What-if'),
-        modeChip(row.exact ? 'deterministic' : 'seeds'),
-        h('span', { class: 'ag-sim-sc-verdict' }, icon(verdictIcon, 13), verdictText)),
-      h('strong', { class: 'ag-sim-sc-name' }, row.name),
-      (row.contribution || row.payback) && h('div', { class: 'ag-sim-sc-money' },
-        row.contribution && h('span', {}, icon('wallet', 13), `${signedCash(row.contribution.mean, currency)} a shift`),
-        row.payback && h('span', {}, icon('timer', 13), row.payback.shifts === null ? `Never pays back ${cash(row.price, currency)}` : `${cash(row.price, currency)} pays back in ${num(row.payback.shifts, 1)} shifts`)),
-      !playable && h('span', { class: 'ag-sim-sc-note', title: 'The 3D line can\'t build this change: it plays as the base case, with this scenario\'s numbers' }, icon('eye-off', 12), 'Numbers only in 3D'),
-      extra),
-    h('div', { class: 'ag-sim-sc-delta' },
-      h('b', {}, signed(row.gain, row.exact ? 0 : 1)), !row.exact && h('span', {}, `${signed(row.low)} to ${signed(row.high)}`),
-      row.change !== null && row.verdict !== 'same' && h('em', {}, `${signed(row.change)} %`)),
-    rangeBar(row, maxAbs),
-    h('div', { class: 'ag-sim-sc-actions' },
-      h('button', { type: 'button', class: 'ag-btn is-small', title: playable ? 'Plays the base case and this change on the same shift, one 3D view' : 'The 3D line can\'t build this change: it moves as the base case, and the colours, lanes and numbers are this scenario\'s', onclick: () => { jumpTo('ag-sim-twin'); showInTheatre({ a: 'base', b: row.id, which: 'typical' }); } }, icon('git-compare-arrows', 13), 'Compare in 3D'),
-      save && actions && h('button', { type: 'button', class: 'ag-icon-btn is-small', title: 'Save these changes as a named scenario', 'aria-label': `Save ${row.name}`, onclick: () => saveAs(actions, row.id, row.name) }, icon('folder', 14))));
-}
-
-/** Names a scenario's changes (a saved scenario: compare mode, what-ifs, the Analyst). */
-async function saveAs(actions, scenario, suggestion) {
-  const name = window.prompt('Name this scenario', suggestion);
-  if (!name) return;
-  if (await actions.simSave({ name, scenario })) toast(`Saved "${name}"`, 'ok');
-}
-
-function savedList(state, sim, actions) {
-  if (!sim.saved?.length) return null;
-  return h('div', { class: 'ag-sim-saved' },
-    h('header', {}, h('h3', {}, icon('folder', 14), 'Saved scenarios'), h('span', {}, 'The Analyst knows them by name')),
-    h('ul', {}, sim.saved.map((s) => h('li', {},
-      h('div', { class: 'ag-sim-saved-name' }, h('b', {}, s.name), h('code', { title: Object.entries(s.set).map(([p, v]) => `${p} = ${JSON.stringify(v)}`).join(', ') }, Object.entries(s.set).map(([p, v]) => `${p.split('/').slice(-2).join('/')} = ${JSON.stringify(v)}`).join(', '))),
-      h('div', { class: 'ag-sim-saved-actions' },
-        h('button', { type: 'button', class: 'ag-icon-btn is-small', title: 'Compare it with the base case in 3D', 'aria-label': `Compare ${s.name} in 3D`, onclick: () => { jumpTo('ag-sim-twin'); showInTheatre({ a: 'base', b: s.id, which: 'typical' }); } }, icon('git-compare-arrows', 14)),
-        h('button', { type: 'button', class: 'ag-icon-btn is-small', disabled: state.busy, title: sim.runMode === 'deterministic' ? 'Run the exact shift with it, against the base case' : 'Run it over the same 30 shifts as the base case', 'aria-label': `Run ${s.name}`, onclick: () => actions.simWhatIf({ saved: s.id }) }, icon('play', 14)),
-        h('button', { type: 'button', class: 'ag-icon-btn is-small is-danger', disabled: state.busy, 'aria-label': `Forget ${s.name}`, title: 'Forget it', onclick: () => actions.simForget(s.id) }, icon('trash-2', 14)))))));
-}
-
-function compareSection(state, sim, results, actions) {
-  const currency = sim.effective.economics.currency;
-  const investments = results ? investmentRows(results).filter(Boolean) : [];
-  const playableOf = Object.fromEntries(sim.effective.economics.investments.map((i) => [i.id, i.playable]));
-  // Your own changes to the line count too: the 3D line can't show a change on top of one it can't build.
-  const playable = (id, otherwise) => sim.scenarios?.find((s) => s.id === id)?.playable ?? otherwise;
-  const whatIfs = [...sim.whatIfs].reverse();
-  const doneRows = whatIfs.filter((w) => w.status === 'done').map((w) => ({ w, row: versus(w.scenario, { kpis: w.base.kpis }, currency) })).filter((x) => x.row);
-  const maxAbs = Math.max(1, ...[...investments, ...doneRows.map((x) => x.row)].flatMap((r) => [Math.abs(r.gain), Math.abs(r.low ?? 0), Math.abs(r.high ?? 0)]));
-  let i = 0;
-  const cards = [
-    ...whatIfs.map((w) => {
-      if (w.status === 'running') return h('li', { class: 'ag-sim-sc is-running', 'aria-busy': 'true' }, h('div', { class: 'ag-sim-sc-info' }, h('span', { class: 'ag-sim-sc-kind is-whatif' }, icon('loader-circle', 12), `Running ${shiftsWord(sim.runMode)}`), h('strong', { class: 'ag-sim-sc-name' }, w.name)), h('i', { class: 'ag-sim-sc-skel' }), h('i', { class: 'ag-sim-sc-skel is-bar' }));
-      if (w.status === 'failed') return h('li', { class: 'ag-sim-sc is-failed' }, h('div', { class: 'ag-sim-sc-info' }, h('span', { class: 'ag-sim-sc-kind is-failed' }, icon('circle-x', 12), 'Didn\'t run'), h('strong', { class: 'ag-sim-sc-name' }, w.name), h('p', { class: 'ag-sim-error' }, w.error)));
-      const found = doneRows.find((x) => x.w === w);
-      if (!found) return null;
-      const stale = w.rev !== sim.rev;
-      return scenarioCard(found.row, { playable: playable(w.id, w.playable), currency, actions, save: !w.saved, kind: 'whatif', maxAbs, i: i++, extra: [stale && h('p', { class: 'ag-sim-stale-note' }, icon('info', 12), 'Run on the settings before your last change.'),
-        state.build.versions && h('button', { type: 'button', class: 'ag-ver-from', disabled: state.busy, title: 'Puts this change in the line\'s documents, as a new version', onclick: () => actions.versionEdit({ set: w.set }).then((done) => { if (done) jumpTo('ag-sim-edit'); }) }, icon('pencil-ruler', 12), 'Make it a version')] });
-    }),
-    ...investments.map((row) => scenarioCard(row, { playable: playableOf[row.id], currency, actions, kind: 'investment', maxAbs, i: i++ })),
-  ].filter(Boolean);
-  return h('section', { class: 'ag-sim-section', id: 'ag-sim-lab' },
-    sectionHead('flask-conical', 'What-ifs', sim.runMode === 'deterministic'
-      ? 'Change one number at one station and run the exact shift again. There is no luck in it, so the bar is the change\'s whole effect.'
-      : 'Change one number at one station and run the same 30 shifts. The bar is the gain\'s 95 % range: when it crosses zero, the change is luck, not real.',
-      h('span', { class: 'ag-sim-shead-end' }, cards.length > 0 && h('span', { class: 'ag-sim-count' }, `${cards.length} scenario${cards.length === 1 ? '' : 's'}`), modeChip(sim.runMode))),
-    h('div', { class: 'ag-sim-lab' },
-      h('div', { class: 'ag-sim-lab-side' }, whatIfForm(state, sim, actions), savedList(state, sim, actions)),
-      cards.length
-        ? h('div', { class: 'ag-sim-sc-wrap' },
-          h('div', { class: 'ag-sim-sc-cols', 'aria-hidden': 'true' }, h('span', {}, 'Scenario'), h('span', {}, 'Units a shift'), h('span', { class: 'ag-sim-sc-axis' }, h('small', {}, signed(-maxAbs, 0)), h('small', {}, '0, no change'), h('small', {}, signed(maxAbs, 0))), h('span')),
-          h('ul', { class: 'ag-sim-sc-list' }, cards))
-        : h('div', { class: 'ag-sim-lab-empty' },
-          h('span', { 'aria-hidden': 'true' }, icon('git-compare-arrows', 22)),
-          h('strong', {}, 'No scenarios yet'),
-          h('p', {}, 'Pick a station and a new value on the left. The result lands here with its gain and what it is worth.'))));
-}
-
-/** A value nudged by a factor, kept on the field's step and inside its bounds. */
-function nudged(field, factor, add = 0) {
-  const decimals = (String(field.step).split('.')[1] ?? '').length;
-  let v = add ? field.value + add : Math.round((field.value * factor) / field.step) * field.step;
-  if (field.min != null) v = Math.max(field.min, v);
-  if (field.max != null) v = Math.min(field.max, v);
-  return Number(v.toFixed(decimals));
-}
-
-function whatIfForm(state, sim, actions) {
-  const options = sim.whatIfOptions;
-  const draft = state.simWhatIf ?? (state.simWhatIf = { station: options.length - 1, field: 'mtbf:0', value: '' });
-  const station = options[draft.station] ?? options[0];
-  const field = station.fields.find((f) => f.key === draft.field) ?? station.fields[0];
-  draft.field = field.key;
-  const pick = (patch) => { Object.assign(state.simWhatIf, patch); actions.repaint(); };
-  const digits = Number.isInteger(field.value) ? 0 : 1;
-  const input = h('input', { type: 'number', step: String(field.step), min: field.min != null ? String(field.min) : null, max: field.max != null ? String(field.max) : null, value: draft.value === '' ? '' : String(draft.value), placeholder: num(field.value, digits).replace(/,/g, ''), 'aria-label': 'New value', oninput: (e) => { state.simWhatIf.value = e.target.value; } });
-  const send = () => {
-    const v = Number(input.value);
-    if (input.value === '' || !Number.isFinite(v)) return input.focus();
-    state.simWhatIf.value = '';
-    return actions.simWhatIf({ station: station.index, field: field.key, value: v });
-  };
-  const nudges = field.key === 'machines'
-    ? [['+1', nudged(field, 1, 1)], ['+2', nudged(field, 1, 2)]]
-    : [['−20 %', nudged(field, 0.8)], ['−10 %', nudged(field, 0.9)], ['+10 %', nudged(field, 1.1)], ['+20 %', nudged(field, 1.2)]];
-  // novalidate: the server checks every value and says why in words; the browser would refuse values off its step.
-  return h('form', { class: 'ag-sim-builder', id: 'ag-sim-whatif', novalidate: true, onsubmit: (e) => { e.preventDefault(); send(); } },
-    h('header', {},
-      h('span', { class: 'ag-sim-builder-icon', 'aria-hidden': 'true' }, icon('flask-conical', 17)),
-      h('div', {}, h('h3', {}, 'New what-if'), h('p', {}, sim.runMode === 'deterministic' ? 'One change, the exact shift again.' : 'One change, 30 shifts, the same seeds.'))),
-    h('label', { class: 'ag-field' }, h('span', {}, 'Station'),
-      h('select', { class: 'ag-input', 'aria-label': 'Station', onchange: (e) => pick({ station: Number(e.target.value), field: options[Number(e.target.value)].fields[0].key, value: '' }) },
-        options.map((o) => h('option', { value: String(o.index), selected: o.index === station.index }, `${o.code} ${o.name}`)))),
-    h('label', { class: 'ag-field' }, h('span', {}, 'What changes'),
-      h('select', { class: 'ag-input', 'aria-label': 'What changes', onchange: (e) => pick({ field: e.target.value, value: '' }) },
-        station.fields.map((f) => h('option', { value: f.key, selected: f.key === field.key }, f.label)))),
-    h('div', { class: 'ag-sim-builder-values' },
-      h('div', { class: 'ag-sim-builder-now' }, h('span', {}, 'Now'), h('b', {}, num(field.value, digits), field.unit && h('small', {}, ` ${field.unit}`))),
-      h('span', { class: 'ag-sim-builder-arrow', 'aria-hidden': 'true' }, icon('arrow-right', 16)),
-      h('label', { class: 'ag-field' }, h('span', {}, 'New value'), h('span', { class: 'ag-input-unit is-wide' }, input, field.unit && h('span', {}, field.unit)))),
-    h('div', { class: 'ag-sim-nudges', role: 'group', 'aria-label': 'Quick values' },
-      nudges.map(([label, v]) => h('button', { type: 'button', disabled: v === field.value, title: `Set ${num(v, digits)}${field.unit ? ` ${field.unit}` : ''}`, onclick: () => { input.value = String(v); state.simWhatIf.value = String(v); input.focus(); } }, label))),
-    h('button', { type: 'submit', class: 'ag-btn is-primary ag-sim-builder-run', disabled: state.busy }, icon('play', 15), `Run ${shiftsWord(sim.runMode)}`));
-}
-
 // ---------- the Analyst ----------
 
 /** What the Analyst does, in order; each stage lit by where the conversation is. */
@@ -672,7 +506,7 @@ function starters(sim, results) {
   return out.slice(0, 4);
 }
 
-const GREETING = 'Ask me about this line: an investment, the bottleneck, breakdowns or a what-if. I plan an experiment, you approve it, code runs the shifts, and I explain what came out. Every number I write is checked against the results.';
+const GREETING = 'Ask me about this line: an upgrade, the bottleneck, breakdowns or a what-if. I plan an experiment, you approve it, code runs the shifts, and I explain what came out. Every number I write is checked against the results.';
 
 function analystSection(state, sim, results, actions) {
   const analyst = sim.analyst;
@@ -709,7 +543,7 @@ function analystSection(state, sim, results, actions) {
         thread(items, state, { placeholder: 'Ask the Analyst about the line', onSend: (text) => actions.simAsk(text), typing: 'analyst', suggestion: null, draftKey: 'simAsk' }),
         now && h('p', { class: 'ag-sim-now', role: 'status' }, working && icon('loader-circle', 14), now)),
       side),
-    analyst?.report && reportCard(state, sim, analyst),
+    analyst?.report && reportCard(state, sim, results, analyst, actions),
     h('footer', { class: 'ag-sim-agent-foot' },
       onMock && h('span', {}, icon('flask-conical', 12), 'Mock: plain rules plan and write the report, no Claude; the checklist, the experiment and the number check are real.'),
       analyst?.costUsd > 0 && h('span', {}, icon('coins', 12), `${money(analyst.costUsd)} so far in this conversation (at API prices)`)));
@@ -721,7 +555,7 @@ function askPanel(state, sim, results, actions, { onMock, asked }) {
     .filter(([, text], i, all) => all.findIndex(([, other]) => other.toLowerCase() === text.toLowerCase()) === i).slice(0, 4);
   return h('aside', { class: 'ag-sim-ask' },
     h('h3', {}, icon('sparkles', 14), asked ? 'Ask a follow-up' : 'Start with a question'),
-    onMock && h('p', {}, 'On Mock the Analyst plans from plain rules: an investment, the bottleneck, breakdowns, the target, or one change at one station ("What if ST2 were 20 % faster?").'),
+    onMock && h('p', {}, 'On Mock the Analyst plans from plain rules: an upgrade, the bottleneck, breakdowns, the target, or one change ("What if ST2 were 20 % faster?").'),
     list.length > 0 && h('ul', { class: 'ag-sim-starters' }, list.map(([iconName, text]) => h('li', {},
       h('button', { type: 'button', disabled: state.busy, onclick: () => actions.simAsk(text) }, icon(iconName, 15), h('span', {}, text), icon('arrow-up-right', 14))))),
     h('div', { class: 'ag-sim-ask-kinds' },
@@ -749,8 +583,9 @@ function planCard(state, sim, analyst, actions) {
       h('li', { class: 'is-fixed' }, h('b', {}, 'Without breakdowns'), h('span', {}, 'always run')),
       scenarios.map((s) => h('li', {},
         h('b', {}, s.name),
-        h('span', {}, [s.price && `price ${num(s.price)}`, !s.playable && 'numbers only in 3D'].filter(Boolean).join(', ')),
-        h('code', {}, s.changes.join(', '))))),
+        s.label ? changeLabel(s.label, s.labelWhy) : h('span', {}, !s.playable && 'numbers only in 3D'),
+        h('p', {}, [s.changes.join(', '), s.price && `${cash(s.price, sim.effective.economics.currency)}${s.assumed ? ' (assumed)' : ''}`].filter(Boolean).join('. ')),
+        s.why && h('p', { class: 'is-why' }, h('b', {}, 'Why: '), s.why)))),
     h('div', { class: 'ag-sim-plan-kpis' }, plan.kpis.map((k) => h('span', {}, KPI_NAME[k] ?? k))),
     plan.assumptions.length > 0 && h('details', { class: 'ag-sim-plan-assume' },
       h('summary', {}, icon('info', 13), `${plan.assumptions.length} assumption${plan.assumptions.length === 1 ? '' : 's'}`),
@@ -765,13 +600,16 @@ function planCard(state, sim, analyst, actions) {
       !ran && h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !ok, onclick: () => actions.simRun() }, icon('play', 15), 'Run the experiment')));
 }
 
-function reportCard(state, sim, analyst) {
+function reportCard(state, sim, results, analyst, actions) {
   const report = analyst.report;
   const badge = numberCheckBadge(analyst);
   const marked = (text) => markUnknown(text, analyst.unknown).map((part) => (part.unknown ? h('mark', { class: 'ag-sim-unknown', title: 'Not in the results' }, part.text) : part.text));
   const compact = analyst.compact;
   const exact = sim.runMode === 'deterministic';
   const currency = compact?.currency ?? 'EUR';
+  // What the plan ran is in the results list below: each can go straight to a version of the line.
+  const listed = resultRows(sim, results);
+  const tried = (analyst.plan?.scenarios ?? []).map((s) => listed.find((entry) => entry.id === analyst.resultIds?.[s.id] && entry.status === 'done')).filter(Boolean);
   return h('article', { class: 'ag-sim-report' },
     h('header', {},
       h('span', { class: 'ag-sim-plan-kicker' }, icon('file-text', 14), 'The Analyst\'s report'),
@@ -780,15 +618,22 @@ function reportCard(state, sim, analyst) {
     h('p', { class: 'ag-sim-verdict' }, marked(report.answer)),
     report.sections.length > 0 && h('div', { class: 'ag-sim-report-grid' }, report.sections.map((s) => h('section', {}, s.heading && h('h4', {}, s.heading), h('p', {}, marked(s.text))))),
     report.caveats.length > 0 && h('ul', { class: 'ag-sim-caveats' }, report.caveats.map((c) => h('li', {}, icon('triangle-alert', 13), h('span', {}, marked(c))))),
+    tried.length > 0 && h('div', { class: 'ag-lab-next' },
+      h('h4', {}, 'What it tried, and the next step'),
+      h('ul', {}, tried.map((entry) => h('li', {},
+        h('div', {}, h('b', {}, entry.item.name), h('span', {}, [entry.row.text, entry.worth && `${entry.worth.text}.`].filter(Boolean).join(' ')), entry.build.refused && h('small', {}, entry.build.refused)),
+        entry.label && changeLabel(entry.label, entry.labelWhy),
+        state.build.versions && buildButton(state, entry, actions, jumpTo)))),
+      h('button', { type: 'button', class: 'ag-ver-from', onclick: () => { state.simPicked = tried.filter((entry) => entry.comparable).slice(0, 4).map((entry) => entry.id); actions.repaint(); jumpTo('ag-sim-lab'); } }, icon('git-compare-arrows', 13), 'Compare them side by side')),
     compact && h('details', { class: 'ag-sim-table-view', open: true },
       h('summary', {}, icon('layout-grid', 13), 'The numbers it was written from'),
       h('div', { class: 'ag-sim-table-scroll' }, table(['Scenario', 'Good a shift', ...(exact ? [] : ['95 % range']), 'Against the base', 'Contribution', 'Payback', ''], compact.scenarios.map((s) => [
         s.name, num(s.kpis.output?.mean, exact ? 0 : 1), ...(exact ? [] : [`${num(s.kpis.output?.low, 1)} to ${num(s.kpis.output?.high, 1)}`]),
         s.vsBase?.output ? `${signed(s.vsBase.output.mean)} (${signed(s.vsBase.output.changePercent)} %)` : '–',
         s.kpis.contribution ? cash(s.kpis.contribution.mean, currency, 1) : '–',
-        s.payback ? (s.payback.shifts === null ? 'never' : `${num(s.payback.shifts, 1)} shifts`) : '–',
+        !s.price ? '–' : s.payback?.shifts ? `${num(s.payback.shifts, 1)} shifts` : 'never',
         s.kind === 'base' || s.kind === 'reference' ? ''
-          : showMe({ a: 'base', b: s.id, which: 'typical' }, 'Show in 3D', analyst.playable?.[s.id] ? 'Plays the base case and this scenario on the same shift, one 3D view' : 'The 3D line can\'t build it: it moves as the base case; the colours, lanes and numbers are this scenario\'s'),
+          : showMe({ a: 'base', b: analyst.resultIds?.[s.id] ?? s.id, which: 'typical' }, 'Show in 3D', analyst.playable?.[s.id] ? 'Plays the base case and this scenario on the same shift, one 3D view' : 'The 3D line can\'t build it: it moves as the base case; the colours, lanes and numbers are this scenario\'s'),
       ])))));
 }
 
@@ -801,7 +646,7 @@ function draftOf(state, sim) {
   state.simForm = {
     rev: sim.rev, build: state.build.id,
     ops: { lengthHours: o.lengthHours, breaks: o.breaks.map((x) => ({ ...x })), shiftsPerWeek: o.shiftsPerWeek, start: o.start, target: sim.settings.operations?.target ?? (o.sources.target ? o.target : '') },
-    money: { currency: e.currency, marginPerUnit: e.marginPerUnit, scrapCostPerUnit: e.scrapCostPerUnit, downtimeCostPerHour: e.downtimeCostPerHour, runningCostPerHour: e.runningCostPerHour, prices: Object.fromEntries(e.investments.map((i) => [i.id, i.price])) },
+    money: { currency: e.currency, marginPerUnit: e.marginPerUnit, scrapCostPerUnit: e.scrapCostPerUnit, downtimeCostPerHour: e.downtimeCostPerHour, runningCostPerHour: e.runningCostPerHour, prices: sim.settings.economics?.prices ?? {} },
     line: {}, // the rows of the line's table you have typed in, by key, as typed
   };
   return state.simForm;
@@ -874,17 +719,15 @@ function settingsSection(state, sim, actions) {
           sim.settings.operations && h('button', { type: 'button', class: 'ag-btn is-small is-ghost', disabled: state.busy, onclick: () => reset('ops') }, 'Undo my changes'),
           h('button', { type: 'submit', class: 'ag-btn is-primary is-small', disabled: state.busy }, icon('check', 14), 'Save the shift'))),
       h('form', { class: `ag-sim-settings${e.assumedNames.length ? ' is-assumed' : ''}`, novalidate: true, onsubmit: (ev) => { ev.preventDefault(); save('money'); } },
-        h('header', {}, h('span', { class: 'ag-sim-settings-icon', 'aria-hidden': 'true' }, icon('coins', 17)), h('div', {}, h('h3', {}, 'The money'), h('p', {}, 'Margins, costs and prices')), mark(e.assumedNames)),
+        h('header', {}, h('span', { class: 'ag-sim-settings-icon', 'aria-hidden': 'true' }, icon('coins', 17)), h('div', {}, h('h3', {}, 'The money'), h('p', {}, 'Margins and costs')), mark(e.assumedNames)),
         h('div', { class: 'ag-sim-fields' },
           h('label', { class: 'ag-field' }, h('span', {}, 'Currency'), h('input', { class: 'ag-input ag-sim-currency', value: draft.money.currency, maxlength: 3, 'aria-label': 'Currency', oninput: set('money', 'currency') })),
           field('Margin a good unit', e, 'marginPerUnit', unit(input('money', 'marginPerUnit', { min: '0', step: '0.01', 'aria-label': 'Margin a good unit' }), `${cur} / unit`)),
           field('Cost of a scrapped unit', e, 'scrapCostPerUnit', unit(input('money', 'scrapCostPerUnit', { min: '0', step: '0.01', 'aria-label': 'Cost of a scrapped unit' }), `${cur} / unit`)),
           field('Running cost an hour', e, 'runningCostPerHour', unit(input('money', 'runningCostPerHour', { min: '0', step: '1', title: 'People, energy and room for every planned hour, whether the line works or stands', 'aria-label': 'Running cost an hour' }), `${cur} / hour`)),
           field('Extra cost of an hour down', e, 'downtimeCostPerHour', unit(input('money', 'downtimeCostPerHour', { min: '0', step: '1', title: 'Only what a stop costs on top of the running cost, such as a repair crew: the running cost already counts that hour', 'aria-label': 'Extra cost of an hour down' }), `${cur} / hour`))),
-        e.investments.length > 0 && h('div', { class: 'ag-sim-prices' },
-          h('span', { class: 'ag-sim-prices-head' }, icon('wallet', 13), 'Investment prices'),
-          e.investments.map((i) => h('label', { class: 'ag-sim-price' }, h('span', {}, i.name),
-            h('span', { class: 'ag-input-unit' }, h('input', { type: 'number', min: '1', step: '100', value: String(draft.money.prices[i.id] ?? ''), 'aria-label': `Price of ${i.name}`, oninput: (ev) => { draft.money.prices[i.id] = ev.target.value; } }), h('span', {}, cur))))),
+        h('p', { class: 'ag-ver-hint' }, 'What a machine or an upgrade costs is set with the upgrades. ',
+          h('button', { type: 'button', class: 'ag-ver-from', onclick: () => jumpTo('ag-sim-upgrades') }, 'Open the upgrades')),
         h('footer', {},
           sim.settings.economics && h('button', { type: 'button', class: 'ag-btn is-small is-ghost', disabled: state.busy, onclick: () => reset('money') }, 'Undo my changes'),
           h('button', { type: 'submit', class: 'ag-btn is-primary is-small', disabled: state.busy }, icon('check', 14), 'Save the money')))),

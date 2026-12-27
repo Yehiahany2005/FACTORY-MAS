@@ -149,7 +149,9 @@ describe('the Analyst', () => {
   };
 
   it('lists the plan\'s scenarios with their changes', () => {
-    expect(planScenarios(analyst)).toEqual([{ id: 'second-st3', name: 'Second ST3', kind: 'investment', price: 20000, playable: false, changes: ['/stations/2/resources/cell/capacity = 2'] }]);
+    expect(planScenarios(analyst)).toMatchObject([{ id: 'second-st3', name: 'Second ST3', kind: 'investment', price: 20000, playable: false, why: null, changes: ['/stations/2/resources/cell/capacity = 2'] }]);
+    const said = { ...analyst.plan.scenarios[0], why: 'ST3 limits the line.', label: 'sim', labelWhy: 'Side by side.', upgrades: [{ assumed: true }], changes: [{ text: 'ST3 machines 1 → 2' }] };
+    expect(planScenarios({ plan: { scenarios: [said] } })).toMatchObject([{ why: 'ST3 limits the line.', label: 'sim', labelWhy: 'Side by side.', assumed: true, changes: ['ST3 machines 1 → 2'] }]);
     expect(analystNow({ status: 'running' })).toMatch(/running the plan/);
     expect(analystNow({ status: 'reported' })).toBeNull();
   });

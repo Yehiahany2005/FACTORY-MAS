@@ -43,8 +43,13 @@ export function gitState(cwd = REPO) {
   }
 }
 
-/** What the base case came to, in one line. */
-export function outcomeOf(results) {
+/** What the base case came to, or the change that was tried on it, in one line. */
+export function outcomeOf(results, tried = null) {
+  const change = tried && results.scenarios.find((scenario) => scenario.id === tried.scenario);
+  if (change) {
+    const gain = change.vsBase.output.mean;
+    return `${tried.name}: ${gain >= 0 ? '+' : ''}${gain} good units a shift, ${change.kpis.output.mean} in all`;
+  }
   const base = results.scenarios.find((scenario) => scenario.kind === 'base');
   const good = base.kpis.output.mean;
   const target = results.target?.perShift;
@@ -53,7 +58,7 @@ export function outcomeOf(results) {
   return `${good} good units a shift, target ${target} ${reached}`;
 }
 
-export function makeTrial({ name, line, source = 'generated', params, modelText, ranIn = 'local', documents = null, settings = null, experiment = {}, results, agent = { costUsd: null, minutes: null }, runMs = null, notes = null, at = new Date(), git = gitState() }) {
+export function makeTrial({ name, line, source = 'generated', params, modelText, ranIn = 'local', documents = null, settings = null, experiment = {}, tried = null, results, agent = { costUsd: null, minutes: null }, runMs = null, notes = null, at = new Date(), git = gitState() }) {
   const title = String(name ?? '').trim().slice(0, 60);
   if (!title) throw new Error('Name the trial first.');
   if (!SOURCES.includes(source)) throw new Error(`The source is one of ${SOURCES.join(', ')}.`);
@@ -73,8 +78,10 @@ export function makeTrial({ name, line, source = 'generated', params, modelText,
     hashes: { model: results.modelHash, params: results.paramsHash, spec: specHash(documents) },
     agent,
     runMs,
-    outcome: outcomeOf(results),
+    outcome: outcomeOf(results, tried),
     notes: String(notes ?? '').trim() || null,
+    // The change it was about, and why it was tried (left out for a trial of the line as it is).
+    ...(tried ? { tried } : {}),
     // What it takes to run it again (npm run trial -- --check <file>).
     experiment: { compare: experiment.compare ?? [], scenarios: experiment.scenarios ?? [], runs: results.runs, ranIn },
     params,

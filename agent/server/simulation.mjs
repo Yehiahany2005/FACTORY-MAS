@@ -7,24 +7,29 @@
  *   simulationRefusal(build)          why the step can't run yet, or null
  *   paramsOf(build)                   the model's params.json with the user's settings applied
  *   checkSettings(input, base)        the settings form, checked by code → { settings, problems }
- *   whatIfOptions(params)             what the what-if form offers, per station
- *   whatIfSet(params, input)          { station, field, value } → { name, set } or { problem }
+ *   benchOf(build)                    what a what-if is made from: { params, docs, options, upgrades }
+ *                                     (agent/sim/what-if.mjs, upgrades.mjs)
  *   playable(set)                     whether a scenario can be played on the 3D line
  *   simulationView(build)             what the page gets (view(build).simulation)
  *   settleSimulation(build, why)      marks what still runs as failed (an error, a server restart)
  *   scenarioChoices(build, params)    every scenario the page can play or compare (batch 8)
  *   Simulation(pipeline, build)       the actions: saveSettings, overview, whatIf, analystMessage,
  *                                     analystRun, analystRestart, log, shift (batch 8: a whole shift
- *                                     with its minute-by-minute KPIs), saveScenario, forgetScenario
+ *                                     with its minute-by-minute KPIs), saveScenario, forgetScenario,
+ *                                     saveUpgrade (a price, its source, the payback limit)
  *
  * build.simulation: { forModel (the accepted model's finishedAt: a new model starts afresh),
  *   settings { operations, economics, line } (null: the documents' numbers, else defaults marked
- *   assumed; line: the rows you set in the input table, agent/sim/inputs.mjs), rev (one more each
+ *   assumed; line: the rows you set in the input table, agent/sim/inputs.mjs; upgrades: what you set
+ *   of the catalogue, by id; paybackLimit: shifts), rev (one more each
  *   time the settings change), overview { status, rev, results, error, ms, at },
- *   whatIfs [{ id, name, station, field, value, set, playable, status, rev, scenario, base, error }],
+ *   whatIfs [{ id, by ('you' or 'analyst'), name, why, question, changes, upgrades, price, set, label,
+ *   labelWhy, playable, status, rev, runs, run, scenario, base, error }] (the one results list: what
+ *   you tried and what the Analyst's plans ran; run: its file in sim/what-ifs/, for "Save as trial"),
  *   analyst { runsOn, model, effort, mock, status (idle, thinking, planned, running, writing,
  *   reported, failed), thread [{ role, text, at, kind }], plan, checks, problems, report, unknown,
- *   rounds, compact, playable, rev, why, costUsd }, saved [{ id, n, name, set, playable, from, at }]
+ *   rounds, compact, playable, resultIds, rev, why, costUsd }, saved [{ id, n, name, set, changes,
+ *   upgrades, playable, from, at }]
  *   (saved scenarios, batch 8: kept when the model changes),
  *   mode ('deterministic', the default, or 'seeds'; sim/KPIS.md, "Two ways to run"), parked
  *   { overview, whatIfs, analyst }, trials [{ name, file, mode, outcome, at }] (the trial records
@@ -37,8 +42,10 @@
  * The model runs where the Sim validator ran it: a model the agents wrote in the no-network
  * sandbox, a Mock's saved model (written by the team) on this computer.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { PAYBACK_LIMIT } from '../../src/sim/worth.js';
 import { analystPrompt, analystReport, analystTurn, checkScenario, overviewOf, scenariosOf } from '../sim/analyst.mjs';
 import { documentInputs } from '../sim/documents.mjs';
 import { checkInputs, completeParams, inputSet, lineInputs } from '../sim/inputs.mjs';
@@ -46,6 +53,8 @@ import { applyOverrides, defaultTarget, GENERATED, idealMaximum, loadLine, plann
 import { runExperiment, runModel } from '../sim/python.mjs';
 import { rulesAnalystCall } from '../sim/mock-analyst.mjs';
 import { makeTrial, writeTrial } from '../sim/trials.mjs';
+import { checkUpgrade, scenarioOf, upgradeCatalogue } from '../sim/upgrades.mjs';
+import { whatIfOptions } from '../sim/what-if.mjs';
 import { activeVersion } from './active-version.mjs';
 import { mockAnalystCall, mockSets } from './mock.mjs';
 import { REPO, sandboxCall } from './sandbox.mjs';
@@ -56,8 +65,8 @@ export const OVERVIEW_RUNS = 30;
 export const RUN_MODES = ['deterministic', 'seeds'];
 /** What an experiment in a mode runs, in words. */
 const shiftsOf = (mode, runs = OVERVIEW_RUNS) => (mode === 'seeds' ? `${runs} shifts` : 'one exact shift');
-/** What-ifs kept on the page (the oldest goes). */
-export const MAX_WHAT_IFS = 6;
+/** Results kept in the list of a mode (the oldest goes). */
+export const MAX_WHAT_IFS = 12;
 /** The Mock Analyst's plain rules (agent/sim/mock-analyst.mjs), on a line with no saved set or another question. */
 export const RULES = 'rules';
 /** The scenario that is the line without the user's own changes to its numbers. */
@@ -128,6 +137,13 @@ export function applySettings(params, settings = {}) {
     };
   }
   const money = settings?.economics;
+  // A price of the catalogue is the investment's too: the one list of prices is the catalogue's.
+  const priceOf = (item) => settings?.upgrades?.[item.id]?.price ?? money?.prices?.[item.id] ?? item.price;
+  if (settings?.upgrades) {
+    copy.economics.investments = copy.economics.investments.map((item) => ({ ...item, price: priceOf(item) }));
+    const said = copy.economics.investments.map((item) => settings.upgrades[item.id]?.source);
+    if (said.length && said.every(Boolean)) copy.economics.sources = { ...copy.economics.sources, prices: said.join('; ') };
+  }
   if (money) {
     const before = copy.economics;
     // Settings saved before there was a running cost keep the one the line has.
@@ -139,7 +155,7 @@ export function applySettings(params, settings = {}) {
       scrapCostPerUnit: money.scrapCostPerUnit,
       downtimeCostPerHour: money.downtimeCostPerHour,
       ...(money.runningCostPerHour === undefined && before.runningCostPerHour === undefined ? {} : { runningCostPerHour }),
-      investments: copy.economics.investments.map((item) => ({ ...item, price: money.prices?.[item.id] ?? item.price })),
+      investments: copy.economics.investments.map((item) => ({ ...item, price: priceOf(item) })),
       assumed: false,
       sources: sourcesAfter(before, { ...Object.fromEntries(['marginPerUnit', 'scrapCostPerUnit', 'downtimeCostPerHour'].map((key) => [key, money[key] === before[key]])), runningCostPerHour: runningCostPerHour === before.runningCostPerHour, prices: false }),
     };
@@ -227,65 +243,19 @@ export function checkSettings(input, base) {
 
 // ---- What-ifs ------------------------------------------------------------------------------
 
-/** The phase whose resource is the station's machine (the work phase, else the first). */
-const workPhase = (station) => (station.phases.work ? 'work' : Object.keys(station.phases)[0]);
-
-/** What the what-if form offers for each station: its current value of each field. */
-export function whatIfOptions(params) {
-  return params.stations.map((station, index) => {
-    const phase = workPhase(station);
-    const resource = station.phases[phase]?.resource;
-    return {
-      index,
-      id: station.id,
-      code: station.code,
-      name: station.name,
-      fields: [
-        { key: 'machines', label: 'Machines', unit: '', value: station.resources[resource]?.capacity ?? 1, step: 1, min: 1, max: 6 },
-        { key: 'workTime', label: `${phase[0].toUpperCase()}${phase.slice(1)} time`, unit: 's', value: station.phases[phase]?.typical ?? 0, step: 0.1, min: 0.1 },
-        { key: 'scrapRate', label: 'Scrap rate', unit: '%', value: Math.round(station.scrapRate * 1000) / 10, step: 0.1, min: 0, max: 50 },
-        ...station.breakdowns.flatMap((item, b) => [
-          { key: `mtbf:${b}`, label: `${item.name}: MTBF`, unit: 's', value: item.mtbf, step: 10, min: 1 },
-          { key: `mttr:${b}`, label: `${item.name}: MTTR`, unit: 's', value: item.mttr, step: 1, min: 1 },
-        ]),
-      ],
-    };
-  });
-}
-
-const trim = (value) => Math.round(value * 10000) / 10000;
-
-/** A what-if from the form: { station (index), field, value } → { name, set } or { problem }. */
-export function whatIfSet(params, input) {
-  const index = Number(input?.station);
-  const station = params.stations[index];
-  if (!station) return { problem: 'Choose a station.' };
-  const value = Number(input?.value);
-  if (!isNumber(value)) return { problem: 'The new value is a number.' };
-  const option = whatIfOptions(params)[index].fields.find((field) => field.key === input?.field);
-  if (!option) return { problem: `${station.code} has no "${input?.field}" to change.` };
-  if (value === option.value) return { problem: `${station.code}'s ${option.label.toLowerCase()} is already ${value}${option.unit ? ` ${option.unit}` : ''}.` };
-  const at = `/stations/${index}`;
-  const phase = workPhase(station);
-  let set;
-  if (option.key === 'machines') {
-    set = { [`${at}/resources/${station.phases[phase].resource}/capacity`]: value };
-  } else if (option.key === 'workTime') {
-    // The whole spread moves with the typical time, so min ≤ typical ≤ max still holds.
-    const p = station.phases[phase];
-    const factor = value / p.typical;
-    set = { [`${at}/phases/${phase}/min`]: trim(p.min * factor), [`${at}/phases/${phase}/typical`]: trim(value), [`${at}/phases/${phase}/max`]: trim(p.max * factor) };
-  } else if (option.key === 'scrapRate') {
-    set = { [`${at}/scrapRate`]: trim(value / 100) };
-  } else {
-    const [kind, b] = option.key.split(':');
-    set = { [`${at}/breakdowns/${b}/${kind}`]: value };
-  }
-  const problem = checkScenario(params, set);
-  if (problem) return { problem };
-  const unit = option.unit === '%' ? ' %' : option.unit ? ` ${option.unit}` : '';
-  const label = option.key.includes(':') ? option.label : option.label.toLowerCase();
-  return { name: `${station.code} ${label} ${option.value}${unit} → ${value}${unit}`, set };
+const benchCache = new Map();
+/** What a what-if of this build is made from; worked out once for each model and settings. */
+export function benchOf(build) {
+  const active = activeVersion(build);
+  const settings = build.simulation?.settings ?? null;
+  const key = JSON.stringify([active.line, active.stamp, settings]);
+  const cached = benchCache.get(build.id);
+  if (cached?.key === key) return cached.bench;
+  const params = applySettings(baseParams(build), settings);
+  const docs = documentsOf(build);
+  const bench = { params, docs, options: whatIfOptions(params, docs), upgrades: upgradeCatalogue({ params, docs, values: settings?.upgrades }) };
+  benchCache.set(build.id, { key, bench });
+  return bench;
 }
 
 /**
@@ -343,12 +313,13 @@ export function simulationView(build) {
   const record = build.simulation?.forModel === active.stamp ? withMode(build.simulation) : null;
   // Settings and saved scenarios outlive a model: another default version starts with them too.
   const settings = record?.settings ?? build.simulation?.settings ?? { operations: null, economics: null, line: null };
-  let params;
+  let bench;
   try {
-    params = applySettings(baseParams(build), settings);
+    bench = benchOf(build);
   } catch (error) {
     return { ready: false, refusal: `The model's params.json can't be read: ${error.message}` };
   }
+  const { params } = bench;
   const analyst = record?.analyst ?? null;
   return {
     ready: true,
@@ -368,7 +339,9 @@ export function simulationView(build) {
     inputs: lineInputs(baseParams(build), { values: settings.line ?? {}, documents: documentsOf(build) ?? {} }),
     lineSet: inputSet(params, settings.line ?? {}),
     stations: params.stations.map(({ id, code, name }) => ({ id, code, name })),
-    whatIfOptions: whatIfOptions(params),
+    whatIfOptions: bench.options,
+    upgrades: bench.upgrades.map(({ changes: _, ...item }) => item),
+    paybackLimit: settings.paybackLimit ?? PAYBACK_LIMIT,
     overview: record?.overview ?? null,
     whatIfs: record?.whatIfs ?? [],
     saved: record?.saved ?? build.simulation?.saved ?? [],
@@ -391,8 +364,9 @@ export function scenarioChoices(record, params, yours = {}) {
   const shown = (set) => playable({ ...yours, ...set });
   const out = [{ id: 'base', name: 'Base case', kind: 'base', playable: shown({}) }];
   params.economics.investments.forEach((item) => out.push({ id: item.id, name: item.name, kind: 'investment', playable: shown(item.set), set: item.set }));
-  (record.whatIfs ?? []).filter((item) => item.status === 'done').forEach((item) => out.push({ id: item.id, name: item.name, kind: 'whatif', playable: shown(item.set), set: item.set }));
-  (record.analyst?.plan?.scenarios ?? []).forEach((item) => out.push({ id: item.id, name: item.name, kind: 'analyst', playable: shown(item.set), set: item.set }));
+  (record.whatIfs ?? []).filter((item) => item.status === 'done').forEach((item) => out.push({ id: item.id, name: item.name, kind: item.by === 'analyst' ? 'analyst' : 'whatif', playable: shown(item.set), set: item.set }));
+  // Once the plan has run, its scenarios are results of the list like any other.
+  (record.analyst?.plan?.scenarios ?? []).filter((item) => !record.analyst.resultIds?.[item.id]).forEach((item) => out.push({ id: item.id, name: item.name, kind: 'analyst', playable: shown(item.set), set: item.set }));
   (record.saved ?? []).forEach((item) => out.push({ id: item.id, name: item.name, kind: 'saved', playable: shown(item.set), set: item.set }));
   const seen = new Set();
   return out.filter((item) => !seen.has(item.id) && seen.add(item.id));
@@ -424,6 +398,9 @@ function settleRuns(record, why) {
 }
 
 // ---- The actions ----------------------------------------------------------------------------
+
+/** A saved scenario as scenarioOf takes it (one saved before the change format has only its pointers). */
+const fromSaved = ({ changes, upgrades, set }) => (changes ? { changes: changes.filter((change) => change.source !== 'upgrade'), upgrades: (upgrades ?? []).map((item) => item.id) } : { set });
 
 export class Simulation {
   /** `pace` scales the Mock analyst's waits (0 in the tests). */
@@ -457,7 +434,9 @@ export class Simulation {
     const record = this.ready();
     const { settings, problems } = checkSettings(input, baseParams(this.build));
     if (problems.length) throw new Error(problems.join(' '));
-    record.settings = settings;
+    // The catalogue and its limit have a form of their own (saveUpgrade).
+    const { upgrades, paybackLimit } = record.settings ?? {};
+    record.settings = { ...settings, ...(upgrades ? { upgrades } : {}), ...(paybackLimit ? { paybackLimit } : {}) };
     record.rev += 1;
     this.pipeline.publish(this.build);
   }
@@ -508,28 +487,81 @@ export class Simulation {
     return this.overview();
   }
 
-  /** One what-if from the form: the changed line against the base case, in the same mode (on seeds: paired, the same ones). */
+  /**
+   * A price, an amount, an equipment kind or a source of the upgrade catalogue ({ id, … }, or { id,
+   * reset }), or the payback limit ({ paybackLimit }). Results name the price they ran with, so they
+   * stay; only the investment the overview runs makes it stale.
+   */
+  saveUpgrade(input = {}) {
+    const record = this.ready();
+    const settings = { ...record.settings };
+    if (input.paybackLimit !== undefined) {
+      const limit = Number(input.paybackLimit);
+      if (!(Number.isInteger(limit) && limit >= 1 && limit <= 100_000)) throw new Error('The payback limit is a whole number of shifts, at least 1.');
+      settings.paybackLimit = limit;
+    } else {
+      const entry = benchOf(this.build).upgrades.find((item) => item.id === input.id);
+      if (!entry) throw new Error(`There is no upgrade "${input.id}" for this line.`);
+      const { value, problems } = input.reset ? { value: {}, problems: [] } : checkUpgrade(entry, input);
+      if (problems.length) throw new Error(problems.join(' '));
+      const { [entry.id]: _, ...others } = settings.upgrades ?? {};
+      settings.upgrades = Object.keys(value).length ? { ...others, [entry.id]: value } : others;
+    }
+    const priceOf = () => JSON.stringify(paramsOf(this.build).economics.investments.map((item) => item.price));
+    const before = priceOf();
+    record.settings = settings;
+    if (priceOf() !== before) record.rev += 1;
+    this.pipeline.publish(this.build);
+  }
+
+  /** What a result ran on and gave, whole, for "Save as trial". → its file's name */
+  keepRun(name, kept) {
+    const folder = path.join(folderOf(this.build), 'what-ifs');
+    mkdirSync(folder, { recursive: true });
+    const file = `${this.record().mode}-${name}.json`;
+    writeFileSync(path.join(folder, file), JSON.stringify({ ...kept, settings: this.record().settings }));
+    return file;
+  }
+
+  /** A new entry of the results list, from a scenario scenarioOf made. */
+  listed(made, more) {
+    const record = this.record();
+    const n = Math.max(0, ...record.whatIfs.map((item) => item.n)) + 1;
+    const { set, changes, upgrades, price, label, why } = made;
+    const item = {
+      id: `what-if-${n}`, n, by: 'you', name: made.name, why: null, question: null, saved: null, changes, upgrades, price, set, label, labelWhy: why, playable: playable(set),
+      status: 'running', rev: record.rev, runs: null, run: null, scenario: null, base: null, error: null, at: now(), ...more,
+    };
+    record.whatIfs = [...record.whatIfs, item].slice(-MAX_WHAT_IFS);
+    return item;
+  }
+
+  /**
+   * One what-if, against the base case in the same mode (on seeds: paired, the same ones). input:
+   * { changes: [{ target, field, to }], upgrades: [ids] }, either or both, or { saved: a saved scenario's id }.
+   */
   async whatIf(input) {
     const record = this.ready();
-    const params = paramsOf(this.build);
+    const bench = benchOf(this.build);
     const saved = input?.saved ? record.saved.find((item) => item.id === input.saved) : null;
     if (input?.saved && !saved) throw new Error(`No saved scenario "${input.saved}".`);
-    const made = saved ? { name: saved.name, set: saved.set } : whatIfSet(params, input);
+    const made = scenarioOf(bench, saved ? fromSaved(saved) : { changes: input?.changes, upgrades: input?.upgrades });
     if (made.problem) throw new Error(made.problem);
-    const id = `what-if-${(record.whatIfs.at(-1)?.n ?? 0) + 1}`;
-    const item = { id, n: (record.whatIfs.at(-1)?.n ?? 0) + 1, name: made.name, station: saved ? null : Number(input.station), field: saved ? null : input.field, value: saved ? null : Number(input.value), saved: saved?.id ?? null, set: made.set, playable: playable(made.set), status: 'running', rev: record.rev, scenario: null, base: null, error: null, at: now() };
-    record.whatIfs = [...record.whatIfs, item].slice(-MAX_WHAT_IFS);
-    this.pipeline.progress(this.build, `Simulation: ${made.name}, ${shiftsOf(record.mode)} against the base case.`);
+    const item = this.listed(made, saved ? { name: saved.name, saved: saved.id } : {});
+    this.pipeline.progress(this.build, `Simulation: ${item.name}, ${shiftsOf(record.mode)} against the base case.`);
     this.pipeline.publish(this.build);
-    const { results, error } = await this.experiment(params, { scenarios: [{ id, name: made.name, kind: 'custom', set: made.set }] });
+    const scenarios = [{ id: item.id, name: item.name, kind: item.price ? 'investment' : 'custom', set: item.set, ...(item.price ? { price: item.price } : {}) }];
+    const { results, error } = await this.experiment(bench.params, { scenarios });
     if (error) Object.assign(item, { status: 'failed', error });
-    else {
-      const base = results.scenarios.find((scenario) => scenario.kind === 'base');
-      const scenario = results.scenarios.find((entry) => entry.id === id);
-      Object.assign(item, { status: 'done', scenario, base: { kpis: base.kpis } });
-    }
+    else this.finish(item, results, item.id, this.keepRun(item.id, { params: bench.params, experiment: { scenarios }, results }));
     this.pipeline.publish(this.build);
     return item;
+  }
+
+  finish(item, results, id, run) {
+    const base = results.scenarios.find((scenario) => scenario.kind === 'base');
+    const scenario = results.scenarios.find((entry) => entry.id === id);
+    return Object.assign(item, { status: 'done', runs: results.runs, run, scenario, base: { kpis: base.kpis } });
   }
 
   // ---- The Analyst ---------------------------------------------------------------------------
@@ -539,7 +571,7 @@ export class Simulation {
     const record = this.record();
     if (!record.analyst) {
       const config = this.pipeline.config('analyst');
-      record.analyst = { ...config, status: 'idle', thread: [], plan: null, checks: [], problems: [], report: null, unknown: [], rounds: 0, compact: null, playable: {}, rev: null, why: null, costUsd: 0 };
+      record.analyst = { ...config, status: 'idle', thread: [], plan: null, checks: [], problems: [], report: null, unknown: [], rounds: 0, compact: null, playable: {}, resultIds: {}, rev: null, why: null, costUsd: 0 };
       // On Mock (D52): plain rules plan and report on any line; the line's saved set, if it has
       // one, answers its own saved question as it was made.
       if (config.runsOn === 'mock') {
@@ -574,7 +606,7 @@ export class Simulation {
     const record = this.record();
     return {
       by: RULES,
-      call: rulesAnalystCall({ mode: record.mode, params: paramsOf(this.build), thread: () => analyst.thread, saved: () => record.saved, overview: () => overviewOf(record.overview?.results), pace: this.pace }),
+      call: rulesAnalystCall({ mode: record.mode, ...benchOf(this.build), thread: () => analyst.thread, saved: () => record.saved, overview: () => overviewOf(record.overview?.results), pace: this.pace }),
     };
   }
 
@@ -603,13 +635,13 @@ export class Simulation {
     if (refusal) throw new Error(refusal);
     const analyst = this.analyst();
     analyst.thread.push({ role: 'user', text: message, at: now() });
-    Object.assign(analyst, { status: 'thinking', plan: null, checks: [], problems: [], report: null, unknown: [], compact: null });
+    Object.assign(analyst, { status: 'thinking', plan: null, checks: [], problems: [], report: null, unknown: [], compact: null, resultIds: {} });
     this.pipeline.publish(this.build);
     try {
       const overview = await this.freshOverview();
       if (overview.status !== 'done') throw new Error(`the base case didn't run: ${overview.error}`);
       this.pipeline.progress(this.build, 'Simulation: the Analyst is planning an experiment.');
-      const turn = await analystTurn({ mode: this.record().mode, call: this.call(analyst), params: paramsOf(this.build), overview: overviewOf(overview.results), thread: analyst.thread.map(({ role, text: said }) => ({ role, text: said })), saved: this.record().saved });
+      const turn = await analystTurn({ mode: this.record().mode, call: this.call(analyst), ...benchOf(this.build), overview: overviewOf(overview.results), thread: analyst.thread.map(({ role, text: said }) => ({ role, text: said })), saved: this.record().saved });
       this.charge(analyst, turn.calls, turn.reply === 'plan' ? 'plan an experiment' : 'answer a question');
       if (turn.reply === 'error') throw new Error(turn.message);
       analyst.thread.push({ role: 'analyst', kind: turn.reply, text: turn.message, at: now() });
@@ -634,12 +666,22 @@ export class Simulation {
     this.pipeline.publish(this.build);
     try {
       const params = paramsOf(this.build);
-      const { results, error } = await this.experiment(params, { scenarios: scenariosOf(plan), runs: plan.runs });
+      const scenarios = scenariosOf(plan);
+      const { results, error } = await this.experiment(params, { scenarios, runs: plan.runs });
       if (error) throw new Error(`the experiment failed: ${error}`);
+      // Each scenario joins the one results list, with why the Analyst chose it.
+      if (scenarios.length) {
+        const n = Math.max(0, ...record.whatIfs.map((item) => item.n)) + 1;
+        const run = this.keepRun(`plan-${n}`, { params, experiment: { scenarios }, results });
+        analyst.resultIds = Object.fromEntries(plan.scenarios.map((scenario) => {
+          const item = this.listed({ ...scenario, why: scenario.labelWhy, price: scenario.price ?? null }, { by: 'analyst', why: scenario.why, question: plan.question });
+          return [scenario.id, this.finish(item, results, scenario.id, run).id];
+        }));
+      }
       analyst.status = 'writing';
       this.pipeline.progress(this.build, 'Simulation: the Analyst is writing the report; the number check reads it.');
       this.pipeline.publish(this.build);
-      const written = await analystReport({ call: this.call(analyst), plan, results, params, thread: analyst.thread });
+      const written = await analystReport({ call: this.call(analyst), plan, results, params, thread: analyst.thread, paybackLimit: record.settings?.paybackLimit });
       this.charge(analyst, written.calls, 'write the report');
       if (!written.report) throw new Error(`the report could not be read: ${written.problems.join('; ')}`);
       Object.assign(analyst, { status: 'reported', report: written.report, unknown: written.unknown, rounds: written.rounds, compact: written.compact });
@@ -686,13 +728,18 @@ export class Simulation {
       ?? record.analyst?.plan?.scenarios.find((item) => item.id === id)
       ?? record.saved.find((item) => item.id === id);
     if (!found) throw new Error(`No scenario "${id}".`);
-    return { name: found.name, set: found.set ?? {} };
+    return { name: found.name, set: found.set ?? {}, changes: found.changes, upgrades: found.upgrades };
   }
 
   /** Whether the 3D line can show these changes on top of the user's own to the line. */
   playable(set) {
     const { settings } = this.record();
     return playable({ ...inputSet(baseParams(this.build), settings?.line ?? {}), ...set });
+  }
+
+  /** What a kept run's file is called after: the scenario, and what it changes (an id may be used again). */
+  tagOf(id, set) {
+    return Object.keys(set).length ? `${id}-${createHash('sha256').update(JSON.stringify(set)).digest('hex').slice(0, 8)}` : id;
   }
 
   /** The seed a run uses. A deterministic run is the same for every seed, so it is kept once, as 1. */
@@ -711,7 +758,7 @@ export class Simulation {
     if (!this.playable(set)) throw new Error(`"${name}" changes a machine count, a phase time or a belt, which the 3D line can't show.`);
     const s = this.seedOf(seed);
     const id = scenario || 'base';
-    const file = path.join(folderOf(this.build), 'logs', `r${record.rev}-${id}-${record.mode}-seed${s}.log.json`);
+    const file = path.join(folderOf(this.build), 'logs', `r${record.rev}-${this.tagOf(id, set)}-${record.mode}-seed${s}.log.json`);
     if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
     const params = applyOverrides(paramsOf(this.build), set);
     const { log, error } = await runModel({ modelPath: modelFile(this.build), params, seed: s, scenario: id, options: { mode: record.mode }, mode: modeOf(this.build) });
@@ -734,7 +781,7 @@ export class Simulation {
     const { name, set, asBuilt = false } = this.scenarioSet(id);
     const s = this.seedOf(seed);
     const { mode } = record;
-    const file = path.join(folderOf(this.build), 'logs', `r${record.rev}-${id}-${mode}-shift2-seed${s}.json`);
+    const file = path.join(folderOf(this.build), 'logs', `r${record.rev}-${this.tagOf(id, set)}-${mode}-shift2-seed${s}.json`);
     const about = { id, name, playable: asBuilt || this.playable(set), set };
     if (existsSync(file)) return { scenario: about, mode, seed: s, ...JSON.parse(readFileSync(file, 'utf8')) };
     const params = applyOverrides(asBuilt ? applySettings(baseParams(this.build), { ...record.settings, line: null }) : paramsOf(this.build), set);
@@ -757,29 +804,42 @@ export class Simulation {
     if (problem) throw new Error(problem);
     if (record.saved.some((item) => item.name.toLowerCase() === name.toLowerCase())) throw new Error(`A saved scenario is already called "${name}".`);
     const n = (record.saved.at(-1)?.n ?? 0) + 1;
-    record.saved = [...record.saved, { id: `saved-${n}`, n, name, set, playable: playable(set), from: input.scenario ?? null, at: now() }];
+    record.saved = [...record.saved, { id: `saved-${n}`, n, name, set, ...(from?.changes ? { changes: from.changes, upgrades: from.upgrades ?? [] } : {}), playable: playable(set), from: input.scenario ?? null, at: now() }];
     this.pipeline.publish(this.build);
     return record.saved.at(-1);
   }
 
   /**
-   * "Save as trial": the overview on the page, with everything it takes to run it again, as a file
-   * in results/trials/ (the pipeline's `trialsDir` in the tests).
+   * "Save as trial": the overview on the page, or one result of the list ({ result: its id }), with
+   * everything it takes to run it again, as a file in results/trials/ (the pipeline's `trialsDir` in
+   * the tests).
    */
   saveTrial(input = {}) {
     const record = this.ready();
-    const { overview } = record;
-    if (overview?.status !== 'done' || overview.rev !== record.rev) throw new Error('Run the shifts on the settings you have now first, then save the trial.');
-    if (!existsSync(this.ranOn(record.mode))) throw new Error('These results are from before trials could be saved: run the shifts again first.');
+    const item = input.result ? record.whatIfs.find((entry) => entry.id === input.result) : null;
+    if (input.result && item?.status !== 'done') throw new Error('That result is not in the list any more.');
+    let kept;
+    if (item) {
+      const file = item.run && path.join(folderOf(this.build), 'what-ifs', path.basename(item.run));
+      if (!file || !existsSync(file)) throw new Error('This result is from before results could be saved as trials: run it again first.');
+      kept = JSON.parse(readFileSync(file, 'utf8'));
+    } else {
+      const { overview } = record;
+      if (overview?.status !== 'done' || overview.rev !== record.rev) throw new Error('Run the shifts on the settings you have now first, then save the trial.');
+      if (!existsSync(this.ranOn(record.mode))) throw new Error('These results are from before trials could be saved: run the shifts again first.');
+      kept = { params: JSON.parse(readFileSync(this.ranOn(record.mode), 'utf8')), settings: record.settings, results: overview.results, experiment: { compare: ['all'], scenarios: [] }, runMs: overview.ms };
+    }
     const documents = documentsOf(this.build);
     const active = activeVersion(this.build);
     const spent = this.build.ledger ?? [];
-    const { name } = overview.results;
+    const { name } = kept.results;
     const trial = makeTrial({
-      name: input.name, notes: input.notes, documents, results: overview.results, settings: record.settings,
+      name: input.name, notes: input.notes, documents, results: kept.results, settings: kept.settings,
       line: { id: active.line, name, version: active.n === 1 ? 'original' : `v${active.n}`, documentRevision: documents?.lineSpec?.meta?.revision ?? null, build: this.build.id },
-      params: JSON.parse(readFileSync(this.ranOn(record.mode), 'utf8')), modelText: readFileSync(modelFile(this.build), 'utf8'), ranIn: modeOf(this.build),
-      experiment: { compare: ['all'], scenarios: [] }, runMs: overview.ms,
+      params: kept.params, modelText: readFileSync(modelFile(this.build), 'utf8'), ranIn: modeOf(this.build),
+      experiment: kept.experiment, runMs: kept.runMs ?? null,
+      // What was tried and why: the engineer's own what-if, or the Analyst's reason for it.
+      tried: item && { scenario: item.scenario.id, name: item.name, by: item.by, question: item.question, why: item.why, changes: item.changes.map(({ target, field, was, to, source, text, label }) => ({ target, field, from: was, to, source, text, label })), upgrades: item.upgrades, price: item.price, label: item.label },
       // What the agents took to make this line, over the whole build (0 on Mock).
       agent: { costUsd: Math.round(spent.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0) * 1e4) / 1e4, minutes: Math.round(spent.reduce((sum, entry) => sum + (entry.ms ?? 0), 0) / 600) / 100 },
     });

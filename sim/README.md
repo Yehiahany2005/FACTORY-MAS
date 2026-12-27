@@ -426,27 +426,57 @@ Once the Sim validator has accepted a line's model, the Station Builder's fifth 
 D48). It first runs the **overview** by itself: the base case, every investment and the line
 without breakdowns, as one exact shift each, or 30 random shifts each when you switch the mode
 (KPIS.md, "Two ways to run"; each mode keeps its own results) (`runExperiment` in `agent/sim/python.mjs`, the same
-`experiment.py` as `--runs`). The page shows KPI cards, four charts, investments and what-ifs
-against the base case, the settings, and the Analyst. Every number is read from `results.json`.
+`experiment.py` as `--runs`). The page shows KPI cards, four charts, the Analyst tab (questions,
+what-ifs, upgrades and one list of their results), and the settings. Every number is read from `results.json`.
 The settings hold the shift, the money and every number of the line, each marked with where it came
 from; "Save as trial" keeps the results in `results/trials/` (FORMAT.md, "Trials").
 
 **The Analyst** (`agent/sim/analyst.mjs`) never computes a number:
 
 1. A question becomes a **plan**: `question`, `type` (investment, capacity, bottleneck,
-   breakdowns, whatif), `kpis`, `scenarios` (an investment by its id, or
-   `{ "id", "name", "set": { "/json/pointer": value } }`), `runs` (10–100), `horizon` (shift or
-   week), `assumptions`. Or a question back.
-2. **The checklist, in code** (`checkPlan`): 7 checks; a scenario may change only what exists in
-   `params.json`, keep capacities whole and `min ≤ typical ≤ max`, and the plan must say so when
-   the shift or the money rates are assumed. A failing plan goes back at most twice.
+   breakdowns, whatif), `kpis`, `scenarios` (at most 6, each `{ id, name, why, upgrades, changes }`:
+   upgrades by their id, changes as `{ target, field, to }`), `runs` (10–100), `horizon` (shift or
+   week), `assumptions`. Or a question back. It is told what this line can change and which upgrades
+   it has the equipment for, each with its price and what the line would need for it.
+2. **The checklist, in code** (`checkPlan`): 9 checks. Among them: only changes this line can take
+   and upgrades it has the equipment for; a reason (`why`) for each experiment; no price or amount
+   of money that isn't the catalogue's or the user's own; and the plan must say so when the shift
+   or the money rates are assumed. A failing plan goes back at most twice.
 3. **Run it** (the user): `experiment.py --scenarios <file>` with the plan's scenarios, runs and
    seeds.
 4. **The report**, written from a compact copy of the results, then **the number check**: every
    number in it must be in those results (a share also as a percentage), at the precision written,
    or be one of the line's own numbers; at most 2 rewrites; what is left is flagged on the page.
 
-The same thing from the terminal, with a scenarios file:
+5. **The results** join the same list as the user's what-ifs, each with its `why`, and any of them
+   can become a version of the line ("Build this version").
+
+**What-ifs** (`agent/sim/what-if.mjs`) use no AI: up to 12 changes at once to stations (machines,
+times, a machine's own speed, scrap, stops), belts, the shift's length and its breaks, in the change
+format of `agent/sim/changes.mjs`. A machine's speed moves only that machine's steps: a camera twice
+as fast takes 1.5 s off the toy car's check, and the rest of the station stays as it was. Each result
+says what the line would need: ready now, updates the scene, needs a station build, or
+**simulation only** (the 3D line can't show it, so it can't become a version).
+
+**Upgrades** (`agent/sim/upgrades.mjs`) are changes with a price, listed only where the equipment
+exists:
+
+| Upgrade | What it changes |
+|---|---|
+| Faster robot | that robot's own steps, 1.25 times as fast |
+| Faster inspection camera | the checking time only, halved |
+| Second machine | the station's capacity (simulation only) |
+| Bigger buffer | the places on a belt |
+| More reliable parts, quicker repair | the MTBF, or the MTTR, of a stop |
+| Better tooling | the scrap rate, halved |
+
+Price, amount, added power, equipment and source can be edited. The starting prices and amounts are
+guesses and stay marked **assumed** until a source is given; power is never guessed. A result is
+"worth it" when it pays back within the limit (500 shifts unless you change it), "doesn't pay back in
+time" beyond it, and "not clear" when, on random shifts, its gain may be luck (`src/sim/worth.js`,
+shared by the page and the Analyst).
+
+The Analyst's experiment from the terminal, with a scenarios file:
 
 ```bash
 echo '[{"id": "faster-st2-repair", "name": "ST2 repaired in 15 s", "set": {"/stations/1/breakdowns/0/mttr": 15}}]' > /tmp/scenarios.json
@@ -526,8 +556,11 @@ The JS side (`npm test`):
 - `agent/server/server.test.mjs` ("the simulation of a line"): the settings, the Mock answers, a
   skipped simulation, and with `sim/.venv` the whole replay of the toy line with the one-fix set
   (the 3D line recorded for real), then "Model again". ("the Simulation step"): the settings form
-  checked by code, the what-if form, which scenarios play in 3D, and with `sim/.venv` the whole
-  step on Mock (overview, what-if, the Analyst's plan and report, a played log, new settings).
+  checked by code, which scenarios play in 3D, the catalogue's prices and payback limit, and with `sim/.venv` the whole
+  step on Mock (overview, what-if, the Analyst's plan and report, a played log, new settings), and a
+  camera upgrade, a buffer change and both together in each mode.
+- `agent/sim/what-if.test.mjs`: several changes at once, a machine's own steps, every refusal, the
+  catalogue by equipment, its prices and "worth it".
 - `agent/sim/analyst.test.mjs` (batch 6): the checklist (each kind of problem), the number check,
   a plan repaired, and with `sim/.venv` a real experiment: the saved report passes first time, an
   invented one ("430", "2,100") is caught after two rewrites.

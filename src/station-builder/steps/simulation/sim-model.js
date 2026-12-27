@@ -230,7 +230,9 @@ export const analystNow = (analyst) => ANALYST_STATUS[analyst?.status] ?? null;
 export function planScenarios(analyst) {
   return (analyst?.plan?.scenarios ?? []).map((s) => ({
     id: s.id, name: s.name, kind: s.kind, price: s.price ?? null, playable: Boolean(analyst.playable?.[s.id]),
-    changes: Object.entries(s.set ?? {}).map(([pointer, value]) => `${pointer} = ${JSON.stringify(value)}`),
+    why: s.why ?? null, label: s.label ?? null, labelWhy: s.labelWhy ?? null, assumed: (s.upgrades ?? []).some((item) => item.assumed),
+    // In words; a plan from before those were kept has only the numbers' places in the model.
+    changes: s.changes?.length ? s.changes.map((change) => change.text) : Object.entries(s.set ?? {}).map(([pointer, value]) => `${pointer} = ${JSON.stringify(value)}`),
   }));
 }
 

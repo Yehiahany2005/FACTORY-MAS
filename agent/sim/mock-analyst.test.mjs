@@ -3,22 +3,29 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { allowedNumbers, analystPrompt, checkPlan, compactResults, numberCheck, overviewOf, scenariosOf } from './analyst.mjs';
+import { GENERATED, loadLine } from './params.mjs';
 import { hasLocalPython, runExperiment } from './python.mjs';
 import { planFor, reportFor } from './mock-analyst.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const params = JSON.parse(readFileSync(path.join(REPO, 'sim/models/toy-car-line-sonnet/params.json'), 'utf8'));
-const overview = { bottleneck: params.stations[2].id };
-const plan = (question, more = {}) => planFor(question, { params, overview, ...more });
+const docs = loadLine(path.join(GENERATED, 'toy-car-line-sonnet'));
+const [DRILL, AXLE, CHECK] = params.stations.map((station) => station.id);
+const overview = { bottleneck: CHECK };
+const plan = (question, more = {}) => planFor(question, { params, docs, overview, ...more });
+const change = (id, target, field, to) => expect.objectContaining({ id, changes: [{ target, field, to }], why: expect.any(String) });
 
 describe('the Analyst on Mock, by plain rules (D52)', () => {
   it('plans each kind of question it knows, and the checklist passes every plan', () => {
     const cases = [
-      ['Should we buy a second ST3 machine?', 'investment', [{ investment: 'second-st3' }]],
-      ['What if ST2 were 20 % faster?', 'whatif', [expect.objectContaining({ id: 'faster-st2', set: expect.objectContaining({ '/stations/1/phases/work/typical': 6.08 }) })]],
-      ['What if ST3 had a second machine?', 'whatif', [expect.objectContaining({ id: 'more-machines-st3', set: { '/stations/2/resources/cell/capacity': 2 } })]],
-      ['What if repairs at ST2 took half as long?', 'whatif', [expect.objectContaining({ set: { '/stations/1/breakdowns/0/mttr': 15 } })]],
-      ['What if ST3 scrapped 2 %?', 'whatif', [expect.objectContaining({ set: { '/stations/2/scrapRate': 0.02 } })]],
+      ['Should we buy a second ST3 machine?', 'investment', [expect.objectContaining({ id: 'second-st3', upgrades: ['second-st3'], why: expect.stringContaining('ST3 is the station that limits the line') })]],
+      ['What if ST2 were 20 % faster?', 'whatif', [change('faster-st2', AXLE, 'phase:work', 6.08)]],
+      ['What if ST3 had a second machine?', 'whatif', [change('more-machines-st3', CHECK, 'machines', 2)]],
+      ['What if repairs at ST2 took half as long?', 'whatif', [change('quicker-repair-st2', AXLE, 'mttr:0', 15)]],
+      ['What if ST3 scrapped 2 %?', 'whatif', [change('less-scrap-st3', CHECK, 'scrapRate', 0.02)]],
+      ['Should we buy a faster camera for ST3?', 'investment', [expect.objectContaining({ id: 'camera-st3', upgrades: ['camera-st3'] })]],
+      ['What if the belt after ST1 held 5 cars?', 'whatif', [change('buffer', `belt:${DRILL}`, 'capacity', 5)]],
+      ['What if the shift lasted 10 hours?', 'whatif', [change('shift', 'line', 'lengthHours', 10)]],
       ['Which station is the bottleneck?', 'bottleneck', []],
       ['What do breakdowns cost us a week?', 'breakdowns', []],
       ['Can we reach the target every shift?', 'capacity', []],
@@ -27,14 +34,20 @@ describe('the Analyst on Mock, by plain rules (D52)', () => {
       const reply = plan(question);
       expect(reply.reply, question).toBe('plan');
       expect(reply.plan, question).toMatchObject({ type, scenarios });
-      expect(checkPlan(reply.plan, params).problems, question).toEqual([]);
+      expect(checkPlan({ ...reply.plan, message: reply.message }, params, { docs }).problems, question).toEqual([]);
     });
     expect(plan('What do breakdowns cost us a week?').plan.horizon).toBe('week');
   });
 
+  it('tries every upgrade a station has when asked what would lift it, and says what the line can\'t have', () => {
+    expect(plan('What would lift output at ST3, the bottleneck?').plan.scenarios.map((item) => item.id)).toEqual(['camera-st3', 'second-st3', 'reliable-st3', 'repair-st3', 'tooling-st3']);
+    expect(plan('Should we buy a faster robot for ST3?')).toMatchObject({ reply: 'ask', message: expect.stringContaining('ST3 has no robot') });
+    expect(plan('What if the belt after ST1 held 900 cars?')).toMatchObject({ reply: 'ask', message: expect.stringContaining('between 1 and 200') });
+  });
+
   it('uses a saved scenario by its name, and asks back when it can\'t tell', () => {
     const saved = [{ name: 'Quick repairs', set: { '/stations/1/breakdowns/0/mttr': 10 } }];
-    expect(plan('Run Quick repairs please', { saved }).plan.scenarios).toEqual([{ id: 'saved-scenario', name: 'Quick repairs', set: saved[0].set }]);
+    expect(plan('Run Quick repairs please', { saved }).plan.scenarios).toMatchObject([{ id: 'saved-scenario', name: 'Quick repairs', set: saved[0].set }]);
     expect(plan('hi')).toMatchObject({ reply: 'ask', message: expect.stringMatching(/What if ST2 were 20 % faster/) });
     expect(plan('what about ST2?').message).toMatch(/^What should change at ST2\?/);
   });
@@ -73,15 +86,15 @@ describe('the Analyst on one exact shift (deterministic mode)', () => {
 
   it.skipIf(!hasLocalPython())('reports without a range, every number from the results', async () => {
     const modelPath = path.join(REPO, 'sim/models/toy-car-line-sonnet/model.py');
-    for (const question of ['Should we buy a second ST3 machine?', 'What do breakdowns cost us?', 'Can we reach the target every shift?', 'Which station is the bottleneck?']) {
-      const checked = checkPlan(planFor(question, { mode: 'deterministic', params, overview }).plan, params, { mode: 'deterministic' });
+    for (const question of ['Should we buy a second ST3 machine?', 'What do breakdowns cost us?', 'Can we reach the target every shift?', 'Which station is the bottleneck?', 'What would lift output at ST3?', 'Should we buy a faster camera for ST3?', 'What if the shift lasted 10 hours?']) {
+      const checked = checkPlan(planFor(question, { mode: 'deterministic', params, docs, overview }).plan, params, { mode: 'deterministic', docs });
       const { results } = await runExperiment({ modelPath, params, scenarios: scenariosOf(checked.plan), runMode: 'deterministic' });
       expect(overviewOf(results).mode).toBe('deterministic');
       const compact = compactResults(results, checked.plan, params);
       const report = reportFor(checked.plan, compact);
       const text = [report.answer, ...report.sections.map((section) => section.text)].join(' ');
       expect(text, question).not.toMatch(/range|of the shifts|–/);
-      expect(numberCheck(text, allowedNumbers(compact, params)), question).toEqual({ ok: true, unknown: [] });
+      expect(numberCheck(text, allowedNumbers(compact, params, [checked.plan.scenarios.flatMap((item) => item.changes.map((entry) => entry.to))])), question).toEqual({ ok: true, unknown: [] });
     }
   }, 60_000);
 });

@@ -12,23 +12,28 @@
  *                        phase:<intake|work|output> (seconds), machines, remove (to: null, or
  *                        { rebuild: true } when the next station must be built again)
  *              belt      capacity (places), gap (its length in metres)
- *     from     what it was (filled in here; a stale one is refused)
+ *     from     what it was (filled in here; a stale one is refused). A pace has `base` instead: the
+ *              seconds a unit the machine's steps took when it was asked
  *     source   who asked: 'you', 'whatif', 'analyst', 'upgrade', 'optimizer'
  *
  * Each change gets one label (LABELS): 'ready' new numbers, the simulation runs again; 'scene' the
- * program writes the line's files again; 'build' a builder agent makes a station; 'no' refused,
- * with the reason.
+ * program writes the line's files again; 'build' a builder agent makes a station; 'sim' only the
+ * simulation can have it (what-if.mjs gives this one); 'no' refused, with the reason.
  *
  *   applyChanges(docs, changes)       docs = { lineSpec, stationSpecs } → { docs, results: [{ change,
  *                                     text, label, why, simulate?, writer? }], problems }
  *                                     simulate: refused for the line, but a what-if can try it;
+ *                                     same: refused because it is so already;
  *                                     writer: [{ id, request }] what the document writer must finish
  *   needsBuild(one, two)              whether a station whose code was made from document `one` has to
  *                                     be built again for document `two`
  *   changeOptions(docs)               the changes a form can offer, with today's values
  *   affects(before, after)            what a pair of document sets needs: { label, items: [{ code,
  *                                     id, label, text }], build: [station ids], added, removed }
- *   overridesOf(params, changes)      the changes to numbers as { '/json/pointer': value }
+ *   overridesOf(params, changes, stationSpecs)  the changes as { '/json/pointer': value }; the station
+ *                                     documents are needed for a machine's or a step's pace only
+ *   stepsMoved(spec, change)          the steps a pace or step change moves, and the seconds it adds
+ *                                     to each simulated phase → { steps, phases, seconds (now) }
  *   changesFromSet(params, set)       the other way round, for a what-if that becomes a version
  */
 import { resolvePointer, validateSpec } from '../../src/spec/validateSpec.js';
@@ -37,8 +42,8 @@ import { layoutLine } from '../../src/station/kit/LineLayout.js';
 import { lineFields } from '../spec-writer/line-fields.mjs';
 import { describeChanges, diffSpecs } from '../spec-writer/patch.mjs';
 
-export const LABELS = Object.freeze({ ready: 'Ready now', scene: 'Updates the scene', build: 'Needs a station build', no: 'Not possible' });
-const ORDER = ['ready', 'scene', 'build', 'no'];
+export const LABELS = Object.freeze({ ready: 'Ready now', scene: 'Updates the scene', build: 'Needs a station build', sim: 'Simulation only', no: 'Not possible' });
+const ORDER = ['ready', 'scene', 'build', 'sim', 'no'];
 /** The label that asks for the most of these. */
 export const heaviest = (labels) => labels.reduce((worst, label) => (ORDER.indexOf(label) > ORDER.indexOf(worst) ? label : worst), 'ready');
 
@@ -120,7 +125,7 @@ function repace(spec, chosen, factor, what) {
   // The 3D finds a step by its name. One it moves in several parts is only found by its state, so
   // everything in that state has to change alike.
   const stuck = chosen.find((step) => SEVERAL.has(step.action) && spec.process.steps.some((other) => other.state === step.state && other.duration > 0 && !durations.has(other.id)));
-  if (stuck) throw new Refused(`"${stuck.name}" is several movements in the 3D, together with other steps, so it can't be sped up or slowed down on its own. Ask for it as a change to the station instead: that builds the station again.`, { label: 'build' });
+  if (stuck) throw new Refused(`"${stuck.name}" is several movements in the 3D, together with other steps, so it can't be sped up or slowed down on its own. Ask for it as a change to the station instead: that builds the station again.`, { label: 'build', simulate: true });
   retime(spec, durations);
 }
 
@@ -245,7 +250,7 @@ function make(docs, change, said) {
   const { target, field, to } = change;
   const stale = (from) => {
     if (change.from !== undefined && JSON.stringify(change.from) !== JSON.stringify(from)) throw new Refused(`This was asked when it was ${JSON.stringify(change.from)}; it is ${JSON.stringify(from)} now. Ask again.`);
-    if (JSON.stringify(from) === JSON.stringify(to) && field !== 'remove') throw new Refused('That is what it is already.');
+    if (JSON.stringify(from) === JSON.stringify(to) && field !== 'remove') throw new Refused('That is what it is already.', { same: true });
     return from;
   };
 
@@ -367,8 +372,10 @@ function make(docs, change, said) {
       if (!steps.length) throw new Refused(`${code}'s ${item.name ?? which} has no step whose time it decides${spec.process.steps.some((step) => uses(step, which)) ? ' (a belt\'s ride follows from its speed)' : ''}.`);
       number(to, { min: PACE[0], max: PACE[1], what: 'How fast the machine works (1 = as now)' });
       stale(1);
-      if (near(to, 1)) throw new Refused('That is what it is already.');
+      if (near(to, 1)) throw new Refused('That is what it is already.', { same: true });
       const was = motion(spec, (step) => steps.includes(step));
+      // "Twice as fast" is as it was when asked: a line that has been sped up since would get it twice.
+      if (change.base !== undefined && !near(change.base, round(was))) throw new Refused(`This was asked when ${code}'s ${item.name ?? which} took ${change.base} s a unit; it takes ${round(was, 2)} s now. Ask again.`);
       repace(spec, steps, 1 / to, `${code}'s ${item.name ?? which}`);
       return { from: 1, text: `${code} ${item.name ?? which}: ${to} times as fast (${round(was, 2)} → ${round(motion(spec, (step) => steps.some(({ id }) => id === step.id)), 2)} s a unit)`, label: 'scene', why: 'The machine moves at the new pace in the 3D too.' };
     }
@@ -569,13 +576,45 @@ function beltWords(before, after) {
   return after.stations.filter(({ id }) => JSON.stringify(was.get(id)) !== JSON.stringify(now.get(id))).map(({ id, code }) => ({ id: 'line', code: 'Line', label: 'scene', text: `The belt after ${code}: ${says(now.get(id))} (it was ${says(was.get(id))})` }));
 }
 
-/** The pointer of each change to a number, for a what-if. One that has none (add, remove, a step) is refused. */
-export function overridesOf(params, changes) {
+/** The steps a change of pace moves, and the seconds it adds to each phase (less than 0: faster). */
+export function stepsMoved(spec, { field, to }) {
+  const [kind, which] = field.split(':');
+  const steps = spec.process.steps.filter((step) => step.duration > 0 && !isRide(step) && (kind === 'step' ? step.id === which : uses(step, which)));
+  const longer = (step) => (kind === 'step' ? to - step.duration : step.duration / to - step.duration);
+  const phases = {};
+  // As retime() counts them: only the steps every good unit goes through in a line.
+  steps.filter((step) => motion(spec, (other) => other === step) > 0).forEach((step) => { phases[step.phase] = round((phases[step.phase] ?? 0) + longer(step)); });
+  return { steps: steps.map((step) => step.id), phases, seconds: round(motion(spec, (step) => steps.includes(step))) };
+}
+
+const quarter = (hours) => Math.max(0.25, Math.round(hours * 4) / 4);
+const minutesOf = (breaks) => (breaks ?? []).reduce((sum, item) => sum + item.minutes, 0);
+
+/** The breaks of a shift with another length or other minutes of break: each keeps its place in the shift. */
+function breaksFor(shift, { lengthHours = shift.lengthHours, breakMinutes = minutesOf(shift.breaks) }) {
+  const total = minutesOf(shift.breaks);
+  const breaks = total > 0
+    ? shift.breaks.map((item) => ({ ...item, afterHours: lengthHours === shift.lengthHours ? item.afterHours : quarter((item.afterHours * lengthHours) / shift.lengthHours), minutes: round((item.minutes * breakMinutes) / total, 2) }))
+    : [{ name: 'Break', afterHours: quarter(lengthHours / 2), minutes: breakMinutes }];
+  const kept = breaks.filter((item) => item.minutes > 0);
+  kept.forEach((item, i) => {
+    const end = i + 1 < kept.length ? kept[i + 1].afterHours : lengthHours;
+    if (item.afterHours * 60 + item.minutes > end * 60) throw new Error(`${breakMinutes} minutes of break don't fit in a shift of ${lengthHours} hours.`);
+  });
+  return kept;
+}
+
+/** The pointers of the changes, for a what-if. One that has none (add, remove) is refused. */
+export function overridesOf(params, changes, stationSpecs = null) {
   const set = {};
-  changes.forEach(({ target, field, to }) => {
+  const shift = {};
+  const moved = new Map(); // station index → { steps, phases }
+  changes.forEach((change) => {
+    const { target, field, to } = change;
     const refuse = () => { throw new Error(`"${field}" of ${target} can't be tried as a number of the simulation: make it a version of the line.`); };
     if (target === 'line') {
-      const pointer = { targetPerShift: '/operations/target/perShift', runSize: '/runSize', lengthHours: '/operations/shift/lengthHours', ...Object.fromEntries(Object.keys(MONEY).map((key) => [key, `/economics/${key}`])) }[field];
+      if (field === 'lengthHours' || field === 'breakMinutes') { shift[field] = to; return; }
+      const pointer = { targetPerShift: '/operations/target/perShift', runSize: '/runSize', ...Object.fromEntries(Object.keys(MONEY).map((key) => [key, `/economics/${key}`])) }[field];
       if (!pointer) refuse();
       set[pointer] = to;
       return;
@@ -599,8 +638,32 @@ export function overridesOf(params, changes) {
     else if (kind === 'phase' && station.phases[which]) {
       const p = station.phases[which];
       Object.assign(set, { [`${at}/phases/${which}/min`]: round((p.min * to) / p.typical), [`${at}/phases/${which}/typical`]: round(to), [`${at}/phases/${which}/max`]: round((p.max * to) / p.typical) });
+    } else if (['pace', 'step'].includes(kind) && stationSpecs?.[target]) {
+      const { steps, phases } = stepsMoved(stationSpecs[target], change);
+      if (!steps.length) refuse();
+      const sofar = moved.get(index) ?? { steps: new Set(), phases: {} };
+      if (steps.some((id) => sofar.steps.has(id))) throw new Error(`Two of these changes speed up the same steps of ${station.code}: choose one of them.`);
+      steps.forEach((id) => sofar.steps.add(id));
+      Object.entries(phases).forEach(([phase, more]) => { sofar.phases[phase] = (sofar.phases[phase] ?? 0) + more; });
+      moved.set(index, sofar);
     } else refuse();
   });
+  // A machine's own pace moves its seconds of a phase and leaves the rest of the phase alone.
+  moved.forEach(({ phases }, index) => Object.entries(phases).forEach(([phase, more]) => {
+    const station = params.stations[index];
+    const p = station.phases[phase];
+    if (!p || near(more, 0)) return;
+    const at = `/stations/${index}/phases/${phase}`;
+    if (`${at}/typical` in set) throw new Error(`${station.code}'s ${phase} time is set, and one of its machines is sped up as well: choose one of them.`);
+    if (!(p.min + more > 0)) throw new Error(`${station.code}'s ${phase} time is set to ${p.typical} s, which is less than this would save.`);
+    ['min', 'typical', 'max'].forEach((key) => { set[`${at}/${key}`] = round(p[key] + more); });
+  }));
+  if (Object.keys(shift).length) {
+    const now = params.operations.shift;
+    if (shift.lengthHours !== undefined) set['/operations/shift/lengthHours'] = shift.lengthHours;
+    const breaks = breaksFor(now, shift);
+    if (JSON.stringify(breaks) !== JSON.stringify(now.breaks ?? [])) set['/operations/shift/breaks'] = breaks;
+  }
   return set;
 }
 
@@ -611,6 +674,11 @@ export function changesFromSet(params, set, source = 'whatif') {
   const lineKeys = { '/operations/target/perShift': 'targetPerShift', '/runSize': 'runSize', '/operations/shift/lengthHours': 'lengthHours', ...Object.fromEntries(Object.keys(MONEY).map((key) => [`/economics/${key}`, key])) };
   Object.entries(set).forEach(([pointer, to]) => {
     if (lineKeys[pointer]) { changes.push({ target: 'line', field: lineKeys[pointer], to, source }); return; }
+    if (pointer === '/operations/shift/breaks') {
+      // Breaks that only moved along with the shift's length are no change of their own.
+      if (minutesOf(to) !== minutesOf(params.operations.shift.breaks)) changes.push({ target: 'line', field: 'breakMinutes', to: minutesOf(to), source });
+      return;
+    }
     const [, list, index, part, which, last] = pointer.split('/');
     const item = params[list]?.[index];
     if (list === 'belts' && part === 'capacity' && item) { changes.push({ target: `belt:${item.from}`, field: 'capacity', to, source }); return; }

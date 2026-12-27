@@ -107,6 +107,14 @@ describe('editing a line', () => {
     expect(existsSync(folder)).toBe(false);
     await versions().edit({ set: { '/belts/0/capacity': 6 } });
     expect(build.versions.draft.steps[0]).toMatchObject({ source: 'whatif', text: expect.stringContaining('23 → 6') });
+    versions().discard();
+
+    // An upgrade tried in the simulation, as its changes: the camera's check only, and only once.
+    const camera = [{ target: CHECK, field: 'step:camera-check', from: 3, to: 1.5, source: 'upgrade' }];
+    await versions().edit({ changes: [...camera, { target: CHECK, field: 'scrapRate', to: 0.05, source: 'whatif' }] });
+    expect(build.versions.draft.steps[0]).toMatchObject({ source: 'upgrade', text: 'ST3 Camera checking four wheels: 3 → 1.5 s' }); // the scrap was 5 % already
+    expect(() => versions().edit({ changes: camera })).toThrow('Ask again');
+    expect(() => versions().edit({ changes: [{ target: CHECK, field: 'machines', to: 2, source: 'upgrade' }] })).toThrow('side by side');
   });
 
   it('settles a draft the server stopped in the middle of', async () => {

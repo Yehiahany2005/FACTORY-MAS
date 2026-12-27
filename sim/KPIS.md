@@ -120,6 +120,7 @@ shifts** (`--runs`) on seeds 1–30:
 
 - **Investments.** `economics.investments` lists them with a price. `--compare <id>` (or `all`)
   runs one. params.mjs adds one by default: a second machine at the bottleneck.
+  On the page every upgrade of the catalogue can be tried the same way (README.md, "Upgrades").
 - **Your own.** `--what-if 'name={"/pointer": value}'`.
 - **The reference.** A run without breakdowns is always added (`--no-reference` skips it).
 
@@ -134,7 +135,7 @@ changes nothing differs by exactly 0 (tested).
 | Answer | How |
 |---|---|
 | A scenario against the base case | the paired difference of output, OEE, throughput, contribution, downtime minutes and lead time |
-| **Payback** of an investment | price ÷ its mean gain in contribution per shift, in shifts and in weeks; "never" if it gains nothing |
+| **Payback** of an investment | price ÷ its mean gain in contribution per shift, in shifts and in weeks; "never" if it gains nothing. The page calls it worth it within 500 shifts, a limit you can change |
 | **What breakdowns cost** | the paired difference to the reference run without breakdowns: units lost per shift and per week; money = those units × margin + the base case's downtime cost |
 
 ### The toy-car line, 30 shifts (rates assumed)
