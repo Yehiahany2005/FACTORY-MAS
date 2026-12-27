@@ -25,6 +25,7 @@ import { chmodSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { linkProblems } from '../../src/spec/lineLinks.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const SIM = path.join(REPO, 'sim');
@@ -92,6 +93,12 @@ export function errorLine(stderr) {
   return lines.at(-1) ?? 'no output';
 }
 
+/** Why the simulation won't run these params: the belts don't join the stations into one line. */
+function linkError(params) {
+  const broken = linkProblems({ stations: params.stations ?? [], links: params.belts ?? [] });
+  return broken.length ? `the stations are not joined into one line: ${broken.map(({ message }) => message).join('; ')}` : null;
+}
+
 /**
  * Runs a model on these params once and returns its twinlog, or { error } (the run failed, timed
  * out or wrote no log). options: { variability, breakdowns, scrap } (false switches one off),
@@ -99,6 +106,8 @@ export function errorLine(stderr) {
  * { shift: true } for one shift instead of runSize units (the log then carries `shift`).
  */
 export async function runModel({ modelPath, params, seed = 7, options = {}, overrides = {}, scenario = 'base', timeline = false, mode = 'local', timeoutMs = TIMEOUT_MS }) {
+  const broken = linkError(params);
+  if (broken) return { error: broken };
   const work = workFolder(modelPath);
   try {
     const paramsFile = path.join(work, 'params.json');
@@ -143,6 +152,8 @@ export async function lintModel(modelPath, { mode = 'local', timeoutMs = 20_000 
  * seeds, or with `runMode` 'deterministic' one exact shift each. → { results } (twinsim-results v1, sim/FORMAT.md) or { error }.
  */
 export async function runExperiment({ modelPath, params, scenarios = [], compare = [], runs = 30, runMode = 'seeds', mode = 'local', timeoutMs = 300_000 }) {
+  const broken = linkError(params);
+  if (broken) return { error: broken };
   const work = workFolder(modelPath);
   try {
     const paramsFile = path.join(work, 'params.json');

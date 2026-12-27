@@ -77,7 +77,9 @@ case "${1:-}" in
 esac
 [ $# -eq 0 ] || die "$USAGE"
 
-GENERATED="$REPO/src/station/generated"
+# Where the lines are on this computer: a version of a line is built in src/station/drafts/ (the agent
+# server sets it). Inside the container a line is always in src/station/generated/.
+GENERATED="${TWINGEN_LINES_DIR:-$REPO/src/station/generated}"
 PROMPT_FILE="$PILOT/PROMPT.md"
 EXTRA_MOUNTS=()
 if [ "$MODE" = station ]; then

@@ -4,6 +4,14 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- **Edit line: versions of a line.** A new tab on the Simulation page changes a built line: numbers,
+  machine speeds, belts, taking any station out, adding one, or a request in words. Every change says
+  what it affects, and a set of changes becomes a new version with its own documents, simulation and
+  3D, tested beside the version it came from. Any version can be made the default, with a reason, and
+  going back works the same way. "Revise" on the approved documents leads there; looks saved in the
+  Part editor join the same list. `npm run layout-diff` compares a line's document, SimPy and 3D.
+- **A full belt stays full through a break.** A station that waited for a unit could take one during a
+  break, which let one unit too many onto a full belt in SimPy. The three lines' results are unchanged.
 - **Simulation: exact shift, own inputs, trials.** The Simulation page now starts on one exact
   shift worked out from the averages; the 30 random shifts are one click away and unchanged. The
   target and prices come from the approved documents, every number of a line can be set on the

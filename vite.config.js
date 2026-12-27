@@ -18,7 +18,7 @@ export default defineConfig({
   },
   server: {
     // Versions of a line being edited are new folders, never changed files: nothing to reload for.
-    watch: { ignored: ['**/src/station/drafts/**', '**/agent/edits/**', '**/agent/builds/**'] },
+    watch: { ignored: ['**/src/station/drafts*/**', '**/agent/edits/**', '**/agent/builds/**'] },
     proxy: {
       '/agent-api': { target: AGENT_URL, changeOrigin: false },
     },

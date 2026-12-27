@@ -36,11 +36,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stationFolder } from '../line-builder/line-files.mjs';
+import { linkProblems } from '../../src/spec/lineLinks.js';
 import { documentInputs } from './documents.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
-export const GENERATED = path.join(REPO, 'src/station/generated');
+/** Where the built lines are; the tests put a folder of their own beside it. */
+export const GENERATED = process.env.TWINGEN_GENERATED ?? path.join(REPO, 'src/station/generated');
 
 export const PARAMS_FORMAT = 'twinsim-params';
 export const PARAMS_VERSION = 1;
@@ -182,8 +184,9 @@ function stationParams(entry, spec) {
     gives: entry.gives,
     resources,
     phases,
-    breakdowns: simulation.breakdowns.map(({ resource, name, mtbf, mttr, planned }) => ({ resource, name, mtbf, mttr, ...(planned === undefined ? {} : { planned }) })),
+    breakdowns: simulation.breakdowns.map(({ resource, name, mtbf, mttr, planned, inBreak }) => ({ resource, name, mtbf, mttr, ...(planned === undefined ? {} : { planned }), ...(inBreak === undefined ? {} : { inBreak }) })),
     scrapRate: simulation.scrapRate ?? 0,
+    ...(simulation.powerKw === undefined ? {} : { powerKw: simulation.powerKw }),
     stateToPhase: stateToPhase(spec),
   };
 }
@@ -192,6 +195,8 @@ function stationParams(entry, spec) {
 export function buildParams({ lineJson, lineSpec = null, stationSpecs }) {
   const said = documentInputs({ lineSpec, stationSpecs, order: lineJson.stations.map((entry) => entry.id) });
   const { belt } = lineJson;
+  const broken = linkProblems({ stations: lineJson.stations, links: lineJson.belts ?? [] });
+  if (broken.length) throw new Error(`The stations of ${lineJson.line} are not joined into one line: ${broken.map(({ message }) => message).join('; ')}.`);
   const stations = lineJson.stations.map((entry) => stationParams(entry, stationSpecs[entry.id]));
   const label = Object.fromEntries(stations.map((station) => [station.id, station.label]));
   const expected = Number(lineJson.expectedRunSeconds) || 0;

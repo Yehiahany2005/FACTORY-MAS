@@ -29,6 +29,7 @@ function survey(builds) {
   const replying = [];
   for (const b of builds) {
     if (b.buildStatus === 'running') running.push({ id: b.id, stage: 'build', who: 'Builder' });
+    if (b.versionStatus === 'running') running.push({ id: b.id, stage: 'version', who: 'Builder' });
     if (b.reviewStatus === 'running') running.push({ id: b.id, stage: 'review', who: 'Reviewer' });
     if (b.busy && UNSTOPPABLE.has(b.busy.role)) replying.push(WHO[b.busy.role]);
   }

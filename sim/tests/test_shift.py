@@ -94,6 +94,16 @@ def test_no_station_starts_a_unit_in_the_break_and_nothing_happens_after_the_shi
     assert log['shift'] == {'start': 0, 'end': 28800, 'plannedSeconds': 27000, 'breaks': [{'name': 'Break', 'start': 14400, 'end': 16200}]}
 
 
+def test_a_full_belt_stays_full_through_the_break(toy_params):
+    """A unit the next station waits for keeps its place on the belt until the break is over."""
+    toy_params['belts'][0]['capacity'] = 2
+    log, _, params = shift_run(toy_params, seed=7)
+    belt, on = toy_params['belts'][0]['id'], 0
+    for event in log['events']:
+        on += (event['kind'] == 'leave' and event.get('belt') == belt) - (event['kind'] == 'arrive' and event.get('source') == belt)
+        assert 0 <= on <= 2, event
+
+
 def test_the_supply_never_runs_out_in_a_shift(toy_params):
     log, _, _ = shift_run(toy_params)
     assert sum(1 for e in log['events'] if e['kind'] == 'release') > toy_params['runSize'] * 50

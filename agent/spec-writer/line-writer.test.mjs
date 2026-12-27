@@ -126,6 +126,59 @@ describe('the fields the program owns', () => {
   });
 });
 
+describe('adding a station to a written line', () => {
+  /** The patch a line writer sends for a station that changes the product, before ST3. */
+  const packPatch = [
+    { op: 'add', path: '/product/stages/3', value: { stage: 'cleaned', description: 'The printer cleaned.' } },
+    { op: 'add', path: '/stations/2', value: { id: 'printer-line-x-clean', code: 'whatever', name: 'Clean', does: 'Blows dust off the printer.', takes: 'wired', gives: 'cleaned' } },
+    { op: 'replace', path: '/stations/3/takes', value: 'cleaned' },
+  ];
+  const add = async (patch, more = {}) => {
+    const made = await writeLine();
+    made.lineCalls.replies.push({ kind: 'changes', message: 'Added.', patch });
+    made.stationCalls.replies.push(written(stationSpec()));
+    const result = await made.writer.addStation({ after: 'printer-line-x-2', request: 'Clean the printer', code: 'ST4', ...more });
+    return { ...made, result };
+  };
+
+  it('writes it in its place, tells its neighbours, and the others keep their ids and codes', async () => {
+    const { writer, result, lineCalls, stationCalls } = await add(packPatch);
+    expect(result.problems).toEqual([]);
+    expect(result.kind).toBe('changes');
+    expect(lineCalls.sent.at(-1)).toContain('"index":2');
+    expect(stationCalls.sent.at(-1)).toContain('Clean the printer');
+    expect(writer.line.stations).toHaveLength(3); // only a proposal so far
+    writer.accept();
+    expect(writer.line.stations.map((station) => [station.id, station.code])).toEqual([['printer-line-x-1', 'ST1'], ['printer-line-x-2', 'ST2'], ['printer-line-x-clean', 'ST4'], ['printer-line-x-3', 'ST3']]);
+    const { stations: specs } = writer.history.at(-1);
+    expect(specs['printer-line-x-3'].connections.upstream).toMatchObject({ station: 'printer-line-x-clean', stage: 'cleaned' });
+    expect(specs['printer-line-x-clean'].products[0].leaves.stage).toBe('cleaned');
+    expect(writer.problems).toEqual([]);
+  });
+
+  it('goes on from a saved record, and going back takes the station out again', async () => {
+    const { writer } = await add(packPatch);
+    writer.accept();
+    const again = LineSpecWriter.fromRecord(structuredClone(writer.toRecord()), { call: async () => { throw new Error('no call'); }, brief: lineBrief(), stations });
+    expect(again.writers.map((one) => one.id)).toEqual(writer.line.stations.map((station) => station.id));
+    again.revert(1);
+    expect(again.line.stations.map((station) => station.code)).toEqual(['ST1', 'ST2', 'ST3']);
+    expect(again.writers).toHaveLength(3);
+    again.revert(2);
+    expect(again.line.stations.map((station) => station.code)).toEqual(['ST1', 'ST2', 'ST4', 'ST3']);
+  });
+
+  it('refuses a reply that drops or renames another station', async () => {
+    const made = await writeLine();
+    const patch = [{ op: 'replace', path: '/stations/2', value: packPatch[1].value }, { op: 'add', path: '/product/stages/3', value: packPatch[0].value }];
+    made.lineCalls.replies.push({ kind: 'changes', message: 'Added.', patch }, { kind: 'changes', message: '', patch: [] }, { kind: 'changes', message: '', patch: [] }, { kind: 'changes', message: '', patch: [] });
+    const result = await made.writer.addStation({ after: 'printer-line-x-2', request: 'Clean', code: 'ST4' });
+    expect(result.kind).toBe('noChange');
+    expect(made.writer.proposal).toBeNull();
+    expect(made.writer.line.stations).toHaveLength(3);
+  });
+});
+
 describe('the checks on a line spec', () => {
   const owned = (line) => lineOwnFields(line, { brief: lineBrief() });
 

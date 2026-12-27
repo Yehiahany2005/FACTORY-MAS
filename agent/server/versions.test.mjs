@@ -1,0 +1,297 @@
+// Line versions (step 2), the whole way on Mock: the toy car line is copied into folders of the
+// test's own, changed, tested, kept, made the default and gone back from. The real lines are only read.
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import toyCarClarifier from '../mock/clarifier/toy-car-line.json';
+
+const folders = vi.hoisted(() => {
+  // Beside src/station/generated/, at the same depth: the lines import the kit from there.
+  const root = `${process.cwd()}/src/station`;
+  const made = { generated: `${root}/drafts-test-${process.pid}-kept`, drafts: `${root}/drafts-test-${process.pid}-edited` };
+  process.env.TWINGEN_GENERATED = made.generated;
+  process.env.TWINGEN_DRAFTS = made.drafts;
+  return made;
+});
+
+const { hasLocalPython } = await import('../sim/python.mjs');
+const { loadLine } = await import('../sim/params.mjs');
+const { extendProduct } = await import('../line-builder/version-files.mjs');
+const { activeVersion } = await import('./active-version.mjs');
+const { defaultCrew } = await import('./crew.mjs');
+const { GATES } = await import('./graph.mjs');
+const { Pipeline, stageOf, view } = await import('./pipeline.mjs');
+const { REPO } = await import('./sandbox.mjs');
+const { Hub, Store, newBuild } = await import('./store.mjs');
+const { remapSettings } = await import('./versions.mjs');
+
+const TOY = 'toy-car-line-sonnet';
+const V = (n) => `${TOY}-v${n}`;
+const SLOW = 120_000;
+
+let root;
+beforeAll(() => {
+  root = mkdtempSync(path.join(os.tmpdir(), 'versions-'));
+  mkdirSync(folders.drafts, { recursive: true });
+  cpSync(path.join(REPO, 'src/station/generated', TOY), path.join(folders.generated, TOY), { recursive: true });
+});
+afterAll(() => [root, folders.generated, folders.drafts].forEach((folder) => rmSync(folder, { recursive: true, force: true })));
+
+/** A finished build of the toy car line on Mock, in a store of its own. */
+function setup(name) {
+  const store = new Store({ dir: path.join(root, name) });
+  const crew = defaultCrew();
+  Object.values(crew.roles).forEach((role) => { role.runsOn = 'mock'; });
+  const pipeline = new Pipeline({ store, hub: new Hub(), pool: null, crew: () => crew });
+  const build = newBuild('Wooden toy car line');
+  Object.assign(build.clarifier, { done: true, state: { brief: structuredClone(toyCarClarifier.log.at(-1).turn.brief) } });
+  const { lineSpec, stationSpecs } = kept(TOY);
+  build.spec = { kind: 'line', runsOn: 'mock', model: 'sonnet', mock: null, costUsd: 0, current: lineSpec, problems: [], warnings: [], lineProblems: [], lineWarnings: [], stations: lineSpec.stations.map(({ id, code }) => ({ id, code, current: stationSpecs[id], problems: [], warnings: [] })), history: [], proposal: null, thread: [] };
+  build.build = { kind: 'line', line: TOY, status: 'passed', steps: [], finishedAt: '2026-12-16T10:00:00.000Z', sim: { status: 'accepted', runsOn: 'mock', folder: `sim/models/${TOY}`, finishedAt: '2026-12-16T10:00:00.000Z' } };
+  store.add(build);
+  return { store, crew, pipeline, build, versions: () => pipeline.version(build), shown: () => view(build).versions };
+}
+
+const kept = (line) => loadLine(path.join(folders.generated, line));
+
+const [DRILL, CHECK] = ['toy-car-line-drill', 'toy-car-line-check'];
+const buffer = (to) => ({ target: `belt:${DRILL}`, field: 'capacity', to });
+
+describe('editing a line', () => {
+  it('starts a draft with the first change, undoes step by step, and leaves nothing behind', async () => {
+    const { build, versions, shown } = setup('edit');
+    expect(shown()).toMatchObject({ default: 1, line: TOY, draft: null, list: [{ n: 1, name: 'Original' }] });
+    expect(shown().options.map((row) => row.kind)).toContain('station');
+
+    await versions().edit({ changes: [buffer(4)] });
+    expect(shown().draft).toMatchObject({ n: 2, parent: 1, line: V(2), status: 'editing', affects: { label: 'scene' }, waiting: [], problems: [] });
+    expect(shown().draft.steps.map((step) => step.text)).toEqual([expect.stringContaining('23 → 4')]);
+    await versions().edit({ changes: [{ target: CHECK, field: 'scrapRate', to: 0.02 }] });
+    expect(build.versions.draft.steps).toHaveLength(2);
+    expect(build.versions.draft.spec.stations[2].current.meta.status).toBe('draft');
+
+    versions().undo();
+    expect(build.versions.draft.steps).toHaveLength(1);
+    const { current, stations } = build.versions.draft.spec;
+    expect(stations[2].current.process.outcomes.map((outcome) => outcome.share)).toEqual([0.95, 0.05]);
+    expect(current.belt.buffers ?? current.layout).toBeTruthy();
+    versions().undo();
+    expect(shown().draft).toBeNull();
+    expect(() => versions().undo()).toThrow();
+    // The line itself was only read.
+    expect(kept(TOY)).toEqual(loadLine(path.join(REPO, 'src/station/generated', TOY)));
+  });
+
+  it('refuses in words, and a refused first change leaves no empty draft', async () => {
+    const { build, versions } = setup('refused');
+    expect(() => versions().edit({ changes: [{ target: CHECK, field: 'scrapRate', to: 5 }] })).toThrow('between 0 % and 50 %');
+    expect(() => versions().edit({ changes: [] })).toThrow('Say what to change');
+    expect(() => versions().request('make the drill blue')).toThrow('Part editor');
+    expect(build.versions.draft).toBeNull();
+    expect(build.versions.next).toBe(2);
+    expect(() => versions().test()).toThrow('Change something first');
+    expect(build.versions.draft).toBeNull();
+    expect(() => versions().keep()).toThrow('no version to keep');
+  });
+
+  it('reads a change from words, and turns a what-if into a version', async () => {
+    const { build, versions } = setup('words');
+    await versions().request('Set the scrap of ST3 to 2 %');
+    expect(build.versions.draft.steps[0].text).toBe('ST3 scrap: 5 % → 2 %');
+    const folder = path.join(folders.drafts, build.versions.draft.line);
+    expect(existsSync(folder)).toBe(true); // the number is taken
+    versions().discard();
+    expect(build.versions.draft).toBeNull();
+    expect(existsSync(folder)).toBe(false);
+    await versions().edit({ set: { '/belts/0/capacity': 6 } });
+    expect(build.versions.draft.steps[0]).toMatchObject({ source: 'whatif', text: expect.stringContaining('23 → 6') });
+  });
+
+  it('settles a draft the server stopped in the middle of', async () => {
+    const { store, build, versions } = setup('restart');
+    await versions().edit({ changes: [buffer(4)] });
+    Object.assign(build.versions.draft, { status: 'testing', test: { status: 'running', phase: 'model', checks: [] } });
+    store.save(build);
+    const again = new Store({ dir: store.dir }).get(build.id);
+    expect(again.versions.draft).toMatchObject({ status: 'editing', error: expect.stringContaining('stopped'), test: { status: 'failed' }, steps: [{}] });
+  });
+
+  it('is offered once the line is built', () => {
+    const { build } = setup('gate');
+    expect(stageOf(build)).toBe('done');
+    expect(GATES.done).toEqual(expect.arrayContaining(['version/edit', 'version/request', 'version/default']));
+    build.build.status = 'needsAttention';
+    expect(view(build).versions).toBeNull();
+  });
+});
+
+// Side by side: each has a build of its own, and a version number nobody else gets.
+describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
+  it('a smaller buffer: tested, kept, made the default, and back', async () => {
+    const { build, versions, shown, pipeline } = setup('buffer');
+    await versions().edit({ changes: [buffer(4)] });
+    expect(() => versions().keep()).toThrow('Test the version first');
+    await versions().test();
+    expect(build.error).toBeNull();
+    const { test, line, n } = build.versions.draft;
+    expect(test.checks.filter((check) => !check.ok)).toEqual([]);
+    expect(test).toMatchObject({ status: 'passed', diff: { mismatches: 0 }, model: 'parent' });
+    // Each mode on its own: one exact shift has no spread, 30 seeds have one.
+    expect(Object.keys(test.compare)).toEqual(['deterministic', 'seeds']);
+    expect(test.compare.seeds.rows.find((row) => row.key === 'output').after).toMatchObject({ n: 30 });
+    expect(test.compare.deterministic.rows.find((row) => row.key === 'output').after).toMatchObject({ n: 1 });
+
+    versions().keep({ reason: 'less space' });
+    expect(existsSync(path.join(folders.drafts, line))).toBe(false);
+    expect(kept(line).lineSpec.meta.status).toBe('approved');
+    expect(shown()).toMatchObject({ default: 1, draft: null, list: [{ n: 1 }, { n, reason: 'less space', test: { mismatches: 0 } }] });
+    expect(view(build).simulation).toMatchObject({ line: TOY, version: { n: 1 } });
+
+    // What the user set stays with its station; what the version's document now says is dropped, in words.
+    const simulation = pipeline.simulation(build);
+    simulation.ready();
+    build.simulation.settings = { operations: null, economics: null, line: { '/belts/0/capacity': 4, '/stations/2/scrapRate': 0.1 } };
+    expect(() => versions().makeDefault({ n })).toThrow('Say why');
+    versions().makeDefault({ n, reason: 'it makes the same with less space' });
+    expect(activeVersion(build)).toMatchObject({ n, line: line, runsIn: 'local' });
+    expect(view(build).simulation).toMatchObject({ line: line, builtLine: line, version: { n }, overview: null, settings: { line: { '/stations/2/scrapRate': 0.1 } } });
+    expect(shown().history).toEqual([expect.objectContaining({ from: 1, to: n, reason: 'it makes the same with less space', dropped: [expect.stringContaining('document now says')] })]);
+
+    // A run, its log and a trial are of the version now.
+    await pipeline.simExperiment(build);
+    expect(build.error).toBeNull();
+    expect((await pipeline.lineSimLog(line))?.build).toBe(build.id);
+    expect((await pipeline.lineSimLog(TOY))?.build).not.toBe(build.id);
+    expect(view(build).simulation.overview.status).toBe('done');
+    pipeline.trialsDir = path.join(root, 'trials');
+    pipeline.simTrial(build, { name: 'On the version' });
+    const [trial] = readdirSync(pipeline.trialsDir);
+    expect(JSON.parse(readFileSync(path.join(pipeline.trialsDir, trial), 'utf8')).line).toMatchObject({ id: line, version: `v${n}` });
+
+    // The next one is made from it.
+    await versions().edit({ changes: [{ target: CHECK, field: 'scrapRate', to: 0.02 }] });
+    expect(build.versions.draft).toMatchObject({ parent: n, parentLine: line });
+    expect(build.versions.draft.spec.current.meta.revision).toBeGreaterThan(kept(line).lineSpec.meta.revision);
+    versions().discard();
+
+    versions().makeDefault({ n: 1, reason: 'back to the original' });
+    expect(view(build).simulation).toMatchObject({ line: TOY, version: { n: 1 }, settings: { line: { '/stations/2/scrapRate': 0.1 } } });
+    expect(() => versions().makeDefault({ n: 1, reason: 'again' })).toThrow('already');
+    expect(() => versions().makeDefault({ n: 9, reason: 'none' })).toThrow('no version 9');
+  }, SLOW);
+
+  it('a station less: gone from the document, SimPy and the 3D', async () => {
+    const { build, versions } = setup('remove');
+    await versions().edit({ changes: [{ target: CHECK, field: 'remove', to: null }] });
+    expect(build.versions.draft.spec.current.stations.map((station) => station.code)).toEqual(['ST1', 'ST2']);
+    await versions().test();
+    expect(build.error).toBeNull();
+    const { test, line } = build.versions.draft;
+    expect(test.checks.filter((check) => !check.ok)).toEqual([]);
+    expect(test).toMatchObject({ status: 'passed', diff: { mismatches: 0 }, model: 'program' });
+    versions().keep({});
+    expect(kept(line).lineSpec.stations.map((station) => station.code)).toEqual(['ST1', 'ST2']);
+    expect(JSON.parse(readFileSync(path.join(folders.generated, line, 'sim/params.json'), 'utf8')).stations.map((station) => station.code)).toEqual(['ST1', 'ST2']);
+  }, SLOW);
+
+  it('an inspection station more: asked in words, accepted, built from the team\'s, tested, kept', async () => {
+    const { build, versions, shown } = setup('add');
+    await versions().request('Add a camera station after ST3 that inspects the finished car');
+    expect(build.error).toBeNull();
+    expect(shown().draft.proposal).toMatchObject({ affects: { label: 'build' }, problems: [] });
+    expect(() => versions().edit({ changes: [buffer(4)] })).toThrow('Accept or reject');
+    versions().decide(false);
+    expect(build.versions.draft).toBeNull();
+
+    await versions().request('Add a camera station after ST3 that inspects the finished car');
+    versions().decide(true);
+    const { draft } = build.versions;
+    expect(draft.spec.current.stations.map((station) => station.code)).toEqual(['ST1', 'ST2', 'ST3', 'ST4']);
+    expect(shown().draft.waiting).toHaveLength(1);
+    expect(() => versions().test()).toThrow('Build ST4 first');
+    await versions().buildStations();
+    expect(build.error).toBeNull();
+    expect(shown().draft.waiting).toEqual([]);
+    await versions().test();
+    expect(build.error).toBeNull();
+    expect(draft.test.checks.filter((check) => !check.ok)).toEqual([]);
+    expect(draft.test).toMatchObject({ status: 'passed', diff: { mismatches: 0 }, model: 'program' });
+    versions().keep({});
+    expect(existsSync(path.join(folders.generated, draft.line, 'st4/index.js')) || existsSync(path.join(folders.generated, draft.line, 'st4'))).toBe(true);
+    versions().makeDefault({ n: draft.n, reason: 'catches bad cars' });
+    expect(view(build).simulation.stations.map((station) => station.code)).toEqual(['ST1', 'ST2', 'ST3', 'ST4']);
+  }, SLOW);
+
+  it('on Mock, says what it can\'t build', async () => {
+    const { build, versions } = setup('mock-limits');
+    await versions().request('Add a station after ST1 that paints the car red');
+    expect(build.versions.draft?.spec.proposal ?? null).toBeNull();
+    expect(build.versions.draft?.spec.thread.at(-1).message ?? build.error).toContain('camera inspection');
+  });
+});
+
+describe('a look the Part editor saved', () => {
+  it('joins the versions once, and shows in the twin', () => {
+    const { build, versions, shown, pipeline } = setup('looks');
+    const line = `${TOY}-edited`;
+    cpSync(path.join(folders.generated, TOY), path.join(folders.generated, line), { recursive: true });
+    pipeline.savedLooks(build, line);
+    pipeline.savedLooks(build, line);
+    expect(shown().list).toMatchObject([{ n: 1 }, { n: 2, kind: 'looks', parent: 1, line }]);
+    expect(view(build).simulation).toMatchObject({ line, builtLine: TOY });
+    expect(versions().addLooks('another-line-edited')).toBeNull();
+    // An edit of the numbers keeps the look.
+    return versions().edit({ changes: [buffer(4)] }).then(() => {
+      expect(build.versions.draft).toMatchObject({ parent: 1, parentLine: line });
+      versions().discard();
+    });
+  });
+});
+
+describe('the page\'s own numbers on another version', () => {
+  const params = (...ids) => ({ stations: ids.map((id) => ({ id, scrapRate: 0, breakdowns: [{ name: `${id} jam`, mttr: 60 }] })), belts: ids.slice(1).map((to, i) => ({ from: ids[i], to, capacity: 5 })) });
+
+  it('follow their station, and are dropped, in words, when it is gone', () => {
+    const record = {
+      settings: { operations: { lengthHours: 8 }, economics: null, line: { '/stations/2/scrapRate': 0.1, '/stations/1/scrapRate': 0.2, '/belts/1/capacity': 3 } },
+      saved: [{ name: 'good', set: { '/stations/2/breakdowns/0/mttr': 30 } }, { name: 'half', set: { '/stations/2/scrapRate': 0.3, '/stations/1/scrapRate': 0.3 } }],
+    };
+    const { settings, saved, dropped } = remapSettings(record, params('a', 'b', 'c'), params('a', 'c'));
+    expect(settings).toEqual({ operations: { lengthHours: 8 }, economics: null, line: { '/stations/1/scrapRate': 0.1 } });
+    expect(saved).toEqual([{ name: 'good', set: { '/stations/1/breakdowns/0/mttr': 30 } }]);
+    expect(dropped).toEqual([expect.stringContaining('Your numbers'), expect.stringContaining('"half"')]);
+  });
+});
+
+describe('the product of a version', () => {
+  it('shows a stage added later as the stage it follows, also after a second one', async () => {
+    const folder = path.join(folders.drafts, 'product-test/product');
+    cpSync(path.join(folders.generated, TOY, 'product'), folder, { recursive: true });
+    const { lineSpec } = kept(TOY);
+    const add = (spec, stage) => { const next = structuredClone(spec); next.product.stages.push({ ...next.product.stages.at(-1), stage }); return next; };
+    const [first, last] = [lineSpec.product.stages[0].stage, lineSpec.product.stages.at(-1).stage];
+    const once = add(lineSpec, 'inspected');
+    expect(extendProduct(folder, lineSpec, once)).toBe(true);
+    expect(extendProduct(folder, once, add(once, 'packed'))).toBe(true);
+    const text = readFileSync(path.join(folder, 'index.js'), 'utf8');
+    expect(JSON.parse(text.match(/const LIKE = (.*);/)[1])).toEqual({ inspected: last, packed: last });
+    const product = await import(/* @vite-ignore */ path.join(folder, 'index.js'));
+    expect(product.STAGES).toEqual(expect.arrayContaining([first, last, 'inspected', 'packed']));
+    const unit = product.createProduct({ stage: first });
+    product.setStage(unit, 'packed');
+    expect(unit.stage).toBe('packed');
+  });
+});
+
+describe('a live build of a version\'s station', () => {
+  it('writes into the draft and reads the line there (dry run, no agent)', () => {
+    const line = 'dry-run-line';
+    cpSync(path.join(folders.generated, TOY), path.join(folders.drafts, line), { recursive: true });
+    const spec = path.join(folders.drafts, line, 'line/stations/st3.json');
+    const said = execFileSync('bash', ['agent/pilot/run-pilot.sh', 'sonnet', '--line', line, '--station', spec], { cwd: REPO, encoding: 'utf8', env: { ...process.env, TWINGEN_LINES_DIR: folders.drafts, TWINGEN_PILOT_DRY_RUN: '1' } });
+    expect(said).toContain(`writes ${path.join(folders.drafts, line, 'st3')}`);
+    expect(said).toContain(`${path.join(folders.drafts, line, 'product')}:/work/src/station/generated/${line}/product:ro`);
+  });
+});

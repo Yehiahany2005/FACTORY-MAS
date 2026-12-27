@@ -78,13 +78,13 @@ function assumptionOn(spec, pointer) {
 /** Where a row's own number came from: the documents, or a guess they say they made. */
 function originOf(row, station, { lineSpec, stationSpecs } = {}) {
   const { phase, stop, timing, scrap, power, belt } = row.spec;
-  if (power) return { source: 'missing', why: 'No document says it' };
   const spec = belt ? lineSpec : stationSpecs?.[station];
+  if (power && spec?.simulation?.powerKw === undefined) return { source: 'missing', why: 'No document says it' };
   if (!spec) return { source: 'assumed', why: null };
   if (timing !== undefined && spec.simulation?.breakdowns?.[timing]?.planned === undefined) return { source: 'assumed', why: 'Told from the stop\'s name' };
   const pointer = belt ? '/layout/gap'
     : phase ? `/simulation/phases/${spec.simulation?.phases?.findIndex((item) => item.phase === phase)}`
-      : scrap ? '/simulation/scrapRate' : `/simulation/breakdowns/${stop ?? timing}`;
+      : power ? '/simulation/powerKw' : scrap ? '/simulation/scrapRate' : `/simulation/breakdowns/${stop ?? timing}`;
   const guess = assumptionOn(spec, pointer);
   return guess ? { source: 'assumed', why: guess.text } : { source: 'document', why: `${belt ? 'The line' : spec.meta?.code ?? 'The station'}'s document` };
 }

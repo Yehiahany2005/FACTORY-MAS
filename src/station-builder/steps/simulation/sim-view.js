@@ -11,6 +11,7 @@
 // report takes it to the moment that explains them.
 import { h, icon, notice, toast } from '../../common/dom.js';
 import { showInTheatre, theatreView } from './sim-theatre.js';
+import { editSection } from './edit-line.js';
 import { thread } from '../../common/thread.js';
 import { money } from '../../common/api.js';
 import {
@@ -33,15 +34,29 @@ export const SIM_TABS = [
   ['overview', 'gauge', 'Overview'],
   ['twin', 'boxes', 'Watch in 3D'],
   ['lab', 'flask-conical', 'What-ifs'],
+  ['edit', 'pencil-ruler', 'Edit line'],
   ['analyst', 'bot', 'Ask the Analyst'],
   ['settings', 'settings-2', 'Settings'],
 ];
 /** Where each old section id lives now (the 3D theatre, "Try a what-if here" and the chips jump to them). */
-const TAB_OF = { 'ag-sim-kpis': 'overview', 'ag-sim-why': 'overview', 'ag-sim-twin': 'twin', 'ag-sim-lab': 'lab', 'ag-sim-whatif': 'lab', 'ag-sim-analyst': 'analyst', 'ag-sim-settings': 'settings' };
+const TAB_OF = { 'ag-sim-kpis': 'overview', 'ag-sim-why': 'overview', 'ag-sim-twin': 'twin', 'ag-sim-lab': 'lab', 'ag-sim-whatif': 'lab', 'ag-sim-analyst': 'analyst', 'ag-sim-settings': 'settings', 'ag-sim-edit': 'edit' };
+/** Another page may ask for a tab ("Revise" on the documents): read once, on arrival. */
+export const OPEN_TAB = 'twingen.agent.simTab';
+const LAST_TAB = 'twingen.agent.simLastTab';
+/** The page was loaded again (you, or the dev server when a new version's files arrive): stay on the tab. */
+let reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+function firstTab(build) {
+  const [of, last] = (sessionStorage.getItem(LAST_TAB) ?? '').split(':');
+  const tab = sessionStorage.getItem(OPEN_TAB) ?? (reloaded && of === build ? last : 'overview');
+  sessionStorage.removeItem(OPEN_TAB);
+  reloaded = false;
+  return tab;
+}
 
 /** Shows one tab without repainting the page (state.simTab keeps it across repaints). */
 export function showSimTab(state, tab) {
   state.simTab = tab;
+  sessionStorage.setItem(LAST_TAB, `${state.simTabBuild}:${tab}`);
   document.querySelectorAll('[data-sim-tab]').forEach((el) => {
     const on = el.dataset.simTab === tab;
     el.classList.toggle('is-on', on);
@@ -72,7 +87,7 @@ export function renderSim(state, actions) {
     });
   }
   // The KPI instruments need the overview: run it once, by itself, when there is none for these settings.
-  const key = `${b.id}:${sim.rev}:${sim.runMode}:${b.build?.sim?.finishedAt}`;
+  const key = `${b.id}:${sim.rev}:${sim.runMode}:${sim.version.n}:${b.build?.sim?.finishedAt}`;
   if (overviewStale(sim) && !state.busy && state.simAuto !== key && sim.overview?.status !== 'failed') {
     state.simAuto = key;
     queueMicrotask(() => actions.simExperiment());
@@ -83,8 +98,9 @@ export function renderSim(state, actions) {
   if (results) entered.add(b.id);
   pageState = state;
   // A build opens on its overview; the tab you were on stays through repaints.
-  if (state.simTabBuild !== b.id) Object.assign(state, { simTab: 'overview', simTabBuild: b.id });
+  if (state.simTabBuild !== b.id) Object.assign(state, { simTab: firstTab(b.id), simTabBuild: b.id });
   const tab = SIM_TABS.some(([id]) => id === state.simTab) ? state.simTab : 'overview';
+  sessionStorage.setItem(LAST_TAB, `${b.id}:${tab}`);
   const panel = (id, ...body) => h('div', { class: 'ag-sim-panel', role: 'tabpanel', id: `ag-sim-panel-${id}`, 'aria-labelledby': `ag-sim-tab-${id}`, 'data-sim-panel': id, hidden: id !== tab }, ...body);
   return h('section', { class: `ag-sim${enter ? ' is-entering' : ''}` },
     head(state, sim, results, actions),
@@ -96,6 +112,7 @@ export function renderSim(state, actions) {
     panel('overview', results && [kpiBand(results, sim), nextSteps(state, sim, results, actions), diagnostics(results, sim), trialsList(sim)]),
     panel('twin', results && h('div', { class: 'ag-sim-stage', id: 'ag-sim-twin' }, theatreView(state, sim, results, actions))),
     panel('lab', compareSection(state, sim, results, actions)),
+    panel('edit', editSection(state, sim, actions, { openTwin: () => jumpTo('ag-sim-twin') })),
     panel('analyst', analystSection(state, sim, results, actions)),
     panel('settings', settingsSection(state, sim, actions)));
 }
@@ -112,6 +129,7 @@ function tabBar(state, sim, results, tab) {
       : ['thinking', 'running', 'writing'].includes(analyst?.status) ? ['is-busy', 'working']
         : analyst?.status === 'reported' ? ['is-done', 'report'] : null,
     settings: assumed ? ['is-warn', 'assumed'] : null,
+    edit: state.build.versions?.draft ? [state.build.versions.draft.status === 'editing' ? '' : 'is-busy', `version ${state.build.versions.draft.n}`] : null,
   };
   const keys = (event) => {
     const ids = SIM_TABS.map(([id]) => id);
@@ -205,6 +223,7 @@ function head(state, sim, results, actions) {
         ? 'One shift, worked out exactly from the averages: no luck in it, so a change\'s effect is the whole difference.'
         : `${results?.runs ?? 30} simulated shifts, each on its own seed. Every number carries its 95 % range, and every change runs on the same seeds.`),
       h('div', { class: 'ag-sim-meta' },
+        sim.version.n > 1 && h('button', { type: 'button', class: 'ag-chip is-soon ag-sim-chip-btn', title: 'The version of the line in use. See and change it in Edit line.', onclick: () => jumpTo('ag-sim-edit') }, icon('layers', 12), sim.version.name),
         h('span', { class: 'ag-chip is-quiet' }, icon(sim.mode === 'local' ? 'cpu' : 'shield-check', 12), sim.mode === 'local' ? 'Team-made model, run on this computer' : 'Crew\'s model, run in the sandbox'),
         results && h('span', { class: 'ag-chip is-quiet' }, icon('clock', 12), `${results.shift.lengthHours} h shift, ${num(results.shift.plannedSeconds / 60)} planned min`),
         o?.ms && h('span', { class: 'ag-chip is-quiet' }, icon('timer', 12), `ran in ${num(o.ms / 1000, 1)} s`),
@@ -537,7 +556,8 @@ function compareSection(state, sim, results, actions) {
       const found = doneRows.find((x) => x.w === w);
       if (!found) return null;
       const stale = w.rev !== sim.rev;
-      return scenarioCard(found.row, { playable: playable(w.id, w.playable), currency, actions, save: !w.saved, kind: 'whatif', maxAbs, i: i++, extra: stale && h('p', { class: 'ag-sim-stale-note' }, icon('info', 12), 'Run on the settings before your last change.') });
+      return scenarioCard(found.row, { playable: playable(w.id, w.playable), currency, actions, save: !w.saved, kind: 'whatif', maxAbs, i: i++, extra: [stale && h('p', { class: 'ag-sim-stale-note' }, icon('info', 12), 'Run on the settings before your last change.'),
+        state.build.versions && h('button', { type: 'button', class: 'ag-ver-from', disabled: state.busy, title: 'Puts this change in the line\'s documents, as a new version', onclick: () => actions.versionEdit({ set: w.set }).then((done) => { if (done) jumpTo('ag-sim-edit'); }) }, icon('pencil-ruler', 12), 'Make it a version')] });
     }),
     ...investments.map((row) => scenarioCard(row, { playable: playableOf[row.id], currency, actions, kind: 'investment', maxAbs, i: i++ })),
   ].filter(Boolean);

@@ -21,6 +21,11 @@
     },
     "layout": { "$ref": "#/$defs/layout" },
     "belt": { "$ref": "#/$defs/belt" },
+    "buffers": {
+      "description": "Only for a belt that differs from the others: how many products it may hold, or a longer belt to hold more. Left out, every belt is layout.gap long and holds what fits at belt.pitch.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/buffer" }
+    },
     "runSize": {
       "description": "Units released at the first station in one run (the demo and the simulation's run).",
       "type": "integer",
@@ -167,6 +172,17 @@
         "speed": { "description": "Metres per second.", "type": "number", "exclusiveMinimum": 0, "maximum": 3 },
         "pitch": { "description": "Belt length one product needs; a belt's capacity (the buffer) is its length divided by this.", "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
         "looks": { "description": "Their colours, when the user wants others than the normal dark belt on an aluminium frame. Leave it out otherwise.", "type": "object", "additionalProperties": false, "minProperties": 1, "properties": { "belt": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "frame": { "description": "Side rails and legs.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } } }
+      }
+    },
+    "buffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["after"],
+      "anyOf": [{ "required": ["capacity"] }, { "required": ["gap"] }],
+      "properties": {
+        "after": { "description": "The id of the station this belt leaves from.", "$ref": "#/$defs/manifestId" },
+        "capacity": { "description": "The most products the belt holds at once; never more than fit on its length.", "type": "integer", "minimum": 1, "maximum": 1000 },
+        "gap": { "description": "This belt's own length between the two stations, in place of layout.gap.", "type": "number", "minimum": 0.2, "maximum": 50 }
       }
     },
     "assumption": {

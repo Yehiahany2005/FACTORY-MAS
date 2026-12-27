@@ -76,7 +76,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     stopEvents = follow(state.build.id, {
       onBuild: (next) => { if (next) take(next); },
       onEvent: (message) => {
-        const record = state.build?.[message.stage];
+        // A version's builder is part of the versions (Edit line).
+        const record = message.stage === 'versionBuild' ? state.build?.versions?.run : state.build?.[message.stage];
         if (!record) return;
         record.events = [...(record.events ?? []), message.event].slice(-240);
         state.live?.();
@@ -89,7 +90,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   const shape = (b) => JSON.stringify(b && [b.stage, b.busy?.label, Boolean(b.busy?.preparing), b.error, b.title, b.clarifier.log.length, b.clarifier.done,
     b.spec?.current?.meta?.revision, b.spec?.current?.meta?.status, Boolean(b.spec?.proposal), b.spec?.thread?.length, b.spec?.history?.length,
     b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join(),
-    simShape(b.simulation)]);
+    simShape(b.simulation), versionShape(b.versions)]);
+  const versionShape = (v) => v && [v.default, v.list.length, v.history.length, v.run?.status, v.run?.station, v.draft && [v.draft.n, v.draft.revision, v.draft.status, v.draft.steps.length, v.draft.thread.length, Boolean(v.draft.proposal), v.draft.waiting.length, v.draft.error, v.draft.test?.status, v.draft.test?.phase, v.draft.test?.checks.length]];
   /** The Simulation step's part of shape(): its record changes only when something finished or started. */
   const simShape = (s) => s && [s.ready, s.rev, s.runMode, s.trials?.length, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join()];
 
@@ -212,6 +214,16 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       form?.classList.add('is-flash');
       setTimeout(() => form?.querySelector('input')?.focus({ preventScroll: true }), 400);
     },
+    versionEdit: (body) => post('version/edit', body),
+    versionRequest: (text) => post('version/request', { text }),
+    versionDecide: (yes) => post(yes ? 'version/accept' : 'version/reject'),
+    versionUndo: () => post('version/undo'),
+    versionBuild: () => post('version/build'),
+    versionStop: () => post('version/stop'),
+    versionTest: () => post('version/test'),
+    versionKeep: (reason) => post('version/keep', { reason }),
+    versionDiscard: () => post('version/discard'),
+    versionDefault: (body) => post('version/default', body),
     reviewStart: () => post('review/start'),
     reviewStop: () => post('review/stop'),
     repaint: () => paint(),

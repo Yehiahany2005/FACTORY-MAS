@@ -51,7 +51,7 @@ agent/builds/
 agent/config/crew.json
 
 # Part editor: versions of a line being edited (agent/editor/versions.mjs)
-src/station/drafts/
+src/station/drafts*/
 agent/edits/
 # pytest cache (sim/)
 .pytest_cache/

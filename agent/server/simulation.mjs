@@ -46,6 +46,7 @@ import { applyOverrides, defaultTarget, GENERATED, idealMaximum, loadLine, plann
 import { runExperiment, runModel } from '../sim/python.mjs';
 import { rulesAnalystCall } from '../sim/mock-analyst.mjs';
 import { makeTrial, writeTrial } from '../sim/trials.mjs';
+import { activeVersion } from './active-version.mjs';
 import { mockAnalystCall, mockSets } from './mock.mjs';
 import { REPO, sandboxCall } from './sandbox.mjs';
 
@@ -70,18 +71,19 @@ export function simulationRefusal(build) {
   const sim = build.build?.sim;
   if (!build.build || build.spec?.kind !== 'line') return 'The Simulation step is for a line: build a line first.';
   if (sim?.status !== 'accepted') return 'Model the line first: the Simulation step opens once the Sim validator accepts the line\'s SimPy model.';
-  if (!existsSync(modelFile(build))) return `The accepted model is missing (${sim.folder}/model.py): model the line again.`;
+  if (!existsSync(modelFile(build))) return `The accepted model is missing (${activeVersion(build).sim}/model.py): model the line again.`;
   return null;
 }
 
-const folderOf = (build) => path.join(REPO, build.build.sim.folder);
+// All of it is the default version's: the line as it was built, until the user makes another one it.
+const folderOf = (build) => path.join(REPO, activeVersion(build).sim);
 const modelFile = (build) => path.join(folderOf(build), 'model.py');
-const modeOf = (build) => (build.build.sim.runsOn === 'mock' ? 'local' : 'sandbox');
+const modeOf = (build) => activeVersion(build).runsIn;
 
 const paramsCache = new Map();
 /** The line's approved documents, or null when its folder is gone. */
 function documentsOf(build) {
-  try { return loadLine(path.join(GENERATED, build.build.line)); } catch { return null; }
+  try { return loadLine(path.join(GENERATED, activeVersion(build).line)); } catch { return null; }
 }
 
 /**
@@ -337,10 +339,13 @@ const isRunning = (record) => record.overview?.status === 'running' || record.wh
 export function simulationView(build) {
   const refusal = simulationRefusal(build);
   if (refusal) return { ready: false, refusal };
-  const record = build.simulation?.forModel === build.build.sim.finishedAt ? withMode(build.simulation) : null;
+  const active = activeVersion(build);
+  const record = build.simulation?.forModel === active.stamp ? withMode(build.simulation) : null;
+  // Settings and saved scenarios outlive a model: another default version starts with them too.
+  const settings = record?.settings ?? build.simulation?.settings ?? { operations: null, economics: null, line: null };
   let params;
   try {
-    params = applySettings(baseParams(build), record?.settings);
+    params = applySettings(baseParams(build), settings);
   } catch (error) {
     return { ready: false, refusal: `The model's params.json can't be read: ${error.message}` };
   }
@@ -349,29 +354,30 @@ export function simulationView(build) {
     ready: true,
     refusal: null,
     // The line the 3D shows: the built one, or the Part editor's saved version of it (simTwinLine).
-    line: build.build.twinLine ?? build.build.line,
-    builtLine: build.build.line,
+    line: active.twinLine,
+    builtLine: active.line,
+    version: { n: active.n, name: active.name },
     mode: modeOf(build),
     runMode: record?.mode ?? build.simulation?.mode ?? RUN_MODES[0],
     // Whether the other mode has results of these settings to go back to.
     otherModeRan: Boolean(record?.parked?.overview?.status === 'done' && record.parked.overview.rev === record.rev),
     rev: record?.rev ?? 0,
-    settings: record?.settings ?? { operations: null, economics: null, line: null },
-    effective: effectiveSettings(params, record?.settings?.line ?? {}),
+    settings,
+    effective: effectiveSettings(params, settings.line ?? {}),
     // Every number of the line you can set, where it came from, and what the 3D line can't show of yours.
-    inputs: lineInputs(baseParams(build), { values: record?.settings?.line ?? {}, documents: documentsOf(build) ?? {} }),
-    lineSet: inputSet(params, record?.settings?.line ?? {}),
+    inputs: lineInputs(baseParams(build), { values: settings.line ?? {}, documents: documentsOf(build) ?? {} }),
+    lineSet: inputSet(params, settings.line ?? {}),
     stations: params.stations.map(({ id, code, name }) => ({ id, code, name })),
     whatIfOptions: whatIfOptions(params),
     overview: record?.overview ?? null,
     whatIfs: record?.whatIfs ?? [],
     saved: record?.saved ?? build.simulation?.saved ?? [],
     trials: record?.trials ?? build.simulation?.trials ?? [],
-    scenarios: scenarioChoices(record ?? { whatIfs: [], saved: build.simulation?.saved ?? [] }, params, inputSet(params, record?.settings?.line ?? {})),
+    scenarios: scenarioChoices(record ?? { whatIfs: [], saved: build.simulation?.saved ?? [] }, params, inputSet(params, settings.line ?? {})),
     analyst,
     // The saved question of the line's Mock Analyst set (the page offers it when the Analyst is on Mock).
     // It was recorded on 30 seeds, so in deterministic mode the plain rules answer instead.
-    mockQuestion: (record?.mode ?? RUN_MODES[0]) === 'seeds' ? analystSuggestion(analyst?.mock ?? null, build.build.line) : null,
+    mockQuestion: (record?.mode ?? RUN_MODES[0]) === 'seeds' ? analystSuggestion(analyst?.mock ?? null, active.line) : null,
   };
 }
 
@@ -430,7 +436,7 @@ export class Simulation {
   /** The record, started afresh for a model it hasn't seen (a new model makes the old numbers stale). */
   record() {
     const { build } = this;
-    const forModel = build.build.sim.finishedAt;
+    const forModel = activeVersion(build).stamp;
     if (!build.simulation || build.simulation.forModel !== forModel) {
       build.simulation = { forModel, mode: build.simulation ? build.simulation.mode ?? RUN_MODES[0] : RUN_MODES[0], parked: emptyRuns(), settings: build.simulation?.settings ?? { operations: null, economics: null, line: null }, rev: (build.simulation?.rev ?? 0) + (build.simulation ? 1 : 0), overview: null, whatIfs: [], analyst: null, saved: build.simulation?.saved ?? [], trials: build.simulation?.trials ?? [] };
     }
@@ -537,7 +543,7 @@ export class Simulation {
       // On Mock (D52): plain rules plan and report on any line; the line's saved set, if it has
       // one, answers its own saved question as it was made.
       if (config.runsOn === 'mock') {
-        const sets = (mockSets().analyst ?? []).filter((set) => set.line === this.build.build.line);
+        const sets = (mockSets().analyst ?? []).filter((set) => set.line === activeVersion(this.build).line);
         record.analyst.mock = sets.length ? (sets.find((set) => set.id === config.mock) ?? sets[0]).id : RULES;
       }
     }
@@ -562,7 +568,7 @@ export class Simulation {
   mockCall(analyst) {
     const first = analyst.thread.find((turn) => turn.role === 'user')?.text ?? '';
     if (analyst.mock !== RULES && this.record().mode === 'seeds') { // the saved sets were recorded on seeds
-      const saved = mockAnalystCall({ setId: analyst.mock, line: this.build.build.line, pace: this.pace });
+      const saved = mockAnalystCall({ setId: analyst.mock, line: activeVersion(this.build).line, pace: this.pace });
       if (saved.suggestion && first.trim().toLowerCase() === saved.suggestion.toLowerCase()) return { call: saved.call, by: analyst.mock };
     }
     const record = this.record();
@@ -766,11 +772,12 @@ export class Simulation {
     if (overview?.status !== 'done' || overview.rev !== record.rev) throw new Error('Run the shifts on the settings you have now first, then save the trial.');
     if (!existsSync(this.ranOn(record.mode))) throw new Error('These results are from before trials could be saved: run the shifts again first.');
     const documents = documentsOf(this.build);
+    const active = activeVersion(this.build);
     const spent = this.build.ledger ?? [];
     const { name } = overview.results;
     const trial = makeTrial({
       name: input.name, notes: input.notes, documents, results: overview.results, settings: record.settings,
-      line: { id: this.build.build.line, name, version: 'original', documentRevision: documents?.lineSpec?.meta?.revision ?? null, build: this.build.id },
+      line: { id: active.line, name, version: active.n === 1 ? 'original' : `v${active.n}`, documentRevision: documents?.lineSpec?.meta?.revision ?? null, build: this.build.id },
       params: JSON.parse(readFileSync(this.ranOn(record.mode), 'utf8')), modelText: readFileSync(modelFile(this.build), 'utf8'), ranIn: modeOf(this.build),
       experiment: { compare: ['all'], scenarios: [] }, runMs: overview.ms,
       // What the agents took to make this line, over the whole build (0 on Mock).

@@ -1,5 +1,6 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from './line-spec.schema.json';
+import { linkProblems } from './lineLinks.js';
 import { resolvePointer } from './validateSpec.js';
 import { LINE_TEMPLATES, layoutLine } from '../station/kit/LineLayout.js';
 
@@ -48,6 +49,7 @@ export function validateLineSpec(line, { stations = null } = {}) {
   checkIds(line, report);
   checkChain(line, report);
   checkTemplate(line, report);
+  checkBuffers(line, report);
   checkAssumptions(line, report);
   if (stations) {
     checkStationSpecs(line, stations, report);
@@ -116,6 +118,18 @@ function checkTemplate(line, { error }) {
   else if (turnAfter !== undefined && turnAfter > count - 2) error('/layout/turnAfter', `the turn must come after one of stations 1 to ${count - 1} (0 to ${count - 2}); it is ${turnAfter}`);
 }
 
+/** Each entry of `buffers` is about one belt of the line, and no belt has two. */
+function checkBuffers(line, { error }) {
+  const seen = new Set();
+  (line.buffers ?? []).forEach(({ after }, i) => {
+    const index = line.stations.findIndex((station) => station.id === after);
+    if (index < 0) error(`/buffers/${i}/after`, `'${after}' is not a station of this line`);
+    else if (index === line.stations.length - 1) error(`/buffers/${i}/after`, `${line.stations[index].code} is the last station: no belt leaves it for another`);
+    if (seen.has(after)) error(`/buffers/${i}/after`, `the belt after '${after}' is already listed`);
+    seen.add(after);
+  });
+}
+
 function checkAssumptions(line, { error }) {
   line.assumptions.forEach((assumption, a) => assumption.refs.forEach((ref, r) => {
     if (resolvePointer(line, ref) === undefined) error(`/assumptions/${a}/refs/${r}`, `'${ref}' points at nothing`);
@@ -124,7 +138,24 @@ function checkAssumptions(line, { error }) {
 
 // ---- Layer 3: the station specs fit the line ------------------------------------------------------
 
+/**
+ * The links as the station specs tell them (each one's neighbours): a loop or a station that isn't
+ * there is said in those words; anything else about a neighbour is checked station by station below.
+ */
+function checkLinks(line, stations, { error }) {
+  const links = new Map();
+  line.stations.forEach(({ id }) => {
+    const { upstream, downstream } = stations[id]?.connections ?? {};
+    if (upstream?.station) links.set(`${upstream.station} ${id}`, { from: upstream.station, to: id });
+    if (downstream?.station) links.set(`${id} ${downstream.station}`, { from: id, to: downstream.station });
+  });
+  linkProblems({ stations: line.stations, links: [...links.values()] })
+    .filter(({ kind }) => ['loop', 'unknown'].includes(kind))
+    .forEach(({ message }) => error('/stations', message));
+}
+
 function checkStationSpecs(line, stations, { error }) {
+  checkLinks(line, stations, { error });
   const beltHeight = line.belt.height;
   line.stations.forEach((entry, i) => {
     const at = `/stations/${i}`;
@@ -196,8 +227,16 @@ export function layoutStations(line, stations) {
 /** The layout options of a line spec, as layoutLine() takes them. */
 export function layoutOptions(line) {
   const { template, gap, radius, aisle, turnAfter } = line.layout;
-  return { template, gap, radius, aisle, ...(turnAfter === undefined ? {} : { turnAfter }) };
+  // A belt with a length of its own (line.buffers): one entry per belt, null for the usual gap.
+  const gaps = line.stations.slice(0, -1).map((station) => bufferAfter(line, station.id)?.gap ?? null);
+  return { template, gap, radius, aisle, ...(turnAfter === undefined ? {} : { turnAfter }), ...(gaps.some((own) => own !== null) ? { gaps } : {}) };
 }
+
+/** What the line spec says about the belt that leaves this station, or null. */
+export const bufferAfter = (line, id) => (line.buffers ?? []).find((buffer) => buffer.after === id) ?? null;
+
+/** How many products fit on a belt of this length (ProductionLine counts the same way). */
+export const fitsOn = (length, pitch) => Math.max(1, Math.floor(length / pitch + 1e-9));
 
 /**
  * Lays the stations out by the template (the same code the line runs) and reports what the
@@ -211,6 +250,13 @@ function checkLayout(line, stations, { error }) {
   if (missing.length) return error('/layout', `can't lay the line out: ${missing.map((entry) => entry.code).join(', ')} ${missing.length === 1 ? 'has' : 'have'} no footprint or ports yet`);
   const result = layoutLine(placed, layoutOptions(line));
   result.problems.forEach((problem) => error('/layout', `the ${line.layout.template} layout doesn't work: ${problem}`));
+  (line.buffers ?? []).forEach(({ after, capacity }, i) => {
+    const index = line.stations.findIndex((station) => station.id === after);
+    const join = result.joins[index];
+    if (!join || capacity === undefined) return;
+    const most = fitsOn(join.travel.length, line.belt.pitch);
+    if (capacity > most) error(`/buffers/${i}/capacity`, `the belt after ${line.stations[index].code} is ${Math.round(join.travel.length * 100) / 100} m long and holds at most ${most}, not ${capacity}: make it longer (gap) or ask for fewer places`);
+  });
   if (!result.bounds || !line.layout.floor) return;
   const size = [result.bounds.maxX - result.bounds.minX, result.bounds.maxZ - result.bounds.minZ].map((value) => Math.round(value * 100) / 100);
   const [length, depth] = line.layout.floor;

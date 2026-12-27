@@ -15,7 +15,9 @@ import { historyMenu, pendingCard, renderSpec } from './spec-cards.js';
 const TEMPLATE_NAMES = { straight: 'Straight', L: 'L-shaped', U: 'U-shaped' };
 
 export function renderLineDocs(state, actions) {
-  const s = state.build.spec;
+  const { versions } = state.build;
+  // The documents of the version in use, once another one than the original is.
+  const s = versions?.documents ? { ...state.build.spec, current: versions.documents[0].current, documents: versions.documents, problems: [], proposal: null } : state.build.spec;
   const line = s.current;
   const approved = line.meta.status === 'approved';
   const changing = state.changing ?? false;
@@ -30,6 +32,7 @@ export function renderLineDocs(state, actions) {
       h('div', { class: 'ag-spec-title' },
         h('div', { class: 'ag-spec-meta' },
           h('span', { class: `ag-chip ${approved ? 'is-soon' : 'is-quiet'}` }, approved ? icon('lock', 12) : icon('route', 12), approved ? `Approved, revision ${line.meta.revision}` : `Draft, revision ${line.meta.revision}`),
+          versions?.documents && h('span', { class: 'ag-chip is-quiet' }, icon('layers', 12), versions.list.find((item) => item.n === versions.default)?.name),
           h('code', {}, `Line · ${line.meta.id} · ${docs.length - 1} stations`)),
         h('h1', {}, line.meta.name),
         h('p', { class: 'ag-lede' }, line.meta.summary)),
@@ -40,10 +43,13 @@ export function renderLineDocs(state, actions) {
         !approved && [
           h('button', { type: 'button', class: `ag-btn${changing ? ' is-on' : ''}`, 'aria-expanded': String(changing), onclick: toggleChange }, icon('pencil-line', 16), 'Change something'),
           h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !s.approvable, title: s.approvable ? 'Approve the line spec and every station spec together' : s.problems.length ? 'The checks still list problems' : 'Apply or discard the change shown first', onclick: actions.specApprove }, icon('check', 16), 'Approve the line'),
-        ])),
+        ],
+        approved && versions && h('button', { type: 'button', class: 'ag-btn', title: 'Change the documents: the change becomes a new version of the line', onclick: () => { sessionStorage.setItem('twingen.agent.simTab', 'edit'); location.hash = '#/simulation'; } }, icon('pencil-line', 16), 'Revise'))),
 
     approved && h('div', { class: 'ag-approved' }, icon('shield-check', 18),
-      h('p', {}, h('strong', {}, 'The line is frozen. '), 'The line spec and every station spec are approved together. Next, build the line: the product first, then each station, then the line itself.')),
+      h('p', {}, h('strong', {}, 'The line is frozen. '), versions
+        ? 'The line is built from these documents. Revise them to make a new version of it: the documents, the simulation and the 3D line change together.'
+        : 'The line spec and every station spec are approved together. Next, build the line: the product first, then each station, then the line itself.')),
 
     s.problems.length > 0 && h('div', { class: 'ag-banner is-danger', role: 'alert' }, icon('circle-alert', 16),
       h('div', {}, h('p', {}, h('strong', {}, `The checks found ${s.problems.length} problem${s.problems.length === 1 ? '' : 's'}, so the line cannot be approved yet. `), 'Each names its document. Ask the Spec writer to fix them.'),

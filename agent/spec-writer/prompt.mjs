@@ -53,7 +53,7 @@ function walk(folder, found = []) {
   for (const name of readdirSync(folder)) {
     const file = path.join(folder, name);
     // drafts/: versions of a line being edited (agent/editor/versions.mjs), not stations of their own.
-    if (name === 'drafts') continue;
+    if (name.startsWith('drafts')) continue;
     if (statSync(file).isDirectory()) walk(file, found);
     else found.push(file);
   }
@@ -78,7 +78,7 @@ export function existingStations({ root = REPO } = {}) {
     }
     if (!spec?.meta?.id) continue;
     ids.add(spec.meta.id);
-    if (spec.meta.status !== 'approved' || file.includes(`${path.sep}generated${path.sep}`)) continue;
+    if (spec.meta.status !== 'approved' || [`${path.sep}generated${path.sep}`, `${path.sep}drafts${path.sep}`].some((made) => file.includes(made))) continue;
     const product = spec.products?.[0];
     withSpecs.push({
       id: spec.meta.id,

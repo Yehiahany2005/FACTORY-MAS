@@ -68,7 +68,7 @@ class Source:
     def can_take(self):
         return self.run_size is None or self.released < self.run_size
 
-    def take(self, station_id):
+    def take(self, station_id, calendar=None):
         if not self.can_take():
             yield self.env.event()  # never triggers: the run is over for this station
         self.released += 1
@@ -93,6 +93,7 @@ class Belt:
         self.travel = float(belt['travelSeconds'])
         self.spacing = float(belt['spacingSeconds'])
         self.items = deque()  # (unit, time it went on)
+        self.held = 0  # a unit at the end that a station will take when the break is over
         self.last_put = float('-inf')
         self.last_take = float('-inf')
         self.waiting = waiting or belt.get('waiting') or f"Waiting for {belt['from']}"
@@ -102,7 +103,7 @@ class Belt:
 
     def room_at(self):
         """When the next unit may go on (None while the belt is full)."""
-        if len(self.items) >= self.capacity:
+        if len(self.items) + self.held >= self.capacity:
             return None
         return max(self.env.now, self.last_put + self.spacing)
 
@@ -131,11 +132,16 @@ class Belt:
         at = self.ready_at()
         return at is not None and at <= self.env.now + EPS
 
-    def take(self, station_id):
+    def take(self, station_id, calendar=None):
         while not self.can_take():
             yield self.signal.wait(self.ready_at())
         unit, _ = self.items.popleft()
         self.last_take = self.env.now
+        if calendar and calendar.break_at(self.env.now) is not None:
+            # It came during a break: nobody takes it off, so it keeps its place until the break is over.
+            self.held = 1
+            yield from calendar.hold(self.env)
+            self.held = 0
         self.signal.notify()
         return unit
 
@@ -248,9 +254,7 @@ class Station:
                 yield from self.calendar.hold(self.env)
             if not self.inlet.can_take():
                 self.rec.wait(self.id, self.inlet.waiting)
-            unit = yield from self.inlet.take(self.id)
-            if self.calendar:  # the unit came during a break: it is started after it
-                yield from self.calendar.hold(self.env)
+            unit = yield from self.inlet.take(self.id, self.calendar)
             self.env.process(self.serve(unit, request))
 
     def serve(self, unit, request):

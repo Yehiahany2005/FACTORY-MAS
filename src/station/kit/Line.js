@@ -2,6 +2,7 @@ import { group } from './Geometry.js';
 import { createBeltMaterial, createKitMaterials } from './Materials.js';
 import { trapezoidDuration } from './Motion.js';
 import { createLineConveyor } from './LineConveyor.js';
+import { chainOf, linkProblems } from '../../spec/lineLinks.js';
 import { layoutLine } from './LineLayout.js';
 import { StationEnvironment } from './StationEnvironment.js';
 import { words } from './StationManifest.js';
@@ -13,6 +14,9 @@ const NO_CAMERA = { frameObject() {} };
 
 /** What the layout needs of each station: its footprint and its two ports. */
 const layoutOf = (stations) => stations.map(({ footprint, ports }) => ({ footprint, input: ports.input, output: ports.output }));
+
+/** How long a step takes against the station's own code: its own entry, else its state's, else 1. */
+const paceOf = (pace, state, label) => (pace.find((entry) => entry.state === state && entry.label === label) ?? pace.find((entry) => entry.state === state && !entry.label))?.factor ?? 1;
 
 /**
  * A production line built from its stations (D40): the same station classes that run alone,
@@ -38,17 +42,24 @@ const layoutOf = (stations) => stations.map(({ footprint, ports }) => ({ footpri
  * and the belt's capacity is the buffer between the two (D11). `buffers` gives each belt's
  * length, capacity and empty travel time, for the simulation model.
  *
+ * Three things a changed line may say (agent/server/versions.mjs), all optional:
+ *   belt.capacities  one entry per belt: the most products it holds, when that is less than fit
+ *   links            [{ from, to }]: the belts by station id, checked against the stations' order
+ *   stations[].pace  [{ state, label?, factor }]: steps that take `factor` times as long as the
+ *                    station's own code says (its machine was made faster or slower)
+ *
  * The line has the runtime interface of a scene (show, hide, start, reset, setSpeed, update,
  * status, onUpdate); `lineRuntime()` turns it into a manifest's runtime.
  */
 export class ProductionLine {
-  constructor({ scene, renderer, name = 'Line', stations, layout = {}, product, runSize = 8, belt = {} }) {
+  constructor({ scene, renderer, name = 'Line', stations, layout = {}, product, runSize = 8, belt = {}, links = null }) {
     this.scene = scene;
     this.name = name;
     this.specs = stations;
     this.layoutOptions = layout;
     this.product = product;
     this.runSize = runSize;
+    this.links = links;
     this.belt = { width: 0.4, speed: 0.3, pitch: 0.5, ramp: 0.3, ...belt };
     this.environment = new StationEnvironment({ scene, renderer });
     this.root = null;
@@ -73,6 +84,7 @@ export class ProductionLine {
     const heights = this.specs.flatMap((station) => [station.ports.input.at[1], station.ports.output.at[1]]);
     const problems = [...layout.problems];
     if (Math.max(...heights) - Math.min(...heights) > 0.005) problems.push(`the stations' belts are not at one height (${[...new Set(heights)].join(', ')} m)`);
+    problems.push(...linkProblems({ stations: this.specs, links: this.links ?? chainOf(this.specs) }).map(({ message }) => message));
     return problems;
   }
 
@@ -87,13 +99,14 @@ export class ProductionLine {
     this.root = root;
     this.materials = createKitMaterials();
 
-    this.stations = this.specs.map(({ Station }, index) => {
+    this.stations = this.specs.map(({ Station, pace }, index) => {
       const station = new Station({ scene: root, renderer: null, cameraManager: NO_CAMERA, controls: null });
       station.build();
       const { position, heading } = this.layout.stations[index];
       station.root.position.set(position[0], 0, position[1]);
       station.root.rotation.y = heading;
       station.root.visible = true;
+      if (pace?.length) station.cycle.sequencer.pace = (state, label, duration) => duration * paceOf(pace, state, label);
       return station;
     });
 
@@ -102,7 +115,8 @@ export class ProductionLine {
       const conveyor = createLineConveyor({ materials: beltMaterials, path: join.belt, beltHeight: this.beltHeight, width: this.belt.width, name: `Belt ${index + 1}→${index + 2}` });
       root.add(conveyor.root);
       const length = join.travel.length;
-      return { index, conveyor, path: join.travel, length, items: [], capacity: Math.max(1, Math.floor(length / this.belt.pitch + 1e-9)) };
+      const fits = Math.max(1, Math.floor(length / this.belt.pitch + 1e-9));
+      return { index, conveyor, path: join.travel, length, items: [], capacity: Math.min(fits, this.belt.capacities?.[index] ?? fits) };
     });
     // The line's footprint, for the automatic checks: every station's and every belt's.
     root.userData.stationBounds = this.footprint();

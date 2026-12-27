@@ -52,12 +52,23 @@ export const NODE_OF = {
   'sim/trial': 'simulation',
   'sim/forget': 'simulation',
   'sim/twin-line': 'simulation',
+  'version/edit': 'specWriter',
+  'version/request': 'specWriter',
+  'version/accept': 'specWriter',
+  'version/reject': 'specWriter',
+  'version/undo': 'specWriter',
+  'version/build': 'builder',
+  'version/test': 'simulation',
+  'version/keep': 'approval',
+  'version/discard': 'approval',
+  'version/default': 'approval',
 };
 
 /** Signals to a running step: they skip the graph. */
-export const DIRECT = new Set(['build/stop', 'review/stop']);
+export const DIRECT = new Set(['build/stop', 'review/stop', 'version/stop']);
 
 const SIM = Object.keys(NODE_OF).filter((action) => action.startsWith('sim/'));
+const VERSION = Object.keys(NODE_OF).filter((action) => action.startsWith('version/'));
 
 /** What each gate lets through. Each step's own checks still refuse what doesn't fit the build. */
 export const GATES = {
@@ -65,7 +76,7 @@ export const GATES = {
   spec: ['clarifier/restart', 'spec/write', 'spec/change', 'spec/accept', 'spec/reject', 'spec/revert', 'spec/approve'],
   build: ['build/start', 'build/retry', 'build/sim-again', ...SIM],
   review: ['review/start', 'build/start', 'build/retry'],
-  done: ['review/start', 'build/start', 'build/retry', 'build/sim-again', ...SIM],
+  done: ['review/start', 'build/start', 'build/retry', 'build/sim-again', ...SIM, ...VERSION],
 };
 
 export const STEPS = ['clarifier', 'specWriter', 'approval', 'builder', 'reviewer', 'simulation'];

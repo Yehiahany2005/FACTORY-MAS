@@ -32,12 +32,15 @@ import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
 import { existingStations, lineSpecWriterPrompt, specWriterPrompt } from '../spec-writer/prompt.mjs';
 import { SpecWriter, ownFields } from '../spec-writer/writer.mjs';
 import { MODEL_IDS } from './crew.mjs';
+import { GENERATED } from '../sim/params.mjs';
 import { LineBuild, reviewSettings, simSettings } from './line-build.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
 import { readLoopLine, readSummary } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
+import { activeVersion } from './active-version.mjs';
 import { Simulation, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
 import { readLine } from './transcript.mjs';
+import { Versions, settleVersions, versionsView } from './versions.mjs';
 
 const rel = (file) => path.relative(REPO, file);
 const readJson = (file) => {
@@ -112,6 +115,7 @@ export class Pipeline {
         const sim = build.build?.sim;
         if (sim?.status === 'running') Object.assign(sim, { status: 'failed', phase: null, why: build.error, finishedAt: new Date().toISOString() });
         settleSimulation(build, build.error);
+        settleVersions(build, build.error);
       } finally {
         build.busy = null;
         this.publish(build);
@@ -191,14 +195,16 @@ export class Pipeline {
     return stationBrief(brief, brief.stations[0].id);
   }
 
-  /** The line spec writer for a line of several stations, going on from the build record. */
-  lineWriter(build) {
-    const record = build.spec;
+  /**
+   * The line spec writer for a line of several stations, going on from the build record, or from
+   * another `record` of its kind (a version's draft). `calls`: what answers instead of a model.
+   */
+  lineWriter(build, record = build.spec, calls = null) {
     const brief = upgradeBrief(build.clarifier.state?.brief);
     const call = (system) => sandboxCall({ pool: this.pool, buildId: build.id, model: record.model, system, effort: record.effort, onPreparing: this.preparing(build) });
     // On Mock: the saved line run answers the model's calls (mock.mjs mockLineCalls); the rest is real.
-    const mock = record.runsOn === 'mock' ? mockLineCalls({ setId: record.mock }) : null;
-    if (mock) record.mock = mock.setId;
+    const mock = calls ?? (record.runsOn === 'mock' ? mockLineCalls({ setId: record.mock }) : null);
+    if (mock?.setId) record.mock = mock.setId;
     return LineSpecWriter.fromRecord(record.kind === 'line' ? record : null, {
       call: mock?.call ?? call(specWriterPrompt()),
       callLine: mock?.callLine ?? call(lineSpecWriterPrompt()),
@@ -235,11 +241,10 @@ export class Pipeline {
   }
 
   /** The calls a writer made since `from`, into the ledger. */
-  ledgerCalls(build, writer, from) {
-    const record = build.spec;
+  ledgerCalls(build, writer, from, record = build.spec) {
     writer.log.slice(from).forEach((call) => {
       record.costUsd += call.costUsd ?? 0;
-      this.ledger(build, { role: 'specWriter', what: call.purpose, model: record.runsOn === 'mock' ? `mock:${record.mock}` : record.model, effort: record.effort, runsOn: record.runsOn, costUsd: call.costUsd ?? 0, ms: call.ms ?? 0 });
+      this.ledger(build, { role: 'specWriter', what: call.purpose, model: record.runsOn === 'mock' ? `mock:${record.mock ?? 'rules'}` : record.model, effort: record.effort, runsOn: record.runsOn, costUsd: call.costUsd ?? 0, ms: call.ms ?? 0 });
     });
   }
 
@@ -406,7 +411,7 @@ export class Pipeline {
   // ---- Builder (the pilot, D28) ------------------------------------------------------------
 
   liveSandboxBusy() {
-    const running = this.store.list().find((other) => (other.build?.status === 'running' && other.build.runsOn !== 'mock') || (other.review?.status === 'running' && other.review.runsOn !== 'mock'));
+    const running = this.store.list().find((other) => (other.build?.status === 'running' && other.build.runsOn !== 'mock') || (other.review?.status === 'running' && other.review.runsOn !== 'mock') || (other.versionBuild?.status === 'running' && !other.versionBuild.test));
     if (running) return `“${running.title}” is using the build sandbox. One build or review runs at a time.`;
     return null;
   }
@@ -425,6 +430,9 @@ export class Pipeline {
       // A line: the product, then each station, then the line the program joins (line-build.mjs).
       // Each station is reviewed after its build, the whole line after its check (step 1.6).
       // Then the simulation crew models the line that passed (batch 5).
+      // The versions were of the line built before: the kept ones stay in src/station/generated/.
+      this.dropDraft(build);
+      build.versions = null;
       build.build = LineBuild.start(build, config, { reviewer: this.config('reviewer'), fixer: this.config('fixer'), ...this.simCrew() });
       build.review = null;
       const line = new LineBuild(this, build);
@@ -486,6 +494,24 @@ export class Pipeline {
     LineBuild.simStart(build, settings);
     const line = new LineBuild(this, build);
     return this.job(build, 'simModeller', 'The simulation crew is modelling the line', () => line.simAgain());
+  }
+
+  // ---- Line versions (step 2, versions.mjs) ------------------------------------------------------
+
+  version(build) {
+    this.assertIdle(build);
+    return new Versions(this, build);
+  }
+
+  /** The line is built again, or its build is deleted: the version being edited goes with it. */
+  dropDraft(build) {
+    if (build.versions?.draft) new Versions(this, build).drop();
+  }
+
+  /** The Part editor saved a look of a build's line: the twin shows it, and it joins the versions. */
+  savedLooks(build, line) {
+    if (build.build?.status === 'passed') new Versions(this, build).addLooks(line);
+    this.simTwinLine(build, { line });
   }
 
   // ---- The Simulation step (batches 6 and 7, simulation.mjs) ---------------------------------
@@ -580,12 +606,13 @@ export class Pipeline {
   simTwinLine(build, { line = null } = {}) {
     const record = build.build;
     if (!record?.line || build.spec?.kind !== 'line') throw new Error('The twin shows a built line: build a line first.');
-    if (line !== null && line !== record.line) {
-      const edited = typeof line === 'string' && line.startsWith(`${record.line}-edited`) && /^-edited(-\d+)?$/.test(line.slice(record.line.length));
-      if (!edited) throw new Error(`"${line}" is not an edited version of ${record.line}.`);
-      if (!existsSync(path.join(REPO, 'src/station/generated', line, 'line/manifest.js'))) throw new Error(`There is no line "${line}" in src/station/generated/.`);
+    const active = activeVersion(build);
+    if (line !== null && line !== active.line) {
+      const edited = typeof line === 'string' && line.startsWith(`${active.line}-edited`) && /^-edited(-\d+)?$/.test(line.slice(active.line.length));
+      if (!edited) throw new Error(`"${line}" is not an edited version of ${active.line}.`);
+      if (!existsSync(path.join(GENERATED, line, 'line/manifest.js'))) throw new Error(`There is no line "${line}" in src/station/generated/.`);
     }
-    record.twinLine = line === record.line ? null : line;
+    active.own.twinLine = line === active.line ? null : line;
     this.publish(build);
   }
 
@@ -594,7 +621,10 @@ export class Pipeline {
    * an accepted model gives the base case's run (seed 1), or null when there is none.
    */
   async lineSimLog(line) {
-    const build = this.store.list().find((candidate) => (candidate.build?.line === line || candidate.build?.twinLine === line) && !simulationRefusal(candidate));
+    const build = this.store.list().find((candidate) => {
+      const active = candidate.build?.line ? activeVersion(candidate) : null;
+      return active && [active.line, active.twinLine].includes(line) && !simulationRefusal(candidate);
+    });
     if (!build) return null;
     return { build: build.id, log: await this.simulation(build).log({ scenario: 'base', seed: 1 }) };
   }
@@ -620,7 +650,7 @@ export class Pipeline {
   pushEvent(build, record, event) {
     record.events.push(event);
     if (record.events.length > MAX_EVENTS) record.events.splice(0, record.events.length - MAX_EVENTS);
-    this.hub.emit({ type: 'event', id: build.id, stage: record === build.build ? 'build' : 'review', event });
+    this.hub.emit({ type: 'event', id: build.id, stage: record === build.build ? 'build' : record === build.versionBuild ? 'versionBuild' : 'review', event });
   }
 
   async buildReplay(build) {
@@ -755,7 +785,7 @@ export class Pipeline {
     const child = this.children.get(`${build.id}:${stage}`);
     if (child) {
       try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
-      for (const name of stage === 'build' ? ['twingen-pilot', 'twingen-pilot-check', 'twingen-fix'] : ['twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
+      for (const name of stage === 'review' ? ['twingen-fix'] : ['twingen-pilot', 'twingen-pilot-check', 'twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
     }
     this.publish(build);
   }
@@ -1011,6 +1041,7 @@ export function view(build) {
     build: build.build,
     review: build.review,
     simulation: simulationView(build),
+    versions: versionsView(build, lineDocuments),
     ledger: build.ledger,
     costUsd: Math.round(build.ledger.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0) * 100) / 100,
   };
@@ -1030,6 +1061,7 @@ export function summary(build) {
     costUsd: full.costUsd,
     station: build.build?.station ?? null,
     buildStatus: build.build?.status ?? null,
+    versionStatus: build.versionBuild?.test ? null : build.versionBuild?.status ?? null,
     reviewStatus: build.review?.status ?? null,
     openTopics: full.clarifier.brief?.topics?.filter((topic) => topic.source === 'open').length ?? null,
     turns: full.clarifier.log.length,

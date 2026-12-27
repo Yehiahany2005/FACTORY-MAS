@@ -37,7 +37,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path';
 import { layoutLine } from '../../src/station/kit/LineLayout.js';
 import { trapezoidDuration } from '../../src/station/kit/Motion.js';
-import { footprintBox, layoutOptions, layoutStations } from '../../src/spec/validateLineSpec.js';
+import { bufferAfter, fitsOn, footprintBox, layoutOptions, layoutStations } from '../../src/spec/validateLineSpec.js';
 
 /** The belt's acceleration ramp (s), as ProductionLine's default. */
 const BELT_RAMP = 0.3;
@@ -88,6 +88,29 @@ export function lineLayout(lineSpec, stationSpecs) {
   return layoutLine(layoutStations(lineSpec, stationSpecs), layoutOptions(lineSpec));
 }
 
+/** The places on belt `index`: what fits on its length, or fewer when the line spec says so. */
+function capacityOf(lineSpec, index, length) {
+  const fits = fitsOn(length, lineSpec.belt.pitch);
+  return Math.min(fits, bufferAfter(lineSpec, lineSpec.stations[index].id)?.capacity ?? fits);
+}
+
+/**
+ * Which of a station's steps now take longer or shorter than when its code was written: `built` is
+ * the spec the code was built from, `spec` the approved one now. → [{ state, label?, factor }] for
+ * ProductionLine (kit/Line.js): one entry for a whole state when all its steps changed alike,
+ * else one per step, by its name (the handbook has a step's label say the spec's step name).
+ */
+export function stationPace(built, spec) {
+  if (!built?.process || !spec?.process) return [];
+  const was = new Map(built.process.steps.map((step) => [step.id, step.duration]));
+  const steps = spec.process.steps.filter((step) => was.get(step.id) > 0).map((step) => ({ state: step.state, label: step.name, factor: round(step.duration / was.get(step.id), 6) }));
+  return [...new Set(steps.map((step) => step.state))].flatMap((state) => {
+    const mine = steps.filter((step) => step.state === state);
+    if (mine.every((step) => step.factor === mine[0].factor)) return mine[0].factor === 1 ? [] : [{ state, factor: mine[0].factor }];
+    return mine.filter((step) => step.factor !== 1);
+  });
+}
+
 /**
  * line.json, for the simulation model (D11, #47): where each station stands and its cycle, and
  * each belt between two stations with its length, its capacity (the buffer: how many products fit
@@ -119,7 +142,7 @@ export function lineData(lineSpec, stationSpecs, { slug = null } = {}) {
       from: lineSpec.stations[i].id,
       to: lineSpec.stations[i + 1].id,
       length: round(join.travel.length),
-      capacity: Math.max(1, Math.floor(join.travel.length / belt.pitch + 1e-9)),
+      capacity: capacityOf(lineSpec, i, join.travel.length),
       travelSeconds: round(trapezoidDuration(join.travel.length, belt.speed, BELT_RAMP), 2),
     })),
     bounds: layout.bounds ? Object.fromEntries(Object.entries(layout.bounds).map(([key, value]) => [key, round(value)])) : null,
@@ -146,10 +169,16 @@ export function expectedRunSeconds(lineSpec, stationSpecs) {
   return Math.ceil(((first + rest) * 1.5 + 30) / 10) * 10;
 }
 
+/** The places the line spec gives single belts, one entry per belt, or null when it gives none. */
+const capacitiesOf = (lineSpec) => {
+  const own = lineSpec.stations.slice(0, -1).map((station) => bufferAfter(lineSpec, station.id)?.capacity ?? null);
+  return own.some((capacity) => capacity !== null) ? own : null;
+};
+
 const js = (value) => JSON.stringify(value);
 
 /** The belts between the stations, as the manifest's one line about them. */
-const beltSource = ({ width, speed, pitch, looks }) => `      belt: { width: ${js(width)}, speed: ${js(speed)}, pitch: ${js(pitch)}${looks ? `, looks: ${js(looks)}` : ''} },`;
+const beltSource = ({ width, speed, pitch, looks, capacities }) => `      belt: { width: ${js(width)}, speed: ${js(speed)}, pitch: ${js(pitch)}${capacities ? `, capacities: ${js(capacities)}` : ''}${looks ? `, looks: ${js(looks)}` : ''} },`;
 const BELT_LINE = /^ {6}belt: \{.*\},$/gm;
 
 /**
@@ -160,15 +189,19 @@ export function changedBelt({ manifest, data }, belt) {
   if (manifest.match(BELT_LINE)?.length !== 1) throw new Error("the line's manifest doesn't say what its belts are like");
   const parsed = JSON.parse(data);
   parsed.belt.width = belt.width;
+  // Places a belt was given are not a look: they stay as the manifest has them.
+  const capacities = manifest.match(/\bcapacities: (\[[^\]]*\])/)?.[1];
+  if (capacities) belt = { ...belt, capacities: JSON.parse(capacities) };
   return { manifest: manifest.replace(BELT_LINE, () => beltSource(belt)), data: `${JSON.stringify(parsed, null, 2)}\n` };
 }
 
 /**
  * The line's manifest.js. `stations`: in line order, [{ code, name, folder, file, className, spec }],
  * `folder` being the station's folder inside the line and `file`/`className` what findStationClass
- * found there.
+ * found there. `label`: said after the line's name in the menu ('version 2').
  */
-export function lineManifestSource({ slug, lineSpec, stations }) {
+export function lineManifestSource({ slug, lineSpec, stations, label = null }) {
+  const name = `${lineSpec.meta.name}${label ? ` (${label})` : ''}`;
   const names = stations.map((station) => `${station.code} ${station.name}`);
   const imports = stations.map((station) => `import('../${station.folder}/${station.file}')`);
   const entries = stations.map((station, i) => {
@@ -181,6 +214,8 @@ export function lineManifestSource({ slug, lineSpec, stations }) {
       `        Station: modules[${i}].${station.className},`,
       `        ports: { input: { at: ${js(ports.input.at)}, edge: ${js(ports.input.edge)} }, output: { at: ${js(ports.output.at)}, edge: ${js(ports.output.edge)} } },`,
       `        footprint: { center: ${js(footprint.center)}, size: ${js(footprint.size)} },`,
+      `        takes: ${js(lineSpec.stations[i].takes)}, gives: ${js(lineSpec.stations[i].gives)},`,
+      ...(station.pace?.length ? [`        pace: ${js(station.pace)},`] : []),
       '      },',
     ].join('\n');
   });
@@ -196,7 +231,7 @@ const STATIONS = ${js(names)};
 
 export default defineStation({
   id: ${js(slug)},
-  name: ${js(lineSpec.meta.name)},
+  name: ${js(name)},
   type: ${js(type)},
   description: ${js(lineSpec.meta.summary)},
   async create({ scene, renderer, cameraManager, controls }) {
@@ -215,7 +250,8 @@ ${entries.join('\n')}
       layout: ${js(layout)},
       product: { create: product.createProduct, stage: ${js(lineSpec.stations[0].takes)} },
       runSize: ${js(lineSpec.runSize)},
-${beltSource(lineSpec.belt)}
+${beltSource({ ...lineSpec.belt, capacities: capacitiesOf(lineSpec) })}
+      links: ${js(lineSpec.stations.slice(1).map((station, i) => ({ from: lineSpec.stations[i].code, to: station.code })))},
     });
     return lineRuntime(line, { cameraManager, controls });
   },
@@ -229,18 +265,21 @@ ${beltSource(lineSpec.belt)}
  * hold its StationController (the builder's `<Name>Station.js`); a station without one is named in
  * the error, and nothing is written.
  */
-export function writeLineFiles(lineFolder, { slug, lineSpec, stationSpecs }) {
+export function writeLineFiles(lineFolder, { slug, lineSpec, stationSpecs, label = null }) {
   const stations = lineSpec.stations.map((entry) => {
     const folder = stationFolder(entry.code);
     const found = findStationClass(path.join(lineFolder, folder));
-    return { code: entry.code, name: entry.name, folder, spec: stationSpecs[entry.id], ...found, found: Boolean(found) };
+    // The builder's copy of the spec it built from: what the code's own times are.
+    const builtSpec = path.join(lineFolder, folder, 'spec.json');
+    const built = existsSync(builtSpec) ? JSON.parse(readFileSync(builtSpec, 'utf8')) : null;
+    return { code: entry.code, name: entry.name, folder, spec: stationSpecs[entry.id], pace: stationPace(built, stationSpecs[entry.id]), ...found, found: Boolean(found) };
   });
   const missing = stations.filter((station) => !station.found);
   if (missing.length) throw new Error(`no station class (a class that extends StationController) in ${missing.map((station) => `${station.folder}/`).join(', ')}`);
   const out = path.join(lineFolder, 'line');
   mkdirSync(out, { recursive: true });
   const data = lineData(lineSpec, stationSpecs, { slug });
-  writeFileSync(path.join(out, 'manifest.js'), lineManifestSource({ slug, lineSpec, stations }));
+  writeFileSync(path.join(out, 'manifest.js'), lineManifestSource({ slug, lineSpec, stations, label }));
   writeFileSync(path.join(out, 'line.json'), `${JSON.stringify(data, null, 2)}\n`);
   return { manifest: path.join(out, 'manifest.js'), data };
 }

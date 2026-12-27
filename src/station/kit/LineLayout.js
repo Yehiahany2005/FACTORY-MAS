@@ -16,7 +16,8 @@
  *               can tend both).
  * Between two stations the belt runs from one's output edge to the next's input edge: `gap`
  * metres when straight; at a turn a lead-in of gap / 2, a curve of `radius` (its centre line),
- * and as much straight belt as keeps the stations `aisle` metres apart.
+ * and as much straight belt as keeps the stations `aisle` metres apart. `gaps` gives single belts
+ * a length of their own: one entry per belt, null for `gap`.
  *
  * Headings follow the kit's rotation rule: a heading h points along (cos h, −sin h) in (x, z), and
  * a station turned by h about +Y maps its +X onto that direction. A turn towards the operator side
@@ -121,13 +122,13 @@ export const LINE_TEMPLATES = Object.freeze(['straight', 'L', 'U']);
  *     bounds: { minX, maxX, minZ, maxZ },
  *     problems: [sentence…] }                            empty when the layout works.
  */
-export function layoutLine(stations, { template = 'straight', gap = 1.2, radius = 0.8, aisle = 1.5, turnAfter = Math.ceil(stations.length / 2) - 1 } = {}) {
+export function layoutLine(stations, { template = 'straight', gap = 1.2, radius = 0.8, aisle = 1.5, gaps = [], turnAfter = Math.ceil(stations.length / 2) - 1 } = {}) {
   const problems = [];
   if (!LINE_TEMPLATES.includes(template)) problems.push(`unknown template "${template}" (use ${LINE_TEMPLATES.join(', ')})`);
   if (stations.length < 1) problems.push('a line needs at least one station');
   if (template !== 'straight' && stations.length < 2) problems.push(`an ${template} line needs at least two stations`);
   if (template !== 'straight' && (turnAfter < 0 || turnAfter > stations.length - 2)) problems.push(`turnAfter must be between 0 and ${stations.length - 2}`);
-  if (gap < 0.2) problems.push('gap must be at least 0.2 m');
+  if ([gap, ...gaps].some((own) => own != null && own < 0.2)) problems.push('gap must be at least 0.2 m');
   if (radius < 0.3) problems.push('radius must be at least 0.3 m');
   if (problems.length) return { stations: [], joins: [], bounds: null, problems };
 
@@ -141,6 +142,7 @@ export function layoutLine(stations, { template = 'straight', gap = 1.2, radius 
     const previous = placed[index - 1];
     const start = toLine(previous.position, previous.heading, xz(before.output.edge));
     const turns = turnsBefore(template, index, turnAfter);
+    const reach = gaps[index - 1] ?? gap;
 
     // The belt from the output edge, with `extra` metres of straight belt where the stations
     // need room (after the turn of an L, between the turns of a U).
@@ -159,9 +161,9 @@ export function layoutLine(stations, { template = 'straight', gap = 1.2, radius 
         point = curve.end;
         heading = curve.heading;
       };
-      if (turns === 0) straight(gap);
-      else if (turns === 1) { straight(gap / 2); turn(); straight(gap / 2 + extra); }
-      else { straight(gap / 2); turn(); straight(extra); turn(); straight(gap / 2); }
+      if (turns === 0) straight(reach);
+      else if (turns === 1) { straight(reach / 2); turn(); straight(reach / 2 + extra); }
+      else { straight(reach / 2); turn(); straight(extra); turn(); straight(reach / 2); }
       const position = (() => {
         const [ex, ez] = xz(station.input.edge);
         const offset = toLine([0, 0], heading, [ex, ez]);

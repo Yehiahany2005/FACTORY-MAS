@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import path from 'node:path';
 import { REPO } from './sandbox.mjs';
 import { settleSimulation } from './simulation.mjs';
+import { settleVersions } from './versions.mjs';
 
 export const BUILDS_DIR = path.join(REPO, 'agent/builds');
 const ID = /^[a-z0-9]{6,16}$/;
@@ -46,6 +47,7 @@ export class Store {
           build.busy = null;
         }
         settleSimulation(build, 'the agent server stopped while it ran.');
+        settleVersions(build, 'The agent server stopped while this ran. Start it again.');
         for (const stage of ['build', 'review']) {
           if (build[stage]?.status === 'running') {
             build[stage].status = 'stopped';

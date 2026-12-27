@@ -111,7 +111,7 @@ export function firstObjectSpan(text) {
 /** Data blocks for a message. Tags a user types inside their text are defused. */
 export function wrap(tag, content) {
   const text = typeof content === 'string' ? content : JSON.stringify(content);
-  const defused = text.replace(/<(\/?)\s*(brief|current_spec|user_message|checker|line_spec|line_station|station_specs)\b/gi, '‹$1$2');
+  const defused = text.replace(/<(\/?)\s*(brief|current_spec|user_message|checker|line_spec|line_station|station_specs|add_station)\b/gi, '‹$1$2');
   return `<${tag}>\n${defused}\n</${tag}>`;
 }
 

@@ -33,8 +33,11 @@ import { validateLineSpec } from '../../src/spec/validateLineSpec.js';
 import { stationBrief, upgradeBrief } from '../clarifier/brief.mjs';
 import { LINE_CHECKLIST } from '../clarifier/checklist.mjs';
 import { briefFloor, inTopicFields } from './checks.mjs';
+import { lineFields } from './line-fields.mjs';
 import { applyPatch, describeChanges, diffSpecs } from './patch.mjs';
 import { MAX_REPAIRS, SpecWriter, checkerMessage, readReply, wrap } from './writer.mjs';
+
+export { lineFields };
 
 /** Fields of a line spec only the program sets. Station ids are fixed once written. */
 export const LINE_OWNED_PATHS = ['/format', '/formatVersion', '/meta/status', '/meta/revision', '/meta/units', '/meta/id'];
@@ -76,11 +79,17 @@ export function lineOwnFields(line, { revision = 1, status = 'draft', before = n
     if (before?.meta?.id) line.meta.id = before.meta.id;
   }
   if (Array.isArray(line.stations)) {
-    const codes = brief?.stations?.length === line.stations.length ? brief.stations.map((station) => station.code) : null;
+    // In a change a station is known by its id, never by its place: one before it may be gone or new.
+    const codes = !before && brief?.stations?.length === line.stations.length ? brief.stations.map((station) => station.code) : null;
+    const known = new Map((before?.stations ?? []).map((station) => [station.id, station]));
+    const lost = (before?.stations ?? []).filter(({ id }) => !line.stations.some((station) => station?.id === id));
     line.stations.forEach((station, i) => {
       if (!station || typeof station !== 'object') return;
       if (codes) station.code = codes[i];
-      if (before?.stations?.[i]?.id) station.id = before.stations[i].id;
+      // An id that was rewritten is put back: the station is the one that had this code.
+      const renamed = known.has(station.id) ? null : lost.find((one) => one.code === station.code);
+      if (renamed) station.id = renamed.id;
+      if (known.has(station.id)) station.code = known.get(station.id).code;
     });
   }
   if (Array.isArray(line.assumptions)) {
@@ -90,34 +99,6 @@ export function lineOwnFields(line, { revision = 1, status = 'draft', before = n
     }
   }
   return line;
-}
-
-/**
- * Sets the fields of a station spec that the line decides (D43), so they can never disagree with
- * it: the station's id and code, its place in the line, its neighbours and the stages the product
- * crosses there, the belt height at its interface, and the line's product's arrive and leave stages.
- * The ports stay the writer's (they are geometry); the checks hold them to the belt height.
- */
-export function lineFields(spec, line, index) {
-  const entry = line?.stations?.[index];
-  if (!spec?.meta || !entry) return spec;
-  spec.meta.id = entry.id;
-  spec.meta.code = entry.code;
-  spec.meta.line = { id: line.meta.id, name: line.meta.name, order: index + 1 };
-  const stage = (name) => ({ stage: name, description: line.product.stages.find((item) => item.stage === name)?.description ?? name });
-  const product = (spec.products ?? []).find((candidate) => candidate?.id === line.product.id);
-  if (product) {
-    product.arrives = stage(entry.takes);
-    product.leaves = stage(entry.gives);
-    product.madeHere = false;
-  }
-  if (spec.connections && typeof spec.connections === 'object') {
-    const neighbour = (other, name) => (other ? { station: other.id, name: `${other.code} · ${other.name}`.slice(0, 120), stage: name } : null);
-    spec.connections.upstream = neighbour(line.stations[index - 1], entry.takes);
-    spec.connections.downstream = neighbour(line.stations[index + 1], entry.gives);
-    if (spec.connections.interface && typeof spec.connections.interface === 'object') spec.connections.interface.height = line.belt.height;
-  }
-  return spec;
 }
 
 // ---- Checks on the line spec ----------------------------------------------------------------------
@@ -145,15 +126,17 @@ export function briefTemplate(value) {
  * per station of the brief (never merged, D42), ids that are new and never change, the brief's
  * numbers kept, and an assumption for every line topic the clarifier assumed.
  *   mode 'write': the brief must be kept; 'change': the user's change may override it.
+ *   list: the stations this change must leave, [{ id }] in order with `null` for a new one; left
+ *   out, the brief's (a line being written) or the ones it had.
  */
-export function checkLine(line, { brief = null, mode = 'write', before = null, stations = null } = {}) {
+export function checkLine(line, { brief = null, mode = 'write', before = null, stations = null, list = null } = {}) {
   const validation = validateLineSpec(line);
   const problems = validation.errors.map(pointerText);
   const warnings = validation.warnings.map(pointerText);
   const shapeOk = validation.errors.every((error) => !/^missing '|must be (object|array)/.test(error.message));
   if (!shapeOk || !line?.stations || !line?.meta) return { problems, warnings, validation };
 
-  const listed = brief?.stations ?? [];
+  const listed = before || list ? [] : brief?.stations ?? [];
   if (listed.length && listed.length !== line.stations.length) {
     problems.push(`/stations: the brief lists ${listed.length} station${listed.length === 1 ? '' : 's'} (${listed.map((station) => `${station.code} ${station.name}`).join(', ')}); the line spec has ${line.stations.length}. Write exactly one entry per station of the brief, in its order: never merge two stations, split one or drop one.`);
   }
@@ -167,8 +150,12 @@ export function checkLine(line, { brief = null, mode = 'write', before = null, s
   });
   if (before) {
     if (line.meta.id !== before.meta.id) problems.push(`/meta/id: the line id is never changed (it was '${before.meta.id}').`);
-    before.stations.forEach((station, i) => {
-      if (line.stations[i] && line.stations[i].id !== station.id) problems.push(`/stations/${i}/id: a station id is never changed (it was '${station.id}').`);
+    const wanted = list ?? before.stations;
+    const had = new Set(before.stations.map((station) => station.id));
+    const fits = line.stations.length === wanted.length && wanted.every((want, i) => (want ? line.stations[i].id === want.id : !had.has(line.stations[i].id)));
+    if (!fits) problems.push(`/stations: this change must leave exactly these stations, in this order: ${wanted.map((want) => (want ? `'${want.id}'` : 'the new one')).join(', ')}. A station id is never changed.`);
+    line.stations.forEach((station, i) => {
+      if (!had.has(station.id) && taken.has(station.id)) problems.push(`/stations/${i}/id: '${station.id}' is taken; choose a new id.`);
     });
   }
 
@@ -245,6 +232,13 @@ function linesFor(label, before, after) {
   return describeChanges(diffSpecs(before, after), before, after).map((line) => `${label} › ${line}`);
 }
 
+/** A proposal saved before stations were kept by id: its lists were in line order. */
+function byStation(proposal, line) {
+  if (!Array.isArray(proposal?.stations)) return proposal;
+  const keyed = (list) => Object.fromEntries(line.stations.map((station, i) => [station.id, list[i]]));
+  return { ...proposal, stations: keyed(proposal.stations), results: keyed(proposal.results) };
+}
+
 // ---- The writer -----------------------------------------------------------------------------------
 
 export class LineSpecWriter {
@@ -263,6 +257,8 @@ export class LineSpecWriter {
     /** Accepted versions of the whole line: { revision, line, stations: { id: spec }, request, lines }. */
     this.history = [];
     this.proposal = null;
+    /** What the user asked of each station that was added after the brief: { station id: words }. */
+    this.requests = {};
     /** Every model call of every document, in order: { purpose ('line write', 'ST2 repair'), costUsd, … }. */
     this.log = [];
     /** Station specs under consideration (a change), read by the cross-checks instead of the current ones. */
@@ -275,7 +271,7 @@ export class LineSpecWriter {
 
   /** Every station's current spec by id (the pending ones during a change). */
   specs() {
-    return Object.fromEntries(this.writers.map((writer, i) => [this.line.stations[i].id, this.pending?.[i] ?? writer.spec]).filter(([, spec]) => spec));
+    return Object.fromEntries(this.writers.map((writer) => [writer.id, this.pending?.get(writer.id) ?? writer.spec]).filter(([, spec]) => spec));
   }
 
   /** Every problem, named by its document. */
@@ -317,17 +313,18 @@ export class LineSpecWriter {
   }
 
   /** The line spec's checks: on its own, and against the station specs once they are all there. */
-  checkLineSpec(line, { mode, before = null }) {
-    const checked = checkLine(line, { brief: this.brief, mode, before, stations: this.stations });
-    const specs = this.writers.length === line.stations.length ? this.specs() : {};
+  checkLineSpec(line, { mode, before = null, list = null }) {
+    const checked = checkLine(line, { brief: this.brief, mode, before, stations: this.stations, list });
+    const known = this.specs();
+    const specs = line.stations.every((station) => known[station.id]) ? known : {};
     if (checked.problems.length || Object.keys(specs).length < line.stations.length) return checked;
     return { ...checked, problems: crossProblems(line, specs).line };
   }
 
   /** Like SpecWriter.repair, for the line spec. */
-  async repairLine(line, { mode, before = null, doc = 'line' }) {
+  async repairLine(line, { mode, before = null, doc = 'line', list = null }) {
     let current = line;
-    let checked = this.checkLineSpec(current, { mode, before });
+    let checked = this.checkLineSpec(current, { mode, before, list });
     const repairs = [];
     let warningsSent = false;
     while (repairs.length < this.maxRepairs && (checked.problems.length || (!warningsSent && checked.warnings.length))) {
@@ -347,26 +344,47 @@ export class LineSpecWriter {
         continue;
       }
       current = lineOwnFields(applied.document, { revision: current.meta.revision, status: current.meta.status, before: before ?? current, brief: this.brief });
-      checked = this.checkLineSpec(current, { mode, before });
+      checked = this.checkLineSpec(current, { mode, before, list });
     }
     return { spec: current, problems: checked.problems, warnings: checked.warnings, repairs };
   }
 
-  /** A SpecWriter for station `index`, joined to this line. */
-  stationWriter(index) {
+  /**
+   * The brief as this line has it now: its stations by code. A station added later was never in the
+   * conversation, so all it has is what the user asked for; the rest is open, for its writer to
+   * decide and to list as a guess.
+   */
+  briefOf(line) {
+    const named = (entry) => this.brief.stations.find((station) => station.code === entry.code);
+    const added = line.stations.filter((entry) => !named(entry));
+    return {
+      ...this.brief,
+      stations: line.stations.map((entry) => named(entry) ?? { id: entry.id, code: entry.code, name: entry.name }),
+      topics: [...this.brief.topics, ...added.flatMap((entry) => [
+        { id: 'operations', station: entry.id, source: 'user', value: this.requests[entry.id] ?? entry.does },
+      ])],
+    };
+  }
+
+  /** A SpecWriter for one station, by its id, joined to `line`. */
+  stationWriter(id, line = this.line) {
+    const place = () => writer.line.stations.findIndex((station) => station.id === id);
+    const { code } = line.stations.find((station) => station.id === id);
+    const brief = this.briefOf(line);
     const writer = new SpecWriter({
       call: this.call,
-      brief: stationBrief(this.brief, this.brief.stations[index].id),
+      brief: stationBrief(brief, brief.stations.find((station) => station.code === code).id),
       stations: this.stations,
       maxRepairs: this.maxRepairs,
-      onEvent: (event) => this.onEvent({ ...event, doc: this.line.stations[index].id, code: this.line.stations[index].code }),
-      line: this.line,
-      context: () => `${wrap('line_spec', writer.line)}\n\n${wrap('line_station', lineStation(writer.line, index))}`,
-      fill: (spec) => lineFields(spec, writer.line, index),
-      extraChecks: (spec) => crossProblems(writer.line, { ...this.specs(), [writer.line.stations[index].id]: spec }).stations.get(writer.line.stations[index].id) ?? [],
+      onEvent: (event) => this.onEvent({ ...event, doc: id, code }),
+      line,
+      context: () => `${wrap('line_spec', writer.line)}\n\n${wrap('line_station', lineStation(writer.line, place()))}`,
+      fill: (spec) => lineFields(spec, writer.line, place()),
+      extraChecks: (spec) => crossProblems(writer.line, { ...this.specs(), [id]: spec }).stations.get(id) ?? [],
     });
+    writer.id = id;
     writer.log = this.log;
-    writer.label = this.line.stations[index].code;
+    writer.label = code;
     return writer;
   }
 
@@ -398,7 +416,7 @@ export class LineSpecWriter {
       this.writers = [];
       for (let i = 0; i < this.brief.stations.length; i += 1) {
         this.onEvent({ type: 'station', index: i, code: this.line.stations[i].code, name: this.line.stations[i].name });
-        const writer = this.stationWriter(i);
+        const writer = this.stationWriter(this.line.stations[i].id);
         this.writers.push(writer);
         const written = await writer.write();
         repairs += written.repairs.length;
@@ -428,13 +446,13 @@ export class LineSpecWriter {
   }
 
   /** A new line spec reaches every station: the fields it decides are filled again, and checked. */
-  setLine(line, { mode = 'write', befores = [] } = {}) {
+  setLine(line, { mode = 'write', befores = {} } = {}) {
     this.line = line;
     this.writers.forEach((writer, i) => {
       writer.line = line;
       if (!writer.spec) return;
       writer.spec = lineFields(writer.spec, line, i);
-      const checked = writer.check(writer.spec, { mode, before: befores[i] ?? null });
+      const checked = writer.check(writer.spec, { mode, before: befores[writer.id] ?? null });
       writer.problems = checked.problems;
       writer.warnings = checked.warnings;
     });
@@ -479,53 +497,134 @@ export class LineSpecWriter {
       }
     }
 
-    // Each station: its writer's change when the line writer passed one on, else the line's new values.
-    const candidates = [];
-    const results = [];
-    this.pending = this.writers.map((writer) => writer.spec);
+    return this.weigh({ request, message, line, lineChecked, asked });
+  }
+
+  /**
+   * A new station, after station `after` (null: before the first). The line writer gives it its
+   * place in the line spec; then its own document is written, and its neighbours get what the line
+   * decides. Nothing changes until accept(). `code`: its sign, one no station of the line ever had.
+   */
+  async addStation({ after = null, request, code }) {
+    if (!this.line) throw new Error('write the line spec first');
+    const before = this.line;
+    const index = before.stations.findIndex((station) => station.id === after) + 1;
+    const list = [...before.stations.slice(0, index), null, ...before.stations.slice(index)];
+    const place = { index, code, after: before.stations[index - 1]?.code ?? null, before: before.stations[index]?.code ?? null };
+    let start = null;
+    let message = '';
+    let failed = 'your reply had no patch.';
+    for (let attempt = 0; attempt <= 1 && !start; attempt += 1) {
+      const reply = await this.sendLine('add', `${this.lineHead()}\n\n${wrap('current_spec', before)}\n\n${wrap('add_station', place)}\n\n${wrap('user_message', request)}${attempt ? `\n\n${checkerMessage([failed])}` : ''}`);
+      const patch = Array.isArray(reply?.patch) ? reply.patch : [];
+      // It says itself why it can't (or doesn't have to): the user reads that.
+      if (reply?.kind === 'noChange' && reply.message) return { kind: 'noChange', message: String(reply.message), lines: [], problems: [], warnings: [] };
+      if (!patch.length) continue;
+      const applied = applyPatch(before, patch);
+      if (applied.errors.length) { failed = `patch: ${applied.errors[0]}; nothing was applied. Send the whole patch again, fixed.`; continue; }
+      message = String(reply.message ?? '');
+      start = applied.document;
+      const entry = start.stations[index];
+      if (entry && !before.stations.some((station) => station.id === entry.id)) entry.code = code;
+    }
+    if (!start) {
+      this.proposal = null;
+      return { kind: 'noChange', message: 'Sorry, I could not place that station in the line. Please ask again, in other words.', lines: [], problems: [], warnings: [] };
+    }
+    const owned = lineOwnFields(start, { revision: before.meta.revision, status: before.meta.status, before, brief: this.brief });
+    const repaired = await this.repairLine(owned, { mode: 'change', before, list });
+    const fresh = repaired.spec.stations.find((station) => !before.stations.some(({ id }) => id === station.id));
+    if (!fresh || repaired.spec.stations.length !== list.length) {
+      this.proposal = null;
+      return { kind: 'noChange', message: `The new station could not be placed in the line: ${repaired.problems[0] ?? 'the line spec came back without it'}`, lines: [], problems: [], warnings: [] };
+    }
+    return this.weigh({ request, message, line: repaired.spec, lineChecked: { problems: repaired.problems, warnings: repaired.warnings }, requests: { [fresh.id]: request } });
+  }
+
+  /**
+   * Documents the program changed (agent/sim/changes.mjs), as a proposal: checked like any other.
+   * `asked`: [{ id, request }] for the stations whose writer has to finish the change.
+   */
+  async proposeDocs({ line, stations, request, message = '', asked = [] }) {
+    return this.weigh({ request, message, line, lineChecked: { problems: checkLine(line, { mode: 'change', brief: this.brief }).problems, warnings: [] }, given: stations, asked: new Map(asked.map((item) => [item.id, item.request])) });
+  }
+
+  /**
+   * The rest of a change, once its line spec is known: every station's document (its writer's change
+   * when `asked`, written when it is new, `given` when the program changed it, else its own) with
+   * what the line decides, all checked together. Becomes this.proposal.
+   */
+  async weigh({ request, message, line, lineChecked, asked = new Map(), given = {}, requests = {} }) {
+    const before = this.line;
+    const mine = new Map(this.writers.map((writer) => [writer.id, writer]));
+    const saved = this.requests;
+    this.requests = { ...this.requests, ...requests };
+    const candidates = {};
+    const results = {};
+    const writers = line.stations.map(({ id }) => mine.get(id) ?? this.stationWriter(id, line));
+    this.pending = new Map(this.writers.map((writer) => [writer.id, writer.spec]));
     try {
-      for (const [i, writer] of this.writers.entries()) {
+      for (const writer of writers) {
+        const { id } = writer;
+        const { code } = line.stations.find((station) => station.id === id);
         writer.line = line;
-        const id = this.line.stations[i].id;
-        if (asked.has(id) || asked.has(this.line.stations[i].code)) {
-          const result = await writer.propose(asked.get(id) ?? asked.get(this.line.stations[i].code));
-          candidates[i] = writer.proposal?.spec ?? writer.spec;
-          results[i] = { problems: result.problems ?? [], warnings: result.warnings ?? [], message: result.message };
+        const wish = asked.get(id) ?? asked.get(code);
+        if (!mine.has(id)) {
+          const written = await writer.write();
+          candidates[id] = writer.spec;
+          results[id] = { message: written.message };
+        } else if (wish) {
+          // Asked on top of what the program already changed, but shown against today's document.
+          const today = writer.spec;
+          if (given[id]) writer.spec = lineFields(structuredClone(given[id]), line, line.stations.findIndex((station) => station.id === id));
+          const result = await writer.propose(wish);
+          candidates[id] = writer.proposal?.spec ?? lineFields(structuredClone(writer.spec), line, line.stations.findIndex((station) => station.id === id));
+          results[id] = { message: result.message };
           writer.proposal = null;
+          writer.spec = today;
         } else {
-          candidates[i] = lineFields(structuredClone(writer.spec), line, i);
-          results[i] = null;
+          candidates[id] = lineFields(structuredClone(given[id] ?? writer.spec), line, line.stations.findIndex((station) => station.id === id));
         }
-        this.pending[i] = candidates[i];
+        this.pending.set(id, candidates[id]);
       }
       // Checked again with every candidate in place: a change to one station can break a cross-check of another.
-      this.writers.forEach((writer, i) => {
-        const checked = writer.check(candidates[i], { mode: 'change', before: writer.spec });
-        results[i] = { ...(results[i] ?? {}), problems: checked.problems, warnings: checked.warnings };
+      writers.forEach((writer) => {
+        const { id } = writer;
+        const checked = writer.check(candidates[id], { mode: 'change', before: mine.get(id)?.spec ?? null });
+        results[id] = { ...(results[id] ?? {}), problems: checked.problems, warnings: checked.warnings };
       });
-      if (!lineChecked.problems.length) {
-        const cross = crossProblems(line, Object.fromEntries(line.stations.map((station, i) => [station.id, candidates[i]])));
-        lineChecked.problems.push(...cross.line);
-      }
+      if (!lineChecked.problems.length) lineChecked.problems.push(...crossProblems(line, candidates).line);
     } finally {
       this.pending = null;
+      this.requests = saved;
       this.writers.forEach((writer) => { writer.line = this.line; });
     }
 
+    const codeOf = Object.fromEntries([...before.stations, ...line.stations].map((station) => [station.id, station.code]));
     const lines = [
       ...linesFor('Line', before, line),
-      ...this.writers.flatMap((writer, i) => linesFor(this.line.stations[i].code, writer.spec, candidates[i])),
+      ...line.stations.flatMap(({ id }) => (mine.has(id) ? linesFor(codeOf[id], mine.get(id).spec, candidates[id]) : [])),
     ];
-    const problems = [...lineChecked.problems.map((problem) => `Line: ${problem}`), ...results.flatMap((result, i) => result.problems.map((problem) => `${this.line.stations[i].code}: ${problem}`))];
-    const warnings = [...(lineChecked.warnings ?? []).map((warning) => `Line: ${warning}`), ...results.flatMap((result, i) => (result.warnings ?? []).map((warning) => `${this.line.stations[i].code}: ${warning}`))];
-    const stationMessages = results.map((result, i) => (result?.message ? `${this.line.stations[i].code}: ${result.message}` : null)).filter(Boolean);
-    const fullMessage = [message, ...stationMessages].filter(Boolean).join('\n\n');
+    const named = (key) => line.stations.flatMap(({ id }) => (results[id][key] ?? []).map((text) => `${codeOf[id]}: ${text}`));
+    const problems = [...lineChecked.problems.map((problem) => `Line: ${problem}`), ...named('problems')];
+    const warnings = [...(lineChecked.warnings ?? []).map((warning) => `Line: ${warning}`), ...named('warnings')];
+    const fullMessage = [message, ...line.stations.map(({ id }) => (results[id].message ? `${codeOf[id]}: ${results[id].message}` : null))].filter(Boolean).join('\n\n');
     if (!lines.length) {
       this.proposal = null;
       return { kind: 'noChange', message: fullMessage, lines: [], problems: [], warnings: [] };
     }
-    this.proposal = { request, message: fullMessage, line, stations: candidates, lineProblems: lineChecked.problems, lineWarnings: lineChecked.warnings ?? [], results, problems, warnings, lines };
+    this.proposal = { request, message: fullMessage, line, stations: candidates, requests, lineProblems: lineChecked.problems, lineWarnings: lineChecked.warnings ?? [], results, problems, warnings, lines };
     return { kind: 'changes', message: fullMessage, lines, problems, warnings };
+  }
+
+  /** The writers of `line`'s stations, in its order: the ones there are, and one for each new station. */
+  writersOf(line) {
+    const mine = new Map(this.writers.map((writer) => [writer.id, writer]));
+    return line.stations.map(({ id }) => {
+      const writer = mine.get(id) ?? this.stationWriter(id, line);
+      writer.line = line;
+      return writer;
+    });
   }
 
   /** The proposal becomes the next revision of every document. */
@@ -533,19 +632,17 @@ export class LineSpecWriter {
     if (!this.proposal) throw new Error('no change to accept');
     const revision = this.line.meta.revision + 1;
     const p = this.proposal;
-    const befores = this.writers.map((writer) => writer.spec);
     const line = lineOwnFields(structuredClone(p.line), { revision, status: 'draft', before: this.line, brief: this.brief });
-    this.writers.forEach((writer, i) => {
-      writer.line = line;
-      writer.spec = writer.own(structuredClone(p.stations[i]), { revision, status: 'draft', before: befores[i] });
+    this.requests = { ...this.requests, ...p.requests };
+    this.writers = this.writersOf(line);
+    this.writers.forEach((writer) => {
+      writer.spec = writer.own(structuredClone(p.stations[writer.id]), { revision, status: 'draft', before: writer.spec });
+      writer.problems = p.results[writer.id].problems;
+      writer.warnings = p.results[writer.id].warnings ?? [];
     });
     this.line = line;
     this.lineProblems = p.lineProblems;
     this.lineWarnings = p.lineWarnings;
-    this.writers.forEach((writer, i) => {
-      writer.problems = p.results[i].problems;
-      writer.warnings = p.results[i].warnings ?? [];
-    });
     this.history.push({ revision, ...this.snapshot(), request: p.request, lines: p.lines });
     this.proposal = null;
     return this.line;
@@ -562,18 +659,18 @@ export class LineSpecWriter {
     const next = this.line.meta.revision + 1;
     const before = this.snapshot();
     const line = lineOwnFields(structuredClone(target.line), { revision: next, status: 'draft', before: this.line, brief: this.brief });
-    const befores = this.writers.map((writer) => writer.spec);
-    this.writers.forEach((writer, i) => {
-      writer.line = line;
-      writer.spec = writer.own(structuredClone(target.stations[line.stations[i].id] ?? befores[i]), { revision: next, status: 'draft', before: befores[i] });
+    this.writers = this.writersOf(line);
+    this.writers.forEach((writer) => {
+      writer.spec = writer.own(structuredClone(target.stations[writer.id] ?? before.stations[writer.id]), { revision: next, status: 'draft', before: writer.spec });
     });
-    const lineChecked = this.checkLineSpecWith(line, { mode: 'change', before: before.line });
-    this.setLine(line, { mode: 'change', befores });
+    this.line = line;
+    const lineChecked = this.checkLineSpecWith(line, { mode: 'change', before: before.line, list: line.stations });
+    this.setLine(line, { mode: 'change', befores: before.stations });
     this.lineProblems = lineChecked.problems;
     this.lineWarnings = lineChecked.warnings;
     const lines = [
       ...linesFor('Line', before.line, line),
-      ...this.writers.flatMap((writer, i) => linesFor(line.stations[i].code, befores[i], writer.spec)),
+      ...this.writers.flatMap((writer, i) => (before.stations[writer.id] ? linesFor(line.stations[i].code, before.stations[writer.id], writer.spec) : [])),
     ];
     this.history.push({ revision: next, ...this.snapshot(), request: `Back to revision ${target.revision}`, lines });
     return this.line;
@@ -612,6 +709,7 @@ export class LineSpecWriter {
       warnings: this.warnings,
       history: this.history,
       proposal: this.proposal,
+      requests: this.requests,
     };
   }
 
@@ -622,15 +720,16 @@ export class LineSpecWriter {
     writer.line = record.current;
     writer.lineProblems = record.lineProblems ?? [];
     writer.lineWarnings = record.lineWarnings ?? [];
-    writer.writers = (record.stations ?? []).map((stored, i) => {
-      const station = writer.stationWriter(i);
+    writer.requests = record.requests ?? {};
+    writer.writers = (record.stations ?? []).map((stored) => {
+      const station = writer.stationWriter(stored.id);
       station.spec = stored.current;
       station.problems = stored.problems ?? [];
       station.warnings = stored.warnings ?? [];
       return station;
     });
     writer.history = record.history ?? [];
-    writer.proposal = record.proposal ?? null;
+    writer.proposal = byStation(record.proposal ?? null, writer.line);
     return writer;
   }
 }

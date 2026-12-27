@@ -69,7 +69,8 @@ src/station-builder/
 │   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents)
 │   ├── build/                STEP 4 · run-view.js (one station: build, checks, review), line-build-view.js (a line, station by station)
 │   └── simulation/           STEP 5 · sim-view.js (KPIs, what-ifs, Analyst, settings), sim-theatre.js (one shift played in 3D),
-│                             sim-model.js / theatre-model.js (their logic, unit-tested), editor-hud.js (the Part editor's HUD)
+│                             edit-line.js (change the line, its versions), sim-model.js / theatre-model.js / versions-model.js
+│                             (their logic, unit-tested), editor-hud.js (the Part editor's HUD)
 └── test-data/                saved server responses the tests read
 ```
 
@@ -122,7 +123,7 @@ Plain Three.js plumbing both pages and the stations build on. Nothing in here kn
 | `registry.js` | finds every `manifest.js` at start-up: the list of all stations and lines |
 | `BuiltInScenes.js` | opens one scene and runs it (Start, Reset, Speed, read-out); used by the viewer and the checks |
 | `LoadingScreen.js` | the cover shown while a scene is built |
-| `drafts/` | versions of a line being edited by the Part editor (git-ignored) |
+| `drafts/` | versions of a line being edited, by the Part editor or in Edit line (git-ignored) |
 
 ### `src/sim/`: the 3D side of the simulation
 SimPy (in `sim/`) says how a line **performs**; this folder makes the 3D line **show** it.
@@ -155,13 +156,13 @@ are read by the code at run time: keep their names and places.
 
 | Folder | Role | Start reading |
 |---|---|---|
-| `server/` | the **agent server** (`npm run agent`): HTTP API under `/agent-api`, the LangGraph orchestrator (`graph.mjs`), the build pipeline (`pipeline.mjs`, `line-build.mjs`), the simulation step (`simulation.mjs`), sandboxes, spend | `server/README.md` |
+| `server/` | the **agent server** (`npm run agent`): HTTP API under `/agent-api`, the LangGraph orchestrator (`graph.mjs`), the build pipeline (`pipeline.mjs`, `line-build.mjs`), the simulation step (`simulation.mjs`), line versions (`versions.mjs`), sandboxes, spend | `server/README.md` |
 | `clarifier/` | **Clarifier**: chat that turns a description into a brief (`CLARIFIER.md`) | `clarifier/README.md` |
 | `spec-writer/` | **Spec writer**: brief → station spec / line spec (`SPEC_WRITER.md`, `LINE_SPEC_WRITER.md`) | `spec-writer/README.md` |
 | `pilot/` | **Builder**: Claude Code in an offline Docker sandbox writes the station (`PROMPT*.md`, `run-pilot.sh`) | `pilot/README.md` |
 | `review/` | **Visual reviewer** and **Fixer**: judge screenshots against the spec, fix, repeat (`REVIEWER.md`, `FIXER*.md`) | `review/README.md` |
-| `line-builder/` | plain code that lays out a line's files and its review criteria | – |
-| `sim/` | **simulation crew**: Sim modeller / fixer (`modeller.mjs`, `prompt.mjs`), the plain-code Sim validator, the **Analyst** | – |
+| `line-builder/` | plain code that lays out a line's files and its review criteria, writes a version's files (`version-files.mjs`) and the team's inspection station (`inspection-station.mjs`) | – |
+| `sim/` | **simulation crew**: Sim modeller / fixer (`modeller.mjs`, `prompt.mjs`), the plain-code Sim validator, the **Analyst**; the one format for a change to a line (`changes.mjs`) and the document/SimPy/3D comparison (`layout-diff.mjs`) | – |
 | `editor/` | **Part editor** agent: one sentence about one part → a new version of the line | – |
 | `mock/` | saved runs every role can replay for free (**Mock** in step 1) | `mock/README.md` |
 | `config/` | `prices.json` (model prices); `crew.json` is this machine's crew choice (git-ignored) | – |

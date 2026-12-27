@@ -12,6 +12,9 @@
  *   stretch    optional (step, queued) → duration: called as each step begins, before onStepStart;
  *              the log player sets it so a phase ends when the SimPy log says. Motion follows a
  *              step's progress, so a stretched step looks the same, only slower or faster.
+ *
+ * And one for a line whose document changed how fast a machine works (kit/Line.js, `pace`):
+ *   pace       optional (state, label, duration) → duration, asked as each step is queued
  */
 export class StepSequencer {
   constructor({ plan, onStepStart } = {}) {
@@ -21,6 +24,7 @@ export class StepSequencer {
     this.active = null;
     this.now = 0;
     this.stretch = null;
+    this.pace = null;
   }
 
   clear() {
@@ -30,7 +34,7 @@ export class StepSequencer {
   }
 
   queue(state, label, duration, status = {}, callbacks = {}) {
-    this.steps.push({ state, label, duration, status, elapsed: 0, ...callbacks });
+    this.steps.push({ state, label, duration: this.pace ? this.pace(state, label, duration) : duration, status, elapsed: 0, ...callbacks });
   }
 
   advance(time) {

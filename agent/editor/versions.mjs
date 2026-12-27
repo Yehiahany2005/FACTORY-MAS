@@ -151,14 +151,13 @@ export class LineVersions {
 }
 
 /** Gives a copied line its own ids and menu names, so it never clashes with the line it came from. */
-function renameLine(folder, from, to) {
-  const label = to.slice(from.length + 1).replace('-', ' ');
+export function renameLine(folder, from, to, label = to.slice(from.length + 1).replace('-', ' ')) {
   const id = new RegExp(`(?<![a-z0-9-])${from}(?=(-[a-z0-9]+)?(?![a-z0-9-]))`, 'g');
   readdirSync(folder, { recursive: true }).map(String).filter((file) => /\.(js|json)$/.test(file)).forEach((file) => {
     const full = path.join(folder, file);
     const before = readFileSync(full, 'utf8');
     let after = before.replace(id, to);
-    if (path.basename(file) === 'manifest.js') after = after.replace(/^( {2}name: )(["'])(.*)\2,/m, (_, key, quote, name) => `${key}${quote}${name} (${label})${quote},`);
+    if (path.basename(file) === 'manifest.js') after = after.replace(/^( {2}name: )(["'])(.*)\2,/m, (_, key, quote, name) => `${key}${quote}${name.replace(/ \(version \d+\)$/, '')} (${label})${quote},`);
     if (after !== before) writeFileSync(full, after);
   });
 }

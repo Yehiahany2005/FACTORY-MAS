@@ -196,6 +196,17 @@ const ACTIONS = {
   'sim/save': (build, body) => pipeline.simSave(build, body),
   'sim/forget': (build, body) => pipeline.simForget(build, body),
   'sim/twin-line': (build, body) => pipeline.simTwinLine(build, body),
+  'version/edit': (build, body) => pipeline.version(build).edit(body),
+  'version/request': (build, body) => pipeline.version(build).request(body.text),
+  'version/accept': (build) => pipeline.version(build).decide(true),
+  'version/reject': (build) => pipeline.version(build).decide(false),
+  'version/undo': (build) => pipeline.version(build).undo(),
+  'version/build': (build) => pipeline.version(build).buildStations(),
+  'version/stop': (build) => pipeline.stop(build, 'versionBuild'),
+  'version/test': (build) => pipeline.version(build).test(),
+  'version/keep': (build, body) => pipeline.version(build).keep(body),
+  'version/discard': (build) => pipeline.version(build).discard(),
+  'version/default': (build, body) => pipeline.version(build).makeDefault(body),
 };
 
 // The orchestrator (D22): a LangGraph graph decides which of these runs when, one build per thread.
@@ -212,7 +223,7 @@ const LINE_ACTIONS = {
   save: (line, body) => {
     const result = partEditing.save(line);
     const build = body?.build ? store.get(body.build) : null;
-    if (build) pipeline.simTwinLine(build, { line: result.saved });
+    if (build) pipeline.savedLooks(build, result.saved);
     return result;
   },
 };
@@ -302,6 +313,7 @@ async function route(request, response) {
     if (parts.length === 2 && method === 'DELETE') {
       if (build.busy) throw new HttpError(409, `${build.busy.label}: wait for it to finish.`);
       pool.stop(build.id);
+      pipeline.dropDraft(build);
       store.remove(build.id);
       await orchestrator.checkpointer.deleteThread(build.id);
       hub.emit({ type: 'build', id: build.id, build: null });
