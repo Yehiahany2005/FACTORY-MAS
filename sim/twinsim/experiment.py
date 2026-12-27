@@ -2,7 +2,9 @@
 
     python -m twinsim.experiment <model.py> <params.json> [options]   (or python sim/experiment.py)
 
-    --runs 30                shifts per scenario (replications)
+    --mode seeds             'seeds': many shifts, random, with ranges; 'deterministic': one shift worked
+                             out exactly, no ranges (default: params.json's options.mode, else seeds)
+    --runs 30                shifts per scenario (replications); always 1 in deterministic mode
     --first-seed 1           seeds first-seed .. first-seed + runs − 1, the same for every scenario
     --compare <id>           also run an investment from params.json's economics (repeatable; 'all')
     --scenario 'name={"/pointer": value, ...}'   also run a scenario of your own (repeatable)
@@ -19,7 +21,11 @@ named stream, params.rng), so the difference between two scenarios is the change
 of the draw; differences are paired run by run. Besides the base case and the chosen scenarios,
 a reference run without breakdowns gives what breakdowns cost.
 
-    experiment(model_path, data, scenarios=[...], runs=30, first_seed=1) -> results (a dict)
+In deterministic mode each scenario is one shift that is the same for every seed, so a difference
+is a plain subtraction and there is nothing to give a range of (`low`, `high` and `sd` are null).
+One experiment runs in one mode: a scenario can't change it, so two modes are never compared.
+
+    experiment(model_path, data, scenarios=[...], runs=30, first_seed=1, mode=None) -> results
 """
 import argparse
 import json
@@ -29,9 +35,9 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from .kpis import kpis as shift_kpis
-from .params import Params, ParamsError
+from .params import MODES, Params, ParamsError
 from .run import load_model, parse_set, simulate
-from .stats import describe, paired, scale
+from .stats import describe, exact, paired, scale
 
 FORMAT = 'twinsim-results'
 FORMAT_VERSION = 1
@@ -48,6 +54,10 @@ LINE_METRICS = {
     'quality': lambda k: k['oee']['quality'],
     'contribution': lambda k: k['money']['contribution'],
     'downtimeCost': lambda k: k['money']['downtimeCost'],
+    'runningCost': lambda k: k['money']['runningCost'],
+    'profit': lambda k: k['money']['profit'],
+    'energyKwh': lambda k: k['energy']['kwh'],
+    'energyPerUnit': lambda k: k['energy']['perGoodUnit'],
     'downtimeMinutes': lambda k: k['downtime']['seconds'] / 60,
     'stops': lambda k: k['downtime']['stops'],
     'wipMean': lambda k: k['wip']['mean'],
@@ -70,13 +80,13 @@ STATION_METRICS = {
     'stops': lambda st, planned, share: st['stops'],
     'bottleneckShare': lambda st, planned, share: share,
 }
-COMPARED = ('output', 'oee', 'throughputPerHour', 'contribution', 'downtimeMinutes', 'leadTimeMean')
+COMPARED = ('output', 'oee', 'throughputPerHour', 'contribution', 'downtimeMinutes', 'leadTimeMean', 'profit')
 
 def _one(job):
     """One shift of one scenario (runs in a worker process): its KPIs, nothing else."""
     model_path, data, seed, overrides, options, scenario = job
     params = Params.from_data(data, seed=seed, overrides=overrides, options={**options, 'shift': True})
-    log = simulate(model_path, params, scenario=scenario)
+    log = simulate(model_path, params, scenario=scenario, summary=False)
     k = shift_kpis(log, params)
     busy = {s: st['busy'] for s, st in k['stations'].items()}
     return {'seed': seed, 'kpis': k, 'busy': busy}
@@ -100,12 +110,12 @@ def _has_breakdowns(data):
     return any(station.get('breakdowns') for station in data['stations'])
 
 
-def _summarise(runs, planned):
-    """Statistics of one scenario's runs."""
-    out = {'kpis': {name: describe([get(r['kpis']) for r in runs]) for name, get in LINE_METRICS.items()}}
+def _summarise(runs, planned, stats=describe):
+    """Statistics of one scenario's runs (stats: describe, or exact for one deterministic run)."""
+    out = {'kpis': {name: stats([get(r['kpis']) for r in runs]) for name, get in LINE_METRICS.items()}}
     stations = {}
     for s in runs[0]['kpis']['stations']:
-        entry = {name: describe([get(r['kpis']['stations'][s], planned, r['kpis']['bottleneckShare'][s]) for r in runs]) for name, get in STATION_METRICS.items()}
+        entry = {name: stats([get(r['kpis']['stations'][s], planned, r['kpis']['bottleneckShare'][s]) for r in runs]) for name, get in STATION_METRICS.items()}
         stops = sum(r['kpis']['stations'][s]['stops'] for r in runs)
         down = sum(r['kpis']['stations'][s]['down'] for r in runs)
         busy = sum(r['busy'][s] for r in runs)
@@ -120,25 +130,31 @@ def _summarise(runs, planned):
                 causes.setdefault((s, name), []).append(item)
     out['downtime'] = sorted(
         ({'station': s, 'cause': name,
-          'minutes': describe([item['seconds'] / 60 for item in items] + [0.0] * (len(runs) - len(items))),
-          'stops': describe([item['stops'] for item in items] + [0] * (len(runs) - len(items)))}
+          'minutes': stats([item['seconds'] / 60 for item in items] + [0.0] * (len(runs) - len(items))),
+          'stops': stats([item['stops'] for item in items] + [0] * (len(runs) - len(items)))}
          for (s, name), items in causes.items()),
         key=lambda row: -(row['minutes']['mean'] or 0))
     out['perRun'] = [{'seed': r['seed'], 'output': r['kpis']['output']['good'], 'oee': r['kpis']['oee']['oee'], 'contribution': r['kpis']['money']['contribution']} for r in runs]
     return out
 
 
-def experiment(model_path, data, scenarios=(), runs=30, first_seed=1, overrides=None, reference=True, workers=None):
+def experiment(model_path, data, scenarios=(), runs=30, first_seed=1, overrides=None, reference=True, workers=None, mode=None):
     """Runs the base case, each scenario and (if anything breaks down) a run without breakdowns,
-    `runs` shifts each on the same seeds, and returns twinsim-results v1."""
-    base_params = Params.from_data(data, seed=first_seed, overrides=overrides, options={'shift': True})
+    `runs` shifts each on the same seeds (one shift each in deterministic mode), and returns
+    twinsim-results v1."""
+    base_params = Params.from_data(data, seed=first_seed, overrides=overrides, options={'shift': True, **({'mode': mode} if mode else {})})
     data = base_params.data  # the global overrides applied once
+    mode = base_params.mode
+    stats = exact if base_params.deterministic else describe
+    if base_params.deterministic:
+        runs = 1
     seeds = list(range(first_seed, first_seed + runs))
     plan = [{'id': 'base', 'name': 'Base case', 'kind': 'base', 'set': {}}] + [dict(s, kind=s.get('kind', 'custom')) for s in scenarios]
     if reference and _has_breakdowns(data) and base_params.options['breakdowns']:
         plan.append({'id': 'no-breakdowns', 'name': 'No breakdowns (reference)', 'kind': 'reference', 'set': {}, 'options': {'breakdowns': False}})
     for scenario in plan:  # a bad pointer fails here, before any run
-        Params.from_data(data, overrides=scenario.get('set'), options=scenario.get('options'))
+        if Params.from_data(data, overrides=scenario.get('set'), options=scenario.get('options')).mode != mode:
+            raise ParamsError(f"scenario '{scenario['id']}' changes the mode: results of two modes are never compared")
 
     jobs = [(str(model_path), data, seed, scenario.get('set') or {}, scenario.get('options') or {}, scenario['id']) for scenario in plan for seed in seeds]
     workers = max(1, min(workers or os.cpu_count() or 1, len(jobs)))
@@ -157,9 +173,9 @@ def experiment(model_path, data, scenarios=(), runs=30, first_seed=1, overrides=
     for scenario in plan:
         own = by_scenario[scenario['id']]
         entry = {key: scenario.get(key) for key in ('id', 'name', 'kind', 'set', 'options', 'price') if scenario.get(key) is not None}
-        entry.update(_summarise(own, planned))
+        entry.update(_summarise(own, planned, stats))
         if scenario['id'] != 'base':
-            entry['vsBase'] = {name: paired([LINE_METRICS[name](r['kpis']) for r in base_runs], [LINE_METRICS[name](r['kpis']) for r in own]) for name in COMPARED}
+            entry['vsBase'] = {name: paired([LINE_METRICS[name](r['kpis']) for r in base_runs], [LINE_METRICS[name](r['kpis']) for r in own], stats) for name in COMPARED}
         if scenario.get('kind') == 'investment' and scenario.get('price'):
             gain = entry['vsBase']['contribution']['mean']
             entry['payback'] = {'shifts': round(scenario['price'] / gain, 1), 'weeks': round(scenario['price'] / gain / per_week, 1)} if gain and gain > 0 else None
@@ -167,10 +183,10 @@ def experiment(model_path, data, scenarios=(), runs=30, first_seed=1, overrides=
 
     breakdown_cost = None
     if 'no-breakdowns' in by_scenario:
-        lost = paired([r['kpis']['output']['good'] for r in by_scenario['no-breakdowns']], [r['kpis']['output']['good'] for r in base_runs])
+        lost = paired([r['kpis']['output']['good'] for r in by_scenario['no-breakdowns']], [r['kpis']['output']['good'] for r in base_runs], stats)
         lost = scale(lost, -1)  # units the base case makes fewer than the line without breakdowns
         lost_money = scale(lost, economics['marginPerUnit'])
-        direct = describe([r['kpis']['money']['downtimeCost'] for r in base_runs])
+        direct = stats([r['kpis']['money']['downtimeCost'] for r in base_runs])
         per_shift = (lost_money['mean'] or 0) + (direct['mean'] or 0)
         breakdown_cost = {
             'unitsPerShift': lost,
@@ -189,15 +205,16 @@ def experiment(model_path, data, scenarios=(), runs=30, first_seed=1, overrides=
         'name': base_params.name,
         'modelHash': load_model(model_path)[1],
         'paramsHash': base_params.hash,
+        'mode': mode,
         'runs': runs,
         'seeds': seeds,
         'shift': {**base_params.calendar.header(), 'lengthHours': base_params.operations['shift']['lengthHours'], 'startState': base_params.operations['start']},
         'shiftsPerWeek': per_week,
         'target': base_params.operations['target'],
         'operationsAssumed': bool(base_params.operations.get('assumed')),
-        'economics': {key: economics[key] for key in ('currency', 'marginPerUnit', 'scrapCostPerUnit', 'downtimeCostPerHour', 'assumed')},
+        'economics': {key: economics[key] for key in ('currency', 'marginPerUnit', 'scrapCostPerUnit', 'downtimeCostPerHour', 'runningCostPerHour', 'assumed')},
         'bottleneck': base_runs[0]['kpis']['oee']['bottleneck'],
-        'week': {name: scale(base['kpis'][name], per_week) for name in ('output', 'scrap', 'contribution', 'downtimeMinutes')},
+        'week': {name: scale(base['kpis'][name], per_week) for name in ('output', 'scrap', 'contribution', 'downtimeMinutes', 'profit')},
         'breakdownCost': breakdown_cost,
         'scenarios': results,
     }
@@ -209,6 +226,8 @@ def _range(stats, digits=0, pct=False):
     if stats['mean'] is None:
         return '—'
     f = (lambda v: f'{v * 100:.1f} %') if pct else (lambda v: f'{v:,.{digits}f}')
+    if stats['low'] is None:  # deterministic: one exact value
+        return f(stats['mean'])
     return f"{f(stats['mean'])} ({f(stats['low'])} – {f(stats['high'])})"
 
 
@@ -219,16 +238,21 @@ def table(results, names):
     shift = results['shift']
     hours = shift['plannedSeconds'] / 3600
     target = results['target'].get('perShift')
+    exactly = results['mode'] == 'deterministic'
+    how = 'one deterministic shift' if exactly else f"1 shift × {results['runs']} seeds"
+    reached = ('reached' if k['hit']['mean'] else 'missed') if exactly and target else f"reached in {(k['hit']['mean'] or 0) * 100:.0f} % of shifts"
     lines = [
-        f"{results['name']} · base case · {results['runs']} shifts of {shift['lengthHours']} h ({hours:g} h working) · 95 % ranges",
+        f"{results['name']} · base case · {how}, {shift['lengthHours']} h ({hours:g} h working){'' if exactly else ' · 95 % ranges'}",
         f"output      {_range(k['output'])} good/shift"
-        + (f" · target {target}{' (assumed)' if results['target'].get('assumed') else ''}: reached in {k['hit']['mean'] * 100:.0f} % of shifts" if target else ''),
+        + (f" · target {target}{' (assumed)' if results['target'].get('assumed') else ''}: {reached}" if target else ''),
         f"OEE         {_range(k['oee'], pct=True)} = availability {_range(k['availability'], pct=True)} × performance {_range(k['performance'], pct=True)} × quality {_range(k['quality'], pct=True)}",
         f"losses      breakdowns {k['lossBreakdowns']['mean']:.1f} · starved {k['lossStarved']['mean']:.1f} · blocked {k['lossBlocked']['mean']:.1f} · speed {k['lossSpeed']['mean']:.1f} · after bottleneck {k['lossAfterBottleneck']['mean']:.1f} units/shift (at {names[results['bottleneck']]})",
         f"downtime    {_range(k['downtimeMinutes'], 1)} min/shift, {k['stops']['mean']:.1f} stops",
         f"flow        throughput {_range(k['throughputPerHour'], 1)}/h · WIP {k['wipMean']['mean']:.1f} · lead time {k['leadTimeMean']['mean']:.0f} s (p95 {k['leadTimeP95']['mean']:.0f} s)",
-        f"money ({cur}{', rates assumed' if econ['assumed'] else ''})  contribution {_range(k['contribution'])}/shift · {results['week']['contribution']['mean']:,.0f}/week",
+        f"money ({cur}{', rates assumed' if econ['assumed'] else ''})  contribution {_range(k['contribution'])}/shift · profit {_range(k['profit'])}/shift · {results['week']['contribution']['mean']:,.0f}/week",
     ]
+    if k['energyKwh']['mean'] is not None:
+        lines.append(f"energy      {_range(k['energyKwh'], 1)} kWh/shift · {_range(k['energyPerUnit'], 3)} kWh a good unit")
     cost = results['breakdownCost']
     if cost:
         lines.append(f"breakdowns cost {_range(cost['unitsPerShift'], 1)} units/shift ≈ {cur} {cost['moneyPerShift']:,.0f}/shift ≈ {cur} {cost['moneyPerWeek']:,.0f}/week")
@@ -289,6 +313,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog='twinsim.experiment', description='Run scenarios × shifts of a twinsim model and print their KPIs with 95 % ranges.')
     parser.add_argument('model')
     parser.add_argument('params')
+    parser.add_argument('--mode', choices=MODES)
     parser.add_argument('--runs', type=int, default=30)
     parser.add_argument('--first-seed', type=int, default=1)
     parser.add_argument('--compare', action='append', default=[])
@@ -300,14 +325,15 @@ def main(argv=None):
     parser.add_argument('--out')
     parser.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
-    if args.runs < 2:
-        raise SystemExit('--runs must be at least 2 (a range needs more than one shift)')
-
     data = json.loads(Path(args.params).read_text(encoding='utf-8'))
+    mode = args.mode or (data.get('options') or {}).get('mode') or 'seeds'
+    if mode == 'seeds' and args.runs < 2:
+        raise SystemExit('--runs must be at least 2 with --mode seeds (a range needs more than one shift)')
+
     try:
         scenarios = default_scenarios(data, args.compare) + _parse_scenarios(args.scenarios) + _read_scenarios(args.scenario_file)
         results = experiment(args.model, data, scenarios=scenarios, runs=args.runs, first_seed=args.first_seed,
-                             overrides=parse_set(args.overrides), reference=not args.no_reference, workers=args.workers)
+                             overrides=parse_set(args.overrides), reference=not args.no_reference, workers=args.workers, mode=mode)
     except ParamsError as error:
         raise SystemExit(f'params.json: {error}') from error
     if args.out:

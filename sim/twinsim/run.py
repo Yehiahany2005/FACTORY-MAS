@@ -6,6 +6,8 @@
     --no-variability         every phase takes its typical time
     --no-breakdowns          nothing breaks down
     --no-scrap               nothing is scrapped
+    --mode deterministic     every draw takes its average, so the run is the same for any seed (default:
+                             params.json's options.mode, else seeds; twinsim/params.py)
     --shift                  run one shift (params.json's operations) instead of runSize units,
                              and print the shift's KPIs (twinsim/kpis.py)
     --out log.json           where the twinlog goes (default: nowhere)
@@ -26,7 +28,7 @@ from pathlib import Path
 
 import simpy
 
-from .params import Params, sha256
+from .params import MODES, Params, sha256
 from .recorder import Recorder, write_log
 from .kpis import kpis, kpi_table
 from .summary import summarize
@@ -42,8 +44,9 @@ def load_model(path):
     return module, sha256(path.read_text(encoding='utf-8'))
 
 
-def simulate(model_path, params, scenario='base'):
-    """Runs the model on these params and returns the twinlog, with its summary."""
+def simulate(model_path, params, scenario='base', summary=True):
+    """Runs the model on these params and returns the twinlog, with its summary (summary=False
+    leaves it out: an experiment reads only the KPIs, and runs many shifts)."""
     module, model_hash = load_model(model_path)
     env = simpy.Environment()
     rec = Recorder(env, params, scenario=scenario, model_hash=model_hash)
@@ -53,7 +56,8 @@ def simulate(model_path, params, scenario='base'):
     else:
         env.run(until=env.any_of([rec.done, env.timeout(params.horizon)]))
     log = rec.log()
-    log['summary'] = summarize(log)
+    if summary:
+        log['summary'] = summarize(log)
     return log
 
 
@@ -98,6 +102,7 @@ def main(argv=None):
     parser.add_argument('--no-variability', action='store_true')
     parser.add_argument('--no-breakdowns', action='store_true')
     parser.add_argument('--no-scrap', action='store_true')
+    parser.add_argument('--mode', choices=MODES)
     parser.add_argument('--shift', action='store_true')
     parser.add_argument('--out')
     parser.add_argument('--timeline')
@@ -111,6 +116,8 @@ def main(argv=None):
         options['breakdowns'] = False
     if args.no_scrap:
         options['scrap'] = False
+    if args.mode:
+        options['mode'] = args.mode
     if args.shift:
         options['shift'] = True
     params = Params.load(args.params, seed=args.seed, overrides=parse_set(args.overrides), options=options)

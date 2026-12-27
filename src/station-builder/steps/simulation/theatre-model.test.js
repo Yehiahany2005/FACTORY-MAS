@@ -52,6 +52,18 @@ describe('the shift theatre', () => {
     expect(seedStanding(results, 'base', 4)).toMatchObject({ which: null, rank: 3 });
   });
 
+  it('gives an exact shift no standing, and compares it with no random one', () => {
+    const exact = { mode: 'deterministic', runs: 1, scenarios: [{ id: 'base', kind: 'base', kpis: { output: { mean: 100, low: null, high: null } }, perRun: [{ seed: 1, output: 100 }] }] };
+    expect(pickSeed(exact, 'base', 'worst')).toBe(1);
+    expect(seedStanding(exact, 'base', 1)).toBeNull();
+    const [a, b] = [{ ...timeline(), mode: 'deterministic' }, { ...timeline(), mode: 'seeds' }];
+    expect(() => compareCsv(a, b)).toThrow(/not compared/);
+    expect(() => summaryHtml({ line: 'L', a, b, aName: 'A', bName: 'B' })).toThrow(/not compared/);
+    expect(compareCsv(a, a)).toMatch(/^kpi,/);
+    expect(summaryHtml({ line: 'L', a, aName: 'A' })).toMatch(/One exact shift, worked out from the averages/);
+    expect(summaryHtml({ line: 'L', a: b, aName: 'A' })).toMatch(/Shift on seed 2/);
+  });
+
   it('writes the clock from the shift\'s start', () => {
     expect(clock(8065)).toBe('02:14:25');
     expect(clock(3700, 3600)).toBe('00:01:40');
@@ -123,7 +135,7 @@ describe('the shift theatre', () => {
     const set = { '/stations/2/resources/cell/capacity': 2, '/stations/1/scrapRate': 0.01 };
     expect(capacityBadges(set)).toEqual({ 2: '×2' });
     expect(unbuildable(set, [{ code: 'ST1' }, { code: 'ST2' }, { code: 'ST3' }])).toBe('2 ST3 machines');
-    expect(unbuildable({ '/stations/0/phases/work/typical': 3 }, [{ code: 'ST1' }])).toBe('a faster ST1');
+    expect(unbuildable({ '/stations/0/phases/work/typical': 3 }, [{ code: 'ST1' }])).toBe('ST1\'s new times');
     expect(unbuildable({ '/stations/1/breakdowns/0/mttr': 10 })).toBeNull();
   });
 

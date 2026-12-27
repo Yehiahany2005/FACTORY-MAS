@@ -110,7 +110,8 @@ Only `add`, `remove` and `replace`.
 9. **Simulation numbers** come from the brief's `variation` topic: a time per phase (`min` may
    never be shorter than the 3D steps of that phase; `typical` usually equals them; `max` adds
    the variation), breakdowns as mean time between failures and to repair, in seconds, and
-   `scrapRate` as a fraction (2% = 0.02). Resources are the equipment that works on a unit.
+   `scrapRate` as a fraction (2% = 0.02). A stop the crew chooses the time of (cleaning, a bit
+   change, a refill) has `planned: true`. Resources are the equipment that works on a unit.
 10. **Neighbours:** `connections.upstream` / `downstream` name a station only if the brief names
     one of the existing stations listed below (use its id and the product stage it passes);
     otherwise `null`. `standAlone` says how units appear and leave when the station runs alone.

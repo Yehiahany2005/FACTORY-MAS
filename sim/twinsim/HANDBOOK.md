@@ -30,7 +30,9 @@ def build(env, params, rec):
 - **Every event through `rec`**, so the log is always valid. The twinsim blocks already do it.
 - **Randomness only through `params`**: `params.sample(phase, rng)` for a phase's duration,
   `params.expovariate(mean, rng)`, and `rng = params.rng('<station id>/<what>')` for anything else.
-  The same seed must give the same log.
+  `params.first_failure(mtbf, rng)` for the working time to a station's first breakdown.
+  The same seed must give the same log. In the exact mode (`params.deterministic`) these give the
+  averages, whatever the seed; `rng` itself still draws, so never use its numbers directly.
 - Units are numbered 1, 2, 3... in the order they enter the line (the `Source` does it).
 
 ## 2. What `params` holds
@@ -39,15 +41,16 @@ def build(env, params, rec):
 params.stations            # the stations in line order: dicts with id, code, name, label, takes,
                            # gives, resources {id: {capacity, equipment}}, phases {intake, work,
                            # output: {resource, distribution, min, typical, max}}, breakdowns
-                           # [{resource, name, mtbf, mttr}], scrapRate, stateToPhase
+                           # [{resource, name, mtbf, mttr, planned, inBreak}], scrapRate, stateToPhase
 params.station(id)
 params.belts               # belts in line order: id, from, to, length, capacity, travelSeconds,
                            # spacingSeconds, waiting
 params.belt_between(a_id, b_id)
-params.run_size, params.horizon, params.options    # options: variability, breakdowns, scrap, shift
+params.run_size, params.horizon, params.options    # options: variability, breakdowns, scrap, shift, mode
 params.shift, params.calendar   # shift mode, and the shift's calendar (section 5)
 params.operations, params.economics
-params.rng(name), params.sample(phase, rng), params.expovariate(mean, rng)
+params.rng(name), params.sample(phase, rng), params.expovariate(mean, rng), params.first_failure(mtbf, rng)
+params.deterministic       # one exact shift from the averages: no chance anywhere
 ```
 
 ## 3. The blocks (use them; they behave exactly like the 3D kit)
@@ -56,7 +59,7 @@ params.rng(name), params.sample(phase, rng), params.expovariate(mean, rng)
 |---|---|
 | `Source(env, rec, params)` | the line's supply: units 1..runSize to the first station (unlimited in a shift) |
 | `Belt(env, rec, belt)` | the belt between two stations: first in first out, holds `capacity`, each unit rides `travelSeconds`, one goes on every `spacingSeconds` |
-| `Station(env, rec, params, station, inlet, outlet)` | one station: takes a unit when its machine is free (WAITING with the belt's text while there is none), runs its phases with durations from the spec, breaks down by MTBF/MTTR between phases, scraps with chance `scrapRate`, puts the unit on the outlet (HOLDING while it is full), respects the shift's breaks |
+| `Station(env, rec, params, station, inlet, outlet)` | one station: takes a unit when its machine is free (WAITING with the belt's text while there is none), runs its phases with durations from the spec, breaks down by MTBF/MTTR between phases (a planned stop marked `inBreak` is done in the breaks), scraps with chance `scrapRate` (in the exact mode, exactly that share), puts the unit on the outlet (HOLDING while it is full), respects the shift's breaks |
 | `Sink(env, rec)` | the end of the line: the unit leaves finished |
 
 A plain flow line is the blocks wired in line order: see the reference model (section 6). That is
@@ -111,13 +114,14 @@ def build(env, params, rec):
 
 1. The lint: imports, forbidden names, `build()`, numbers typed into `env.timeout(...)` or a
    capacity.
-2. Five runs: seed 7 twice, seed 8, seed 7 without variability, breakdowns or scrap, and one shift.
+2. Seven runs: seed 7 twice, seed 8, seed 7 without variability, breakdowns or scrap, one shift, and
+   one exact shift with each seed.
 3. In every log: valid twinlog, time order; every unit accounted for, never in two places; no belt
    or station over capacity; every unit through every station in line order, phases in order;
    every phase within the spec's min..max (exactly typical in the nominal run); breakdowns and
    rejects only where params has them, each breakdown repaired; the run finishes; every station
    and belt used; in the shift, no unit started in a break and nothing after the shift's end.
-4. Determinism (same seed, same events; another seed, other events) and the bottleneck bound.
+4. Determinism (same seed, same events; another seed, other events; in the exact mode, both seeds the same) and the bottleneck bound.
 5. The nominal run against the 3D line's own recorded run: the makespan and each station's phase
    times within 2 % or 0.6 s.
 

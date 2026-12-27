@@ -76,7 +76,8 @@ export function lineOverview(doc, docs, pick) {
       number('Stations', String(stations.length), stations.map((x) => x.code).join(' → ')),
       number('Layout', TEMPLATE_NAMES[line.layout?.template] ?? line.layout?.template ?? '–', line.layout?.floor ? `Floor ${line.layout.floor[0]} × ${line.layout.floor[1]} m` : 'No floor limit'),
       number('Belt', h('span', {}, String(r2(line.belt?.height ?? 0)), h('small', {}, ' m high')), `${r2(line.belt?.speed ?? 0)} m/s, ${r2(line.layout?.gap ?? 0)} m between stations`),
-      number('Run size', String(line.runSize ?? '–'), `${line.product?.name ?? 'units'} per run`)),
+      number('Run size', String(line.runSize ?? '–'), `${line.product?.name ?? 'units'} per run`),
+      line.production && productionNumber(line.production)),
 
     h('article', { class: 'ag-card ag-line-flow' },
       h('header', {}, h('h2', {}, icon('route', 16), 'The stations, in flow order'), h('span', { class: 'ag-card-sub' }, 'Open one to read its spec')),
@@ -100,6 +101,16 @@ export function lineOverview(doc, docs, pick) {
       h('ul', {}, doc.assumptions.map((g) => h('li', {}, h('p', {}, g.text), (g.refLabels ?? []).length > 0 && h('small', {}, g.refLabels.join(' · ')))))),
 
     doc.warnings?.length > 0 && h('div', { class: 'ag-notes' }, icon('info', 14), h('div', {}, doc.warnings.map((w) => h('p', {}, w)))));
+}
+
+/** What the user said about the shift and the money, when they did. */
+function productionNumber(p) {
+  const money = (value, what) => value !== undefined && `${value} ${p.currency ?? ''} ${what}`.replace(/\s+/g, ' ');
+  const words = [
+    p.lengthHours !== undefined && `${p.lengthHours} h shift`, p.breakMinutes !== undefined && `${p.breakMinutes} min break`,
+    money(p.marginPerUnit, 'a good unit'), money(p.scrapCostPerUnit, 'a scrapped one'), money(p.runningCostPerHour, 'an hour running'), money(p.downtimeCostPerHour, 'an hour down'),
+  ].filter(Boolean);
+  return number('Target a shift', p.targetPerShift !== undefined ? String(p.targetPerShift) : '–', words.join(', ') || 'As you gave it');
 }
 
 const number = (label, value, sub) => h('div', { class: 'ag-number' }, h('span', { class: 'ag-number-label' }, label), h('div', { class: 'ag-number-value' }, value), sub && h('span', { class: 'ag-number-sub' }, sub));

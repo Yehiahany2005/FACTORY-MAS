@@ -80,9 +80,14 @@ the line spec, some stations, or both.
    important guesses in `assumptions`: each a plain sentence the user can check, with `refs` (JSON
    Pointers into the line spec) and `confirmed: false`. Every line topic marked `assumed` needs at
    least one assumption pointing into its fields. Usually 2–6.
-8. **The program owns** `format`, `formatVersion`, `meta.status`, `meta.revision`, `meta.units`,
+8. **Production.** `production` holds what the user said about the shift and the money, wherever in
+   the brief it stands: the target per shift, the shift's hours and break, the margin, the cost of a
+   scrapped unit, the running cost of an hour, the cost of an hour down. Only the user's own
+   numbers: leave out every field they didn't give, and the whole section when they gave none. An
+   amount needs its `currency`.
+9. **The program owns** `format`, `formatVersion`, `meta.status`, `meta.revision`, `meta.units`,
    each station's `code` and every assumption's `confirmed`: it sets them, whatever you write.
-9. **Plain words for the user:** names, `summary`, `does`, stage descriptions and assumptions are
+10. **Plain words for the user:** names, `summary`, `does`, stage descriptions and assumptions are
    read by the user: short, no code names, metres and seconds.
 
 ## Changing a line spec

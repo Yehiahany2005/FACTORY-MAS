@@ -699,7 +699,7 @@ export class LineBuild {
       this.pipeline.progress(build, 'Simulation: writing params.json from line.json and the approved specs.');
       this.pipeline.publish(build);
       const { lineJson, lineSpec, stationSpecs } = loadLine(lineFolder);
-      const params = buildParams({ lineJson, stationSpecs });
+      const params = buildParams({ lineJson, lineSpec, stationSpecs });
       sim.params = {
         runSize: params.runSize,
         stations: params.stations.map((station) => ({ id: station.id, code: station.code, name: station.name, idealCycle: idealCycle(station), breakdowns: station.breakdowns.length, scrapRate: station.scrapRate })),

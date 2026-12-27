@@ -91,7 +91,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join(),
     simShape(b.simulation)]);
   /** The Simulation step's part of shape(): its record changes only when something finished or started. */
-  const simShape = (s) => s && [s.ready, s.rev, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join()];
+  const simShape = (s) => s && [s.ready, s.rev, s.runMode, s.trials?.length, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join()];
 
   function take(next) {
     if (!alive) return;
@@ -192,6 +192,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simAsk: (text) => { state.simAsk = ''; return post('sim/analyst/message', { text }); },
     simRun: () => post('sim/analyst/run'),
     simRestart: () => post('sim/analyst/restart'),
+    simMode: (mode) => post('sim/mode', { mode }),
+    simTrial: (body) => post('sim/trial', body),
     simSave: (body) => post('sim/save', body),
     simForget: (id) => post('sim/forget', { id }),
     /** The line the twin shows: the Part editor's saved version of the built line, or null for the built one. */

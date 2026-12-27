@@ -4,9 +4,9 @@
  * is one of theirs. It answers in the same JSON a model does, so the real checklist, the real
  * experiment and the real number check run on it, on any line.
  *
- *   rulesAnalystCall({ params, thread, saved, overview }) → async (text) → { output, costUsd, ms }
+ *   rulesAnalystCall({ mode, params, thread, saved, overview }) → async (text) → { output, costUsd, ms }
  *     text with <results>: the report on them; any other text: a plan (or a question back)
- *   planFor(question, { params, saved, overview })        → the reply JSON, for the tests
+ *   planFor(question, { mode, params, saved, overview })  → the reply JSON, for the tests
  *   reportFor(plan, compact)                              → the report JSON
  *
  * What it understands: an investment ("should we buy the second ST2?"), the bottleneck, what
@@ -93,16 +93,20 @@ function assumptionsOf(params) {
 const plan = (message, body) => ({ reply: 'plan', message, plan: { runs: 30, assumptions: [], ...body } });
 
 /** The plan for the user's question, as the Analyst's reply JSON. */
-export function planFor(question, { params, saved = [], overview = null }) {
+export function planFor(question, { mode = 'seeds', params, saved = [], overview = null }) {
   const q = lower(question);
   const runs = Number(q.match(/(\d+)\s*(shifts|runs)\b/)?.[1]) || 30;
   const horizon = /\bweek|weekly\b/.test(q) ? 'week' : 'shift';
-  const common = { question: String(question).trim().replace(/\s+/g, ' ').slice(0, 200), runs: Math.min(100, Math.max(10, runs)), horizon, assumptions: assumptionsOf(params) };
+  const exact = mode === 'deterministic';
+  const common = { question: String(question).trim().replace(/\s+/g, ' ').slice(0, 200), runs: exact ? 1 : Math.min(100, Math.max(10, runs)), horizon, assumptions: assumptionsOf(params) };
   const investments = params.economics?.investments ?? [];
+  // How each kind of plan says what it runs.
+  const together = exact ? 'for one exact shift' : `over ${common.runs} shifts on the same seeds`;
+  const each = exact ? 'for one exact shift each' : `over ${common.runs} shifts each on the same seeds`;
 
   const named = saved.find((item) => q.includes(lower(item.name)));
   if (named) {
-    return plan(`I'll run your saved scenario "${named.name}" against the base case over ${common.runs} shifts on the same seeds, and compare good output, OEE and the money.`,
+    return plan(`I'll run your saved scenario "${named.name}" against the base case ${together}, and compare good output, OEE and the money.`,
       { ...common, type: 'whatif', kpis: ['output', 'oee', 'contribution', 'hit'], scenarios: [{ id: 'saved-scenario', name: named.name, set: named.set }] });
   }
   const index = stationIn(q, params, overview);
@@ -111,23 +115,23 @@ export function planFor(question, { params, saved = [], overview = null }) {
   const investment = investments.find((item) => q.includes(lower(item.name)) || q.includes(item.id))
     ?? (buying ? investments.find((item) => index >= 0 && lower(item.name).includes(lower(params.stations[index].code))) ?? (index < 0 ? investments[0] : null) : null);
   if (investment && (buying || !change)) {
-    return plan(`I'll run the base case and the ${lead(investment.name)} from your investments over ${common.runs} shifts each on the same seeds, and compare good output, OEE, the contribution and the payback.`,
+    return plan(`I'll run the base case and the ${lead(investment.name)} from your investments ${each}, and compare good output, OEE, the contribution and the payback.`,
       { ...common, horizon: 'week', type: 'investment', kpis: ['output', 'oee', 'contribution', 'hit'], scenarios: [{ investment: investment.id }] });
   }
   if (change && !checkScenario(params, change.set)) {
-    return plan(`I'll run the base case and one change, ${change.name}, over ${common.runs} shifts each on the same seeds, and compare good output, OEE and the money, with the 95 % range of each difference.`,
+    return plan(`I'll run the base case and one change, ${change.name}, ${each}, and compare good output, OEE and the money${exact ? '' : ', with the 95 % range of each difference'}.`,
       { ...common, type: 'whatif', kpis: ['output', 'oee', 'contribution', 'hit', 'throughputPerHour'], scenarios: [{ id: change.id, name: change.name, set: change.set }] });
   }
   if (/\b(bottleneck|slowest|limits?|holds? (?:the line )?back|constrain)/.test(q)) {
-    return plan(`The base case answers this: I'll run it over ${common.runs} shifts and show which station limits the line, how busy each one is and how long they wait.`,
+    return plan(`The base case answers this: I'll run it ${exact ? 'for one exact shift' : `over ${common.runs} shifts`} and show which station limits the line, how busy each one is and how long they wait.`,
       { ...common, type: 'bottleneck', kpis: ['output', 'oee', 'throughputPerHour'], scenarios: [] });
   }
   if (/\b(breakdowns?|downtime|down time|stops?|failures?|repairs?|jams?)\b/.test(q)) {
-    return plan(`I'll run the base case and the same line without breakdowns over ${common.runs} shifts each, so the difference is what breakdowns cost, in units and in money.`,
+    return plan(`I'll run the base case and the same line without breakdowns ${exact ? 'for one exact shift each' : `over ${common.runs} shifts each`}, so the difference is what breakdowns cost, in units and in money.`,
       { ...common, type: 'breakdowns', kpis: ['output', 'downtimeCost', 'downtimeMinutes', 'stops'], scenarios: [] });
   }
   if (/\b(target|capacity|how (?:many|much)|output|throughput|reach|make|produce)\b/.test(q)) {
-    return plan(`I'll run the base case over ${common.runs} shifts and compare its good output with the target, shift by shift.`,
+    return plan(`I'll run the base case ${exact ? 'for one exact shift and compare its good output with the target' : `over ${common.runs} shifts and compare its good output with the target, shift by shift`}.`,
       { ...common, type: 'capacity', kpis: ['output', 'attainment', 'hit', 'throughputPerHour'], scenarios: [] });
   }
   return { reply: 'ask', message: index >= 0 ? `What should change at ${params.stations[index].code}? ${ASK}` : ASK };
@@ -140,6 +144,11 @@ const n = (value) => (value == null ? '–' : Number(value).toLocaleString('en-U
 /** A share as a percentage, one decimal (0.926 → 92.6 %). */
 const pc = (share) => `${n(round(share * 100, 1))} %`;
 const money = (value, currency) => `${currency} ${n(value)}`;
+/** " (95 % range 3 to 5)", or nothing for an exact run, which has no range. */
+const rangeText = (stats, { flip = false, tail = '' } = {}) => {
+  if (stats?.low == null) return '';
+  return flip ? ` (95 % range ${n(Math.abs(stats.high))} to ${n(Math.abs(stats.low))}${tail})` : ` (95 % range ${n(stats.low)} to ${n(stats.high)}${tail})`;
+};
 const sizeWord = (value, up, down) => (value >= 0 ? up : down);
 
 /** What a scenario is, in words without numbers (its name may hold numbers the results don't). */
@@ -159,14 +168,16 @@ function changeReport(compact, base, scenario, currency) {
   const vs = scenario.vsBase?.output;
   const out = scenario.kpis.output;
   if (!vs || !out) return null;
-  const clear = vs.low > 0 ? 'up' : vs.high < 0 ? 'down' : null;
+  const exact = vs.low == null; // one exact shift: any difference is the change's own
+  const clear = (exact ? vs.mean : vs.low) > 0 ? 'up' : (exact ? vs.mean : vs.high) < 0 ? 'down' : null;
   const gain = Math.abs(vs.mean);
   const share = vs.changePercent != null && Math.abs(vs.changePercent) >= 0.1 ? `, or ${n(Math.abs(vs.changePercent))} %` : '';
   const With = `With ${what}`;
   const answer = clear === 'up'
-    ? `${Math.abs(vs.changePercent ?? 100) < 1 ? 'Yes, but barely' : 'Yes'}. ${With}, good output rises from ${n(base.kpis.output.mean)} to ${n(out.mean)} units a shift: ${n(gain)} more (95 % range ${n(vs.low)} to ${n(vs.high)})${share}.`
+    ? `${Math.abs(vs.changePercent ?? 100) < 1 ? 'Yes, but barely' : 'Yes'}. ${With}, good output rises from ${n(base.kpis.output.mean)} to ${n(out.mean)} units a shift: ${n(gain)} more${rangeText(vs)}${share}.`
     : clear === 'down'
-      ? `No. ${With}, good output falls from ${n(base.kpis.output.mean)} to ${n(out.mean)} units a shift: ${n(gain)} fewer (95 % range ${n(Math.abs(vs.high))} to ${n(Math.abs(vs.low))} fewer)${share}.`
+      ? `No. ${With}, good output falls from ${n(base.kpis.output.mean)} to ${n(out.mean)} units a shift: ${n(gain)} fewer${rangeText(vs, { flip: true, tail: ' fewer' })}${share}.`
+      : exact ? `No. ${With}, good output stays at ${n(out.mean)} units a shift.`
       : `Not clearly. ${With}, good output is ${n(out.mean)} units a shift against ${n(base.kpis.output.mean)}, and the 95 % range of the difference (${n(vs.low)} to ${n(vs.high)}) includes no change at all.`;
   const sections = [];
   const contribution = scenario.vsBase?.contribution;
@@ -175,7 +186,10 @@ function changeReport(compact, base, scenario, currency) {
   }
   const moved = (a, b) => pc(a) !== pc(b);
   if (scenario.kpis.oee && base.kpis.oee) sections.push({ heading: 'OEE', text: moved(base.kpis.oee.mean, scenario.kpis.oee.mean) ? `OEE at the bottleneck goes from ${pc(base.kpis.oee.mean)} to ${pc(scenario.kpis.oee.mean)}.` : `OEE at the bottleneck stays at ${pc(base.kpis.oee.mean)}.` });
-  if (scenario.kpis.hit && base.kpis.hit && compact.target != null) sections.push({ heading: 'The target', text: moved(base.kpis.hit.mean, scenario.kpis.hit.mean) ? `The target of ${n(compact.target)} units is reached in ${pc(scenario.kpis.hit.mean)} of the shifts, against ${pc(base.kpis.hit.mean)} in the base case.` : `The target of ${n(compact.target)} units is reached in ${pc(base.kpis.hit.mean)} of the shifts either way.` });
+  if (exact && scenario.kpis.hit && base.kpis.hit && compact.target != null) {
+    const [before, after] = [base, scenario].map((item) => (item.kpis.hit.mean ? 'reaches' : 'misses'));
+    sections.push({ heading: 'The target', text: before === after ? `The line ${after} the target of ${n(compact.target)} units either way.` : `The line ${after} the target of ${n(compact.target)} units with the change; without it, it ${before} it.` });
+  } else if (scenario.kpis.hit && base.kpis.hit && compact.target != null) sections.push({ heading: 'The target', text: moved(base.kpis.hit.mean, scenario.kpis.hit.mean) ? `The target of ${n(compact.target)} units is reached in ${pc(scenario.kpis.hit.mean)} of the shifts, against ${pc(base.kpis.hit.mean)} in the base case.` : `The target of ${n(compact.target)} units is reached in ${pc(base.kpis.hit.mean)} of the shifts either way.` });
   return { answer, sections };
 }
 
@@ -196,7 +210,7 @@ function breakdownReport(compact, base, currency) {
   const worst = [...compact.stations].sort((a, b) => b.downMinutes - a.downMinutes)[0];
   return {
     answer: cost
-      ? `Breakdowns cost ${n(cost.unitsPerShift?.mean)} good units a shift (95 % range ${n(cost.unitsPerShift?.low)} to ${n(cost.unitsPerShift?.high)}), about ${money(cost.moneyPerShift, currency)} a shift and ${money(cost.moneyPerWeek, currency)} a week.`
+      ? `Breakdowns cost ${n(cost.unitsPerShift?.mean)} good units a shift${rangeText(cost.unitsPerShift)}, about ${money(cost.moneyPerShift, currency)} a shift and ${money(cost.moneyPerWeek, currency)} a week.`
       : `The line makes ${n(base.kpis.output.mean)} good units a shift with its breakdowns.`,
     sections: worst ? [{ heading: 'Where', text: `${worst.code} is down longest, ${n(worst.downMinutes)} minutes a shift.${base.kpis.downtimeMinutes ? ` The whole line is down ${n(base.kpis.downtimeMinutes.mean)} minutes a shift.` : ''}` }] : [],
   };
@@ -207,8 +221,8 @@ function capacityReport(compact, base) {
   const hit = base.kpis.hit;
   return {
     answer: compact.target != null && hit
-      ? `The line makes ${n(out.mean)} good units a shift (95 % range ${n(out.low)} to ${n(out.high)}) against a target of ${n(compact.target)}, and reaches it in ${pc(hit.mean)} of the shifts.`
-      : `The line makes ${n(out.mean)} good units a shift (95 % range ${n(out.low)} to ${n(out.high)}).`,
+      ? `The line makes ${n(out.mean)} good units a shift${rangeText(out)} against a target of ${n(compact.target)}, and ${out.low == null ? (hit.mean ? 'reaches it' : 'misses it') : `reaches it in ${pc(hit.mean)} of the shifts`}.`
+      : `The line makes ${n(out.mean)} good units a shift${rangeText(out)}.`,
     sections: [
       base.kpis.throughputPerHour && { heading: 'An hour', text: `That is ${n(base.kpis.throughputPerHour.mean)} good units a working hour.` },
       { heading: 'What limits it', text: `${compact.bottleneck} is the bottleneck: making it faster is what lifts output.` },
@@ -245,7 +259,7 @@ function block(text, tag) {
   try { return JSON.parse(inside); } catch { return null; }
 }
 
-export function rulesAnalystCall({ params, thread = () => [], saved = () => [], overview = () => null, pace = 1 }) {
+export function rulesAnalystCall({ mode = 'seeds', params, thread = () => [], saved = () => [], overview = () => null, pace = 1 }) {
   return async (text) => {
     const ms = Math.round((text.includes('<results>') ? 1800 : 1100) * pace);
     await new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -254,6 +268,6 @@ export function rulesAnalystCall({ params, thread = () => [], saved = () => [], 
       return { output: JSON.stringify(value), costUsd: 0, ms, usage: null, recordedCostUsd: null };
     }
     const question = [...thread()].reverse().find((turn) => turn.role === 'user')?.text ?? '';
-    return { output: JSON.stringify(planFor(question, { params, saved: saved(), overview: overview() })), costUsd: 0, ms, usage: null, recordedCostUsd: null };
+    return { output: JSON.stringify(planFor(question, { mode, params, saved: saved(), overview: overview() })), costUsd: 0, ms, usage: null, recordedCostUsd: null };
   };
 }

@@ -802,7 +802,8 @@
               "resource": { "type": "string" },
               "name": { "$ref": "#/$defs/shortText" },
               "mtbf": { "description": "Mean seconds of running between failures.", "type": "number", "exclusiveMinimum": 0 },
-              "mttr": { "description": "Mean seconds to repair.", "type": "number", "exclusiveMinimum": 0 }
+              "mttr": { "description": "Mean seconds to repair.", "type": "number", "exclusiveMinimum": 0 },
+              "planned": { "description": "True for a stop the crew chooses the time of (cleaning, a bit change, a refill): it can be done in a break. Leave it out when the brief doesn't tell.", "type": "boolean" }
             }
           }
         },

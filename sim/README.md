@@ -81,6 +81,7 @@ All the options of `npm run sim -- <line>`:
 | `--no-variability`, `--no-breakdowns`, `--no-scrap` | the nominal line, piece by piece |
 | `--json` | the summary as JSON instead of the table |
 | `--shift` | run one shift (params.json's `operations`) instead of 20 units, and print its industrial KPIs (KPIS.md) |
+| `--mode deterministic` | one exact shift worked out from the averages, instead of random draws (KPIS.md, "Two ways to run"); alone or with `--compare` and `--what-if`. The default here is `seeds`, on the Simulation page the exact shift |
 | `--runs 30` | instead of one run, an experiment: the base case over 30 shifts with every KPI's 95 % range, the cost of breakdowns, and the scenarios below; kept in `sim/out/<line>/results.json` |
 | `--compare <id>` | in an experiment, also an investment from `economics.investments` (repeatable; `all`) |
 | `--what-if 'name={"/pointer": value}'` | in an experiment, also a scenario of your own (repeatable) |
@@ -317,8 +318,8 @@ Sim validator · toy-car-line-sonnet · local · PASSED
    - `numbers`: a number typed into `env.timeout(...)` or a resource's capacity.
 
    Any other number typed in is a warning (0, 1, -1 and list indexes are fine).
-2. **Five runs** on `params.json`: seed A (7) twice, seed B (8), seed A nominal, and one shift
-   with seed A.
+2. **Seven runs** on `params.json`: seed A (7) twice, seed B (8), seed A nominal, one shift with
+   seed A, and one exact shift with each seed (which must match exactly).
 3. **Each log is checked:**
    - (1) twinlog v1, in time order;
    - (2) every unit accounted for, never in two places;
@@ -423,9 +424,12 @@ once the model is accepted.
 Once the Sim validator has accepted a line's model, the Station Builder's fifth step,
 **Simulation**, runs experiments on it (`agent/server/simulation.mjs`; design notes section 27,
 D48). It first runs the **overview** by itself: the base case, every investment and the line
-without breakdowns, 30 shifts each (`runExperiment` in `agent/sim/python.mjs`, the same
+without breakdowns, as one exact shift each, or 30 random shifts each when you switch the mode
+(KPIS.md, "Two ways to run"; each mode keeps its own results) (`runExperiment` in `agent/sim/python.mjs`, the same
 `experiment.py` as `--runs`). The page shows KPI cards, four charts, investments and what-ifs
 against the base case, the settings, and the Analyst. Every number is read from `results.json`.
+The settings hold the shift, the money and every number of the line, each marked with where it came
+from; "Save as trial" keeps the results in `results/trials/` (FORMAT.md, "Trials").
 
 **The Analyst** (`agent/sim/analyst.mjs`) never computes a number:
 
@@ -527,6 +531,9 @@ The JS side (`npm test`):
 - `agent/sim/analyst.test.mjs` (batch 6): the checklist (each kind of problem), the number check,
   a plan repaired, and with `sim/.venv` a real experiment: the saved report passes first time, an
   invented one ("430", "2,100") is caught after two rewrites.
+- `agent/sim/documents.test.mjs`, `inputs.test.mjs`, `trials.test.mjs`: the numbers read from the
+  documents, the table of a line's numbers, and a trial kept and run again to the same numbers.
+- `sim/tests/test_modes.py`: the exact shift, planned stops, running cost and energy.
 - `sim/tests/test_shift.py`: also the `--scenarios` file (its kind and price; bad ids refused).
 
 CI runs all of it. The `sim` job sets up a venv, runs pytest, then runs

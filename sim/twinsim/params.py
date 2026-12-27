@@ -15,6 +15,15 @@ size comes from here, so a what-if or the optimizer changes params.json, never m
     params.operations, params.economics   the shift settings and money rates, defaults filled in
     params.rng('toy-car-line-drill/times')   a random stream of its own, the same for a seed
     params.sample(phase, rng)       one duration of a phase (fixed, triangular, uniform)
+    params.expovariate(mean, rng)   one time between failures or one repair
+    params.first_failure(mtbf, rng) the working time before a machine's first failure
+    params.mode                     'seeds' (random, the same for a seed) or 'deterministic'
+
+Two modes (options.mode; sim/KPIS.md, "Two ways to run"). With 'seeds' the three draws above are
+random. With 'deterministic' they are the averages, so a shift is worked out exactly once and is the
+same for every seed: a phase takes the mean of its distribution, a machine fails every `mtbf`
+working seconds (first after half of it), a repair takes `mttr`. A document that names no mode means
+'seeds', as every params.json did before the modes existed; the app asks for 'deterministic'.
 """
 import copy
 import hashlib
@@ -27,15 +36,25 @@ FORMAT = 'twinsim-params'
 FORMAT_VERSION = 1
 PHASES = ('intake', 'work', 'output')
 DISTRIBUTIONS = ('fixed', 'triangular', 'uniform')
-DEFAULT_OPTIONS = {'variability': True, 'breakdowns': True, 'scrap': True}
+MODES = ('deterministic', 'seeds')
+DEFAULT_OPTIONS = {'variability': True, 'breakdowns': True, 'scrap': True, 'mode': 'seeds'}
 DEFAULT_ECONOMICS = {
-    'currency': 'EUR', 'marginPerUnit': 5, 'scrapCostPerUnit': 2, 'downtimeCostPerHour': 200,
+    'currency': 'EUR', 'marginPerUnit': 5, 'scrapCostPerUnit': 2, 'downtimeCostPerHour': 200, 'runningCostPerHour': 0,
     'investments': [], 'assumed': True,
 }
 
 
 class ParamsError(ValueError):
     """params.json is not a twinsim-params v1 document a model can run on."""
+
+
+def mean_time(phase):
+    """The mean of a phase's distribution: triangular (min + typical + max) / 3, uniform the middle."""
+    if phase['distribution'] == 'triangular':
+        return (phase['min'] + phase['typical'] + phase['max']) / 3
+    if phase['distribution'] == 'uniform':
+        return (phase['min'] + phase['max']) / 2
+    return float(phase['typical'])
 
 
 def canonical(data):
@@ -72,6 +91,10 @@ class Params:
         self.seed = int(seed)
         self._check()
         self.options = {**DEFAULT_OPTIONS, **data.get('options', {})}
+        self.mode = self.options['mode']
+        if self.mode not in MODES:
+            raise ParamsError(f"options.mode must be one of {', '.join(MODES)}, not '{self.mode}'")
+        self.deterministic = self.mode == 'deterministic'
         self.shift = bool(self.options.get('shift'))
         self.operations = operations_of(data)
         self.economics = {**DEFAULT_ECONOMICS, **(data.get('economics') or {})}
@@ -95,6 +118,8 @@ class Params:
             set_pointer(data, pointer, value)
         if options:
             data['options'] = {**DEFAULT_OPTIONS, **data.get('options', {}), **options}
+            if data['options']['mode'] == DEFAULT_OPTIONS['mode']:
+                del data['options']['mode']  # said or not, it is the same run: it keeps the same hash
         return cls(data, seed=seed)
 
     def _check(self):
@@ -121,6 +146,8 @@ class Params:
             for breakdown in station.get('breakdowns', []):
                 if breakdown['resource'] not in station.get('resources', {}):
                     raise ParamsError(f"{station['id']} breakdown '{breakdown['name']}': no resource '{breakdown['resource']}'")
+                if breakdown.get('inBreak') and not breakdown.get('planned'):
+                    raise ParamsError(f"{station['id']} breakdown '{breakdown['name']}': only a planned stop can be done in a break")
         for belt in data.get('belts', []):
             if belt['from'] not in ids or belt['to'] not in ids:
                 raise ParamsError(f"belt {belt['id']} joins a station that is not in the line")
@@ -183,13 +210,23 @@ class Params:
         return random.Random(int.from_bytes(digest[:8], 'big'))
 
     def sample(self, phase, rng):
-        """One duration of a phase. Without variability every phase takes its typical time."""
+        """One duration of a phase. Without variability every phase takes its typical time; in
+        deterministic mode the mean of its distribution."""
         if not self.options['variability'] or phase['distribution'] == 'fixed':
             return float(phase['typical'])
+        if self.deterministic:
+            return mean_time(phase)
         if phase['distribution'] == 'triangular':
             return rng.triangular(phase['min'], phase['max'], phase['typical'])
         return rng.uniform(phase['min'], phase['max'])
 
     def expovariate(self, mean, rng):
-        """An exponential draw with the given mean (breakdowns: time between failures, repair time)."""
-        return rng.expovariate(1.0 / mean)
+        """An exponential draw with the given mean (breakdowns: time between failures, repair time);
+        in deterministic mode the mean itself."""
+        return float(mean) if self.deterministic else rng.expovariate(1.0 / mean)
+
+    def first_failure(self, mtbf, rng):
+        """The working seconds before the first failure of a shift. In deterministic mode half the
+        MTBF: a shift starts, on average, midway between two failures, and a cause rarer than once a
+        shift still shows up when half its MTBF fits in one."""
+        return float(mtbf) / 2 if self.deterministic else self.expovariate(mtbf, rng)

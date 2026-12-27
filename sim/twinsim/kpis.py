@@ -22,7 +22,11 @@ in short:
                     pause) is the longest (the active-period method)
 - money             contribution = good × margin − scrap × scrap cost; downtime cost = every
                     station's downtime hours × the cost per hour (the units breakdowns cost come
-                    from comparing with a run without breakdowns: twinsim/experiment.py)
+                    from comparing with a run without breakdowns: twinsim/experiment.py);
+                    running cost = planned hours × the running cost per hour, stopped or not;
+                    profit = contribution − running cost − downtime cost, each counted once
+- energy            each station's power while it works × its working hours, when every station's
+                    power is known (powerKw); else none, never a guess
 """
 from .params import PHASES
 
@@ -239,6 +243,10 @@ def kpis(log, params):
     economics = params.economics
     down_hours = sum(raw[s]['down'] for s in ids) / 3600
     contribution = good * economics['marginPerUnit'] - scrap * economics['scrapCostPerUnit']
+    downtime_cost = down_hours * economics['downtimeCostPerHour']
+    running_cost = planned / 3600 * economics['runningCostPerHour']
+    powers = [station.get('powerKw') for station in stations]
+    kwh = None if any(power is None for power in powers) else sum(power * per_station[s]['busy'] / 3600 for s, power in zip(ids, powers))
 
     return {
         'shift': {'start': start, 'end': end, 'plannedSeconds': _r(planned), 'breaks': shift['breaks']},
@@ -264,9 +272,12 @@ def kpis(log, params):
             'currency': economics['currency'],
             'contribution': _r(contribution, 2),
             'scrapCost': _r(scrap * economics['scrapCostPerUnit'], 2),
-            'downtimeCost': _r(down_hours * economics['downtimeCostPerHour'], 2),
+            'downtimeCost': _r(downtime_cost, 2),
+            'runningCost': _r(running_cost, 2),
+            'profit': _r(contribution - running_cost - downtime_cost, 2),
             'assumed': bool(economics.get('assumed')),
         },
+        'energy': {'kwh': _r(kwh), 'perGoodUnit': _r(_ratio(kwh, good)) if kwh is not None else None},
         'stations': per_station,
     }
 
@@ -291,7 +302,7 @@ def kpi_table(log, k):
         f"throughput {k['throughputPerHour']}/h · WIP mean {k['wip']['mean']}, max {k['wip']['max']} · lead time mean {k['leadTime']['mean']} s, p95 {k['leadTime']['p95']} s",
         f"OEE {_pct(oee['oee'])} = availability {_pct(oee['availability'])} × performance {_pct(oee['performance'])} × quality {_pct(oee['quality'])} (at {names[oee['bottleneck']]}, ideal {oee['idealCycle']} s)",
         f"losses (units): capacity {losses['capacity']:.1f} − breakdowns {losses['breakdowns']:.1f} − starved {losses['starved']:.1f} − blocked {losses['blocked']:.1f} − speed {losses['speed']:.1f} − after bottleneck {losses['afterBottleneck']:.1f} = {losses['good']} good",
-        f"money ({money['currency']}{', rates assumed' if money['assumed'] else ''}): contribution {money['contribution']:.2f} · scrap cost {money['scrapCost']:.2f} · downtime cost {money['downtimeCost']:.2f}",
+        f"money ({money['currency']}{', rates assumed' if money['assumed'] else ''}): contribution {money['contribution']:.2f} · scrap cost {money['scrapCost']:.2f} · downtime cost {money['downtimeCost']:.2f} · running cost {money['runningCost']:.2f} · profit {money['profit']:.2f}",
         '',
         f"{'station':<28}{'units':>6}{'OEE':>8}{'avail':>8}{'util':>7}{'starv %':>8}{'block %':>8}{'down min':>9}{'stops':>6}{'bneck %':>8}",
     ]

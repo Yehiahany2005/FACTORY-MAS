@@ -12,10 +12,13 @@
 // Run options (passed on to twinsim.run):
 //   --seed 7  --scenario base  --set /json/pointer=value (repeatable)
 //   --no-variability  --no-breakdowns  --no-scrap  --json
+//   --mode <mode>     seeds (random times, stops and scrap; the default here) or deterministic (one
+//                     exact shift from the averages; sim/KPIS.md, "Two ways to run")
 //   --shift           run one shift (params.json's operations) and print its industrial KPIs
 // Experiments (sim/twinsim/experiment.py; sim/KPIS.md):
 //   --runs 30         instead of one run: the base case over 30 shifts with 95 % ranges, the cost
 //                     of breakdowns, and the scenarios below; results in sim/out/<line>/results.json
+//   --mode deterministic with --compare, --what-if or --runs: one exact shift each, no ranges
 //   --compare <id>    also an investment from params.json's economics (repeatable; 'all')
 //   --what-if 'name={"/pointer": value}'    also a scenario of your own (repeatable)
 // Keeping files beside the model (sim/models/<line>/, committed):
@@ -29,7 +32,7 @@
 //   --play            after the SimPy run, play its log on the 3D line headless and report how
 //                     closely the 3D line kept to it
 // The Sim validator (agent/sim/validator.mjs):
-//   --validate        instead of a run: lint the model, run it five times, check every log and
+//   --validate        instead of a run: lint the model, run it seven times, check every log and
 //                     compare its nominal run with twin-nominal.log.json
 //   --sandbox         run Python in the no-network sandbox image instead of sim/.venv
 //
@@ -50,13 +53,14 @@ function fail(message) {
 }
 
 function parse(argv) {
-  const options = { line: null, seed: 7, scenario: 'base', pass: [], writeParams: false, keep: null, mode: 'local', runs: null, experiment: [] };
+  const options = { line: null, seed: 7, scenario: 'base', pass: [], writeParams: false, keep: null, mode: 'local', runs: null, experiment: [], runMode: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--seed') options.seed = Number(argv[++i]);
     else if (arg === '--scenario') options.scenario = argv[++i];
     else if (arg === '--set') options.pass.push('--set', argv[++i]);
     else if (['--no-variability', '--no-breakdowns', '--no-scrap', '--json', '--shift'].includes(arg)) options.pass.push(arg);
+    else if (arg === '--mode') options.runMode = argv[++i];
     else if (arg === '--runs') options.runs = Number(argv[++i]);
     else if (arg === '--compare') options.experiment.push('--compare', argv[++i]);
     else if (arg === '--what-if') options.experiment.push('--scenario', argv[++i]);
@@ -73,6 +77,7 @@ function parse(argv) {
     else fail(`unknown option '${arg}'`);
   }
   if (!Number.isInteger(options.seed)) fail('--seed needs a whole number');
+  if (options.runMode !== null && !['deterministic', 'seeds'].includes(options.runMode)) fail('--mode is deterministic or seeds');
   if (options.runs !== null && !(Number.isInteger(options.runs) && options.runs >= 2)) fail('--runs needs a whole number of at least 2');
   if (options.experiment.length && options.runs === null) options.runs = 30;
   if (!NAME.test(options.scenario)) fail('--scenario: letters, digits, - and _ only');
@@ -140,7 +145,7 @@ function runExperiment(options, model, paramsFile, outDir, python) {
   const out = path.join(outDir, 'results.json');
   const sets = options.pass.flatMap((arg, i, all) => (arg === '--set' ? ['--set', all[i + 1]] : []));
   const json = options.pass.includes('--json') ? ['--json'] : [];
-  const args = [path.join(SIM, 'experiment.py'), model, paramsFile, '--runs', String(options.runs), '--out', out, ...options.experiment, ...sets, ...json];
+  const args = [path.join(SIM, 'experiment.py'), model, paramsFile, '--mode', options.runMode ?? 'seeds', '--runs', String(options.runs), '--out', out, ...options.experiment, ...sets, ...json];
   const result = spawnSync(python, args, { cwd: REPO, stdio: 'inherit' });
   if (result.error) fail(`could not start ${python}: ${result.error.message}. Set up sim/.venv (sim/README.md).`);
   if (result.status !== 0) process.exit(result.status ?? 1);
@@ -191,7 +196,7 @@ async function main() {
   if (options.runs !== null) return runExperiment(options, model, paramsFile, outDir, python);
 
   const log = path.join(outDir, `${options.scenario}-seed${options.seed}.log.json`);
-  const args = [path.join(SIM, 'run.py'), model, paramsFile, '--seed', String(options.seed), '--scenario', options.scenario, '--out', log, ...options.pass];
+  const args = [path.join(SIM, 'run.py'), model, paramsFile, '--seed', String(options.seed), '--scenario', options.scenario, '--out', log, ...(options.runMode ? ['--mode', options.runMode] : []), ...options.pass];
   const result = spawnSync(python, args, { cwd: REPO, stdio: 'inherit' });
   if (result.error) fail(`could not start ${python}: ${result.error.message}. Set up sim/.venv (sim/README.md).`);
   if (result.status !== 0) process.exit(result.status ?? 1);

@@ -4,9 +4,12 @@
  * experiment runner does (sim/twinsim/experiment.py), and a number check rejects any number in
  * its report that isn't in the results (D47, as D33's checklist checks the clarifier).
  *
- *   analystPrompt()                         the system prompt
+ * `mode` (sim/KPIS.md, "Two ways to run"): 'deterministic', one exact shift a scenario and no
+ * ranges, or 'seeds', many random shifts with 95 % ranges. One conversation runs in one mode.
+ *
+ *   analystPrompt(mode)                     the system prompt
  *   planInput({ params, overview, thread }) a chat turn's message: the line, the base case, the talk
- *   checkPlan(plan, params)                 the checklist, by code → { plan, checks, problems }
+ *   checkPlan(plan, params, { mode })       the checklist, by code → { plan, checks, problems }
  *   checkScenario(params, set)              what is wrong with one scenario's changes, or null
  *   scenariosOf(plan, params)               the plan's scenarios as the runner takes them
  *   compactResults(results, plan, params)   what the report is written from (and checked against)
@@ -14,7 +17,7 @@
  *   numbersIn(text)                         every number a text writes, as { text, value, decimals }
  *   numberCheck(text, allowed)              → { ok, unknown: [the numbers it can't find] }
  *   allowedNumbers(compact, params, extra)  the numbers a report may use
- *   analystTurn({ call, params, overview, thread })  one chat turn → { reply, message, plan, checks, problems, calls }
+ *   analystTurn({ call, mode, params, overview, thread })  one chat turn → { reply, message, plan, checks, problems, calls }
  *   analystReport({ call, plan, results, params, thread })  → { report, unknown, rounds, calls, compact }
  *
  * A reply is JSON (readReply from the spec writer: a fence or stray text around it is removed):
@@ -46,17 +49,28 @@ const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
 const json = (value) => JSON.stringify(value, null, 1);
 const round = (value, digits) => (value == null ? null : Number(Number(value).toFixed(digits)));
+/** One exact shift, or many random ones? */
+const isExact = (mode) => mode === 'deterministic';
 /** A mean or bound, rounded as the report should quote it: units to 1 decimal, shares to 3. */
 const tidy = (value) => (value == null ? null : Math.abs(value) >= 100 ? round(value, 1) : round(value, 3));
-const range = (stats) => (stats ? { mean: tidy(stats.mean), low: tidy(stats.low), high: tidy(stats.high) } : null);
+/** A statistic: its mean and 95 % range, or the value alone when the run was exact (it has no range). */
+const range = (stats) => (stats ? { mean: tidy(stats.mean), ...(stats.low == null ? {} : { low: tidy(stats.low), high: tidy(stats.high) }) } : null);
 
-export function analystPrompt() {
+export function analystPrompt(mode = 'seeds') {
+  const exact = isExact(mode);
   return [
     'You are the Analyst of the Factory MAS simulation crew. A production line has a SimPy model that plain code has checked',
     'against its specs and its 3D twin. People ask you questions about the line ("should we buy a second ST3?",',
-    '"what do breakdowns cost us?"). You never compute or guess a number yourself: code runs the model over many',
-    'shifts on the same random seeds and works out every number with its 95 % range. You plan the experiment, the',
-    'user approves the plan, code runs it, then you explain what came out.',
+    ...(exact ? [
+      '"what do breakdowns cost us?"). You never compute or guess a number yourself: code runs the model over one',
+      'deterministic shift a scenario (every time is its average, breakdowns come at fixed intervals), so each number is',
+      'one exact value with no range. You plan the experiment, the user approves the plan, code runs it, then you',
+      'explain what came out.',
+    ] : [
+      '"what do breakdowns cost us?"). You never compute or guess a number yourself: code runs the model over many',
+      'shifts on the same random seeds and works out every number with its 95 % range. You plan the experiment, the',
+      'user approves the plan, code runs it, then you explain what came out.',
+    ]),
     '',
     'Answer with JSON only, one of:',
     '{ "reply": "ask", "message": "one short question back, when the question is unclear" }',
@@ -66,7 +80,7 @@ export function analystPrompt() {
     `    "kpis": from ${Object.keys(KPIS).map((k) => `"${k}"`).join(', ')},`,
     '    "scenarios": [ { "investment": "<an id from economics.investments>" }',
     '                 or { "id": "short-id", "name": "what it is", "set": { "/json/pointer/in/params.json": value } } ],',
-    '    "runs": 30, "horizon": "shift" or "week", "assumptions": ["what you assumed that the user should know"] } }',
+    `    "runs": ${exact ? 1 : 30}, "horizon": "shift" or "week", "assumptions": ["what you assumed that the user should know"] } }`,
     '',
     'Rules for the plan:',
     '- The base case and a run without breakdowns are always run; add only the scenarios the question needs (none for',
@@ -74,12 +88,13 @@ export function analystPrompt() {
     '- A scenario changes params.json only through JSON pointers that exist in it (e.g.',
     '  "/stations/2/resources/<resource id>/capacity", "/stations/1/breakdowns/0/mttr", "/stations/0/scrapRate").',
     '  To change a phase time set its min, typical and max together so that min ≤ typical ≤ max.',
-    '- runs between 10 and 100 (30 is the default). Money rates marked assumed are placeholders: say so.',
+    `- ${exact ? 'runs is always 1: another run would give the same numbers' : 'runs between 10 and 100 (30 is the default)'}. Money rates marked assumed are placeholders: say so.`,
+    ...(exact ? ['- "hit" is 1 when the shift reaches its target and 0 when it misses it: say reached or missed, never a share of shifts.'] : []),
     '',
     'When asked for a report, answer with JSON only:',
     '{ "answer": "the answer in two or three sentences", "sections": [ { "heading": "…", "text": "…" } ], "caveats": ["…"] }',
     'Every number you write must be in the <results> you are given (rounded as they are, or as a percentage of a share',
-    'such as 0.926 → 92.6 %). Write numbers in full (1,666, not 1.7k); give the 95 % range where it matters; never',
+    `such as 0.926 → 92.6 %). Write numbers in full (1,666, not 1.7k); ${exact ? 'there are no ranges, so claim none' : 'give the 95 % range where it matters'}; never`,
     'invent, add up or estimate a number. A check rejects any number it can\'t find, and you are asked to rewrite.',
   ].join('\n');
 }
@@ -101,7 +116,7 @@ function lineBrief(params) {
 export function planInput({ params, overview = null, thread = [], saved = [] }) {
   return [
     '<line>', json(lineBrief(params)), '</line>',
-    ...(overview ? ['', '<base_case> (already run: 30 shifts)', json(overview), '</base_case>'] : []),
+    ...(overview ? ['', `<base_case> (already run: ${overview.mode === 'deterministic' ? 'one deterministic shift' : '30 shifts'})`, json(overview), '</base_case>'] : []),
     // Scenarios the user named (batch 8): when the user mentions one, use its changes as they are.
     ...(saved.length ? ['', '<saved_scenarios> (named by the user; reuse their changes when the user names one)', json(saved.map(({ name, set }) => ({ name, set }))), '</saved_scenarios>'] : []),
     '', '<conversation>',
@@ -148,7 +163,7 @@ export function checkScenario(params, set) {
  * The checklist, by code (shown on the plan card). Returns the plan tidied up (investments as
  * scenarios with their change and price, runs and horizon filled in), each check, and the problems.
  */
-export function checkPlan(raw, params) {
+export function checkPlan(raw, params, { mode = 'seeds' } = {}) {
   const checks = [];
   const check = (id, label, problem) => checks.push({ id, label, ok: !problem, detail: problem ?? null });
   const plan = {
@@ -156,7 +171,7 @@ export function checkPlan(raw, params) {
     type: raw?.type,
     kpis: Array.isArray(raw?.kpis) ? [...new Set(raw.kpis)] : [],
     scenarios: [],
-    runs: raw?.runs ?? 30,
+    runs: isExact(mode) ? 1 : raw?.runs ?? 30, // an exact shift is the same however often it runs
     horizon: raw?.horizon ?? 'shift',
     assumptions: Array.isArray(raw?.assumptions) ? raw.assumptions.map(String) : [],
   };
@@ -188,7 +203,8 @@ export function checkPlan(raw, params) {
   });
   const needsScenario = ['investment', 'whatif'].includes(plan.type) && !plan.scenarios.length;
   check('scenarios', 'Scenarios that change only params.json', problems.length ? problems.join(' · ') : needsScenario ? `a ${plan.type} question needs at least one scenario` : null);
-  check('runs', `Between ${MIN_RUNS} and ${MAX_RUNS} shifts a scenario`, Number.isInteger(plan.runs) && plan.runs >= MIN_RUNS && plan.runs <= MAX_RUNS ? null : `runs ${plan.runs} is not a whole number from ${MIN_RUNS} to ${MAX_RUNS}`);
+  if (isExact(mode)) check('runs', 'One exact shift a scenario', null);
+  else check('runs', `Between ${MIN_RUNS} and ${MAX_RUNS} shifts a scenario`, Number.isInteger(plan.runs) && plan.runs >= MIN_RUNS && plan.runs <= MAX_RUNS ? null : `runs ${plan.runs} is not a whole number from ${MIN_RUNS} to ${MAX_RUNS}`);
   check('horizon', 'A shift or a week', ['shift', 'week'].includes(plan.horizon) ? null : `horizon "${plan.horizon}" is not shift or week`);
   const assumed = [params.operations?.assumed && 'the shift and target', params.economics?.assumed && 'the money rates'].filter(Boolean);
   check('assumptions', assumed.length ? `Says that ${assumed.join(' and ')} are assumed` : 'Assumptions stated',
@@ -206,6 +222,7 @@ export function overviewOf(results) {
   const base = results?.scenarios?.[0];
   if (!base) return null;
   return {
+    mode: results.mode ?? 'seeds',
     runs: results.runs,
     output: range(base.kpis.output), oee: range(base.kpis.oee), contribution: range(base.kpis.contribution),
     bottleneck: results.bottleneck, breakdownCostPerShift: results.breakdownCost?.moneyPerShift ?? null,
@@ -222,6 +239,7 @@ export function compactResults(results, plan, params) {
   const code = (id) => params.stations.find((station) => station.id === id)?.code ?? id;
   const base = results.scenarios[0];
   return {
+    mode: results.mode ?? 'seeds',
     runs: results.runs,
     shiftHours: results.shift.lengthHours,
     shiftsPerWeek: results.shiftsPerWeek,
@@ -318,7 +336,7 @@ const userNumbers = (thread) => thread.filter((turn) => turn.role === 'user').fl
  * One chat turn: the analyst answers the conversation with a question or a plan. A plan the
  * checklist finds problems in goes back to it (at most 2 times); what is still wrong is returned.
  */
-export async function analystTurn({ call, params, overview = null, thread, saved = [] }) {
+export async function analystTurn({ call, mode = 'seeds', params, overview = null, thread, saved = [] }) {
   const calls = [];
   let problems = [];
   let text = planInput({ params, overview, thread, saved });
@@ -331,7 +349,7 @@ export async function analystTurn({ call, params, overview = null, thread, saved
     } else if (value.reply === 'ask') {
       return { reply: 'ask', message: String(value.message ?? ''), plan: null, checks: [], problems: [], calls };
     } else {
-      const checked = checkPlan(value.plan, params);
+      const checked = checkPlan(value.plan, params, { mode });
       if (!checked.problems.length) return { reply: 'plan', message: String(value.message ?? ''), ...checked, calls };
       problems = checked.problems;
       if (attempt === MAX_PLAN_REPAIRS) return { reply: 'plan', message: String(value.message ?? ''), ...checked, calls };

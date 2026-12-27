@@ -27,6 +27,7 @@
       "minimum": 1,
       "maximum": 500
     },
+    "production": { "$ref": "#/$defs/production" },
     "assumptions": {
       "description": "What the clarifier or spec writer guessed, shown on the \"Things I guessed\" card. refs are JSON Pointers into this line spec.",
       "type": "array",
@@ -34,6 +35,21 @@
     }
   },
   "$defs": {
+    "production": {
+      "description": "What the user said about the shift and the money, for the simulation (agent/sim/documents.mjs). Optional, and so is every field: only what the user gave, never a guess. What is left out starts as a default the Simulation page marks assumed.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "targetPerShift": { "description": "Good units a shift should make.", "type": "integer", "minimum": 1 },
+        "lengthHours": { "description": "A shift's length in hours, its break included.", "type": "number", "minimum": 1, "maximum": 12 },
+        "breakMinutes": { "description": "Minutes of break in a shift.", "type": "number", "minimum": 0, "maximum": 120 },
+        "currency": { "description": "Three-letter code; needed with any amount below.", "type": "string", "pattern": "^[A-Z]{3}$" },
+        "marginPerUnit": { "description": "What one good unit earns after its parts are paid.", "type": "number", "minimum": 0 },
+        "scrapCostPerUnit": { "description": "What one scrapped unit costs.", "type": "number", "minimum": 0 },
+        "runningCostPerHour": { "description": "What an hour of running the line costs (people, energy, space), whether or not it is stopped.", "type": "number", "minimum": 0 },
+        "downtimeCostPerHour": { "description": "What an hour of a stopped station costs on top of the running cost and of the units not made.", "type": "number", "minimum": 0 }
+      }
+    },
     "text": { "type": "string", "minLength": 1, "maxLength": 600 },
     "shortText": { "type": "string", "minLength": 1, "maxLength": 120 },
     "manifestId": {

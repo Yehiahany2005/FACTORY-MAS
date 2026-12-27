@@ -1,11 +1,11 @@
 // The orchestrator's LangGraph graph (D22, step 12): gates, steps, refusals, saved progress.
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import pizzaClarifier from '../mock/clarifier/pizza-topping.json';
 import { defaultCrew } from './crew.mjs';
-import { GATES, GateError, NODE_OF, Orchestrator } from './graph.mjs';
+import { DIRECT, GATES, GateError, NODE_OF, Orchestrator } from './graph.mjs';
 import { BusyError, Pipeline } from './pipeline.mjs';
 import { Hub, Store, newBuild } from './store.mjs';
 
@@ -54,6 +54,13 @@ describe('the orchestrator graph', () => {
     const allowed = new Set(Object.values(GATES).flat());
     for (const action of allowed) expect(NODE_OF[action]).toBeTruthy();
     expect(new Set([...allowed].map((action) => NODE_OF[action]))).toEqual(new Set(['clarifier', 'specWriter', 'approval', 'builder', 'reviewer', 'simulation']));
+  });
+
+  it('has a gate for every action the server takes (else the page\'s button is always refused)', () => {
+    const server = readFileSync(new URL('./server.mjs', import.meta.url), 'utf8');
+    const actions = [...server.slice(server.indexOf('const ACTIONS = {')).matchAll(/^ {2}'([a-z/-]+)': \(build/gm)].map((match) => match[1]);
+    expect(actions).toContain('sim/trial');
+    expect(actions.filter((action) => !NODE_OF[action] && !DIRECT.has(action))).toEqual([]);
   });
 
   it('starts a build at the describe gate and refuses what that gate does not allow', async () => {

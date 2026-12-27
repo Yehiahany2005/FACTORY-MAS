@@ -86,9 +86,9 @@ export const LINE_CHECKLIST = [
     id: 'runSize',
     section: 'runSize',
     title: 'Run size',
-    need: 'How many units one run of the line makes (for the 3D run and the simulation).',
+    need: 'How many units one run of the line makes (for the 3D run and the simulation). Write that number first; after it, anything the user said about the shift (hours, break, target) and the money (margin, cost of a scrapped unit, running cost and downtime cost an hour), in their numbers. Never ask about the money or guess it: the Simulation page has a place for it.',
     ask: 'rarely',
-    fills: ['/runSize'],
+    fills: ['/runSize', '/production'],
   },
 ];
 
@@ -225,8 +225,8 @@ export const CHECKLIST = [
     id: 'variation',
     section: 'simulation',
     title: 'Variation, breakdowns, scrap',
-    need: 'For the analysis (SimPy): how much the step times vary, how often the station stops and for how long, how many units are scrapped, shared resources such as one operator.',
-    ask: 'rarely',
+    need: 'For the analysis (SimPy): how much the step times vary, how often the station stops and for how long, how many units are scrapped, shared resources such as one operator. If the user said nothing about stops or scrap, ask one short question for the whole line (not one a station) with values to accept, e.g. "How often does something stop the line, and how many units are scrapped? I would assume a 2-minute stop about every 4 hours at each station, a cleaning or tool change once a shift, and 2 % scrap at the check." Say which stops are planned (cleaning, a tool change, a refill).',
+    ask: 'ifUnclear',
     fills: ['/simulation/resources', '/simulation/phases', '/simulation/breakdowns', '/simulation/scrapRate'],
   },
 ];

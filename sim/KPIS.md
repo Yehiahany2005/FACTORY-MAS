@@ -7,10 +7,32 @@ number is computed by code from SimPy's events: one shift by `twinsim/kpis.py`, 
 
 ```bash
 npm run sim -- toy-car-line-sonnet --shift            # one shift and its KPIs
+npm run sim -- toy-car-line-sonnet --mode deterministic --compare all   # one exact shift each
 npm run sim -- toy-car-line-sonnet --runs 30          # 30 shifts: every KPI with its 95 % range
 npm run sim -- toy-car-line-sonnet --runs 30 --compare all
 npm run sim -- toy-car-line-sonnet --runs 30 --what-if 'faster-repairs={"/stations/1/breakdowns/0/mttr": 15}'
 ```
+
+---
+
+## Two ways to run
+
+| | **Exact shift** (`deterministic`) | **30 random shifts** (`seeds`) |
+|---|---|---|
+| A phase's time | the mean of its distribution: triangular (min + typical + max) / 3, uniform (min + max) / 2 | drawn from its distribution |
+| Breakdowns | every MTBF of working time, the first after half of it; each lasts exactly the MTTR | drawn, exponential |
+| Scrap | a running total starts at 0.5 and grows by the scrap rate with each unit; when it reaches 1 that unit is scrapped and 1 is taken off | drawn for each unit |
+| What is run | one shift, once: every seed gives the same events | 30 shifts, on seeds 1 to 30 |
+| A result | one number, no range (`low`, `high` and `sd` are null) | a mean with its 95 % range |
+| A change against the base case | plain subtraction: all of it is the change's | the paired difference, with its 95 % range |
+
+- **The Simulation page** starts on the exact shift. The terminal commands and a params.json or a
+  log that names no mode mean `seeds`, so older files and results keep their meaning.
+- **The two are never compared.** Every result says its mode, the page keeps each mode's results
+  apart, and a scenario that changes the mode is refused.
+- **When to use which.** The exact shift answers "what does this change do" quickly and cleanly.
+  The 30 shifts answer "how sure is it, and how bad is a bad shift". The exact shift is close to
+  the 30-shift mean, not equal to it (toy car: 1 670 against 1 666): luck costs a real line output.
 
 ---
 
@@ -25,6 +47,10 @@ A run in **shift mode** (`--shift`, `options.shift`) lasts one shift, set by `op
     break ends.
   - Belts keep moving the units already on them.
   - Breakdowns count working time only, so none starts in a break.
+  - A **planned stop** (`planned`: cleaning, a bit change) is due after each MTBF of work like any
+    other. With `inBreak` the crew does it in every break instead: a break brings it forward and
+    never puts it off, so one that falls due before the break still happens then. Longer than the
+    break, it holds the station until it is done.
 - **Supply.** The first station always has a unit to take: the line runs flat out, as in
   production. The 20-unit `runSize` is kept only for the 3D demo and the comparison with the 3D
   line.
@@ -58,7 +84,8 @@ is ST3 Check wheels, at 15 s a car.
 | **WIP** | units in the line, time-weighted mean and max over the shift |
 | **Lead time** | release to exit of the units that came out in the shift: mean, 95th percentile, max |
 | **First-pass yield** | good ÷ (good + scrap) |
-| **Money** | **contribution** = output × margin per unit − scrap × scrap cost per unit; **downtime cost** = every station's downtime hours × downtime cost per hour. The rates are `economics` in params.json, marked `assumed` until someone sets them |
+| **Money** | **contribution** = output × margin per unit − scrap × scrap cost per unit; **downtime cost** = every station's downtime hours × downtime cost per hour; **running cost** = planned hours × running cost per hour, whether the line works or stands; **profit** = contribution − running cost − downtime cost. An hour down is already in the running cost, so the downtime cost per hour is only what a stop costs *on top* (a repair crew, say): that way it is never counted twice. The rates are `economics` in params.json, marked `assumed` until someone sets them or a document says them |
+| **Energy** | each station's `powerKw` × its working hours, added up: kWh a shift and per good unit. Only once every station has a power; it has no price of its own, since the running cost includes it |
 
 ### Worked example: the toy-car line, nominal
 
@@ -76,6 +103,8 @@ With randomness (seed 7):
 - ST3's 5 % scrap is the biggest loss: about 88 cars after the bottleneck.
 
 ## 3. Many shifts, with ranges (`experiment.py`, `stats.py`)
+
+This is the `seeds` mode; an exact shift gives the same answers without the ranges.
 
 One shift is one draw of random times, breakdowns and scrap. So every answer comes from **30
 shifts** (`--runs`) on seeds 1–30:

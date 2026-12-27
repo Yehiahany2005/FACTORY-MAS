@@ -4,6 +4,10 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- **Simulation: exact shift, own inputs, trials.** The Simulation page now starts on one exact
+  shift worked out from the averages; the 30 random shifts are one click away and unchanged. The
+  target and prices come from the approved documents, every number of a line can be set on the
+  Settings tab, and "Save as trial" keeps results in `results/trials/` to run again.
 - **Factory MAS.** The project is now Factory MAS, *Intelligent Multi-Agent Factory Simulation*,
   with an animated logo (`src/brand/`). The TwinGen and "digital twin" wording is gone from every
   page; the see-through view is now called **Holo**.

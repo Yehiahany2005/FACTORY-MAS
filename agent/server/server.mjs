@@ -20,9 +20,10 @@
  * GET  /agent-api/lines/:line                 a generated line for the part editor (agent/editor/): its specs, kept edits and running edit
  * POST /agent-api/lines/:line/<action>        edit { station, path, request, … } · stop · keep { n } · discard { n } · undo · save
  *      spec/approve · build/start · build/stop · build/retry { step, review } · build/sim-again ·
- *      review/start · review/stop · sim/settings { operations, economics } · sim/experiment ·
+ *      review/start · review/stop · sim/mode { mode } · sim/settings { operations, economics } · sim/experiment ·
  *      sim/what-if { station, field, value } · sim/analyst/message { text } · sim/analyst/run ·
- *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id }
+ *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id } ·
+ *      sim/trial { name, notes } (keeps the current results in results/trials/)
  * GET  /agent-api/builds/:id/sim/log?scenario=<id>&seed=<n>   a run the 3D line can play (?simlog=)
  * GET  /agent-api/builds/:id/sim/shift?scenario=<id>&seed=<n> a whole shift and its KPIs minute by
  *      minute, for watching it in the Simulation step (gzip when the page accepts it)
@@ -185,11 +186,13 @@ const ACTIONS = {
   'review/start': (build) => pipeline.reviewStart(build),
   'review/stop': (build) => pipeline.stop(build, 'review'),
   'sim/settings': (build, body) => pipeline.simSettingsSave(build, body),
+  'sim/mode': (build, body) => pipeline.simMode(build, body),
   'sim/experiment': (build) => pipeline.simExperiment(build),
   'sim/what-if': (build, body) => pipeline.simWhatIf(build, body),
   'sim/analyst/message': (build, body) => pipeline.simAnalystMessage(build, body),
   'sim/analyst/run': (build) => pipeline.simAnalystRun(build),
   'sim/analyst/restart': (build) => pipeline.simAnalystRestart(build),
+  'sim/trial': (build, body) => pipeline.simTrial(build, body),
   'sim/save': (build, body) => pipeline.simSave(build, body),
   'sim/forget': (build, body) => pipeline.simForget(build, body),
   'sim/twin-line': (build, body) => pipeline.simTwinLine(build, body),

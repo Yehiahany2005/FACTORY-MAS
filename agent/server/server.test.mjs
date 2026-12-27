@@ -1,7 +1,7 @@
 // The agent server's plain-code parts: the crew rules (D17), the record readers, the transcript
 // reader, the mock replays (D18) through the real clarifier and spec checks, and the stages.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ import { MockSpecWriter, mockAnalystCall, mockClarifierEngine, mockLineCalls, mo
 import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView, whatIfOptions, whatIfSet } from './simulation.mjs';
 import { LineBuild, lineSteps, reviewSettings, simSettings } from './line-build.mjs';
 import { hasLocalPython } from '../sim/python.mjs';
+import { rerunTrial } from '../sim/trials.mjs';
 import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
 import toyCarClarifier from '../mock/clarifier/toy-car-line.json';
 import diningClarifier from '../mock/clarifier/dining-table-line.json';
@@ -770,7 +771,7 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
     try {
       const build = acceptedBuild(folder);
       expect(simulationRefusal(build)).toBeNull();
-      expect(simulationView(build)).toMatchObject({ ready: true, mode: 'local', rev: 0, overview: null, whatIfs: [], analyst: null, effective: { operations: { target: 1530, assumed: true }, economics: { currency: 'EUR', assumed: true } } });
+      expect(simulationView(build)).toMatchObject({ ready: true, mode: 'local', rev: 0, overview: null, whatIfs: [], analyst: null, runMode: 'deterministic', effective: { operations: { target: 1530, assumed: true }, economics: { currency: 'EUR', assumed: true } } });
       expect(simulationView(build).effective.economics.investments).toEqual([{ id: 'second-st3', name: 'Second ST3 Check wheels machine', price: 20000, playable: false }]);
       build.build.sim.status = 'needsAttention';
       expect(simulationRefusal(build)).toMatch(/Model the line first/);
@@ -797,6 +798,10 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
     expect(applySettings(params, { operations: null, economics: null })).toEqual(params);
 
     const bad = checkSettings({ operations: { lengthHours: 8, breaks: [{ name: 'A', afterHours: 2, minutes: 60 }, { name: 'B', afterHours: 2.5, minutes: 10 }, { name: 'C', afterHours: 9, minutes: 5 }], shiftsPerWeek: 0, target: 2.5 }, economics: { currency: 'euro', marginPerUnit: -1, scrapCostPerUnit: 0, downtimeCostPerHour: 0, prices: { 'second-st3': 0 } } }, params);
+    // A target of yours above what the slowest station could ever make is refused, by name.
+    const high = (target) => checkSettings({ operations: { lengthHours: 8, breaks: [{ name: 'Break', afterHours: 4, minutes: 30 }], shiftsPerWeek: 10, start: 'empty', target } }, params).problems;
+    expect(high(1800)).toEqual([]);
+    expect(high(1801)).toEqual(['A target of 1801 is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so the 450 working minutes of a shift give at most 1800.']);
     expect(bad.problems).toEqual([
       'C: it starts inside the shift (after more than 0 and less than 8 hours).',
       'B starts before A ends.',
@@ -846,9 +851,10 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         const build = acceptedBuild(folder);
         const ledger = [];
         const sim = new Simulation(stubPipeline(ledger), build, { pace: 0 });
+        sim.setMode({ mode: 'seeds' }); // the numbers and the saved Analyst set below are 30-seed ones
 
         await sim.overview();
-        const { overview } = build.simulation;
+        const overview = build.simulation.overview;
         expect(overview.status).toBe('done');
         expect(overview.results.scenarios.map((s) => [s.id, s.kpis.output.mean])).toEqual([['base', 1666.1667], ['second-st3', 2093.8], ['no-breakdowns', 1684.9333]]);
 
@@ -867,14 +873,14 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         expect(analyst).toMatchObject({ status: 'reported', unknown: [], rounds: 1 });
         expect(analyst.thread.map((t) => [t.role, t.kind ?? null])).toEqual([['user', null], ['analyst', 'plan'], ['analyst', 'report']]);
         expect(sim.analystRefusal('run')).toMatch(/already run/);
-        expect(existsSync(path.join(folder, 'analyst/report-1.json'))).toBe(true);
+        expect(existsSync(path.join(folder, 'analyst/report-seeds-1.json'))).toBe(true);
         expect(ledger.map((e) => [e.role, e.what, e.model, e.costUsd])).toEqual([['analyst', 'plan an experiment', 'mock:toy-car-second-st3', 0], ['analyst', 'write the report', 'mock:toy-car-second-st3', 0]]);
 
         // Play in 3D: a what-if that only changes a repair time plays; a second machine doesn't.
         const log = await sim.log({ scenario: 'what-if-1', seed: 2 });
         expect(log).toMatchObject({ format: 'twinlog', scenario: 'what-if-1', seed: 2 });
         expect(log.summary.exited).toBe(20);
-        expect(existsSync(path.join(folder, 'logs/r0-what-if-1-seed2.log.json'))).toBe(true);
+        expect(existsSync(path.join(folder, 'logs/r0-what-if-1-seeds-seed2.log.json'))).toBe(true);
         await expect(sim.log({ scenario: 'second-st3' })).rejects.toThrow(/can't show/);
         await expect(sim.log({ scenario: 'nothing' })).rejects.toThrow(/No scenario/);
 
@@ -913,12 +919,13 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
       try {
         const build = acceptedBuild(folder);
         const sim = new Simulation(stubPipeline(), build, { pace: 0 });
+        sim.setMode({ mode: 'seeds' });
         const shift = await sim.shift({ scenario: 'base', seed: 3 });
         expect(shift).toMatchObject({ scenario: { id: 'base', name: 'Base case', playable: true }, seed: 3, log: { format: 'twinlog', seed: 3, shift: { start: 0, end: 28800 } }, timeline: { format: 'twinsim-timeline', step: 60 } });
         // The overlay's last minute is SimPy's own KPIs of the shift.
         expect(shift.timeline.series.good.at(-1)).toBe(shift.timeline.final.output.good);
         expect(shift.timeline.series.t).toHaveLength(480);
-        expect(existsSync(path.join(folder, 'logs/r0-base-shift2-seed3.json'))).toBe(true);
+        expect(existsSync(path.join(folder, 'logs/r0-base-seeds-shift2-seed3.json'))).toBe(true);
         // A second machine can't be built in 3D, but its shift still has numbers and lanes.
         const two = await sim.shift({ scenario: 'second-st3', seed: 3 });
         expect(two.scenario.playable).toBe(false);
@@ -947,5 +954,79 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         rmSync(folder, { recursive: true, force: true });
       }
     }, 180_000);
+
+    it('runs one exact shift by default, keeps each mode\'s results apart, and saves a trial that reruns the same', async () => {
+      const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-step-'));
+      const trialsDir = path.join(folder, 'trials');
+      try {
+        const build = acceptedBuild(folder);
+        const sim = new Simulation({ ...stubPipeline(), trialsDir }, build, { pace: 0 });
+        expect(() => sim.saveTrial({ name: 'Too soon' })).toThrow(/Run the shifts/);
+        await sim.overview();
+        const { results } = build.simulation.overview;
+        expect(results).toMatchObject({ mode: 'deterministic', runs: 1 });
+        const base = results.scenarios.find((s) => s.kind === 'base');
+        expect(base.kpis.output).toMatchObject({ mean: 1670, low: null, high: null });
+
+        // Any seed is the same shift, kept once.
+        const shift = await sim.shift({ scenario: 'base', seed: 5 });
+        expect(shift).toMatchObject({ mode: 'deterministic', seed: 1 });
+        expect(shift.timeline.final.output.good).toBe(1670);
+        expect(existsSync(path.join(folder, 'logs/r0-base-deterministic-shift2-seed1.json'))).toBe(true);
+
+        // The Analyst answers in the same mode, by the plain rules (its saved set was made on seeds).
+        expect(simulationView(build).mockQuestion).toBeNull();
+        await sim.analystMessage('Should we buy a second ST3 machine?');
+        expect(build.simulation.analyst).toMatchObject({ status: 'planned', answeredBy: 'rules', problems: [] });
+        await sim.analystRun();
+        expect(build.simulation.analyst).toMatchObject({ status: 'reported', unknown: [] });
+        expect(build.simulation.analyst.report.answer).not.toMatch(/range/);
+
+        // Switching parks this mode's results whole; switching back brings them back.
+        const kept = build.simulation.overview;
+        sim.setMode({ mode: 'seeds' });
+        expect(simulationView(build)).toMatchObject({ runMode: 'seeds', overview: null, analyst: null, otherModeRan: true });
+        expect(() => sim.saveTrial({ name: 'No' })).toThrow(/Run the shifts/);
+        expect(() => sim.setMode({ mode: 'both' })).toThrow(/one of/);
+        sim.setMode({ mode: 'deterministic' });
+        expect(build.simulation.overview).toEqual(kept);
+        expect(build.simulation.analyst.status).toBe('reported');
+        Object.assign(build.simulation.overview, { status: 'running' });
+        expect(() => sim.setMode({ mode: 'seeds' })).toThrow(/still running/);
+        Object.assign(build.simulation.overview, { status: 'done' });
+
+        // The trial holds all it takes to run again.
+        const saved = sim.saveTrial({ name: 'As built', notes: 'first' });
+        expect(saved).toMatchObject({ name: 'As built', mode: 'deterministic', outcome: '1670 good units a shift, target 1530 reached' });
+        const [file] = readdirSync(trialsDir);
+        const trial = JSON.parse(readFileSync(path.join(trialsDir, file), 'utf8'));
+        expect(trial).toMatchObject({ line: { id: 'toy-car-line-sonnet', build: build.id }, notes: 'first', agent: { costUsd: 0 } });
+        expect(await rerunTrial(trial, { mode: 'local' })).toMatchObject({ same: true });
+        expect(simulationView(build).trials).toHaveLength(1);
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    }, 60_000);
+
+    it('runs every scenario on the numbers you set, and shows the built line when it can\'t build yours', async () => {
+      const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-step-'));
+      try {
+        const build = acceptedBuild(folder);
+        const sim = new Simulation(stubPipeline(), build, { pace: 0 });
+        sim.saveSettings({ line: { '/stations/2/phases/work/typical': 4, '/stations/1/breakdowns/0/mttr': 30 } });
+        expect(build.simulation.settings.line).toEqual({ '/stations/2/phases/work/typical': 4 }); // 30 s is what it was
+        const view = simulationView(build);
+        expect(view.inputs[2].rows.find((row) => row.key === '/stations/2/phases/work/typical')).toMatchObject({ value: 4, source: 'you' });
+        expect(view.scenarios.every((item) => !item.playable)).toBe(true);
+        const yours = await sim.shift({ scenario: 'base' });
+        const built = await sim.shift({ scenario: 'as-built' });
+        expect(yours.scenario.playable).toBe(false);
+        expect(built.scenario.playable).toBe(true);
+        expect(built.timeline.final.output.good).toBe(1670);
+        expect(yours.timeline.final.output.good).toBeGreaterThan(1670);
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    }, 60_000);
   });
 });

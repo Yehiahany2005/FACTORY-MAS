@@ -1,11 +1,11 @@
 // What the shift theatre shows (the Simulation step's 3D view, batch 8), worked out without any
 // DOM so it can be tested. The numbers are read, never computed: the KPIs so far come from SimPy's
-// own minute-by-minute timeline (sim/twinsim/timeline.py, twinsim-timeline v1), the cars out and
+// own minute-by-minute timeline (sim/twinsim/timeline.py, twinsim-timeline v1), the units out and
 // scrapped so far are counted from the shift's log, the 30-shift numbers from results.json.
 import { countUpTo } from '../../../sim/shiftStates.js';
-import { cash, num, pct, signed } from './sim-model.js';
+import { assertSameMode, cash, isExact, num, pct, signed } from './sim-model.js';
 
-/** The kinds of shift the picker offers. */
+/** The kinds of shift the picker offers over random shifts (an exact shift is the only one of its kind). */
 export const WHICH = [
   { id: 'typical', label: 'Typical', hint: 'the shift closest to the 30-shift mean' },
   { id: 'worst', label: 'Worst', hint: 'the shift with the least good output' },
@@ -31,6 +31,7 @@ export function pickSeed(results, scenarioId = 'base', which = 'typical') {
 
 /** Where a seed's shift stands among the 30: "typical", "worst", "best", or its rank. */
 export function seedStanding(results, scenarioId, seed) {
+  if (isExact(results)) return null; // one shift stands among no others
   const scenario = results?.scenarios?.find((s) => s.id === scenarioId) ?? results?.scenarios?.find((s) => s.kind === 'base');
   const runs = [...(scenario?.perRun ?? [])].sort((a, b) => b.output - a.output);
   const at = runs.findIndex((r) => r.seed === seed);
@@ -46,7 +47,7 @@ export function minuteAt(timeline, t) {
 }
 
 /**
- * The overlay's numbers at time t: cars out and scrapped so far (counted from the log), the target
+ * The overlay's numbers at time t: units out and scrapped so far (counted from the log), the target
  * pace, and the KPIs so far (the timeline's last whole minute; 0 before the first).
  */
 export function hudAt(timeline, states, t) {
@@ -130,7 +131,7 @@ export function markersOf(timeline, stations = []) {
   (timeline.events ?? []).forEach((e) => {
     if (e.kind === 'break') out.push({ kind: 'break', t: e.start, end: e.end, x: x(e.start), w: x(e.end) - x(e.start), label: `${e.name}: ${clock(e.start, timeline.start)}–${clock(e.end, timeline.start)}` });
     else if (e.kind === 'down') out.push({ kind: 'down', t: e.start, end: e.end, station: e.station, x: x(e.start), w: x(e.end) - x(e.start), label: `${code(e.station)} down: ${e.name}, ${num((e.end - e.start) / 60, 1)} min` });
-    else if (e.kind === 'scrap') out.push({ kind: 'scrap', t: e.t, station: e.station, x: x(e.t), label: `${code(e.station)} scrapped car ${e.unit}` });
+    else if (e.kind === 'scrap') out.push({ kind: 'scrap', t: e.t, station: e.station, x: x(e.t), label: `${code(e.station)} scrapped unit ${e.unit}` });
     else if (e.kind === 'target') out.push({ kind: 'target', t: e.t, x: x(e.t), label: `${e.name} at ${clock(e.t, timeline.start)}` });
   });
   paceEvents(timeline).forEach((p) => out.push({ ...p, x: x(p.t) }));
@@ -151,7 +152,7 @@ export function paceEvents(timeline, { settle = 15, gap = 10 } = {}) {
     if (ahead !== null && now !== ahead) {
       const last = out.at(-1);
       if (last && (s.t[k] - last.t) / 60 < gap) out.pop();
-      else out.push({ kind: now ? 'pace-regained' : 'pace-lost', t: s.t[k], label: now ? `Back on target pace at ${clock(s.t[k], timeline.start)}` : `Behind target pace at ${clock(s.t[k], timeline.start)}: ${num(s.targetPace[k] - s.good[k])} cars short` });
+      else out.push({ kind: now ? 'pace-regained' : 'pace-lost', t: s.t[k], label: now ? `Back on target pace at ${clock(s.t[k], timeline.start)}` : `Behind target pace at ${clock(s.t[k], timeline.start)}: ${num(s.targetPace[k] - s.good[k])} units short` });
     }
     ahead = now;
   }
@@ -167,7 +168,7 @@ export function nextMarker(markers, t, { lead = 4 } = {}) {
 /** The "this shift" table: A, B and the difference so far, the scenario on screen first. */
 export function shiftTable(a, b, currency = 'EUR') {
   const rows = [
-    { key: 'good', label: 'Good cars', fmt: (v) => num(v), d: (v) => signed(v, 0), better: 1 },
+    { key: 'good', label: 'Good units', fmt: (v) => num(v), d: (v) => signed(v, 0), better: 1 },
     { key: 'scrap', label: 'Scrapped', fmt: (v) => num(v), d: (v) => signed(v, 0), better: -1 },
     { key: 'oee', label: 'OEE', fmt: (v) => pct(v), d: (v) => `${signed(v * 100, 1)} pt`, better: 1 },
     { key: 'availability', label: 'Availability', fmt: (v) => pct(v), d: (v) => `${signed(v * 100, 1)} pt`, better: 1 },
@@ -204,7 +205,7 @@ export function unbuildable(set = {}, stations = []) {
     const m = /^\/stations\/(\d+)\/(resources\/[^/]+\/capacity|phases\/)/.exec(pointer);
     if (!m) return;
     const code = stations[Number(m[1])]?.code ?? `station ${Number(m[1]) + 1}`;
-    parts.push(m[2].startsWith('resources') ? `${value} ${code} machines` : `a faster ${code}`);
+    parts.push(m[2].startsWith('resources') ? `${value} ${code} machines` : `${code}'s new times`);
   });
   if (Object.keys(set).some((p) => p.startsWith('/belts/'))) parts.push('a different belt');
   return parts.length ? [...new Set(parts)].join(', ') : null;
@@ -214,7 +215,7 @@ export function unbuildable(set = {}, stations = []) {
  * Where "Show me" jumps for a card or chart: the moment in a shift that explains it.
  *   output → the target reached (or the end); oee/breakdowns → the longest breakdown (at the
  *   bottleneck for OEE); bottleneck → when the stations before it are most blocked (its queue);
- *   scrap → the first scrapped car; station → that station's longest breakdown.
+ *   scrap → the first scrapped unit; station → that station's longest breakdown.
  */
 export function momentFor(kind, timeline, { station = null } = {}) {
   const events = timeline.events ?? [];
@@ -224,7 +225,7 @@ export function momentFor(kind, timeline, { station = null } = {}) {
   switch (kind) {
     case 'output': {
       const reached = events.find((e) => e.kind === 'target');
-      return reached ? { ...lead(reached.t, 20), why: 'The car that reaches the target' } : { t: Math.max(timeline.start, timeline.end - 120), why: 'The end of the shift: the target isn\'t reached' };
+      return reached ? { ...lead(reached.t, 20), why: 'The unit that reaches the target' } : { t: Math.max(timeline.start, timeline.end - 120), why: 'The end of the shift: the target isn\'t reached' };
     }
     case 'oee':
     case 'breakdowns': {
@@ -237,7 +238,7 @@ export function momentFor(kind, timeline, { station = null } = {}) {
     }
     case 'scrap': {
       const first = events.find((e) => e.kind === 'scrap');
-      return first ? { ...lead(first.t, 10), station: first.station, why: `The first scrapped car (car ${first.unit})` } : null;
+      return first ? { ...lead(first.t, 10), station: first.station, why: `The first scrapped unit (unit ${first.unit})` } : null;
     }
     case 'bottleneck': {
       const at = timeline.stations.findIndex((s) => s.id === timeline.bottleneck);
@@ -268,8 +269,9 @@ export function timelineCsv(timeline, name = timeline.scenario) {
   return csv([head, ...rows]);
 }
 
-/** Two shifts on the same seed, side by side: the final KPIs and the difference. */
+/** Two shifts of one mode (and one seed), side by side: the final KPIs and the difference. */
 export function compareCsv(a, b, names = [a.scenario, b.scenario]) {
+  assertSameMode(a, b);
   const pick = (t) => ({ good: t.final.output.good, scrap: t.final.output.scrap, oee: t.final.oee.oee, availability: t.final.oee.availability, performance: t.final.oee.performance, quality: t.final.oee.quality, downtime_minutes: t.final.downtime.seconds / 60, contribution: t.final.money.contribution, downtime_cost: t.final.money.downtimeCost });
   const pa = pick(a);
   const pb = pick(b);
@@ -287,12 +289,14 @@ const escape = (text) => String(text ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&
 
 /**
  * A one-page summary of the shift (and the comparison), as a printable HTML page: what ran, the
- * shift's KPIs, the difference, and the 30-shift verdict when there is one.
+ * shift's KPIs, the difference, and the verdict when there is one (over 30 shifts, or exact).
  */
 export function summaryHtml({ line, a, b = null, aName, bName = null, verdict = null, currency = 'EUR', at = new Date() }) {
+  assertSameMode(a, b);
   const f = (t) => t?.final;
+  const exact = isExact(a);
   const rows = [
-    ['Good cars', (t) => num(f(t).output.good)],
+    ['Good units', (t) => num(f(t).output.good)],
     ['Scrapped', (t) => num(f(t).output.scrap)],
     ['Target', (t) => (f(t).output.target ? `${num(f(t).output.target)} (${f(t).output.hit ? 'reached' : 'missed'})` : '–')],
     ['OEE', (t) => pct(f(t).oee.oee)],
@@ -302,14 +306,14 @@ export function summaryHtml({ line, a, b = null, aName, bName = null, verdict = 
   ];
   const head = `<tr><th></th><th>${escape(aName)}</th>${b ? `<th>${escape(bName)}</th>` : ''}</tr>`;
   const body = rows.map(([label, read]) => `<tr><td>${escape(label)}</td><td>${escape(read(a))}</td>${b ? `<td>${escape(read(b))}</td>` : ''}</tr>`).join('');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escape(line)}: shift ${escape(a.seed)} summary</title>
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escape(line)}: ${exact ? 'exact shift' : `shift ${escape(a.seed)}`} summary</title>
 <style>body{font:14px/1.5 system-ui,sans-serif;color:#15171a;max-width:760px;margin:40px auto;padding:0 24px}h1{font-size:22px;margin:0 0 4px}p.meta{color:#5b616b;margin:0 0 24px}
 table{border-collapse:collapse;width:100%;margin:12px 0 24px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e3e5e8}th{font-weight:600}td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .verdict{border-left:3px solid #009999;padding:8px 14px;background:#f3f8f8}.foot{color:#5b616b;font-size:12px;margin-top:32px}@media print{body{margin:0}}</style></head><body>
 <h1>${escape(line)}: one shift${b ? ', two settings' : ''}</h1>
-<p class="meta">Shift on seed ${escape(a.seed)}${b ? ' (both on the same seed, so the difference is the change\'s alone)' : ''} · ${escape(clock(a.end, a.start))} long · written ${escape(at.toISOString().slice(0, 16).replace('T', ' '))}</p>
+<p class="meta">${exact ? 'One exact shift, worked out from the averages' : `Shift on seed ${escape(a.seed)}${b ? ' (both on the same seed, so the difference is the change\'s alone)' : ''}`} · ${escape(clock(a.end, a.start))} long · written ${escape(at.toISOString().slice(0, 16).replace('T', ' '))}</p>
 <table>${head}${body}</table>
-${verdict ? `<p class="verdict"><strong>Over 30 shifts:</strong> ${escape(verdict)}</p>` : ''}
+${verdict ? `<p class="verdict"><strong>${exact ? 'Exact shift' : 'Over 30 shifts'}:</strong> ${escape(verdict)}</p>` : ''}
 <p class="foot">Every number was computed by code from the line's SimPy model (twinsim: kpis.py and timeline.py); none was written by an agent.</p>
 </body></html>`;
 }

@@ -500,6 +500,12 @@ export class Pipeline {
     this.simulation(build).saveSettings(body);
   }
 
+  /** Deterministic or seeds: each mode keeps its own results, so switching is quick and no job. */
+  simMode(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).setMode(body);
+  }
+
   /** The KPI cards and charts: the base case, each investment and the run without breakdowns. */
   simExperiment(build) {
     this.assertIdle(build);
@@ -553,6 +559,12 @@ export class Pipeline {
   simSave(build, body) {
     this.assertIdle(build);
     this.simulation(build).saveScenario(body);
+  }
+
+  /** "Save as trial": the current results, whole, in results/trials/. Quick, so no job. */
+  simTrial(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).saveTrial(body);
   }
 
   simForget(build, body) {

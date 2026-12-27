@@ -11,14 +11,17 @@
  * A model never types a number of its own, so a what-if (the analyst) or the optimizer (#49)
  * changes params.json, never model.py.
  *
- * It also writes the line's shift settings (`operations`) and money rates (`economics`), with
- * defaults marked `assumed: true` until the user sets them (sim/FORMAT.md, sim/KPIS.md): an
- * 8-hour shift with a 30-minute break, a target of 85 % of what the bottleneck could make (the
+ * It also writes the line's shift settings (`operations`) and money rates (`economics`): what the
+ * approved documents say (documents.mjs), else defaults, and `assumed: true` while any of a
+ * section's numbers is still a default (sim/FORMAT.md, sim/KPIS.md). `sources` names where each
+ * number that isn't a default came from. The defaults: an 8-hour shift with a 30-minute break, a target of 85 % of what the bottleneck could make (the
  * usual world-class OEE), and
  * one investment, a second machine at the bottleneck.
  *
  *   loadLine(lineFolder)                  → { lineJson, lineSpec, stationSpecs } read from disk
- *   buildParams({ lineJson, stationSpecs }) → params.json (an object)
+ *   buildParams({ lineJson, lineSpec, stationSpecs }) → params.json (an object)
+ *   withDocuments(params, inputs)         → a copy whose shift and money are what the documents say
+ *                                           (for a params.json written before they were read)
  *   lineParams(slug)                      → params.json for src/station/generated/<slug>/
  *   applyOverrides(params, overrides)     → a copy with { '/json/pointer': value } applied
  *
@@ -33,6 +36,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stationFolder } from '../line-builder/line-files.mjs';
+import { documentInputs } from './documents.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
@@ -97,21 +101,49 @@ export function plannedSeconds(shift) {
   return shift.lengthHours * 3600 - (shift.breaks ?? []).reduce((sum, item) => sum + item.minutes * 60, 0);
 }
 
-/** The shift settings: one shift, its breaks, the target (assumed until the user sets them). */
-function operationsFor(stations) {
-  const shift = structuredClone(DEFAULT_SHIFT);
-  const slowest = Math.max(...stations.map(idealCycle));
-  const perShift = slowest > 0 ? Math.floor((plannedSeconds(shift) / slowest) * TARGET_SHARE) : null;
-  return { shift, shiftsPerWeek: 10, start: 'empty', warmupHours: 1, target: { perShift, assumed: true }, assumed: true };
+/** The station that limits the line and the most good units a shift could give at its ideal pace. */
+export function idealMaximum(stations, shift) {
+  const slowest = stations.reduce((a, b) => (idealCycle(b) > idealCycle(a) ? b : a));
+  const cycle = idealCycle(slowest);
+  return { station: slowest, cycle, units: cycle > 0 ? Math.floor(plannedSeconds(shift) / cycle + 1e-9) : Infinity };
 }
 
-/** The money rates and the investments the what-ifs can price (assumed until the user sets them). */
-function economicsFor(stations) {
+/** The default target of these stations on this shift: a share of what the bottleneck could make. */
+export function defaultTarget(stations, shift) {
+  const slowest = Math.max(...stations.map(idealCycle));
+  return slowest > 0 ? Math.floor((plannedSeconds(shift) / slowest) * TARGET_SHARE) : null;
+}
+
+/** The documents' words for each of these keys they state, under the names params.json uses. */
+const sourcesOf = (said, names) => Object.fromEntries(Object.entries(names).filter(([, key]) => said[key]).map(([name, key]) => [name, said[key].source]));
+
+/** The shift settings: one shift, its breaks, the target: the documents', else assumed. */
+function operationsFor(stations, said = {}) {
+  const shift = structuredClone(DEFAULT_SHIFT);
+  if (said.lengthHours) shift.lengthHours = said.lengthHours.value;
+  if (said.lengthHours || said.breakMinutes) {
+    const minutes = said.breakMinutes?.value ?? DEFAULT_SHIFT.breaks[0].minutes;
+    shift.breaks = minutes > 0 ? [{ name: 'Break', afterHours: Math.round(shift.lengthHours * 2) / 4, minutes }] : [];
+  }
+  const target = said.targetPerShift ? { perShift: said.targetPerShift.value, assumed: false } : { perShift: defaultTarget(stations, shift), assumed: true };
+  const sources = sourcesOf(said, { shift: 'lengthHours', target: 'targetPerShift' });
+  return { shift, shiftsPerWeek: 10, start: 'empty', warmupHours: 1, target, assumed: true, ...(Object.keys(sources).length ? { sources } : {}) };
+}
+
+/**
+ * The money rates and the investments the what-ifs can price: the documents', else assumed. When
+ * the documents give a running cost and no downtime cost, the downtime cost starts at 0, not at the
+ * default: the default stands for an hour of a stopped line, which the running cost already pays.
+ */
+function economicsFor(stations, said = {}) {
   const index = stations.reduce((best, station, i) => (idealCycle(station) > idealCycle(stations[best]) ? i : best), 0);
   const bottleneck = stations[index];
   const set = Object.fromEntries(Object.entries(bottleneck.resources).map(([id, resource]) => [`/stations/${index}/resources/${id}/capacity`, resource.capacity + 1]));
   const capacity = Math.max(...Object.values(bottleneck.resources).map((resource) => resource.capacity));
   const { machinePrice, ...rates } = DEFAULT_RATES;
+  ['currency', 'marginPerUnit', 'scrapCostPerUnit', 'downtimeCostPerHour', 'runningCostPerHour'].forEach((key) => { if (said[key]) rates[key] = said[key].value; });
+  if (said.runningCostPerHour && !said.downtimeCostPerHour) rates.downtimeCostPerHour = 0;
+  const sources = sourcesOf(said, { marginPerUnit: 'marginPerUnit', scrapCostPerUnit: 'scrapCostPerUnit', downtimeCostPerHour: 'downtimeCostPerHour', runningCostPerHour: 'runningCostPerHour' });
   return {
     ...rates,
     investments: [{
@@ -120,8 +152,14 @@ function economicsFor(stations) {
       price: machinePrice,
       set,
     }],
-    assumed: true,
+    assumed: true, // the machine's price always starts as a guess
+    ...(Object.keys(sources).length ? { sources } : {}),
   };
+}
+
+export function withDocuments(params, said) {
+  if (!Object.keys(said ?? {}).length) return params;
+  return { ...params, operations: operationsFor(params.stations, said), economics: economicsFor(params.stations, said) };
 }
 
 /** One station of params.json, from its line.json entry and its approved spec. */
@@ -144,14 +182,15 @@ function stationParams(entry, spec) {
     gives: entry.gives,
     resources,
     phases,
-    breakdowns: simulation.breakdowns.map(({ resource, name, mtbf, mttr }) => ({ resource, name, mtbf, mttr })),
+    breakdowns: simulation.breakdowns.map(({ resource, name, mtbf, mttr, planned }) => ({ resource, name, mtbf, mttr, ...(planned === undefined ? {} : { planned }) })),
     scrapRate: simulation.scrapRate ?? 0,
     stateToPhase: stateToPhase(spec),
   };
 }
 
 /** params.json for a line, from its line.json and its stations' approved specs (by station id). */
-export function buildParams({ lineJson, stationSpecs }) {
+export function buildParams({ lineJson, lineSpec = null, stationSpecs }) {
+  const said = documentInputs({ lineSpec, stationSpecs, order: lineJson.stations.map((entry) => entry.id) });
   const { belt } = lineJson;
   const stations = lineJson.stations.map((entry) => stationParams(entry, stationSpecs[entry.id]));
   const label = Object.fromEntries(stations.map((station) => [station.id, station.label]));
@@ -164,8 +203,8 @@ export function buildParams({ lineJson, stationSpecs }) {
     runSize: lineJson.runSize,
     horizon: expected > 0 ? expected * HORIZON_FACTOR : 36000,
     options: { variability: true, breakdowns: true, scrap: true },
-    operations: operationsFor(stations),
-    economics: economicsFor(stations),
+    operations: operationsFor(stations, said),
+    economics: economicsFor(stations, said),
     product: lineJson.product,
     belt: { speed: belt.speed, pitch: belt.pitch, width: belt.width, height: belt.height },
     stations,

@@ -210,6 +210,7 @@ def shift_timeline(log, params, step=60):
         'line': log.get('line'),
         'scenario': log.get('scenario'),
         'seed': log.get('seed'),
+        'mode': params.mode,
         'step': step,
         'start': start,
         'end': end,

@@ -6,7 +6,7 @@
 //
 // Full screen (the button on the stage, or F): the theatre fills the window (and the screen, where
 // the browser lets it), the 3D line in the middle, a card above each station with its KPIs so far,
-// a Simulation card at the left (the run, the shift, the line now, the 30-shift verdict), the
+// a Simulation card at the left (the run, the shift, the line now, the verdict), the
 // stations' KPI cards at the right, and the clock, the picks and the timeline docked round it.
 // Esc or the button leaves it. It never opens by itself.
 //
@@ -14,7 +14,7 @@
 // into each new page, so the 3D view, its clock and its camera carry on through repaints.
 import { api } from '../../common/api.js';
 import { h, icon, toast } from '../../common/dom.js';
-import { cash, num, pct, signed, stationRows, versus } from './sim-model.js';
+import { assertSameMode, cash, isExact, num, pct, shiftsWord, signed, stationRows, versus } from './sim-model.js';
 import {
   WHICH, capacityBadges, clock, hudAt, markersOf, momentFor, nextMarker, pickSeed, seedStanding, shiftTable,
   stateCounts, stationsAt, unbuildable,
@@ -33,7 +33,7 @@ let current = null;
 
 /** The theatre for this build's line (built the first time, then the same one each repaint). */
 export function theatreView(state, sim, results, actions) {
-  const key = `${state.build.id}:${sim.line}:${sim.rev}`;
+  const key = `${state.build.id}:${sim.line}:${sim.rev}:${sim.runMode}`;
   if (!current || current.key !== key) {
     const keep = current?.key.split(':').slice(0, 2).join(':') === key.split(':').slice(0, 2).join(':') ? current.pick : null;
     current?.dispose();
@@ -121,6 +121,7 @@ class Theatre {
   constructor(key, keep) {
     this.key = key;
     [this.buildId, this.line] = key.split(':');
+    this.exact = key.endsWith(':deterministic'); // one exact shift: no typical, worst or best, no seeds
     this.pick = keep ?? { a: 'base', b: null, which: 'typical', seed: null, view: 'a' };
     this.cache = new Map();
     this.data = { a: null, b: null, motion: null };
@@ -162,7 +163,7 @@ class Theatre {
       return r.tiles[id].el;
     };
     r.hudRight = h('div', { class: 'ag-th-glass ag-th-hud-right' },
-      tile('good', 'Good cars'), tile('oee', 'OEE so far'), tile('down', 'Down'), tile('scrap', 'Scrap'),
+      tile('good', 'Good units'), tile('oee', 'OEE so far'), tile('down', 'Down'), tile('scrap', 'Scrap'),
       tile('throughput', 'Throughput'), tile('mtbf', 'MTBF'), tile('mttr', 'MTTR'));
     r.switch = h('div', { class: 'ag-th-switch', role: 'group', 'aria-label': 'Which scenario the 3D shows' });
     r.banner = h('p', { class: 'ag-th-glass ag-th-banner', hidden: true });
@@ -185,7 +186,7 @@ class Theatre {
       h('button', { type: 'button', class: 'ag-icon-btn', title: 'Back to the start of the shift', 'aria-label': 'Back to the start', onclick: () => this.jump(this.start()) }, icon('rotate-ccw', 16)),
       r.play,
       r.speeds,
-      h('button', { type: 'button', class: 'ag-btn is-small is-ghost ag-th-next', title: 'Jump to the next breakdown, break, scrapped car or target moment', onclick: () => this.next() }, icon('chevron-right', 15), 'Next event'),
+      h('button', { type: 'button', class: 'ag-btn is-small is-ghost ag-th-next', title: 'Jump to the next breakdown, break, scrapped unit or target moment', onclick: () => this.next() }, icon('chevron-right', 15), 'Next event'),
       h('span', { class: 'ag-th-spacer' }),
       r.looks = h('div', { class: 'ag-th-looks', role: 'group', 'aria-label': 'How the 3D line looks' }));
 
@@ -282,7 +283,13 @@ class Theatre {
   }
 
   seed() {
+    if (this.exact) return 1;
     return this.pick.seed ?? pickSeed(this.results, this.pick.a, this.pick.which);
+  }
+
+  /** "over 30 shifts" or "in the exact shift": what the numbers that aren't this shift's come from. */
+  overWords() {
+    return this.exact ? 'in the exact shift' : `over ${this.results?.runs ?? 30} shifts`;
   }
 
   choice(id) {
@@ -419,6 +426,7 @@ class Theatre {
     try {
       const [da, db] = await Promise.all([this.fetchShift(a, seed), b ? this.fetchShift(b, seed) : null]);
       if (this.loading !== ticket) return;
+      assertSameMode(da, db);
       this.data.a = da;
       this.data.b = db;
       this.split = db ? firstSplit(da.states, db.states, da.timeline.start) : null;
@@ -453,13 +461,14 @@ class Theatre {
     c.play();
   }
 
-  /** The scenario the 3D line moves as: the one on screen if it can build it, else the other, else the base case. */
+  /** The scenario the 3D line moves as: the one on screen if it can build it, else the other, else the base case, else the line without your changes to it. */
   motionChoice() {
     const on = this.choice(this.viewId());
     if (on.playable) return on;
     const other = this.pick.view === 'a' ? (this.pick.b ? this.choice(this.pick.b) : null) : this.choice(this.pick.a);
     if (other?.playable) return other;
-    return this.choice('base');
+    const base = this.choice('base');
+    return base.playable ? base : { id: 'as-built', name: 'it was built', kind: 'base', playable: true };
   }
 
   viewId() {
@@ -625,7 +634,7 @@ class Theatre {
     this.renderStationCards(list, states, over);
     this.renderPillKpis(list);
 
-    // The Simulation card: the run, the shift, the line right now, the 30 shifts.
+    // The Simulation card: the run, the shift, the line right now, what the shifts came to.
     const results = this.results;
     const seed = this.seed();
     const standing = seedStanding(results, this.pick.a, seed);
@@ -641,23 +650,23 @@ class Theatre {
       h('dl', {},
         fact('Scenario', this.pick.b ? `${names.view === 'A' ? names.a : names.b} (${names.view})` : names.a),
         this.pick.b && fact('Against', `${names.view === 'A' ? names.b : names.a} (${names.other})`),
-        fact('Shift', `#${seed}${standing ? ` · ${standing.which ? `${WHICH.find((w) => w.id === standing.which).label.toLowerCase()} of ${standing.of}` : `#${standing.rank} of ${standing.of}`}` : ''}`, 'The shift\'s seed: the luck it runs on, the same for A and B'),
+        this.exact ? fact('Shift', 'Exact shift', 'Worked out from the averages: the same every time') : fact('Shift', `#${seed}${standing ? ` · ${standing.which ? `${WHICH.find((w) => w.id === standing.which).label.toLowerCase()} of ${standing.of}` : `#${standing.rank} of ${standing.of}`}` : ''}`, 'The shift\'s seed: the luck it runs on, the same for A and B'),
         fact('Length', `${clock(tl.end, tl.start)} · ${num(tl.final.shift.plannedSeconds / 60)} planned min`),
         breaks.length > 0 && fact('Breaks', breaks.map((b) => `${b.name} ${clock(b.start, tl.start).slice(0, 5)}`).join(', ')),
-        tl.target && fact('Target', `${num(tl.target)} good cars`),
+        tl.target && fact('Target', `${num(tl.target)} good units`),
         fact('Model', this.sim?.mode === 'local' ? 'Team-made, on this computer' : 'The crew\'s, in the sandbox')),
       h('div', { class: 'ag-th-fs-now' },
         h('em', {}, 'The line now'),
         h('div', { class: 'ag-th-fs-chips' }, ['working', 'starved', 'blocked', 'down', 'break'].map((k) => chip(k, counts[k]))),
-        h('p', {}, `${num(downs)} breakdown${downs === 1 ? '' : 's'} so far`, bottleneck ? ` · bottleneck over 30 shifts: ${bottleneck.code}` : '')),
+        h('p', {}, `${num(downs)} breakdown${downs === 1 ? '' : 's'} so far`, bottleneck ? ` · bottleneck ${this.overWords()}: ${bottleneck.code}` : '')),
       base && h('div', { class: 'ag-th-fs-over' },
-        h('em', {}, 'Over 30 shifts'),
-        h('strong', {}, num(base.kpis.output.mean, 1), h('small', {}, ' good cars a shift')),
-        h('span', {}, `95 % range ${num(base.kpis.output.low, 1)}–${num(base.kpis.output.high, 1)}`),
+        h('em', {}, this.exact ? 'The whole exact shift' : `Over ${results.runs} shifts`),
+        h('strong', {}, num(base.kpis.output.mean, this.exact ? 0 : 1), h('small', {}, ' good units a shift')),
+        !this.exact && h('span', {}, `95 % range ${num(base.kpis.output.low, 1)}–${num(base.kpis.output.high, 1)}`),
         base.kpis.oee && h('span', {}, `OEE ${pct(base.kpis.oee.mean)}`)));
   }
 
-  /** The stations' cards at the right: state, OEE, how busy, cars, down; built once, then updated. */
+  /** The stations' cards at the right: state, OEE, how busy, units, down; built once, then updated. */
   renderStationCards(list, states, over) {
     const r = this.refs;
     if (!this.stationCards || this.stationCards.length !== list.length) {
@@ -694,23 +703,23 @@ class Theatre {
       else {
         const scenario = this.results?.scenarios?.find((entry) => entry.id === this.viewId());
         const reliability = this.stationReliabilityFor(scenario, s.id);
-        set(c.facts, `${num(s.units)} cars${s.scrap ? ` · ${num(s.scrap)} scrap` : ''} · ${num(s.downMinutes, 1)} min down · ${num(s.stops)} stop${s.stops === 1 ? '' : 's'}${s.starved ? ` · starved ${pct(s.starved, 0)}` : ''}${s.blocked ? ` · blocked ${pct(s.blocked, 0)}` : ''}${reliability.mtbf == null ? '' : ` · MTBF ${num(reliability.mtbf / 3600, 1)} h · MTTR ${num(reliability.mttr, 1)} s`}`);
+        set(c.facts, `${num(s.units)} units${s.scrap ? ` · ${num(s.scrap)} scrap` : ''} · ${num(s.downMinutes, 1)} min down · ${num(s.stops)} stop${s.stops === 1 ? '' : 's'}${s.starved ? ` · starved ${pct(s.starved, 0)}` : ''}${s.blocked ? ` · blocked ${pct(s.blocked, 0)}` : ''}${reliability.mtbf == null ? '' : ` · MTBF ${num(reliability.mtbf / 3600, 1)} h · MTTR ${num(reliability.mttr, 1)} s`}`);
       }
       const row = over.find((o) => o.id === s.id);
       set(c.tag, row?.bottleneck ? 'Bottleneck' : '');
     });
   }
 
-  /** The card above each station in full screen: cars, OEE and down so far, and how busy it is. */
+  /** The card above each station in full screen: units, OEE and down so far, and how busy it is. */
   renderPillKpis(list) {
     [...this.refs.pills.children].forEach((pill, i) => {
       const s = list[i];
       const box = pill.querySelector('.ag-th-pill-kpis');
       if (!s || !box) return;
-      const [cars, oee, down, mtbf, mttr, bar] = box.children;
+      const [units, oee, down, mtbf, mttr, bar] = box.children;
       const scenario = this.results?.scenarios?.find((entry) => entry.id === this.viewId());
       const reliability = this.stationReliabilityFor(scenario, s.id);
-      set(cars.firstChild, s.units === null ? '–' : num(s.units));
+      set(units.firstChild, s.units === null ? '–' : num(s.units));
       set(oee.firstChild, s.oee === null ? '–' : pct(s.oee, 0));
       set(down.firstChild, s.downMinutes === null ? '–' : num(s.downMinutes, 1));
       set(mtbf.firstChild, reliability.mtbf == null ? '–' : `${num(reliability.mtbf / 3600, 1)} h`);
@@ -830,7 +839,7 @@ class Theatre {
     set(tiles.down.value, `${num(hud.downMinutes, 1)} min`);
     set(tiles.down.sub, other ? `${names.other} ${num(other.downMinutes, 1)} min` : `${cash(hud.contribution, timeline.currency)} so far`);
     set(tiles.scrap.value, num(hud.scrap));
-    set(tiles.scrap.sub, other ? `${names.other} ${num(other.scrap)}` : hud.good + hud.scrap ? `${pct(hud.scrap / (hud.good + hud.scrap))} of cars` : '');
+    set(tiles.scrap.sub, other ? `${names.other} ${num(other.scrap)}` : hud.good + hud.scrap ? `${pct(hud.scrap / (hud.good + hud.scrap))} of units` : '');
 
     const scenario = this.choice(this.pick.view === 'b' ? this.pick.b : this.pick.a);
     const selected = this.results?.scenarios?.find((entry) => entry.id === scenario.id) ?? this.results?.scenarios?.find((entry) => entry.kind === 'base');
@@ -839,7 +848,7 @@ class Theatre {
     const throughput = selected?.kpis?.throughputPerHour?.mean;
     const otherThroughput = comparison?.kpis?.throughputPerHour?.mean;
     set(tiles.throughput.value, throughput == null ? '–' : `${num(throughput, 1)}/h`);
-    set(tiles.throughput.sub, otherThroughput == null ? '30-shift mean' : `${names.other} ${num(otherThroughput, 1)}/h`);
+    set(tiles.throughput.sub, otherThroughput == null ? (this.exact ? 'the whole shift' : `${this.results?.runs ?? 30}-shift mean`) : `${names.other} ${num(otherThroughput, 1)}/h`);
 
     const reliability = this.reliabilityFor(selected);
     const otherReliability = comparison ? this.reliabilityFor(comparison) : null;
@@ -884,7 +893,7 @@ class Theatre {
         h('i', { class: 'ag-th-dot' }), h('b', {}, s.code ?? s.id), h('span', { class: 'ag-th-pill-state' }, ''), h('span', { class: 'ag-th-pill-x' }), h('span', { class: 'ag-th-pill-other' }),
         // Shown in full screen only: the station's KPIs so far.
         h('span', { class: 'ag-th-pill-kpis' },
-          h('span', {}, h('strong', {}, '0'), h('small', {}, 'cars')),
+          h('span', {}, h('strong', {}, '0'), h('small', {}, 'units')),
           h('span', {}, h('strong', {}, '–'), h('small', {}, 'OEE')),
           h('span', {}, h('strong', {}, '0'), h('small', {}, 'min down')),
           h('span', {}, h('strong', {}, '–'), h('small', {}, 'MTBF')),
@@ -926,8 +935,8 @@ class Theatre {
     if (kind === 'loading') {
       fill(o, h('div', { class: 'ag-th-glass ag-th-loading' },
         h('div', { class: 'ag-th-bars' }, [0, 1, 2, 3, 4].map(() => h('i', {}))),
-        h('strong', {}, `SimPy is running shift ${info.seed}`),
-        h('span', {}, info.other ? `${info.name} and ${info.other}, on the same seed` : info.name),
+        h('strong', {}, this.exact ? 'SimPy is running the exact shift' : `SimPy is running shift ${info.seed}`),
+        h('span', {}, info.other ? `${info.name} and ${info.other}${this.exact ? '' : ', on the same seed'}` : info.name),
         h('small', {}, 'A whole shift and its KPIs minute by minute: the first time takes a second.')));
     } else if (kind === 'rewind') {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -969,11 +978,11 @@ class Theatre {
       h('label', { class: 'ag-th-pick is-b' }, h('span', {}, 'B'), h('select', { 'aria-label': 'Scenario B (compare)', onchange: (e) => { this.pick.b = e.target.value || null; this.pick.view = 'a'; this.load(); } }, options(this.pick.b, { none: true, exclude: this.pick.a }))),
       canSave && h('button', { type: 'button', class: 'ag-icon-btn', title: `Save "${this.choice(this.pick.b).name}" as a named scenario`, 'aria-label': 'Save scenario B', onclick: () => this.saveB() }, icon('folder', 15)),
       h('span', { class: 'ag-th-sep' }),
-      h('div', { class: 'ag-th-which', role: 'group', 'aria-label': 'Which shift' },
+      this.exact ? h('span', { class: 'ag-chip is-mode', title: 'Worked out from the averages: the same every time' }, icon('target', 12), 'Exact shift') : h('div', { class: 'ag-th-which', role: 'group', 'aria-label': 'Which shift' },
         WHICH.map((w) => h('button', { type: 'button', title: w.hint, class: !this.pick.seed && this.pick.which === w.id ? 'is-on' : '', onclick: () => { this.pick.which = w.id; this.pick.seed = null; this.load(); } }, w.label)),
         h('label', { class: `ag-th-seed${this.pick.seed ? ' is-on' : ''}`, title: 'A shift by its number (its seed: the luck it runs on)' }, '#',
           h('input', { type: 'number', min: '1', max: String(this.results?.runs ?? 30), value: String(seed), 'aria-label': 'Shift number', onchange: (e) => { const v = Math.round(Number(e.target.value)); if (v >= 1) { this.pick.seed = v; this.load(); } } }))),
-      standing && h('span', { class: 'ag-th-standing', title: 'Among the 30 shifts of scenario A, by good output' }, standing.which ? `${WHICH.find((w) => w.id === standing.which).label} shift` : `#${standing.rank} of ${standing.of} by output`));
+      standing && h('span', { class: 'ag-th-standing', title: `Among the ${standing.of} shifts of scenario A, by good output` }, standing.which ? `${WHICH.find((w) => w.id === standing.which).label} shift` : `#${standing.rank} of ${standing.of} by output`));
     this.renderSwitch();
   }
 
@@ -981,16 +990,21 @@ class Theatre {
     const r = this.refs;
     const names = this.names();
     r.switch.hidden = !this.pick.b;
+    this.renderBanner();
     if (!this.pick.b) return;
     fill(r.switch, 
       ['a', 'b'].map((v) => h('button', { type: 'button', class: this.pick.view === v ? 'is-on' : '', onclick: () => this.view(v) }, h('b', {}, v.toUpperCase()), h('span', {}, v === 'a' ? names.a : names.b))),
       h('kbd', { title: 'Click the 3D view, then press Tab' }, 'Tab'));
-    // What the 3D can't build of the scenario on screen.
+  }
+
+  /** What the 3D can't build of the scenario on screen, your own changes to the line included. */
+  renderBanner() {
+    const r = this.refs;
     const on = this.choice(this.viewId());
-    const cannot = unbuildable(on.set, this.sim?.stations ?? []);
+    const cannot = unbuildable({ ...this.sim?.lineSet, ...on.set }, this.sim?.stations ?? []);
     const motion = this.motionChoice();
     r.banner.hidden = !cannot;
-    if (cannot) fill(r.banner, icon('info', 14), h('span', {}, `The 3D line can't build ${cannot}: it moves as ${motion.name}. The colours, lanes and numbers are ${on.name}'s.`));
+    if (cannot) fill(r.banner, icon('info', 14), h('span', {}, `The 3D line can't build ${cannot}: it moves as ${motion.name}. The colours, lanes and numbers are those of "${on.name}".`));
   }
 
   async saveB() {
@@ -1102,7 +1116,7 @@ class Theatre {
     }, m.kind === 'target' ? icon('check', 11) : m.kind === 'pace-lost' ? icon('triangle-alert', 11) : null)));
 
     fill(r.legend, 
-      h('span', {}, h('i', { class: 'is-line' }), b ? `Good cars: ${this.names().view} (bright), ${this.names().other}` : 'Good cars so far'),
+      h('span', {}, h('i', { class: 'is-line' }), b ? `Good units: ${this.names().view} (bright), ${this.names().other}` : 'Good units so far'),
       viewSet.timeline.target && h('span', {}, h('i', { class: 'is-dash' }), `Target pace (${num(viewSet.timeline.target)} a shift)`),
       [['busy', 'Working'], ['starved', 'Starved'], ['blocked', 'Blocked'], ['down', 'Down'], ['break', 'Break']].map(([k, label]) => h('span', {}, h('i', { style: { background: LANE_COLOURS[k] } }), icon(STATE_ICONS[k === 'busy' ? 'working' : k], 11), label)),
       h('span', { class: 'ag-muted' }, 'Lanes: each minute\'s share in each state. Click or drag to jump.'));
@@ -1150,13 +1164,24 @@ class Theatre {
   renderVerdict() {
     const r = this.refs;
     const results = this.results;
-    if (!results) return fill(r.verdict, h('p', { class: 'ag-muted' }, 'The 30 shifts are still running.'));
+    if (!results) return fill(r.verdict, h('p', { class: 'ag-muted' }, this.exact ? 'The exact shift is still running.' : 'The shifts are still running.'));
     const base = results.scenarios.find((s) => s.kind === 'base');
     const currency = results.economics.currency;
     const seed = this.seed();
     const standing = seedStanding(results, this.pick.a, seed);
     const out = [];
     const scenarioA = results.scenarios.find((s) => s.id === this.pick.a);
+    if (isExact(results) && scenarioA) {
+      const k = scenarioA.kpis;
+      const target = results.target?.perShift;
+      out.push(
+        h('div', { class: 'ag-standing-head' }, h('span', {}, this.choice(this.pick.a).name), h('strong', { title: 'Worked out from the averages: the same every time' }, 'Exact shift')),
+        h('div', { class: 'ag-standing-output' }, h('strong', {}, num(k.output.mean)), 'good units at shift end'),
+        h('dl', { class: 'ag-standing-reference' },
+          target && h('div', {}, h('dt', {}, `Target ${num(target)}`), h('dd', {}, k.output.mean >= target ? 'Reached' : 'Missed')),
+          h('div', {}, h('dt', {}, 'OEE at the bottleneck'), h('dd', {}, pct(k.oee.mean))),
+          h('div', {}, h('dt', {}, 'Contribution'), h('dd', {}, cash(k.contribution.mean, currency)))));
+    }
     if (standing && scenarioA) {
       const { mean, low, high } = base.kpis.output;
       const difference = standing.output - mean;
@@ -1190,11 +1215,11 @@ class Theatre {
           h('div', {}, h('strong', {}, `${c.name} against the base case`), h('p', {}, v.text))));
       } else {
         out.push(h('div', { class: 'ag-th-verdict-row is-same' }, icon('info', 15), h('div', {}, h('strong', {}, c.name),
-          h('p', {}, 'Not run over 30 shifts yet: one shift is one shift\'s luck.'),
-          c.kind === 'saved' && h('button', { type: 'button', class: 'ag-btn is-small', disabled: this.state.busy, onclick: () => this.actions.simWhatIf({ saved: id }) }, icon('play', 13), 'Run it over 30 shifts'))));
+          h('p', {}, this.exact ? 'Not run against the base case yet.' : 'Not run over 30 shifts yet: one shift is one shift\'s luck.'),
+          c.kind === 'saved' && h('button', { type: 'button', class: 'ag-btn is-small', disabled: this.state.busy, onclick: () => this.actions.simWhatIf({ saved: id }) }, icon('play', 13), `Run ${shiftsWord(this.sim.runMode)}`))));
       }
     });
-    if (this.pick.b && this.pick.a !== 'base') out.push(h('p', { class: 'ag-muted' }, 'The 30-shift verdicts are each against the base case.'));
+    if (this.pick.b && this.pick.a !== 'base') out.push(h('p', { class: 'ag-muted' }, 'The verdicts are each against the base case.'));
     fill(r.verdict, ...out);
   }
 
@@ -1246,10 +1271,10 @@ class Theatre {
         h('button', { type: 'button', class: 'ag-icon-btn', 'aria-label': 'Close', onclick: () => this.closePanel() }, icon('x', 14))),
       h('p', { class: 'ag-th-panel-state', 'data-state': state }, icon(STATE_ICONS[state], 13), `${STATE_WORDS[state]} now`, otherStates && otherStates[i] !== state && h('span', {}, ` · ${names.other}: ${STATE_WORDS[otherStates[i]].toLowerCase()}`)),
       h('dl', { class: 'ag-th-panel-facts' },
-        h('dt', {}, 'This shift'), h('dd', {}, `${num(k.units)} cars · OEE ${pct(k.oee)}`),
+        h('dt', {}, 'This shift'), h('dd', {}, `${num(k.units)} units · OEE ${pct(k.oee)}`),
         h('dt', {}, 'Down'), h('dd', {}, `${num(k.down / 60, 1)} min, ${num(k.stops)} stops`),
         h('dt', {}, 'Starved · blocked'), h('dd', {}, `${pct(k.starved / planned, 0)} · ${pct(k.blocked / planned, 0)}`),
-        over && [h('dt', {}, 'Over 30 shifts'), h('dd', {}, `works ${pct(over.utilisation, 0)}, down ${num(over.downMinutes, 1)} min${over.bottleneck ? ', the bottleneck' : ''}`)]),
+        over && !this.exact && [h('dt', {}, `Over ${this.results.runs} shifts`), h('dd', {}, `works ${pct(over.utilisation, 0)}, down ${num(over.downMinutes, 1)} min${over.bottleneck ? ', the bottleneck' : ''}`)]),
       causes.length > 0 && h('ul', { class: 'ag-th-panel-causes' }, causes.map(([name, c]) => h('li', {}, icon('wrench', 12), h('span', {}, name), h('b', {}, `${num(c.seconds / 60, 1)} min · ${c.stops}×`)))),
       h('footer', {},
         h('button', { type: 'button', class: 'ag-btn is-small', onclick: () => this.goToMoment({ kind: 'station', station: s.id }) }, icon('scan-eye', 13), 'Its longest breakdown'),

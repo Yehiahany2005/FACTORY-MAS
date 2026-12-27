@@ -20,8 +20,10 @@ An inlet has can_take(), take() and waiting; an outlet has can_put(unit) and put
 A model may write its own blocks with the same methods (sim/README.md, "Writing your own block").
 
 In shift mode (params.shift) a Station takes no new unit during a break (params.calendar): it
-finishes the unit it is on, then waits for the break to end.
+finishes the unit it is on, then waits for the break to end. A planned stop marked `inBreak`
+(cleaning, a bit change) is done while it waits.
 """
+import math
 from collections import deque
 
 import simpy
@@ -162,10 +164,35 @@ class _Breakdown:
         self.resource = entry['resource']
         self.mtbf = float(entry['mtbf'])
         self.mttr = float(entry['mttr'])
+        self.in_break = bool(entry.get('planned') and entry.get('inBreak'))
         self.params = params
         self.rng = rng
         self.busy = 0.0
-        self.next = params.expovariate(self.mtbf, rng)
+        self.next = params.first_failure(self.mtbf, rng)
+
+
+class _Scrap:
+    """Decides which units are scrap. With seeds each has the chance `rate`. In deterministic mode a
+    running total starts at 0.5, grows by `rate` a unit, and the unit that brings it to 1 is scrap
+    (1 is then taken off): exactly the rate, evenly spread, the first one half an interval in."""
+
+    def __init__(self, params, rate, rng):
+        self.rate = rate
+        self.rng = rng
+        self.deterministic = params.deterministic
+        self.units = 0
+
+    def _total(self):
+        # The whole ones of the running total after `units` units, worked out afresh rather than
+        # added up, so rounding never moves a scrapped unit.
+        return math.floor(0.5 + self.units * self.rate + EPS)
+
+    def next(self):
+        if not self.deterministic:
+            return self.rng.random() < self.rate
+        before = self._total()
+        self.units += 1
+        return self._total() > before
 
 
 class Station:
@@ -181,6 +208,9 @@ class Station:
 
     When the station takes a unit it decides, with chance `scrapRate`, that the unit is scrap: it
     still runs every phase (the output phase is the reject path) and then leaves the line.
+
+    In deterministic mode (params.mode) nothing is drawn: the averages take the draws' place
+    (params.sample, expovariate, first_failure), and scrap is counted out by `_Scrap`.
     """
 
     def __init__(self, env, rec, params, station, inlet, outlet):
@@ -197,13 +227,16 @@ class Station:
         capacity = int(station['resources'][self.phases[0][1]['resource']]['capacity'])
         self.machine = simpy.Resource(env, capacity=capacity)
         self.times = params.rng(f'{self.id}/times')
-        self.scrap_rng = params.rng(f'{self.id}/scrap')
-        self.scrap_rate = float(station.get('scrapRate', 0) or 0)
+        self.scrap = _Scrap(params, float(station.get('scrapRate', 0) or 0), params.rng(f'{self.id}/scrap'))
         self.breakdowns = [_Breakdown(entry, params, params.rng(f"{self.id}/breakdown/{entry['name']}"))
                            for entry in station.get('breakdowns', [])]
         self.repaired = None  # an event while the station is down
         self.calendar = params.calendar if params.shift else None
+        self.working = 0      # units being worked on now
+        self.idle = _Signal(env)
         self.process = env.process(self.run())
+        if self.calendar and params.options['breakdowns'] and any(breakdown.in_break for breakdown in self.breakdowns):
+            env.process(self.stop_in_breaks())
 
     def run(self):
         """Takes the next unit whenever the machine has room (and, in a shift, no break is on),
@@ -223,8 +256,9 @@ class Station:
     def serve(self, unit, request):
         rec, env = self.rec, self.env
         rec.arrive(self.id, unit, self.inlet.id)
-        if self.params.options['scrap'] and self.scrap_rate > 0:
-            unit.data['reject'] = self.scrap_rng.random() < self.scrap_rate
+        if self.params.options['scrap'] and self.scrap.rate > 0:
+            unit.data['reject'] = self.scrap.next()
+        self.working += 1
         for name, phase in self.phases:
             yield from self.check_breakdowns(phase['resource'])
             rec.start(self.id, unit, name)
@@ -234,6 +268,9 @@ class Station:
                 if breakdown.resource == phase['resource']:
                     breakdown.busy += seconds
             rec.finish(self.id, unit, name)
+        self.working -= 1
+        if not self.working:
+            self.idle.notify()
         if unit.data.get('reject'):
             rec.reject(self.id, unit, 'scrap')
         else:
@@ -252,11 +289,30 @@ class Station:
         for breakdown in self.breakdowns:
             if breakdown.resource != resource or breakdown.busy < breakdown.next:
                 continue
-            self.repaired = self.env.event()
-            self.rec.down(self.id, breakdown.name, breakdown.resource)
-            yield self.env.timeout(self.params.expovariate(breakdown.mttr, breakdown.rng))
-            self.rec.up(self.id, breakdown.name, breakdown.resource)
-            breakdown.busy = 0.0
-            breakdown.next = self.params.expovariate(breakdown.mtbf, breakdown.rng)
-            repaired, self.repaired = self.repaired, None
-            repaired.succeed()
+            yield from self.stop(breakdown)
+
+    def stop(self, breakdown):
+        """One stop, from down to up; its working time counts from zero again after it."""
+        self.repaired = self.env.event()
+        self.rec.down(self.id, breakdown.name, breakdown.resource)
+        yield self.env.timeout(self.params.expovariate(breakdown.mttr, breakdown.rng))
+        self.rec.up(self.id, breakdown.name, breakdown.resource)
+        breakdown.busy = 0.0
+        breakdown.next = self.params.expovariate(breakdown.mtbf, breakdown.rng)
+        repaired, self.repaired = self.repaired, None
+        repaired.succeed()
+
+    def stop_in_breaks(self):
+        """Does the planned stops marked `inBreak` in every break, once the unit in hand is finished,
+        whether or not they are due: that is the point of planning them. A break brings a stop
+        forward, it never puts one off: one that comes due between breaks still stops the line then.
+        One that lasts longer than the break holds the station up after it."""
+        for begin, end, _ in self.calendar.breaks:
+            yield self.env.timeout(max(0.0, begin - self.env.now))
+            for breakdown in self.breakdowns:
+                if not breakdown.in_break:
+                    continue
+                while self.working or self.repaired is not None:
+                    yield self.repaired if self.repaired is not None else self.idle.wait()
+                if self.env.now < end and breakdown.busy > 0:
+                    yield from self.stop(breakdown)

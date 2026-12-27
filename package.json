@@ -15,6 +15,7 @@
     "verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-station.mjs",
     "agent": "node --no-warnings --import ./agent/spec-writer/register-json.mjs agent/server/server.mjs",
     "sim": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/sim.mjs",
+    "trial": "node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/record-trial.mjs",
     "test:sim": "node scripts/sim.mjs --pytest"
   },
   "devDependencies": {

@@ -70,17 +70,35 @@ Three JSON documents connect the simulation to the rest of Factory MAS:
 |---|---|---|
 | `line`, `name`, `runSize`, `product`, `belt` | `line.json` | the line's id and name, units per run, the product's stages, the belt |
 | `horizon` | 10 × `line.json` `expectedRunSeconds` | the run stops here even if units are stuck (`summary.finished` is then false) |
-| `options` | default all `true` | `variability` false: every phase takes its `typical` time; `breakdowns` false: nothing breaks; `scrap` false: nothing is rejected. The run command's `--no-…` flags set them. `shift` true (`--shift`): the run lasts one shift of `operations` instead of `runSize` units, with an unlimited supply |
-| `operations` | defaults, marked `assumed` until the user sets them | the shift (KPIS.md, section 1): `shift.lengthHours`, `shift.breaks[]` (`name`, `afterHours` from the shift's start, `minutes`); `shiftsPerWeek` (for the per-week figures); `start` `empty` or `running` (a warm-up of `warmupHours` first); `target.perShift` (default: 85 % of planned time ÷ the bottleneck's ideal cycle). twinsim's `Calendar` (`twinsim/shift.py`) checks it: breaks inside the shift, not overlapping |
-| `economics` | defaults, marked `assumed` | the money rates: `currency`, `marginPerUnit` (what a good unit contributes), `scrapCostPerUnit`, `downtimeCostPerHour`; `investments[]`: `id`, `name`, `price`, and `set` (JSON pointer → value, the change the investment makes). By default one: one more machine at the bottleneck (its resources' capacity + 1) |
+| `options` | default all `true` | `mode` `seeds` (also when it is left out) or `deterministic` (one exact shift from the averages: KPIS.md, "Two ways to run"; `--mode`); `variability` false: every phase takes its `typical` time; `breakdowns` false: nothing breaks; `scrap` false: nothing is rejected. The run command's `--no-…` flags set them. `shift` true (`--shift`): the run lasts one shift of `operations` instead of `runSize` units, with an unlimited supply |
+| `operations` | the documents, else defaults marked `assumed` until the user sets them ("Where the numbers come from") | the shift (KPIS.md, section 1): `shift.lengthHours`, `shift.breaks[]` (`name`, `afterHours` from the shift's start, `minutes`); `shiftsPerWeek` (for the per-week figures); `start` `empty` or `running` (a warm-up of `warmupHours` first); `target.perShift` (default: 85 % of planned time ÷ the bottleneck's ideal cycle). twinsim's `Calendar` (`twinsim/shift.py`) checks it: breaks inside the shift, not overlapping |
+| `economics` | the documents, else defaults marked `assumed` | the money rates: `currency`, `marginPerUnit` (what a good unit contributes), `scrapCostPerUnit`, `runningCostPerHour` (every planned hour; 0 when left out), `downtimeCostPerHour` (only what an hour down costs on top); `investments[]`: `id`, `name`, `price`, and `set` (JSON pointer → value, the change the investment makes). By default one: one more machine at the bottleneck (its resources' capacity + 1) |
 | `stations[]` | `line.json` order + each station's approved spec (`line/stations/<st>.json`) | `id` is the line's station id; `label` is what the 3D line shows (`ST1 Drill axle holes`) |
 | `stations[].resources` | `spec.simulation.resources` | by resource id: how many units it works on at once, and the equipment it stands for |
 | `stations[].phases` | `spec.simulation.phases` | by phase (`intake`, `work`, `output`): the resource and the duration's distribution (`fixed`: always `typical`; `triangular`: min, max, mode `typical`; `uniform`: min..max). `validateSpec` keeps `min` at least the 3D cycle's own steps |
-| `stations[].breakdowns` | `spec.simulation.breakdowns` | `mtbf`: mean seconds of **working** between failures; `mttr`: mean seconds to repair; both exponential |
+| `stations[].breakdowns` | `spec.simulation.breakdowns` | `mtbf`: mean seconds of **working** between failures; `mttr`: mean seconds to repair; both exponential (exact in the deterministic mode). `planned`: a stop the crew chooses the time of; `inBreak` (only with `planned`): done in every break |
+| `stations[].powerKw` | the user | power while the station works, for the energy KPIs; left out or null: not known |
 | `stations[].scrapRate` | `spec.simulation.scrapRate` | the share of units the station rejects |
 | `stations[].stateToPhase` | `spec.process.steps` (`stateToPhase()` in `params.mjs`) | which phase each of the 3D station's states belongs to: how the 3D side turns a state into a phase (the recorder's `start`/`finish`, the player's stretch). A state used in two phases is left out, so it is never guessed |
 | `belts[]` | `line.json` `belts` + `belt` | `capacity` units at once; `travelSeconds` = `length / belt.speed`; `spacingSeconds` = `belt.pitch / belt.speed`; `waiting` is the text the next station shows while starved |
 | `sources` | | the files it was built from |
+
+**Where the numbers come from.** For the shift and the money, in this order:
+
+1. what the user set on the Simulation page's Settings tab ("you set this");
+2. the line document's `production` section (`src/spec/line-spec.schema.json`: `targetPerShift`,
+   `marginPerUnit` and the rest), which the line spec writer fills from what the user said ("from the documents");
+3. for lines written before that section, the station documents: a KPI that counts good units a
+   shift is the target, and a sentence in `simulation.details` that names an amount ("A good speaker
+   earns 12 EUR") is that amount. `agent/sim/documents.mjs` reads them with fixed rules, takes only a
+   clause that says what its amount is, and never picks between two different values;
+4. a default, marked `assumed`.
+
+`operations.sources` and `economics.sources` name, for each number that is not a default, the words
+it was read from or `you`. The program lays the documents' numbers over a stored params.json when it
+reads it, so an older file needs no change. Each number of the line itself (times, stops, scrap,
+belts) is marked the same way on the Settings tab: `agent/sim/inputs.mjs`; one that a document lists
+as its own assumption shows as assumed, with the document's words.
 
 **Why `travelSeconds` is not `line.json`'s.** `line.json` times a belt with the kit's trapezoid
 (0.3 s ramp), but the 3D line's belt (`ProductionLine.advanceBelt`) moves products at a constant
@@ -192,12 +210,15 @@ Scenarios come from `--compare <id>` (an investment), `--what-if 'name={…}'` a
 `price` above 0 gives the scenario a `payback`). The Analyst's plan and the Simulation step's
 what-ifs reach the runner this way.
 
+**In the exact mode** (`--mode deterministic`) `mode` is `deterministic`, `runs` is 1, `seeds` is
+`[1]`, and `low`, `high` and `sd` of every range are null: there is no range.
+
 ```json
 {
   "format": "twinsim-results", "formatVersion": 1,
   "line": "toy-car-line-sonnet", "name": "Wooden toy car line",
   "modelHash": "…", "paramsHash": "…",
-  "runs": 30, "seeds": [1, 2, "…", 30],
+  "mode": "seeds", "runs": 30, "seeds": [1, 2, "…", 30],
   "shift": { "start": 0, "end": 28800, "plannedSeconds": 27000, "breaks": ["…"], "lengthHours": 8, "startState": "empty" },
   "shiftsPerWeek": 10,
   "target": { "perShift": 1530, "assumed": true },
@@ -225,14 +246,40 @@ what-ifs reach the runner this way.
 | `shift` | the shift's calendar as in a shift log (`start`, `end`, `plannedSeconds`, `breaks`), plus `lengthHours` and `startState` (`empty` or `running`) |
 | a *range* | `{ n, mean, sd, low, high, min, max }`: `low`..`high` is the 95 % confidence interval of the mean (`twinsim/stats.py`) |
 | `scenarios[].kind` | `base`; `investment` (from `economics.investments`, `--compare`, or a `--scenarios` entry with that kind); `custom` (`--what-if`, `--scenarios`); `reference` (without breakdowns, for `breakdownCost`) |
-| `scenarios[].kpis` | a range for each line KPI: `output`, `scrap`, `attainment`, `hit` (its mean is the share of shifts that reached the target), `throughputPerHour`, `oee`, `availability`, `performance`, `quality`, `contribution`, `downtimeCost`, `downtimeMinutes`, `stops`, `wipMean`, `leadTimeMean`, `leadTimeP95`, and the losses `lossBreakdowns`, `lossStarved`, `lossBlocked`, `lossSpeed`, `lossAfterBottleneck` |
+| `scenarios[].kpis` | a range for each line KPI: `output`, `scrap`, `attainment`, `hit` (its mean is the share of shifts that reached the target), `throughputPerHour`, `oee`, `availability`, `performance`, `quality`, `contribution`, `downtimeCost`, `runningCost`, `profit`, `energyKwh` and `energyPerUnit` (null until every station has a power), `downtimeMinutes`, `stops`, `wipMean`, `leadTimeMean`, `leadTimeP95`, and the losses `lossBreakdowns`, `lossStarved`, `lossBlocked`, `lossSpeed`, `lossAfterBottleneck` |
 | `scenarios[].stations.<id>` | ranges of `units`, `oee`, `availability`, `utilisation`, `starvedShare`, `blockedShare`, `downMinutes`, `stops`, `bottleneckShare`; `observed`: stops, MTBF (working seconds per failure) and MTTR (seconds per repair), pooled over the runs |
 | `scenarios[].downtime` | per station and cause, minutes and stops per shift, longest first |
 | `scenarios[].perRun` | seed, output, OEE and contribution of each run (for a chart, or to play a run again: the seed and the params give the same log) |
-| `scenarios[].vsBase` | paired differences to the base case, run by run on the same seeds: `output`, `oee`, `throughputPerHour`, `contribution`, `downtimeMinutes`, `leadTimeMean` |
+| `scenarios[].vsBase` | paired differences to the base case, run by run on the same seeds: `output`, `oee`, `throughputPerHour`, `contribution`, `profit`, `downtimeMinutes`, `leadTimeMean` |
 | `scenarios[].payback` | for an investment with a price: `shifts` and `weeks` until its gain in contribution pays the price (null: it gains nothing) |
 | `breakdownCost` | against the reference without breakdowns: `unitsPerShift` and `unitsPerWeek` lost, `lostContributionPerShift`, `downtimeCostPerShift`, `moneyPerShift`, `moneyPerWeek` |
-| `week` | the base case per week (`shiftsPerWeek` × per shift): `output`, `scrap`, `contribution`, `downtimeMinutes` |
+| `week` | the base case per week (`shiftsPerWeek` × per shift): `output`, `scrap`, `contribution`, `profit`, `downtimeMinutes` |
+
+## Trials (twinsim-trial v1)
+
+One experiment kept whole in `results/trials/<date>-<name>.json`, so a number in the report can be
+traced to its run and run again (`agent/sim/trials.mjs`). Saved with "Save as trial" on the
+Simulation page, or from the terminal; a file is never written over another.
+
+```bash
+npm run trial -- toy-car-line-sonnet --name "Toy car, as built" --compare all
+npm run trial -- toy-car-line-sonnet --name "30 shifts" --mode seeds
+npm run trial -- --check results/trials/2026-12-27-toy-car-as-built.json   # the same numbers again?
+```
+
+| Field | Meaning |
+|---|---|
+| `name`, `date`, `notes`, `outcome` | what it is, when, and what came out in one line |
+| `git` | the commit it ran on, and whether the code had changes not committed (`changed`) |
+| `line`, `source` | the line's id, name, version and document revision; `generated`, `hand-built` or `optimized` |
+| `mode`, `seeds`, `shift`, `settings` | how it was run, and what the user had set on the page |
+| `hashes` | SHA-256 of the model, the params and the approved documents |
+| `agent`, `runMs` | what the agents took to make the line, in dollars and minutes (0 on Mock, null when not known), and how long the experiment ran |
+| `experiment`, `params`, `model` | all it takes to run it again: what was compared, the params as run, and the model's text. They are kept whole because a build's folder is not in git |
+| `results` | results.json, as above |
+
+`--check` runs the model on this computer only when it is one of this repository's own models, by
+its hash; any other runs in the no-network sandbox.
 
 ## timeline.json (twinsim-timeline v1, batch 8)
 
