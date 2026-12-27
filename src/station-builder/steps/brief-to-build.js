@@ -14,6 +14,7 @@ import { thread } from '../common/thread.js';
 import { buildLaunch, renderRun } from './build/run-view.js';
 import { renderLineBuild } from './build/line-build-view.js';
 import { draftWhatIf } from './simulation/lab.js';
+import { optimizerShape } from './simulation/optimizer-model.js';
 import { renderSim } from './simulation/sim-view.js';
 import { agentOrb, readingView, thinkingCard } from '../common/reading.js';
 import { autopilotHeld, autopilotNext, autopilotOn, setAutopilotHeld } from '../common/autopilot.js';
@@ -94,7 +95,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simShape(b.simulation), versionShape(b.versions)]);
   const versionShape = (v) => v && [v.default, v.list.length, v.history.length, v.run?.status, v.run?.station, v.draft && [v.draft.n, v.draft.revision, v.draft.status, v.draft.steps.length, v.draft.thread.length, Boolean(v.draft.proposal), v.draft.waiting.length, v.draft.error, v.draft.test?.status, v.draft.test?.phase, v.draft.test?.checks.length]];
   /** The Simulation step's part of shape(): its record changes only when something finished or started. */
-  const simShape = (s) => s && [s.ready, s.rev, s.runMode, s.trials?.length, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join()];
+  const simShape = (s) => s && [s.ready, s.rev, s.runMode, s.trials?.length, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join(), optimizerShape(s.optimizer)];
 
   function take(next) {
     if (!alive) return;
@@ -199,6 +200,11 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simTrial: (body) => post('sim/trial', body),
     /** An upgrade's price, effect, power, equipment and source, or the payback limit. */
     simUpgrade: (body) => post('sim/upgrade', body),
+    /** The Optimizer: a search with its settings, its stop, a sentence read as settings, the four-way comparison. */
+    simOptimize: (body) => post('sim/optimize', body),
+    simOptimizeStop: () => post('sim/optimize/stop'),
+    simOptimizeWords: (body) => post('sim/optimize/words', body),
+    simOptimizeUpgrade: (body) => post('sim/optimize/upgrade', body),
     simSave: (body) => post('sim/save', body),
     simForget: (id) => post('sim/forget', { id }),
     /** The line the twin shows: the Part editor's saved version of the built line, or null for the built one. */

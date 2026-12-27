@@ -80,7 +80,9 @@ listed and remade in `agent/mock/README.md`.
 (clarifier, spec, build and review actions; `build/sim-again` models a built line again; the
 Simulation step's `sim/settings`, `sim/experiment`, `sim/what-if { changes, upgrades | saved }`,
 `sim/upgrade { id, price, amount, powerKw, equipment, source | reset }` or `{ paybackLimit }`,
-`sim/trial { name, notes, result }` (one result of the list, or the overview without it), `sim/analyst/message`,
+`sim/trial { name, notes, result | optimizer }` (one result of the list, the Optimizer's winner, or the overview without them),
+`sim/optimize { settings, version }`, `sim/optimize/stop`, `sim/optimize/words { text | accept }` and
+`sim/optimize/upgrade { id }` (the Optimizer), `sim/analyst/message`,
 `sim/analyst/run` and `sim/analyst/restart`; batch 8's `sim/save { name, scenario | set }` and
 `sim/forget { id }` for saved scenarios, in `simulation.mjs`; line versions, in `versions.mjs`:
 `version/edit { changes | set }`, `version/request { text }`, `version/accept`, `version/reject`,
@@ -94,7 +96,7 @@ case's run of the newest build of the line with an accepted model: the twin play
 `GET /file?path=` (screenshots and notes from run records, image and text files in the run folders only).
 `view(build)` carries `simulation`: whether the step is open (`ready`) or why not, the settings
 and what they come to, the what-if options, the upgrades and payback limit, the overview's
-`results.json`, the results list (`whatIfs`, yours and the Analyst's), the Analyst's record, the saved scenarios (`saved`) and every scenario the theatre can play or
+`results.json`, the results list (`whatIfs`, yours and the Analyst's), the Analyst's record, the Optimizer's form and last search (`optimizer`), the saved scenarios (`saved`) and every scenario the theatre can play or
 compare (`scenarios`, each with `playable`). It also carries `versions` once a line has passed: the
 default, the list, what a form can change (`options`) and the version being edited (`draft`). The
 Simulation step, the documents, the trials and the 3D log all follow the default version

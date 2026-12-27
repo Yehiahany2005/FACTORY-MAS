@@ -23,7 +23,8 @@
  *      review/start · review/stop · sim/mode { mode } · sim/settings { operations, economics } · sim/experiment ·
  *      sim/what-if { station, field, value } · sim/analyst/message { text } · sim/analyst/run ·
  *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id } ·
- *      sim/trial { name, notes } (keeps the current results in results/trials/)
+ *      sim/trial { name, notes } (keeps the current results in results/trials/) · sim/optimize
+ *      { settings, version } · sim/optimize/stop · sim/optimize/upgrade { id } · sim/optimize/words { text | accept } ·
  * GET  /agent-api/builds/:id/sim/log?scenario=<id>&seed=<n>   a run the 3D line can play (?simlog=)
  * GET  /agent-api/builds/:id/sim/shift?scenario=<id>&seed=<n> a whole shift and its KPIs minute by
  *      minute, for watching it in the Simulation step (gzip when the page accepts it)
@@ -196,6 +197,10 @@ const ACTIONS = {
   'sim/save': (build, body) => pipeline.simSave(build, body),
   'sim/forget': (build, body) => pipeline.simForget(build, body),
   'sim/upgrade': (build, body) => pipeline.simUpgrade(build, body),
+  'sim/optimize': (build, body) => pipeline.simOptimize(build, body),
+  'sim/optimize/upgrade': (build, body) => pipeline.simOptimizeUpgrade(build, body),
+  'sim/optimize/words': (build, body) => pipeline.simOptimizeWords(build, body),
+  'sim/optimize/stop': (build) => pipeline.simOptimizeStop(build),
   'sim/twin-line': (build, body) => pipeline.simTwinLine(build, body),
   'version/edit': (build, body) => pipeline.version(build).edit(body),
   'version/request': (build, body) => pipeline.version(build).request(body.text),

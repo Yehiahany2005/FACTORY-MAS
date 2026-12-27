@@ -3,7 +3,7 @@
 // two are never compared (sim/KPIS.md, "Two ways to run"). KPI instruments of the base case and the
 // diagnostics behind them; the Analyst tab (a question → a plan you approve → code runs it → a
 // report whose every number is checked; then what-ifs without AI, the one results list and the
-// upgrades, in lab.js); Edit line (edit-line.js); and the settings (the shift, the target, the
+// upgrades, in lab.js); the Optimizer (optimizer.js); Edit line (edit-line.js); and the settings (the shift, the target, the
 // money, and every number of the line itself).
 // Every number comes from results.json; the page only lays it out (sim-model.js). Batch 8: the
 // shift theatre (sim-theatre.js) plays one shift on the line's 3D stations, alone or against
@@ -14,6 +14,7 @@ import { showInTheatre, theatreView } from './sim-theatre.js';
 import { editSection } from './edit-line.js';
 import { buildButton, labSection } from './lab.js';
 import { resultRows } from './lab-model.js';
+import { optimizerSection } from './optimizer.js';
 import { changeLabel, modeChip, sectionHead, table } from './sim-parts.js';
 import { thread } from '../../common/thread.js';
 import { money } from '../../common/api.js';
@@ -37,13 +38,14 @@ export const SIM_TABS = [
   ['overview', 'gauge', 'Overview'],
   ['twin', 'boxes', 'Watch in 3D'],
   ['lab', 'bot', 'Analyst'],
+  ['optimizer', 'crosshair', 'Optimizer'],
   ['edit', 'pencil-ruler', 'Edit line'],
   ['settings', 'settings-2', 'Settings'],
 ];
 /** Where each old section id lives now (the 3D theatre, "Try a what-if here" and the chips jump to them). */
-const TAB_OF = { 'ag-sim-kpis': 'overview', 'ag-sim-why': 'overview', 'ag-sim-twin': 'twin', 'ag-sim-lab': 'lab', 'ag-sim-whatif': 'lab', 'ag-sim-analyst': 'lab', 'ag-sim-upgrades': 'lab', 'ag-sim-settings': 'settings', 'ag-sim-edit': 'edit' };
+const TAB_OF = { 'ag-sim-kpis': 'overview', 'ag-sim-why': 'overview', 'ag-sim-twin': 'twin', 'ag-sim-lab': 'lab', 'ag-sim-whatif': 'lab', 'ag-sim-analyst': 'lab', 'ag-sim-upgrades': 'lab', 'ag-sim-optimizer': 'optimizer', 'ag-sim-settings': 'settings', 'ag-sim-edit': 'edit' };
 /** The section a tab opens with: jumping to it goes to the tabs, to any other section to itself. */
-const FIRST = new Set(['ag-sim-twin', 'ag-sim-analyst', 'ag-sim-settings', 'ag-sim-edit']);
+const FIRST = new Set(['ag-sim-twin', 'ag-sim-analyst', 'ag-sim-optimizer', 'ag-sim-settings', 'ag-sim-edit']);
 /** Another page may ask for a tab ("Revise" on the documents): read once, on arrival. */
 export const OPEN_TAB = 'twingen.agent.simTab';
 const LAST_TAB = 'twingen.agent.simLastTab';
@@ -116,6 +118,7 @@ export function renderSim(state, actions) {
     panel('overview', results && [kpiBand(results, sim), nextSteps(state, sim, results, actions), diagnostics(results, sim), trialsList(sim)]),
     panel('twin', results && h('div', { class: 'ag-sim-stage', id: 'ag-sim-twin' }, theatreView(state, sim, results, actions))),
     panel('lab', analystSection(state, sim, results, actions), labSection(state, sim, results, actions, { jumpTo })),
+    panel('optimizer', optimizerSection(state, sim, actions, { jumpTo })),
     panel('edit', editSection(state, sim, actions, { openTwin: () => jumpTo('ag-sim-twin') })),
     panel('settings', settingsSection(state, sim, actions)));
 }
@@ -130,6 +133,7 @@ function tabBar(state, sim, results, tab) {
     lab: analyst?.status === 'planned' && !analyst.problems?.length ? ['is-wait', 'plan to approve']
       : running || ['thinking', 'running', 'writing'].includes(analyst?.status) ? ['is-busy', 'working']
         : analyst?.status === 'reported' ? ['is-done', 'report'] : done ? ['', `${done} result${done === 1 ? '' : 's'}`] : null,
+    optimizer: [sim.optimizer.last, sim.optimizer.last?.four].some((run) => run?.status === 'running') ? ['is-busy', 'searching'] : sim.optimizer.words?.settings ? ['is-wait', 'to confirm'] : sim.optimizer.last?.status === 'done' ? ['is-done', 'result'] : null,
     settings: assumed ? ['is-warn', 'assumed'] : null,
     edit: state.build.versions?.draft ? [state.build.versions.draft.status === 'editing' ? '' : 'is-busy', `version ${state.build.versions.draft.n}`] : null,
   };

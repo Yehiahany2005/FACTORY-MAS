@@ -53,6 +53,9 @@ export const NODE_OF = {
   'sim/forget': 'simulation',
   'sim/upgrade': 'simulation',
   'sim/twin-line': 'simulation',
+  'sim/optimize': 'simulation',
+  'sim/optimize/upgrade': 'simulation',
+  'sim/optimize/words': 'simulation',
   'version/edit': 'specWriter',
   'version/request': 'specWriter',
   'version/accept': 'specWriter',
@@ -66,7 +69,7 @@ export const NODE_OF = {
 };
 
 /** Signals to a running step: they skip the graph. */
-export const DIRECT = new Set(['build/stop', 'review/stop', 'version/stop']);
+export const DIRECT = new Set(['build/stop', 'review/stop', 'version/stop', 'sim/optimize/stop']);
 
 const SIM = Object.keys(NODE_OF).filter((action) => action.startsWith('sim/'));
 const VERSION = Object.keys(NODE_OF).filter((action) => action.startsWith('version/'));

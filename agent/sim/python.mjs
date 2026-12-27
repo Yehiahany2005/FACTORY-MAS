@@ -19,6 +19,8 @@
  *   runExperiment({ modelPath, params, scenarios, compare, runs, mode }) → { results } or { error }
  *       scenarios × shifts (sim/twinsim/experiment.py) → twinsim-results v1; in the sandbox with
  *       2 cores and 1 GB, 2 worker processes, at most 5 minutes
+ *   runOptimizer({ modelPath, params, study, onProgress, signal, mode }) → { result }, { stopped: true } or { error }
+ *       a study of optimizer.mjs (sim/twinsim/optimize.py) → twinsim-optimization v1, at most 20 minutes
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -64,7 +66,7 @@ function command(script, args, { mode, work, cpus = 1, memory = '512m' }) {
   };
 }
 
-export function runPython(script, args, { mode = 'local', work = null, timeoutMs = TIMEOUT_MS, cpus, memory } = {}) {
+export function runPython(script, args, { mode = 'local', work = null, timeoutMs = TIMEOUT_MS, cpus, memory, onLine = null } = {}) {
   const { file, argv, cwd } = command(script, args, { mode, work, cpus, memory });
   return new Promise((resolve) => {
     const child = spawn(file, argv, { cwd, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
@@ -72,7 +74,14 @@ export function runPython(script, args, { mode = 'local', work = null, timeoutMs
     let stderr = '';
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
-    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    let waiting = '';
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+      if (!onLine) return;
+      const lines = `${waiting}${chunk}`.split('\n');
+      waiting = lines.pop();
+      lines.forEach(onLine);
+    });
     child.stderr.on('data', (chunk) => { stderr = `${stderr}${chunk}`.slice(-8000); });
     child.on('error', (error) => { clearTimeout(timer); resolve({ code: -1, stdout, stderr: `${stderr}${error.message}`, timedOut }); });
     child.on('close', (code) => { clearTimeout(timer); resolve({ code, stdout, stderr, timedOut }); });
@@ -149,9 +158,9 @@ export async function lintModel(modelPath, { mode = 'local', timeoutMs = 20_000 
 /**
  * An experiment: the base case, the investments named in `compare` ('all' for every one), the
  * `scenarios` ([{ id, name, set }]) and a run without breakdowns, `runs` shifts each on the same
- * seeds, or with `runMode` 'deterministic' one exact shift each. → { results } (twinsim-results v1, sim/FORMAT.md) or { error }.
+ * seeds (from `firstSeed` on), or with `runMode` 'deterministic' one exact shift each. → { results } (twinsim-results v1, sim/FORMAT.md) or { error }.
  */
-export async function runExperiment({ modelPath, params, scenarios = [], compare = [], runs = 30, runMode = 'seeds', mode = 'local', timeoutMs = 300_000 }) {
+export async function runExperiment({ modelPath, params, scenarios = [], compare = [], runs = 30, firstSeed = 1, runMode = 'seeds', mode = 'local', timeoutMs = 300_000 }) {
   const broken = linkError(params);
   if (broken) return { error: broken };
   const work = workFolder(modelPath);
@@ -162,7 +171,7 @@ export async function runExperiment({ modelPath, params, scenarios = [], compare
     writeFileSync(paramsFile, JSON.stringify(params));
     writeFileSync(scenarioFile, JSON.stringify(scenarios));
     chmodSync(work, 0o777);
-    const args = [path.join(work, 'model.py'), paramsFile, '--mode', runMode, '--runs', String(runs), '--scenarios', scenarioFile, '--out', out,
+    const args = [path.join(work, 'model.py'), paramsFile, '--mode', runMode, '--runs', String(runs), ...(firstSeed === 1 ? [] : ['--first-seed', String(firstSeed)]), '--scenarios', scenarioFile, '--out', out,
       ...compare.flatMap((id) => ['--compare', id]), ...(mode === 'sandbox' ? ['--workers', '2'] : [])];
     const result = await runPython('experiment.py', args, { mode, work, timeoutMs, cpus: 2, memory: '1g' });
     if (result.timedOut) return { error: `the experiment took longer than ${Math.round(timeoutMs / 1000)} s` };
@@ -170,6 +179,40 @@ export async function runExperiment({ modelPath, params, scenarios = [], compare
     if (!existsSync(out)) return { error: 'the experiment wrote no results' };
     return { results: JSON.parse(readFileSync(out, 'utf8')) };
   } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The optimizer's search on a study (optimizer.mjs). It reports as it goes: onProgress({ stage, done,
+ * of }). `signal` (an AbortSignal) ends it between two batches of shifts, within a second or two.
+ */
+export async function runOptimizer({ modelPath, params, study, onProgress = () => {}, signal = null, mode = 'local', timeoutMs = 1_200_000 }) {
+  const broken = linkError(params);
+  if (broken) return { error: broken };
+  const work = workFolder(modelPath);
+  // The process in the sandbox can't be reached by a signal, so it looks for a file.
+  const stopFile = path.join(work, 'stop');
+  const stop = () => writeFileSync(stopFile, '');
+  try {
+    const [paramsFile, studyFile, out] = ['params.json', 'study.json', 'result.json'].map((name) => path.join(work, name));
+    writeFileSync(paramsFile, JSON.stringify(params));
+    writeFileSync(studyFile, JSON.stringify(study));
+    chmodSync(work, 0o777);
+    if (signal?.aborted) return { stopped: true };
+    signal?.addEventListener('abort', stop, { once: true });
+    const onLine = (line) => {
+      try { onProgress(JSON.parse(line)); } catch { /* not one of its own lines */ }
+    };
+    const args = [path.join(work, 'model.py'), paramsFile, studyFile, '--out', out, '--stop-file', stopFile, ...(mode === 'sandbox' ? ['--workers', '2'] : [])];
+    const result = await runPython('optimize.py', args, { mode, work, timeoutMs, cpus: 2, memory: '1g', onLine });
+    if (signal?.aborted && !existsSync(out)) return { stopped: true };
+    if (result.timedOut) return { error: `the search took longer than ${Math.round(timeoutMs / 60_000)} minutes: let fewer things change` };
+    if (result.code !== 0) return { error: errorLine(result.stderr) };
+    if (!existsSync(out)) return { error: 'the search wrote no result' };
+    return { result: JSON.parse(readFileSync(out, 'utf8')) };
+  } finally {
+    signal?.removeEventListener('abort', stop);
     rmSync(work, { recursive: true, force: true });
   }
 }

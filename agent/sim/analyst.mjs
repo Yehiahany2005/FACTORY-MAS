@@ -51,7 +51,7 @@ export const QUESTION_TYPES = {
 export const KPIS = {
   output: 'good units a shift', scrap: 'scrapped units a shift', attainment: 'output ÷ target', hit: 'share of shifts reaching the target',
   throughputPerHour: 'good units a working hour', oee: 'OEE at the bottleneck', availability: 'OEE availability', performance: 'OEE performance', quality: 'OEE quality',
-  contribution: 'money a shift: good × margin − scrap × scrap cost', downtimeCost: 'downtime hours × rate', downtimeMinutes: 'minutes down a shift', stops: 'breakdowns a shift',
+  contribution: 'money a shift: good × margin − scrap × scrap cost', profit: 'contribution less the running cost and the cost of stops', downtimeCost: 'downtime hours × rate', downtimeMinutes: 'minutes down a shift', stops: 'breakdowns a shift',
   wipMean: 'units in the line on average', leadTimeMean: 'seconds from release to exit', leadTimeP95: '95th percentile lead time',
 };
 export const MIN_RUNS = 10;
@@ -139,7 +139,7 @@ function lineBrief(params) {
 const changesBrief = (options) => options.map(({ target, code, fields }) => ({ target, code, fields: fields.map(({ field, label, unit, value, min, max, choices }) => ({ field, label, now: value, ...(unit && unit !== '%' ? { unit } : {}), ...(choices ? { choices: choices.map(([id]) => id) } : { min, max }) })) }));
 const upgradesBrief = (upgrades) => upgrades.map(({ id, name, text, why, label, price, assumed }) => ({ id, name, effect: text, label: LABELS[label] ?? null, ...(label === 'no' ? { why } : {}), price, assumed }));
 
-export function planInput({ params, docs = null, upgrades = upgradeCatalogue({ params, docs }), overview = null, thread = [], saved = [] }) {
+export function planInput({ params, docs = null, upgrades = upgradeCatalogue({ params, docs }), overview = null, thread = [], saved = [], optimizer = null }) {
   return [
     '<line>', json(lineBrief(params)), '</line>',
     '', '<can_change> (what a scenario may change, with the value now)', JSON.stringify(changesBrief(whatIfOptions(params, docs))), '</can_change>',
@@ -147,6 +147,8 @@ export function planInput({ params, docs = null, upgrades = upgradeCatalogue({ p
     ...(overview ? ['', `<base_case> (already run: ${overview.mode === 'deterministic' ? 'one deterministic shift' : '30 shifts'})`, json(overview), '</base_case>'] : []),
     // Scenarios the user named (batch 8): when the user mentions one, use its changes as they are.
     ...(saved.length ? ['', '<saved_scenarios> (named by the user; reuse their changes when the user names one)', json(saved.map(({ name, set, changes, upgrades: bought }) => (changes ? { name, changes: changes.filter((change) => change.source !== 'upgrade').map(({ target, field, to }) => ({ target, field, to })), upgrades: (bought ?? []).map((item) => item.id) } : { name, set }))), '</saved_scenarios>'] : []),
+    // The Optimizer's last winner (optimizer.mjs): to explain it, run it whole and its changes one by one.
+    ...(optimizer ? ['', '<optimizer> (the best configuration plain code found; to explain it, test all its changes together and each alone)', json(optimizer), '</optimizer>'] : []),
     '', '<conversation>',
     ...thread.map((turn) => `${turn.role === 'user' ? 'User' : 'Analyst'}: ${turn.text}`),
     '</conversation>',
@@ -357,11 +359,11 @@ const userNumbers = (thread) => thread.filter((turn) => turn.role === 'user').fl
  * One chat turn: the analyst answers the conversation with a question or a plan. A plan the
  * checklist finds problems in goes back to it (at most 2 times); what is still wrong is returned.
  */
-export async function analystTurn({ call, mode = 'seeds', params, docs = null, upgrades = upgradeCatalogue({ params, docs }), overview = null, thread, saved = [] }) {
+export async function analystTurn({ call, mode = 'seeds', params, docs = null, upgrades = upgradeCatalogue({ params, docs }), overview = null, thread, saved = [], optimizer = null }) {
   const calls = [];
   const said = thread.filter((turn) => turn.role === 'user').flatMap((turn) => amountsIn(turn.text));
   let problems = [];
-  const input = planInput({ params, docs, upgrades, overview, thread, saved });
+  const input = planInput({ params, docs, upgrades, overview, thread, saved, optimizer });
   let text = input;
   for (let attempt = 0; attempt <= MAX_PLAN_REPAIRS; attempt += 1) {
     const result = await call(text);

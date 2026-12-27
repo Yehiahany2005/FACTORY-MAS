@@ -18,6 +18,7 @@ const folders = vi.hoisted(() => {
 
 const { hasLocalPython } = await import('../sim/python.mjs');
 const { loadLine } = await import('../sim/params.mjs');
+const { rerunTrial } = await import('../sim/trials.mjs');
 const { extendProduct } = await import('../line-builder/version-files.mjs');
 const { activeVersion } = await import('./active-version.mjs');
 const { defaultCrew } = await import('./crew.mjs');
@@ -189,6 +190,78 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     expect(() => versions().makeDefault({ n: 1, reason: 'again' })).toThrow('already');
     expect(() => versions().makeDefault({ n: 9, reason: 'none' })).toThrow('no version 9');
   }, SLOW);
+
+  it('the Optimizer: found, explained, saved as a trial, built as a version, made the default', async () => {
+    const { build, versions, pipeline } = setup('optimizer');
+    pipeline.simPace = 0;
+    pipeline.trialsDir = path.join(root, 'optimizer-trials');
+    const shownSim = () => view(build).simulation;
+    const { starts } = shownSim().optimizer;
+    expect(starts).toMatchObject([{ n: 1, default: true, goals: expect.any(Array) }]);
+    // Small on purpose: one belt.
+    const settings = { goal: 'leadTime', levers: Object.fromEntries(starts[0].levers.map(({ id }) => [id, id === `buffer:${DRILL}` ? { on: true, min: 5 } : { on: false }])) };
+    expect(() => pipeline.simOptimize(build, { settings: { ...settings, goal: 'co2' } })).toThrow('best');
+    expect(() => pipeline.simOptimizeStop(build)).toThrow('No search');
+
+    // Stopped, it leaves nothing running and nothing found.
+    const search = pipeline.simOptimize(build, { settings });
+    await vi.waitFor(() => { if (!pipeline.searches.size) throw new Error('not yet'); });
+    pipeline.simOptimizeStop(build);
+    await search;
+    expect(shownSim().optimizer.last).toMatchObject({ status: 'stopped', result: null });
+
+    await pipeline.simOptimize(build, { settings });
+    expect(build.error).toBeNull();
+    const { last } = shownSim().optimizer;
+    expect(last).toMatchObject({ status: 'done', version: { n: 1 }, result: { goal: 'leadTime', search: { every: true, mode: 'deterministic' }, check: { mode: 'seeds', seeds: [1, 30] }, fresh: { seeds: [101, 130] }, verdict: { id: 'confirmed', ok: true } } });
+    const { winner, verdict } = last.result;
+    expect(winner.changes.every((change) => change.source === 'optimizer')).toBe(true);
+    expect(verdict.gain.high).toBeLessThan(0);
+
+    // A trial of its fresh shifts runs again to the same numbers.
+    pipeline.simTrial(build, { name: 'Optimized', optimizer: true });
+    const [file] = readdirSync(pipeline.trialsDir);
+    const trial = JSON.parse(readFileSync(path.join(pipeline.trialsDir, file), 'utf8'));
+    expect(trial).toMatchObject({ source: 'optimized', mode: 'seeds', seeds: expect.arrayContaining([101, 130]), tried: { by: 'optimizer', search: { goal: 'leadTime', cost: winner.cost } }, experiment: { firstSeed: 101 } });
+    expect(await rerunTrial(trial, { mode: 'local' })).toMatchObject({ differences: [], same: true });
+
+    // The Analyst takes it apart, on Mock.
+    await pipeline.simAnalystMessage(build, { text: 'Explain the Optimizer\'s result.' });
+    await pipeline.simAnalystRun(build);
+    expect(build.simulation.analyst).toMatchObject({ status: 'reported', unknown: [], report: { answer: expect.stringContaining('lead time') } });
+
+    // Beside an upgrade: what tuning gains and what the machine gains, on the same shifts.
+    await pipeline.simOptimizeUpgrade(build, { id: 'repair-st1' });
+    expect(build.error).toBeNull();
+    const { four } = shownSim().optimizer.last;
+    expect(four).toMatchObject({ status: 'done', seeds: [101, 130], rows: [{ id: 'current' }, { id: 'optimized' }, { id: 'upgraded', price: expect.any(Number) }, { id: 'both' }] });
+    expect(four.rows[1].kpis.leadTimeMean.mean).toBeCloseTo(last.result.fresh.winner.leadTimeMean.mean, 6);
+
+    // Built and made the default, like any other change; then it can be tuned again, from either.
+    await versions().edit({ changes: winner.changes });
+    await versions().test();
+    expect(build.versions.draft.test).toMatchObject({ status: 'passed', diff: { mismatches: 0 } });
+    const { n } = build.versions.draft;
+    versions().keep({ reason: 'optimized' });
+    versions().makeDefault({ n, reason: 'shorter lead time' });
+    expect(shownSim()).toMatchObject({ version: { n }, optimizer: { last: null, starts: [{ n: 1, default: false }, { n, default: true }] } });
+    expect(shownSim().optimizer.starts[1].levers.find((lever) => lever.id === `buffer:${DRILL}`).now).toBeLessThan(23);
+  }, 2 * SLOW);
+
+  it('the Optimizer\'s settings from a sentence: nothing changes before you say yes', async () => {
+    const { build, pipeline } = setup('optimizer-words');
+    const sim = () => view(build).simulation.optimizer;
+    await pipeline.simOptimizeWords(build, { text: 'Shortest lead time, only the belts' });
+    expect(sim()).toMatchObject({ settings: { goal: 'throughput' }, words: { problem: null, says: expect.arrayContaining(['Goal: shortest lead time']) } });
+    await pipeline.simOptimizeWords(build, { accept: true });
+    expect(sim()).toMatchObject({ settings: { goal: 'leadTime' }, words: null });
+    expect(sim().starts[0].levers.filter((lever) => lever.on).map((lever) => lever.kind)).toEqual(['buffer', 'buffer']);
+    // The settings form leaves them alone.
+    pipeline.simSettingsSave(build, { operations: null, economics: null, line: null });
+    expect(sim().settings.goal).toBe('leadTime');
+    await pipeline.simOptimizeWords(build, { text: 'something else' });
+    expect(sim().words).toMatchObject({ settings: null, problem: expect.stringContaining('plain sentences') });
+  });
 
   it('a station less: gone from the document, SimPy and the 3D', async () => {
     const { build, versions } = setup('remove');

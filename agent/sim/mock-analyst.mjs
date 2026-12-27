@@ -14,7 +14,8 @@
  * breakdowns cost, whether the line makes its target, and a what-if: one station faster or slower
  * (by a %, or to a time in seconds), one more machine, more or less scrap, quicker repairs, fewer
  * breakdowns, the places on a belt, a longer or shorter shift or break. A saved scenario named in the
- * question is run as it is. Each scenario says why it was chosen, from the base case.
+ * question is run as it is. "Explain the optimizer's result" runs its winner whole and each of its
+ * changes alone. Each scenario says why it was chosen, from the base case.
  */
 import { upgradeCatalogue, whyMissing } from './upgrades.mjs';
 import { resolveChanges } from './what-if.mjs';
@@ -129,8 +130,23 @@ function assumptionsOf(params) {
 
 const plan = (message, body) => ({ reply: 'plan', message, plan: { runs: 30, assumptions: [], ...body } });
 
+/** What the Optimizer went for, as the KPI a report can compare it by. */
+const GOAL_KPI = { throughput: 'output', profit: 'profit', leadTime: 'leadTimeMean', energy: 'output' };
+
+/** The Optimizer's winner, taken apart: all of its changes together, then each one alone. */
+function explainPlan(common, optimizer, each) {
+  if (!optimizer) return { reply: 'ask', message: 'The Optimizer has found no better configuration of this line yet, or the settings changed since: run it first. What else would you like to know?' };
+  const strip = ({ target, field, to }) => ({ target, field, to });
+  const { changes } = optimizer;
+  const alone = changes.length > 1 ? changes.slice(0, 5).map((change, i) => ({ id: `alone-${i + 1}`, name: change.text, why: 'Alone, it shows how much of the gain is its own.', changes: [strip(change)] })) : [];
+  return plan(`I'll run the Optimizer's configuration whole${alone.length ? ' and each of its changes alone' : ''}, ${each}, to show where the gain comes from.`, {
+    ...common, type: 'whatif', kpis: [...new Set([GOAL_KPI[optimizer.goal], 'output', 'leadTimeMean', 'profit'])],
+    scenarios: [{ id: 'optimized', name: 'The optimized line', why: 'It is the configuration the Optimizer chose.', changes: changes.map(strip) }, ...alone],
+  });
+}
+
 /** The plan for the user's question, as the Analyst's reply JSON. */
-export function planFor(question, { mode = 'seeds', params, docs = null, upgrades = upgradeCatalogue({ params, docs }), saved = [], overview = null }) {
+export function planFor(question, { mode = 'seeds', params, docs = null, upgrades = upgradeCatalogue({ params, docs }), saved = [], overview = null, optimizer = null }) {
   const q = lower(question);
   const runs = Number(q.match(/(\d+)\s*(shifts|runs)\b/)?.[1]) || 30;
   const horizon = /\bweek|weekly\b/.test(q) ? 'week' : 'shift';
@@ -141,6 +157,8 @@ export function planFor(question, { mode = 'seeds', params, docs = null, upgrade
   // How each kind of plan says what it runs.
   const together = exact ? 'for one exact shift' : `over ${common.runs} shifts on the same seeds`;
   const each = exact ? 'for one exact shift each' : `over ${common.runs} shifts each on the same seeds`;
+
+  if (/\boptimi[sz]|\bbest configuration\b/.test(q)) return explainPlan(common, optimizer, each);
 
   const named = saved.find((item) => q.includes(lower(item.name)));
   if (named) {
@@ -260,6 +278,35 @@ function rankReport(compact, changes, currency) {
   };
 }
 
+const EXPLAINED = {
+  output: { name: 'good output', unit: ' units a shift', up: true }, profit: { name: 'the profit', money: true, up: true }, leadTimeMean: { name: 'the lead time', unit: ' seconds', up: false },
+};
+/** Where the Optimizer's gain comes from: the whole of it, then what each change does alone. */
+function explainReport(planned, compact, base, changes, currency) {
+  const key = EXPLAINED[planned.kpis?.[0]] ? planned.kpis[0] : 'output';
+  const about = EXPLAINED[key];
+  const say = (value) => (about.money ? money(value, currency) : `${n(value)}${about.unit}`);
+  const [whole, ...alone] = changes;
+  const effect = (scenario, of = key) => scenario.vsBase?.[of]?.mean ?? 0;
+  const moved = (scenario, of = key) => {
+    const by = effect(scenario, of);
+    const { name } = EXPLAINED[of];
+    const size = EXPLAINED[of].money ? money(Math.abs(by), currency) : `${n(Math.abs(by))}${EXPLAINED[of].unit}`;
+    return by === 0 ? `${name} stays as it is` : `${name} goes ${by > 0 ? 'up' : 'down'} by ${size}${rangeText(scenario.vsBase[of], by < 0 ? { flip: true } : {})}`;
+  };
+  const ranked = [...alone].sort((a, b) => (effect(b) - effect(a)) * (about.up ? 1 : -1));
+  const helps = ranked.filter((scenario) => effect(scenario) * (about.up ? 1 : -1) > 0);
+  const upper = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
+  return {
+    answer: `With all of its changes, ${about.name} goes from ${say(base.kpis[key].mean)} to ${say(whole.kpis[key].mean)}.${helps.length ? ` Most of that is ${helps[0].name}.` : alone.length ? ' No single change does that alone.' : ''}`,
+    sections: [
+      ...ranked.map((scenario) => ({ heading: scenario.name, text: `Alone: ${moved(scenario)}${key === 'output' ? '' : `, and ${moved(scenario, 'output')}`}.` })),
+      { heading: 'What it does to the rest', text: `${Object.keys(EXPLAINED).filter((of) => of !== key).map((of) => upper(moved(whole, of))).join('. ')}.` },
+      { heading: 'How it was chosen', text: 'Plain code tried the configurations inside your limits and checked the best ones on random shifts. This run only shows where the gain comes from.' },
+    ],
+  };
+}
+
 function bottleneckReport(compact) {
   const neck = compact.stations.find((station) => station.code === compact.bottleneck) ?? compact.stations[0];
   const others = compact.stations.filter((station) => station !== neck);
@@ -303,7 +350,8 @@ export function reportFor(planned, compact) {
   const base = compact.scenarios.find((scenario) => scenario.kind === 'base') ?? compact.scenarios[0];
   const changes = compact.scenarios.filter((scenario) => !['base', 'reference'].includes(scenario.kind));
   let body;
-  if (changes.length > 1) body = rankReport(compact, changes, currency);
+  if (changes[0]?.id === 'optimized') body = explainReport(planned, compact, base, changes, currency);
+  else if (changes.length > 1) body = rankReport(compact, changes, currency);
   else if (changes.length) {
     const parts = changes.map((scenario) => changeReport(compact, base, scenario, currency)).filter(Boolean);
     body = parts.length ? { answer: parts.map((part) => part.answer).join(' '), sections: parts.flatMap((part) => part.sections) } : capacityReport(compact, base);
@@ -328,7 +376,7 @@ function block(text, tag) {
   try { return JSON.parse(inside); } catch { return null; }
 }
 
-export function rulesAnalystCall({ mode = 'seeds', params, docs = null, upgrades, thread = () => [], saved = () => [], overview = () => null, pace = 1 }) {
+export function rulesAnalystCall({ mode = 'seeds', params, docs = null, upgrades, thread = () => [], saved = () => [], overview = () => null, optimizer = () => null, pace = 1 }) {
   return async (text) => {
     const ms = Math.round((text.includes('<results>') ? 1800 : 1100) * pace);
     await new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -337,6 +385,6 @@ export function rulesAnalystCall({ mode = 'seeds', params, docs = null, upgrades
       return { output: JSON.stringify(value), costUsd: 0, ms, usage: null, recordedCostUsd: null };
     }
     const question = [...thread()].reverse().find((turn) => turn.role === 'user')?.text ?? '';
-    return { output: JSON.stringify(planFor(question, { mode, params, docs, upgrades, saved: saved(), overview: overview() })), costUsd: 0, ms, usage: null, recordedCostUsd: null };
+    return { output: JSON.stringify(planFor(question, { mode, params, docs, upgrades, saved: saved(), overview: overview(), optimizer: optimizer() })), costUsd: 0, ms, usage: null, recordedCostUsd: null };
   };
 }

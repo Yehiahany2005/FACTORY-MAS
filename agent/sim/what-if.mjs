@@ -142,9 +142,9 @@ function wordsOf(params, docs, change) {
   }
 }
 
-export function resolveChanges({ params, docs = null }, changes) {
+export function resolveChanges({ params, docs = null }, changes, { max = MAX_CHANGES } = {}) {
   if (!Array.isArray(changes) || !changes.length) return { problem: 'Say what to change.' };
-  if (changes.length > MAX_CHANGES) return { problem: `At most ${MAX_CHANGES} changes in one what-if.` };
+  if (changes.length > max) return { problem: `At most ${max} changes in one what-if.` };
   try {
     const seen = new Set();
     const made = changes.map(({ target, field, to, source = 'whatif' }) => {

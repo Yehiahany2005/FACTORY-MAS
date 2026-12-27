@@ -60,6 +60,7 @@ export class Pipeline {
     this.pool = pool;
     this.crew = crew;
     this.children = new Map();
+    this.searches = new Map(); // build id → the Optimizer's running search, for "Stop"
   }
 
   // ---- Shared ------------------------------------------------------------------------------
@@ -597,6 +598,33 @@ export class Pipeline {
   simUpgrade(build, body) {
     this.assertIdle(build);
     this.simulation(build).saveUpgrade(body);
+  }
+
+  /** The Optimizer (step 4): a search over the line's own settings. Long, so a job; "Stop" ends it. */
+  simOptimize(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.study(body); // a form that can't run is refused before the page shows a search
+    return this.job(build, 'experiment', 'Looking for the best configuration', () => sim.optimize(body));
+  }
+
+  simOptimizeUpgrade(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.lastSearch();
+    return this.job(build, 'experiment', 'Tuning the line with the upgrade', () => sim.optimizeUpgrade(body));
+  }
+
+  simOptimizeWords(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    return this.job(build, 'analyst', 'Reading what you want', () => sim.optimizeWords(body));
+  }
+
+  /** Not a job: it is pressed while the search is one. */
+  simOptimizeStop(build) {
+    this.simulation(build).optimizeStop();
   }
 
   simForget(build, body) {

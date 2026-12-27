@@ -4,6 +4,11 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- **Optimizer.** A new tab on the Simulation page finds the best settings of a line you already have:
+  belts, repair times and planned stops. You choose the goal, what may change, its limits and what a
+  change costs, in a form or in a sentence you confirm. Plain code searches, checks the best on 30
+  random shifts and confirms the winner on 30 fresh ones, and says so when they don't. The winner can
+  be explained by the Analyst, saved as a trial, built as a version, or set beside an upgrade.
 - **One Analyst tab: questions, what-ifs, upgrades.** "What-ifs" and "Ask the Analyst" are one tab
   with one list of results. A what-if can make several changes at once and now covers belts, a
   machine's own speed, the shift's length and breaks. Upgrades (faster robot or camera, second

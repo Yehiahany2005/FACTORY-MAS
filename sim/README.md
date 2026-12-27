@@ -16,6 +16,7 @@ sim/
 │   ├── kpis.py              kpis(log, params): one shift's industrial KPIs (KPIS.md)
 │   ├── stats.py             means and 95 % ranges over runs, paired differences
 │   ├── experiment.py        scenarios × shifts → results.json (python -m twinsim.experiment)
+│   ├── optimize.py          the Optimizer's search: the best settings of a line (below, "The Optimizer")
 │   ├── lint.py              static checks of a model before it runs (the validator's first part)
 │   ├── run.py               the run command (python -m twinsim.run)
 │   └── HANDBOOK.md          what the Sim modeller and the Sim fixer read: rules, API, the example
@@ -28,6 +29,7 @@ sim/
 ├── tests/                   pytest: params, blocks, recorder, the reference model, the lint
 ├── run.py                   python sim/run.py ... (the run command from anywhere)
 ├── experiment.py            python sim/experiment.py ...: an experiment from anywhere
+├── optimize.py              python sim/optimize.py ...: a search from anywhere
 ├── lint.py                  python sim/lint.py <model.py>: the lint as JSON
 ├── summarize.py             python sim/summarize.py <log.json>: fills in a log's summary
 ├── requirements.txt         simpy 4.1.2, pytest
@@ -494,6 +496,44 @@ run by default. Saved scenarios (batch 8) name a set of changes for compare mode
 a second ST3 machine?" with the toy line's real numbers. After a setting changes, its numbers no
 longer match and the number check says so.
 
+## The Optimizer
+
+It tunes the line there already is, on a tab of its own, and buys nothing (that is an upgrade).
+Plain code finds and picks the winner; an AI may only read a sentence into the settings, which you
+confirm, and explain the result.
+
+**What you choose** (`agent/sim/optimizer.mjs`): one goal (highest throughput, highest profit,
+shortest lead time, or lowest electricity a good unit once every station has its power); what may
+change (places on each belt, each repair time, planned stops done in the break) with its limits and
+its one-off cost; whether the line may make fewer units than now. The production target always
+holds. Every cost starts as a round number, not a quote.
+
+**How it searches** (`twinsim/optimize.py`):
+
+1. **Search**, one exact shift for each configuration: every combination when there are at most 800,
+   else a guided search of 800 (from today's settings and other fixed starting points, one lever at
+   a time, then two). The same study always gives the same winner.
+2. **Check**: the best five on random seeds 1–30 beside the line as it is. The exact shift has no
+   luck in it, so what looked free there can cost output here. When none of the five holds the
+   limits, the ones a step away from the nearest miss are tried, at most three times.
+3. **Confirm**: the winner against the line as it is on seeds 101–130, which it was not chosen on,
+   with paired 95 % ranges. If they don't show the gain, or the limits don't hold, the page says so.
+
+*Within the limits* on random shifts means: the low end of the 95 % range of the output reaches the
+target, and the low end of the paired difference to today is above −0.5 % of today's output (−0.25 %
+in the check, since a choice looks better on the shifts it was made on). Results within 1 % of the
+best count as equal and the cheapest is taken, so "change nothing" often wins. The cost comes off
+the gain only for profit, spread over the payback limit; for the other goals it stands beside it.
+
+```bash
+sim/.venv/bin/python sim/optimize.py <model.py> <params.json> <study.json> --out /tmp/result.json   # FORMAT.md, "Optimizer studies"
+```
+
+**Beside an upgrade**: the line now, tuned, upgraded, and upgraded then tuned, all four on seeds
+101–130, so what tuning gains and what the machine gains can be told apart.
+
+"Best" means best of what was tried within your choices and limits, not a proof that nothing is better.
+
 ## The sandbox
 
 A model an agent wrote runs in the pilot's no-network sandbox, never on the machine itself (D28,
@@ -515,7 +555,7 @@ The team's own models and the tests use `sim/.venv` (`mode: 'local'`).
 
 ## Tests
 
-`npm run test:sim` (or `cd sim && .venv/bin/python -m pytest`): 52 tests.
+`npm run test:sim` (or `cd sim && .venv/bin/python -m pytest`):
 
 - `tests/test_params.py`: loading, the shape checks, overrides by JSON pointer, options, random
   streams fixed by seed and name, sampling inside min..max.
@@ -532,6 +572,10 @@ The team's own models and the tests use `sim/.venv` (`mode: 'local'`).
   investment's payback and the cost of breakdowns.
 - `tests/test_lint.py`: the reference model is clean, and each lint rule catches its mistake;
   list indexes are not counted as numbers.
+
+- `tests/test_optimize.py`: every combination and the guided search against a brute-force check, the
+  same search twice, the target never missed, fresh seeds, the 1 % rule, the cost of a change,
+  "change nothing" and "nothing holds the limits", the stop.
 
 The JS side (`npm test`):
 

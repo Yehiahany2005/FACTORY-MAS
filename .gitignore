@@ -58,3 +58,9 @@ agent/edits/
 
 # Vite dev-server cache
 .vite/
+
+# What the app keeps of its runs beside a line's own model (it can be run again).
+sim/models/*/analyst/
+sim/models/*/what-ifs/
+sim/models/*/logs/
+sim/models/*/overview-*.params.json

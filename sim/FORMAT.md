@@ -275,12 +275,36 @@ npm run trial -- --check results/trials/2026-12-27-toy-car-as-built.json   # the
 | `mode`, `seeds`, `shift`, `settings` | how it was run, and what the user had set on the page |
 | `hashes` | SHA-256 of the model, the params and the approved documents |
 | `agent`, `runMs` | what the agents took to make the line, in dollars and minutes (0 on Mock, null when not known), and how long the experiment ran |
-| `tried` | for one result of the Analyst tab: who tried it (`you` or `analyst`), the question, `why`, its `changes`, `upgrades` (with price and whether it is assumed) and label; null for a whole overview |
-| `experiment`, `params`, `model` | all it takes to run it again: what was compared, the params as run, and the model's text. They are kept whole because a build's folder is not in git |
+| `tried` | for one result of the Analyst tab, or the Optimizer's winner: who tried it (`you`, `analyst` or `optimizer`, which adds `search`: the goal, limits, cost, how much was tried and the verdict), the question, `why`, its `changes`, `upgrades` (with price and whether it is assumed) and label; null for a whole overview |
+| `experiment`, `params`, `model` | all it takes to run it again: what was compared, `firstSeed` when it isn't 1, the params as run, and the model's text. They are kept whole because a build's folder is not in git |
 | `results` | results.json, as above |
 
 `--check` runs the model on this computer only when it is one of this repository's own models, by
 its hash; any other runs in the no-network sandbox.
+
+## Optimizer studies (twinsim-optimization v1)
+
+What `sim/optimize.py` reads (written by `studyOf` in `agent/sim/optimizer.mjs`) and writes.
+
+```json
+{ "goal": "leadTime", "keepOutput": true, "within": 0.01, "spread": 500,
+  "levers": [{ "id": "buffer:st1", "name": "Places on the belt", "options": [
+    { "text": "Belt ST1 → ST2: 23 → 3 places", "set": { "/belts/0/capacity": 3 }, "cost": 100 },
+    { "text": "as it is", "set": {}, "cost": 0, "current": true }] }] }
+```
+
+`goal`: `throughput`, `profit`, `leadTime` or `energy`. `within`: the share that counts as equal.
+`spread`: the shifts a cost is spread over, for profit. `limit` (800): the most exact shifts.
+
+| Result | Meaning |
+|---|---|
+| `search` | `mode`, `combinations` there are, `tried`, `every` (all of them), `withinLimits`, `today` and the `best` five |
+| `check` | on seeds 1–30: `today` and each candidate with its `changes`, `set`, `cost`, `kpis`, `vsToday` (paired), `short` (units short of the limits) and `why`: `winner`, `limits`, `dearer` (as good, costs or changes more) or `behind` |
+| `winner` | its `changes`, `set` and `cost`; null when nothing holds the limits; no changes when the line is best as it is |
+| `fresh` | the winner beside today on seeds 101–130, a results.json |
+| `verdict` | `confirmed`, `limits` (better, but an unlucky shift may break them), `luck` (the gain may be none), `today` or `none`, with the paired `gain` |
+
+While it runs it prints one JSON line a batch: `{ "stage": "search", "done": 320, "of": 800 }`.
 
 ## timeline.json (twinsim-timeline v1, batch 8)
 

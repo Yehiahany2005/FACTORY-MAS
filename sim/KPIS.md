@@ -138,6 +138,10 @@ changes nothing differs by exactly 0 (tested).
 | **Payback** of an investment | price ÷ its mean gain in contribution per shift, in shifts and in weeks; "never" if it gains nothing. The page calls it worth it within 500 shifts, a limit you can change |
 | **What breakdowns cost** | the paired difference to the reference run without breakdowns: units lost per shift and per week; money = those units × margin + the base case's downtime cost |
 
+**The Optimizer** uses both ways to run, one for each stage, and never compares them: exact shifts to
+search, seeds 1–30 to choose, seeds 101–130 to confirm (README.md, "The Optimizer"). CO₂ is the
+electricity × a factor you can set (0.4 kg a kWh, assumed), shown only when every power is known.
+
 ### The toy-car line, 30 shifts (rates assumed)
 
 | | |

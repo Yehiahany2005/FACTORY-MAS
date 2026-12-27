@@ -138,10 +138,10 @@ def _summarise(runs, planned, stats=describe):
     return out
 
 
-def experiment(model_path, data, scenarios=(), runs=30, first_seed=1, overrides=None, reference=True, workers=None, mode=None):
+def experiment(model_path, data, scenarios=(), runs=30, first_seed=1, overrides=None, reference=True, workers=None, mode=None, compared=COMPARED):
     """Runs the base case, each scenario and (if anything breaks down) a run without breakdowns,
     `runs` shifts each on the same seeds (one shift each in deterministic mode), and returns
-    twinsim-results v1."""
+    twinsim-results v1. `compared`: the metrics each scenario is set against the base case by."""
     base_params = Params.from_data(data, seed=first_seed, overrides=overrides, options={'shift': True, **({'mode': mode} if mode else {})})
     data = base_params.data  # the global overrides applied once
     mode = base_params.mode
@@ -175,7 +175,7 @@ def experiment(model_path, data, scenarios=(), runs=30, first_seed=1, overrides=
         entry = {key: scenario.get(key) for key in ('id', 'name', 'kind', 'set', 'options', 'price') if scenario.get(key) is not None}
         entry.update(_summarise(own, planned, stats))
         if scenario['id'] != 'base':
-            entry['vsBase'] = {name: paired([LINE_METRICS[name](r['kpis']) for r in base_runs], [LINE_METRICS[name](r['kpis']) for r in own], stats) for name in COMPARED}
+            entry['vsBase'] = {name: paired([LINE_METRICS[name](r['kpis']) for r in base_runs], [LINE_METRICS[name](r['kpis']) for r in own], stats) for name in compared}
         if scenario.get('kind') == 'investment' and scenario.get('price'):
             gain = entry['vsBase']['contribution']['mean']
             entry['payback'] = {'shifts': round(scenario['price'] / gain, 1), 'weeks': round(scenario['price'] / gain / per_week, 1)} if gain and gain > 0 else None

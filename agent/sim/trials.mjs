@@ -83,7 +83,7 @@ export function makeTrial({ name, line, source = 'generated', params, modelText,
     // The change it was about, and why it was tried (left out for a trial of the line as it is).
     ...(tried ? { tried } : {}),
     // What it takes to run it again (npm run trial -- --check <file>).
-    experiment: { compare: experiment.compare ?? [], scenarios: experiment.scenarios ?? [], runs: results.runs, ranIn },
+    experiment: { compare: experiment.compare ?? [], scenarios: experiment.scenarios ?? [], runs: results.runs, ...(experiment.firstSeed > 1 ? { firstSeed: experiment.firstSeed } : {}), ranIn },
     params,
     model: modelText,
     results,
@@ -106,7 +106,8 @@ function differencesOf(a, b, at = '') {
   if (a && b && typeof a === 'object' && typeof b === 'object') {
     return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((key) => differencesOf(a[key], b[key], `${at}/${key}`));
   }
-  return Object.is(a, b) ? [] : [`${at}: ${JSON.stringify(a)} → ${JSON.stringify(b)}`];
+  // === as well: a file has no −0, so a saved 0 and a fresh −0 are the same number.
+  return a === b || Object.is(a, b) ? [] : [`${at}: ${JSON.stringify(a)} → ${JSON.stringify(b)}`];
 }
 
 /**
@@ -120,8 +121,8 @@ export async function rerunTrial(trial, { mode = 'sandbox' } = {}) {
   try {
     const modelPath = path.join(folder, 'model.py');
     writeFileSync(modelPath, trial.model);
-    const { compare, scenarios, runs } = trial.experiment;
-    const { results, error } = await runExperiment({ modelPath, params: trial.params, compare, scenarios, runs, runMode: trial.mode, mode });
+    const { compare, scenarios, runs, firstSeed } = trial.experiment;
+    const { results, error } = await runExperiment({ modelPath, params: trial.params, compare, scenarios, runs, firstSeed, runMode: trial.mode, mode });
     if (error) throw new Error(`The trial didn't run: ${error}`);
     const differences = differencesOf(trial.results, results);
     return { same: differences.length === 0, differences, results };
