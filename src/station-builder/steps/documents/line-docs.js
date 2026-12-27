@@ -3,14 +3,15 @@
 //   The header    the line's name, its revision, Undo and history, Change something, Approve:
 //                 these act on every document at once (one revision for the whole line)
 //   The switcher  Line · ST1 · ST2 · …, each with its problem count; one document shows at a time
-//   Line          the line at a glance: its numbers, the stations in order with the stage each
+//   Line          the line at a glance: its numbers, the whole line from above (line-sketch.js),
+//                 the stations in order with the stage each
 //                 takes and gives, the product's stages, and the line's own guesses
 //   A station     its spec in the four tabs of spec-cards.js, read only here
-// The polished line cards and the layout sketch come in step 1.5.
 import { h, icon } from '../../common/dom.js';
 import { thread } from '../../common/thread.js';
 import { previousRevision, specThread } from '../../common/model.js';
-import { historyMenu, pendingCard, renderSpec } from './spec-cards.js';
+import { lineSketch } from './line-sketch.js';
+import { checksNote, historyMenu, pendingCard, renderSpec } from './spec-cards.js';
 
 const TEMPLATE_NAMES = { straight: 'Straight', L: 'L-shaped', U: 'U-shaped' };
 
@@ -55,6 +56,8 @@ export function renderLineDocs(state, actions) {
       h('div', {}, h('p', {}, h('strong', {}, `The checks found ${s.problems.length} problem${s.problems.length === 1 ? '' : 's'}, so the line cannot be approved yet. `), 'Each names its document. Ask the Spec writer to fix them.'),
         h('ul', {}, s.problems.slice(0, 8).map((p) => h('li', {}, p)), s.problems.length > 8 && h('li', {}, `…and ${s.problems.length - 8} more, under each document.`)))),
 
+    checksNote(s.checked),
+
     s.proposal && pendingCard(s, state, actions),
     changing && !approved && h('div', { class: 'ag-change' }, thread(specThread(s).slice(-8), state, { placeholder: 'Say what to change, e.g. "make ST2 faster" or "turn the line into a U"', onSend: actions.specChange, typing: 'specWriter', draftKey: 'specDraft' })),
 
@@ -84,6 +87,8 @@ export function lineOverview(doc, docs, pick) {
       number('Belt', h('span', {}, String(r2(line.belt?.height ?? 0)), h('small', {}, ' m high')), `${r2(line.belt?.speed ?? 0)} m/s, ${r2(line.layout?.gap ?? 0)} m between stations`),
       number('Run size', String(line.runSize ?? '–'), `${line.product?.name ?? 'units'} per run`),
       line.production && productionNumber(line.production)),
+
+    lineSketch(line, docs, pick),
 
     h('article', { class: 'ag-card ag-line-flow' },
       h('header', {}, h('h2', {}, icon('route', 16), 'The stations, in flow order'), h('span', { class: 'ag-card-sub' }, 'Open one to read its spec')),

@@ -5,7 +5,7 @@ import { h, icon, toast } from '../../common/dom.js';
 import { showInTheatre } from './sim-theatre.js';
 import { MAX_PICKED, addChange, againOf, catalogueGroups, pickedOf, resultRows, sideBySide } from './lab-model.js';
 import { cash, modeOf, num, shiftsWord, signed, signedCash } from './sim-model.js';
-import { changeLabel, modeChip, sectionHead } from './sim-parts.js';
+import { changeLabel, modeChip, sectionHead, whereFrom } from './sim-parts.js';
 import { partOf, shown, typed } from './versions-model.js';
 
 const VERDICT = { better: ['trending-up', 'Clear gain'], worse: ['trending-down', 'Clear loss'], same: ['equal', 'No clear change'] };
@@ -184,7 +184,8 @@ function resultCard(state, entry, { picked, sim, currency, actions, jumpTo, maxA
       by !== 'overview' && h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, title: 'Keeps this result with everything needed to run it again, as a file in results/trials', onclick: () => saveResult(actions, entry, sim) }, icon('folder', 13), 'Save as trial'),
       !item.saved && h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, title: 'Gives these changes a name, to run or compare them later', onclick: () => saveAs(actions, entry.id, item.name) }, icon('file-text', 13), 'Save the changes'),
       state.build.versions && buildButton(state, entry, actions, jumpTo)),
-    entry.build.refused && state.build.versions && h('p', { class: 'ag-lab-refused' }, entry.build.refused));
+    entry.build.refused && state.build.versions && h('p', { class: 'ag-lab-refused' }, entry.build.refused),
+    whereFrom(by === 'overview' ? null : item.source, { result: item.id, state, sim, actions, label: 'Where does this number come from?' }));
 }
 
 /** "Build this version": the result's changes in the line's documents, on the Edit line tab. */

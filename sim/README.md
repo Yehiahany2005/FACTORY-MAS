@@ -608,6 +608,7 @@ The JS side (`npm test`):
 - `agent/sim/analyst.test.mjs` (batch 6): the checklist (each kind of problem), the number check,
   a plan repaired, and with `sim/.venv` a real experiment: the saved report passes first time, an
   invented one ("430", "2,100") is caught after two rewrites.
+- `agent/sim/source.test.mjs`: where a result came from, and a kept result run again.
 - `agent/sim/documents.test.mjs`, `inputs.test.mjs`, `trials.test.mjs`: the numbers read from the
   documents, the table of a line's numbers, and a trial kept and run again to the same numbers.
 - `sim/tests/test_modes.py`: the exact shift, planned stops, running cost and energy.

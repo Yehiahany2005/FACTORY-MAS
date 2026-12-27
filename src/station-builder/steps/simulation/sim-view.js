@@ -15,7 +15,7 @@ import { editSection } from './edit-line.js';
 import { buildButton, labSection } from './lab.js';
 import { resultRows } from './lab-model.js';
 import { optimizerSection } from './optimizer.js';
-import { changeLabel, modeChip, sectionHead, table } from './sim-parts.js';
+import { changeLabel, modeChip, sectionHead, table, whereFrom } from './sim-parts.js';
 import { thread } from '../../common/thread.js';
 import { money } from '../../common/api.js';
 import {
@@ -115,7 +115,7 @@ export function renderSim(state, actions) {
     results && sim.effective.operations.problem && h('p', { class: 'ag-sim-stale is-target', role: 'status' }, icon('triangle-alert', 15), h('span', {}, sim.effective.operations.problem)),
     stale && h('p', { class: 'ag-sim-stale', role: 'status' }, icon('info', 15), h('span', {}, 'The settings changed since these shifts ran.'), h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, onclick: () => actions.simExperiment() }, icon('refresh-ccw', 14), 'Run them again')),
     tabBar(state, sim, results, tab),
-    panel('overview', results && [kpiBand(results, sim), nextSteps(state, sim, results, actions), diagnostics(results, sim), trialsList(sim)]),
+    panel('overview', results && [kpiBand(results, sim), whereFrom(sim.overview.source, { result: 'overview', state, sim, actions }), nextSteps(state, sim, results, actions), diagnostics(results, sim), trialsList(sim)]),
     panel('twin', results && h('div', { class: 'ag-sim-stage', id: 'ag-sim-twin' }, theatreView(state, sim, results, actions))),
     panel('lab', analystSection(state, sim, results, actions), labSection(state, sim, results, actions, { jumpTo })),
     panel('optimizer', optimizerSection(state, sim, actions, { jumpTo })),
@@ -629,6 +629,7 @@ function reportCard(state, sim, results, analyst, actions) {
         entry.label && changeLabel(entry.label, entry.labelWhy),
         state.build.versions && buildButton(state, entry, actions, jumpTo)))),
       h('button', { type: 'button', class: 'ag-ver-from', onclick: () => { state.simPicked = tried.filter((entry) => entry.comparable).slice(0, 4).map((entry) => entry.id); actions.repaint(); jumpTo('ag-sim-lab'); } }, icon('git-compare-arrows', 13), 'Compare them side by side')),
+    whereFrom(analyst.source, { result: 'analyst', state, sim, actions }),
     compact && h('details', { class: 'ag-sim-table-view', open: true },
       h('summary', {}, icon('layout-grid', 13), 'The numbers it was written from'),
       h('div', { class: 'ag-sim-table-scroll' }, table(['Scenario', 'Good a shift', ...(exact ? [] : ['95 % range']), 'Against the base', 'Contribution', 'Payback', ''], compact.scenarios.map((s) => [

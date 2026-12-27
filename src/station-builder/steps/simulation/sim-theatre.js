@@ -651,6 +651,7 @@ class Theatre {
         fact('Scenario', this.pick.b ? `${names.view === 'A' ? names.a : names.b} (${names.view})` : names.a),
         this.pick.b && fact('Against', `${names.view === 'A' ? names.b : names.a} (${names.other})`),
         this.exact ? fact('Shift', 'Exact shift', 'Worked out from the averages: the same every time') : fact('Shift', `#${seed}${standing ? ` · ${standing.which ? `${WHICH.find((w) => w.id === standing.which).label.toLowerCase()} of ${standing.of}` : `#${standing.rank} of ${standing.of}`}` : ''}`, 'The shift\'s seed: the luck it runs on, the same for A and B'),
+        this.sim?.version && fact('Line version', this.sim.version.name),
         fact('Length', `${clock(tl.end, tl.start)} · ${num(tl.final.shift.plannedSeconds / 60)} planned min`),
         breaks.length > 0 && fact('Breaks', breaks.map((b) => `${b.name} ${clock(b.start, tl.start).slice(0, 5)}`).join(', ')),
         tl.target && fact('Target', `${num(tl.target)} good units`),

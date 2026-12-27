@@ -83,6 +83,8 @@ export function renderSpec(state, actions, { doc = null, embedded = false } = {}
     s.problems.length > 0 && h('div', { class: 'ag-banner is-danger', role: 'alert' }, icon('circle-alert', 16),
       h('div', {}, h('p', {}, h('strong', {}, embedded ? 'The checks found problems in this station. ' : 'The checks found problems, so it cannot be approved yet. '), 'Ask the Spec writer to fix them.'), h('ul', {}, s.problems.map((p) => h('li', {}, p))))),
 
+    !embedded && checksNote(s.checked),
+
     !embedded && s.proposal && pendingCard(s, state, actions),
     !embedded && changing && !approved && h('div', { class: 'ag-change' }, thread(specThread(s).slice(-8), state, { placeholder: 'Say what to change, e.g. "make it faster: one unit every 15 seconds"', onSend: actions.specChange, typing: 'specWriter', suggestion: s.suggestion, draftKey: 'specDraft' })),
 
@@ -347,6 +349,16 @@ function detailsTab(spec) {
 }
 
 // ---------- history and changes ----------
+
+/** How the documents got through the checks: what was sent back and put right, or needs you. */
+export function checksNote(checked) {
+  if (!checked?.documents) return null;
+  const { documents, clean, repaired, person, notes } = checked;
+  const said = [clean && `${clean} right the first time`, repaired && `${repaired} put right after the checks sent ${repaired === 1 ? 'it' : 'them'} back`, person && `${person} waiting for you`].filter(Boolean).join(', ');
+  return h('details', { class: 'ag-checked', open: person > 0 },
+    h('summary', {}, icon('list-checks', 14), `How the checks went: ${documents} document${documents === 1 ? '' : 's'} written or changed, ${said}.`),
+    notes.length ? h('ul', {}, notes.map((note) => h('li', {}, note))) : h('p', {}, 'Nothing had to be sent back.'));
+}
 
 export function historyMenu(s, state, actions, approved) {
   const current = s.current.meta.revision;

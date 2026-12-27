@@ -25,6 +25,9 @@ in short:
                     from comparing with a run without breakdowns: twinsim/experiment.py);
                     running cost = planned hours × the running cost per hour, stopped or not;
                     profit = contribution − running cost − downtime cost, each counted once
+- unit balance      in the line at the start + started = good + scrapped + still in the line at
+                    the end. What is still in the line is counted by following each unit from place
+                    to place, not by subtracting, so a unit a model loses or makes twice shows
 - energy            each station's power while it works × its working hours, when every station's
                     power is known (powerKw); else none, never a guess
 """
@@ -97,6 +100,37 @@ def _bottleneck_share(active, windows, end):
             share[best] += b - a
     total = sum(end - begin for begin, end in windows)
     return {s: _r(share[s] / total if total > 0 else 0.0) for s in stations}
+
+
+def unit_balance(log, start=None, end=None):
+    """Every unit accounted for between two moments (the whole run without them):
+    {'before', 'started', 'good', 'scrapped', 'inLine', 'ok'}."""
+    place = {}  # unit -> the station, belt or supply it is at; a unit that left the line has none
+    count = {'before': 0, 'started': 0, 'good': 0, 'scrapped': 0}
+    counting = start is None
+    ends = {'release': 'started', 'exit': 'good', 'reject': 'scrapped'}
+    for event in log['events']:
+        kind, t, unit = event['kind'], event['t'], event.get('unit')
+        if not counting and t >= start - EPS:
+            counting, count['before'] = True, len(place)
+        if end is not None and t > end + EPS:
+            break
+        if counting and kind in ends:
+            count[ends[kind]] += 1
+        if kind in ('release', 'arrive', 'leave'):
+            place[unit] = event.get('belt') or event['station']
+        elif kind in ('exit', 'reject'):
+            place.pop(unit, None)
+    if not counting:
+        count['before'] = len(place)
+    count['inLine'] = len(place)
+    count['ok'] = count['before'] + count['started'] == count['good'] + count['scrapped'] + count['inLine']
+    return count
+
+
+def balance_text(b):
+    before = f"{b['before']} in the line at the start + " if b['before'] else ''
+    return f"{before}{b['started']} started {'=' if b['ok'] else 'is not'} {b['good']} good + {b['scrapped']} scrapped + {b['inLine']} still in the line"
 
 
 def kpis(log, params):
@@ -257,6 +291,7 @@ def kpis(log, params):
             'attainment': _r(_ratio(good, target)) if target else None,
             'hit': (good >= target) if target else None,
         },
+        'units': unit_balance(log, start, end),
         'throughputPerHour': _r(good / (planned / 3600) if planned > 0 else 0.0),
         'oee': {
             'oee': _r(oee), 'availability': _r(availability), 'performance': _r(performance), 'quality': _r(quality),
@@ -299,6 +334,7 @@ def kpi_table(log, k):
     lines = [
         f"{log['name']} · one shift ({hours:g} h working) · scenario {log['scenario']} · seed {log['seed']}",
         f"output {out['good']} good, {out['scrap']} scrap{target}",
+        f"units: {balance_text(k['units'])}",
         f"throughput {k['throughputPerHour']}/h · WIP mean {k['wip']['mean']}, max {k['wip']['max']} · lead time mean {k['leadTime']['mean']} s, p95 {k['leadTime']['p95']} s",
         f"OEE {_pct(oee['oee'])} = availability {_pct(oee['availability'])} × performance {_pct(oee['performance'])} × quality {_pct(oee['quality'])} (at {names[oee['bottleneck']]}, ideal {oee['idealCycle']} s)",
         f"losses (units): capacity {losses['capacity']:.1f} − breakdowns {losses['breakdowns']:.1f} − starved {losses['starved']:.1f} − blocked {losses['blocked']:.1f} − speed {losses['speed']:.1f} − after bottleneck {losses['afterBottleneck']:.1f} = {losses['good']} good",

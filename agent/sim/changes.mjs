@@ -415,11 +415,15 @@ export function joinDocs(docs) {
   return docs;
 }
 
-/** What the checks say of a whole set of documents: ['Line: …', 'ST2: …'], empty when all is well. */
-export function docProblems({ lineSpec, stationSpecs }) {
+/**
+ * What the checks say of a whole set of documents: ['Line: …', 'ST2: …'], empty when all is well. A
+ * target the line can't reach counts only when it is what was `asked` for: a change that puts the old
+ * target out of reach can be right, and the Simulation page says so.
+ */
+export function docProblems({ lineSpec, stationSpecs }, { asked = false } = {}) {
   const said = ({ path, message }) => `${path || '/'}: ${message}`;
   return [
-    ...validateLineSpec(lineSpec, { stations: stationSpecs }).errors.map((error) => `Line: ${said(error)}`),
+    ...validateLineSpec(lineSpec, { stations: stationSpecs }).errors.filter(({ path }) => asked || !path.startsWith('/production/')).map((error) => `Line: ${said(error)}`),
     ...lineSpec.stations.flatMap(({ id, code }) => (stationSpecs[id] ? validateSpec(stationSpecs[id]).errors.map((error) => `${code}: ${said(error)}`) : [])),
   ];
 }
@@ -441,7 +445,7 @@ export function applyChanges(docs, changes) {
       const { meta } = next.stationSpecs[change.target] ?? {};
       if (meta) meta.notes = [...(meta.notes ?? []), `Changed later: ${text}.`];
       // What the document writer still has to finish can't be checked yet.
-      const broken = writer ? [] : docProblems(next).filter((problem) => !had.has(problem));
+      const broken = writer ? [] : docProblems(next, { asked: change.target === 'line' }).filter((problem) => !had.has(problem));
       if (broken.length) throw new Refused(`${text} doesn't work: ${broken[0].replace(/^(\w+): \/\S*: /, '$1: ')}`);
       current = next;
       return { change: { ...change, from }, text, label, why, ...(writer ? { writer } : {}) };

@@ -44,6 +44,15 @@ describe('changes to numbers', () => {
     expect(spec.meta.notes.at(-1)).toContain('ST3 scrap: 5 % → 10 %');
   });
 
+  it('refuses a target no shift reaches when it is asked for, not one that a slower station leaves behind', () => {
+    expect(one(toy, { target: 'line', field: 'targetPerShift', to: 5000 }).result).toMatchObject({ refused: true, why: expect.stringMatching(/more than this line could ever make.*To fix it: lower the target to 1800 or less/) });
+    const { docs } = applyChanges(toy, [{ target: 'line', field: 'targetPerShift', to: 1790 }]);
+    expect(docProblems(docs)).toEqual([]);
+    docs.lineSpec.production.targetPerShift = 1900;
+    expect(docProblems(docs)).toEqual([]);
+    expect(docProblems(docs, { asked: true })).toEqual([expect.stringContaining('/production/targetPerShift')]);
+  });
+
   it('refuses in words: the same value, a stale one, one out of range, an unknown station, scrap with nowhere to go', () => {
     const why = (change) => one(toy, change).result;
     expect(why({ target: CHECK, field: 'scrapRate', to: 0.05 })).toMatchObject({ refused: true, label: 'no', why: 'That is what it is already.' });

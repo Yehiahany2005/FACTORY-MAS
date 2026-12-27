@@ -1,8 +1,12 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from './line-spec.schema.json';
 import { linkProblems } from './lineLinks.js';
+import { mostPerShift } from './rates.js';
 import { resolvePointer } from './validateSpec.js';
+import { fitsOn, layoutOptions, layoutStations } from './lineLayout.js';
 import { LINE_TEMPLATES, layoutLine } from '../station/kit/LineLayout.js';
+
+export { bufferAfter, fitsOn, footprintBox, layoutOptions, layoutStations } from './lineLayout.js';
 
 /*
  * Checks a line spec (line-spec.schema.json; D40, docs/architecture/STATION_BUILDER_AGENT.md section 26) in
@@ -43,7 +47,8 @@ export function validateLineSpec(line, { stations = null } = {}) {
     return { valid: false, errors, warnings };
   }
   const report = {
-    error: (path, message) => errors.push({ path, message }),
+    // `fix`: what to do about it, kept apart as well so it can be counted (step 6.4).
+    error: (path, message, fix = null) => errors.push({ path, message: fix ? `${message}. To fix it: ${fix}` : message, ...(fix ? { fix } : {}) }),
     warn: (path, message) => warnings.push({ path, message }),
   };
   checkIds(line, report);
@@ -102,7 +107,7 @@ function checkChain(line, { error, warn }) {
     if (i === 0 && station.takes !== first) error(`${at}/takes`, `the first station must take the product's first stage, '${first}' (it takes '${station.takes}')`);
     if (i > 0) {
       const before = line.stations[i - 1];
-      if (station.takes !== before.gives) error(`${at}/takes`, `${station.code} takes '${station.takes}', but ${before.code} before it gives '${before.gives}'`);
+      if (station.takes !== before.gives) error(`${at}/takes`, `${station.code} takes '${station.takes}', but ${before.code} before it gives '${before.gives}'`, `let ${before.code} give '${station.takes}', or ${station.code} take '${before.gives}'`);
     }
   });
   const last = line.stations.at(-1);
@@ -151,7 +156,7 @@ function checkLinks(line, stations, { error }) {
   });
   linkProblems({ stations: line.stations, links: [...links.values()] })
     .filter(({ kind }) => ['loop', 'unknown'].includes(kind))
-    .forEach(({ message }) => error('/stations', message));
+    .forEach(({ message, fix }) => error('/stations', message, fix));
 }
 
 function checkStationSpecs(line, stations, { error }) {
@@ -185,8 +190,8 @@ function checkStationSpecs(line, stations, { error }) {
     const neighbour = (side, expected, stage) => {
       const actual = spec.connections?.[side] ?? null;
       if (!expected && actual) error(at, `${name} has connections.${side} '${actual.station}', but it is the ${side === 'upstream' ? 'first' : 'last'} station of the line (null)`);
-      if (expected && actual?.station !== expected.id) error(at, `${name} must have connections.${side}.station '${expected.id}' (${expected.code}); it has ${actual ? `'${actual.station}'` : 'none'}`);
-      if (expected && actual && actual.stage !== stage) error(at, `${name}'s connections.${side}.stage is '${actual.stage}'; the product crosses there at '${stage}'`);
+      if (expected && actual?.station !== expected.id) error(at, `${name} must have connections.${side}.station '${expected.id}' (${expected.code}); it has ${actual ? `'${actual.station}'` : 'none'}`, `join it to '${expected.id}'`);
+      if (expected && actual && actual.stage !== stage) error(at, `${name}'s connections.${side}.stage is '${actual.stage}'; the product crosses there at '${stage}'`, `use '${stage}' there`);
     };
     neighbour('upstream', before, entry.takes);
     neighbour('downstream', after, entry.gives);
@@ -203,40 +208,23 @@ function checkStationSpecs(line, stations, { error }) {
   });
 }
 
-/** A footprint of any shape (station-spec.schema.json) as the box layoutLine() places. */
-export function footprintBox(footprint) {
-  if (footprint?.shape === 'rectangle') return { center: footprint.center, size: footprint.size };
-  if (footprint?.shape === 'circle') return { center: footprint.center, size: [2 * footprint.radius, 2 * footprint.radius] };
-  if (footprint?.shape === 'polygon') {
-    const xs = footprint.points.map((point) => point[0]);
-    const zs = footprint.points.map((point) => point[1]);
-    const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-    return { center: [(minX + maxX) / 2, (minZ + maxZ) / 2], size: [maxX - minX, maxZ - minZ] };
+/** The smallest gap (to 10 cm) at which these stations stand clear of each other, or null when none does. */
+function roomierGap(placed, options) {
+  const from = options.gap ?? 1.2;
+  for (let more = 1; more <= 80; more += 1) {
+    const gap = Math.round((from + more / 10) * 10) / 10;
+    if (!layoutLine(placed, { ...options, gap, gaps: (options.gaps ?? []).map((own) => (own === null ? null : Math.max(own, gap))) }).problems.length) return gap;
   }
   return null;
 }
 
-/** The line's stations as layoutLine() takes them: { footprint, input, output } in station frames. */
-export function layoutStations(line, stations) {
-  return line.stations.map((entry) => {
-    const spec = stations[entry.id];
-    return { footprint: footprintBox(spec.layout?.footprint), input: spec.layout?.ports?.input, output: spec.layout?.ports?.output };
-  });
+/** A target the user gave that no shift of this line could reach, even without a stop or a reject. */
+function checkTarget(line, stations, { error }) {
+  const target = line.production?.targetPerShift;
+  const most = target ? mostPerShift(line, stations) : null;
+  if (!most || target <= most.units) return;
+  error('/production/targetPerShift', `${target} good units a shift is more than this line could ever make: ${most.code} ${most.name} takes ${most.seconds} s a unit, so ${most.minutes} working minutes give at most ${most.units}`, `lower the target to ${most.units} or less, make ${most.code} faster (at most ${Math.floor((most.minutes * 600) / target) / 10} s a unit) or give it a second machine, or make the shift longer`);
 }
-
-/** The layout options of a line spec, as layoutLine() takes them. */
-export function layoutOptions(line) {
-  const { template, gap, radius, aisle, turnAfter } = line.layout;
-  // A belt with a length of its own (line.buffers): one entry per belt, null for the usual gap.
-  const gaps = line.stations.slice(0, -1).map((station) => bufferAfter(line, station.id)?.gap ?? null);
-  return { template, gap, radius, aisle, ...(turnAfter === undefined ? {} : { turnAfter }), ...(gaps.some((own) => own !== null) ? { gaps } : {}) };
-}
-
-/** What the line spec says about the belt that leaves this station, or null. */
-export const bufferAfter = (line, id) => (line.buffers ?? []).find((buffer) => buffer.after === id) ?? null;
-
-/** How many products fit on a belt of this length (ProductionLine counts the same way). */
-export const fitsOn = (length, pitch) => Math.max(1, Math.floor(length / pitch + 1e-9));
 
 /**
  * Lays the stations out by the template (the same code the line runs) and reports what the
@@ -246,10 +234,15 @@ export const fitsOn = (length, pitch) => Math.max(1, Math.floor(length / pitch +
  */
 function checkLayout(line, stations, { error }) {
   const placed = layoutStations(line, stations);
+  // Without a layout the target can still be checked, so it comes first.
+  checkTarget(line, stations, { error });
   const missing = line.stations.filter((entry, i) => !placed[i].footprint || !placed[i].input || !placed[i].output);
   if (missing.length) return error('/layout', `can't lay the line out: ${missing.map((entry) => entry.code).join(', ')} ${missing.length === 1 ? 'has' : 'have'} no footprint or ports yet`);
-  const result = layoutLine(placed, layoutOptions(line));
-  result.problems.forEach((problem) => error('/layout', `the ${line.layout.template} layout doesn't work: ${problem}`));
+  const options = layoutOptions(line);
+  const result = layoutLine(placed, options);
+  const room = result.problems.some((problem) => /overlap|clear of/.test(problem)) ? roomierGap(placed, options) : null;
+  result.problems.forEach((problem) => error('/layout', `the ${line.layout.template} layout doesn't work: ${problem}`, !/overlap|clear of/.test(problem) ? null
+    : room ? `set the gap between stations to at least ${room} m, or make their footprints smaller` : 'make their footprints smaller or keep their belts inside them, or try another template'));
   (line.buffers ?? []).forEach(({ after, capacity }, i) => {
     const index = line.stations.findIndex((station) => station.id === after);
     const join = result.joins[index];

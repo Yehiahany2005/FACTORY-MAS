@@ -801,7 +801,7 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
     // A target of yours above what the slowest station could ever make is refused, by name.
     const high = (target) => checkSettings({ operations: { lengthHours: 8, breaks: [{ name: 'Break', afterHours: 4, minutes: 30 }], shiftsPerWeek: 10, start: 'empty', target } }, params).problems;
     expect(high(1800)).toEqual([]);
-    expect(high(1801)).toEqual(['A target of 1801 is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so the 450 working minutes of a shift give at most 1800.']);
+    expect(high(1801)).toEqual(['A target of 1801 is more than this line could ever make: ST3 Check wheels takes 15 s a unit, so the 450 working minutes of a shift give at most 1800. Set at most 1800, or make ST3 faster.']);
     expect(bad.problems).toEqual([
       'C: it starts inside the shift (after more than 0 and less than 8 hours).',
       'B starts before A ends.',

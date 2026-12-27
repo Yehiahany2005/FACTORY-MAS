@@ -39,6 +39,21 @@ built, and changes it when the user asks (D12). See `docs/architecture/STATION_B
 | `spec-writer.test.mjs` | Unit tests (`npm test`), with a fake model. |
 | `json-hook.mjs`, `register-json.mjs` | Let plain Node import the validator, which imports its schema the Vite way. |
 
+## When the checks refuse something
+
+A refusal names the place, the reason and a way out ("To fix it: …"). The checks send a document back
+at most `MAX_REPAIRS` (3) times, then it waits for a person: it can't be approved. `attempts.mjs`
+records each write and change (what was found, how many repairs and retries, and whether it ended
+`clean`, `repaired` or with a `person`); the build keeps them (`spec.attempts`) and the Documents
+step shows them under "How the checks went".
+
+| Refused | Where |
+|---|---|
+| two rates for one station (the interval it is accepted at, and its simulated phases, over 10 % apart) | `src/spec/validateSpec.js` |
+| a phase faster than the machine's own steps, times out of order, repairs longer than the time between breakdowns, a scrap rate of 1 | `src/spec/validateSpec.js` |
+| overlapping stations, a line off its floor, a target no shift reaches (`src/spec/rates.js`) | `src/spec/validateLineSpec.js` |
+| missing links, loops, stages that don't fit | `src/spec/lineLinks.js` |
+
 ## Running it
 
 Signed in like the pilot (`agent/pilot/README.md`: a `claude setup-token` token in

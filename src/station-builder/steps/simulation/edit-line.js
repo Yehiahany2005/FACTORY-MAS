@@ -5,7 +5,8 @@
 // below, where one is made the default (with a reason), and going back is the same button.
 import { h, icon, notice } from '../../common/dom.js';
 import { modeOf } from './sim-model.js';
-import { changeLabel } from './sim-parts.js';
+import { changeLabel, whereFrom } from './sim-parts.js';
+import { PICTURES, matchGroups, matchVerdict } from './source-model.js';
 import { compareRows, nameOf, nextOf, partOf, shown, typed } from './versions-model.js';
 
 const when = (at) => (at ? new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
@@ -31,7 +32,8 @@ export function editSection(state, sim, actions, { openTwin }) {
         h('button', { type: 'button', class: 'ag-sim-next-card', onclick: openTwin }, icon('boxes', 16),
           h('span', {}, h('b', {}, 'Change how it looks'), h('small', {}, 'Click a machine in the 3D view. What you save there becomes a version too')))),
       draft ? draftCard(state, sim, versions, next, actions) : emptyCard(versions)),
-    versionList(state, sim, versions, actions));
+    versionList(state, sim, versions, actions),
+    matching(state, sim, actions));
 }
 
 function emptyCard(versions) {
@@ -171,7 +173,7 @@ function testCard(draft, sim) {
     h('h4', {}, 'The test'),
     test.checks.length > 0 && h('ul', { class: 'ag-ver-checks' }, test.checks.map((check) => h('li', { class: check.ok ? 'is-ok' : 'is-fail' }, icon(check.ok ? 'circle-check' : 'circle-x', 15), h('b', {}, check.name), h('span', {}, check.text)))),
     test.status === 'failed' && h('p', { class: 'ag-sim-error', role: 'alert' }, test.why),
-    test.diff?.mismatches > 0 && h('ul', { class: 'ag-ver-lines' }, test.diff.rows.filter((row) => !row.ok).map((row) => h('li', {}, `${row.what}: document ${row.document}, SimPy ${row.simpy}, 3D ${row.scene}`))),
+    test.diff && matchTables(test.diff, test.diff.mismatches > 0),
     test.lostLooks?.length > 0 && h('p', { class: 'ag-sim-assumed' }, icon('triangle-alert', 16), h('span', {}, `${test.lostLooks.join(' and ')} ${test.lostLooks.length > 1 ? 'were' : 'was'} built again, so the look you saved for ${test.lostLooks.length > 1 ? 'them' : 'it'} in the Part editor is gone from this version.`)),
     !stale && compareTable(test.compare, sim.runMode));
 }
@@ -187,7 +189,31 @@ function compareTable(compare, mode) {
       h('thead', {}, h('tr', {}, ['', 'Before', 'This version', 'Difference'].map((head) => h('th', {}, head)))),
       h('tbody', {}, shownIn.rows.map((row) => h('tr', {}, h('th', { scope: 'row' }, row.name),
         h('td', {}, row.before, row.range && h('small', {}, row.range[0])), h('td', {}, row.after, row.range && h('small', {}, row.range[1])),
-        h('td', { class: `is-${row.tone}` }, row.difference)))))));
+        h('td', { class: `is-${row.tone}` }, row.difference)))))),
+    whereFrom(compare[mode]?.source));
+}
+
+/** The matching report: every comparison, group by group, what differs marked and first. */
+function matchTables(report, open = false) {
+  const groups = matchGroups(report);
+  if (!groups.length) return null;
+  return h('details', { class: 'ag-match-all', open }, h('summary', {}, `Every comparison (${report.rows.length})`),
+    groups.map((group) => h('section', {}, h('h4', {}, group.name, group.bad > 0 ? h('em', { class: 'is-bad' }, `${group.bad} differ${group.bad === 1 ? 's' : ''}`) : h('em', {}, `${group.rows.length} match`)),
+      h('div', { class: 'ag-sim-table-scroll' }, h('table', { class: 'ag-sim-table ag-match' },
+        h('thead', {}, h('tr', {}, ['', ...PICTURES.map(([, name]) => name)].map((name) => h('th', { scope: 'col' }, name)))),
+        h('tbody', {}, group.rows.map((row) => h('tr', { class: row.ok ? '' : 'is-bad' }, h('th', { scope: 'row' }, icon(row.ok ? 'check' : 'x', 12), row.what), row.cells.map((cell) => h('td', {}, cell || h('span', { class: 'ag-match-none', title: 'This stage doesn\'t say it' }, '–')))))))))));
+}
+
+/** The line in use at every stage: is it one line in its documents, parameters, simulation and 3D? */
+function matching(state, sim, actions) {
+  const report = sim.matching?.version.n === sim.version.n ? sim.matching : null;
+  const verdict = matchVerdict(report);
+  return h('div', { class: 'ag-ver-list', id: 'ag-sim-matching' },
+    h('h3', {}, icon('git-compare-arrows', 15), 'Is it the same line at every stage?'),
+    h('p', { class: 'ag-ver-hint' }, `Compares ${sim.version.name === 'Original' ? 'the line as built' : sim.version.name} in its documents, the simulation's parameters, a run of its model, and the 3D line: ids, links, capacities, units and counts.`),
+    verdict && h('p', { class: `ag-match-verdict is-${verdict.ok ? 'ok' : 'bad'}`, role: 'status' }, icon(verdict.ok ? 'circle-check' : 'circle-x', 16), verdict.text),
+    report && matchTables(report, report.mismatches > 0),
+    h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, onclick: () => actions.simMatch() }, icon('play', 13), report ? 'Compare again' : 'Compare them'));
 }
 
 function draftActions(state, draft, next, actions) {

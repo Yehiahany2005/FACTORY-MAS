@@ -26,6 +26,7 @@ import path from 'node:path';
 import { Conversation, clarifierPrompt, turnSchema } from '../clarifier/conversation.mjs';
 import { TOPIC_TITLES, stationBrief, upgradeBrief, upgradeTurn } from '../clarifier/brief.mjs';
 import { maxQuestions } from '../clarifier/checklist.mjs';
+import { attemptText, countAttempts } from '../spec-writer/attempts.mjs';
 import { checkSpec } from '../spec-writer/checks.mjs';
 import { describeChanges, diffSpecs, labelFor, parsePointer } from '../spec-writer/patch.mjs';
 import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
@@ -50,6 +51,8 @@ const readText = (file) => {
   try { return readFileSync(file, 'utf8'); } catch { return null; }
 };
 const MAX_EVENTS = 240;
+/** Records kept of how a build's documents got through the checks. */
+const MAX_ATTEMPTS = 80;
 
 export class BusyError extends Error {}
 
@@ -243,6 +246,8 @@ export class Pipeline {
 
   /** The calls a writer made since `from`, into the ledger. */
   ledgerCalls(build, writer, from, record = build.spec) {
+    // How each document got through the checks, kept for the page and for step 6.4.
+    record.attempts = [...(record.attempts ?? []), ...writer.attempts.splice(0)].slice(-MAX_ATTEMPTS);
     writer.log.slice(from).forEach((call) => {
       record.costUsd += call.costUsd ?? 0;
       this.ledger(build, { role: 'specWriter', what: call.purpose, model: record.runsOn === 'mock' ? `mock:${record.mock ?? 'rules'}` : record.model, effort: record.effort, runsOn: record.runsOn, costUsd: call.costUsd ?? 0, ms: call.ms ?? 0 });
@@ -620,6 +625,22 @@ export class Pipeline {
     const sim = this.simulation(build);
     sim.ready();
     return this.job(build, 'analyst', 'Reading what you want', () => sim.optimizeWords(body));
+  }
+
+  /** A kept result run again, to see whether it gives the same numbers. */
+  simRecheck(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    return this.job(build, 'experiment', 'Running it again', () => sim.recheck(body));
+  }
+
+  /** The line in use compared at every stage: documents, params, SimPy run and 3D. */
+  simMatch(build) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.ready();
+    return this.job(build, 'experiment', 'Comparing the line at every stage', () => sim.match());
   }
 
   /** Not a job: it is pressed while the search is one. */
@@ -1068,6 +1089,7 @@ export function view(build) {
       thread: spec.thread,
       message: spec.message,
       repairs: spec.repairs ?? 0,
+      checked: { ...countAttempts(spec.attempts ?? []), notes: (spec.attempts ?? []).map(attemptText).filter(Boolean).slice(-6) },
       costUsd: spec.costUsd,
       approvedAt: spec.approvedAt,
       suggestion: spec.runsOn === 'mock' && spec.current && spec.current.meta.status !== 'approved' ? mockSpecSuggestion(spec.mock, spec.mockCursor ?? 0) : null,

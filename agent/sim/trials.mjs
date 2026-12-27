@@ -101,10 +101,14 @@ export function writeTrial(trial, { dir = TRIALS } = {}) {
   return file;
 }
 
-/** Where two results differ, as pointers (the first few say enough). */
-function differencesOf(a, b, at = '') {
+/**
+ * Where a saved result and a new one differ, as pointers. A field the saved one doesn't have is one
+ * the program learned to write since, not another number, so it isn't a difference.
+ */
+export function differencesOf(a, b, at = '') {
   if (a && b && typeof a === 'object' && typeof b === 'object') {
-    return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((key) => differencesOf(a[key], b[key], `${at}/${key}`));
+    if (Array.isArray(a) && a.length !== b.length) return [`${at}: ${a.length} → ${b.length} entries`];
+    return Object.keys(a).flatMap((key) => differencesOf(a[key], b[key], `${at}/${key}`));
   }
   // === as well: a file has no −0, so a saved 0 and a fresh −0 are the same number.
   return a === b || Object.is(a, b) ? [] : [`${at}: ${JSON.stringify(a)} → ${JSON.stringify(b)}`];

@@ -82,7 +82,8 @@ Simulation step's `sim/settings`, `sim/experiment`, `sim/what-if { changes, upgr
 `sim/upgrade { id, price, amount, powerKw, equipment, source | reset }` or `{ paybackLimit }`,
 `sim/trial { name, notes, result | optimizer }` (one result of the list, the Optimizer's winner, or the overview without them),
 `sim/optimize { settings, version }`, `sim/optimize/stop`, `sim/optimize/words { text | accept }` and
-`sim/optimize/upgrade { id }` (the Optimizer), `sim/analyst/message`,
+`sim/optimize/upgrade { id }` (the Optimizer), `sim/recheck { result }` (a result run again and compared),
+`sim/match` (the matching report of the line in use), `sim/analyst/message`,
 `sim/analyst/run` and `sim/analyst/restart`; batch 8's `sim/save { name, scenario | set }` and
 `sim/forget { id }` for saved scenarios, in `simulation.mjs`; line versions, in `versions.mjs`:
 `version/edit { changes | set }`, `version/request { text }`, `version/accept`, `version/reject`,

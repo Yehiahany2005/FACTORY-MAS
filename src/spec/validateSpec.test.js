@@ -106,7 +106,7 @@ describe('cross-checks', () => {
       spec.simulation.phases[1].min = 40;
       spec.simulation.phases[1].typical = 41;
     });
-    expect(errorAt(result, '/simulation/phases/1/min').message).toBe("40 s is faster than the 3D cycle's work steps (43.00 s)");
+    expect(errorAt(result, '/simulation/phases/1/min').message).toBe("40 s is faster than the 3D cycle's work steps (43.00 s). To fix it: use at least 43.00 s, or shorten those steps");
   });
 
   it('find equipment outside the footprint, and envelopes that overhang it', () => {

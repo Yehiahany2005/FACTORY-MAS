@@ -36,7 +36,7 @@ function version(name, changes) {
 /** The comparison and the 3D run in a process of their own, as the server does it. */
 function look(folder, name) {
   const [json, twin] = [path.join(work, `${name}.json`), path.join(work, `${name}.twin.json`)];
-  execFileSync('node', ['--no-warnings', '--import', './agent/spec-writer/register-json.mjs', 'scripts/layout-diff.mjs', folder, '--json', json, '--twin-out', twin], { cwd: REPO, stdio: 'pipe' });
+  execFileSync('node', ['--no-warnings', '--import', './agent/spec-writer/register-json.mjs', 'scripts/layout-diff.mjs', folder, '--no-sim', '--json', json, '--twin-out', twin], { cwd: REPO, stdio: 'pipe' });
   return { diff: JSON.parse(readFileSync(json, 'utf8')), twin };
 }
 
@@ -59,7 +59,7 @@ describe('a version of the toy car line', () => {
     expect(missing).toEqual([]);
     const { diff, twin } = look(to, name);
     expect(diff.rows.filter((row) => !row.ok)).toEqual([]);
-    expect(diff).toMatchObject({ mismatches: 0, checked: 'document, SimPy and 3D' });
+    expect(diff).toMatchObject({ mismatches: 0, checked: 'documents, params and 3D' });
     expect((await runPython('summarize.py', [twin])).code).toBe(0);
     const model = path.join(work, `${name}.py`);
     writeFileSync(model, modelFor({ parentModel, before: lineSpec, after: after.lineSpec }).text);
@@ -94,7 +94,7 @@ describe('a version of the toy car line', () => {
   });
 });
 
-describe('the three-way comparison', () => {
+describe('the matching report', () => {
   it('finds a belt SimPy was told wrong and a scene that was built otherwise', () => {
     const loaded = loadLine(parent);
     const params = buildParams(loaded);
@@ -109,7 +109,37 @@ describe('the three-way comparison', () => {
     const params = buildParams(loaded);
     params.stations.pop();
     params.belts.pop();
-    expect(layoutDiff({ ...loaded, params }).rows.filter((row) => !row.ok).map((row) => row.what)).toEqual(['Stations, in order', 'Belts, in order']);
+    expect(layoutDiff({ ...loaded, params }).rows.filter((row) => !row.ok).map((row) => row.what)).toEqual(expect.arrayContaining(['Stations, in order', 'Belts, in order', 'Stations', 'Belts']));
+  });
+});
+
+describe('the matching report on a line with its model', () => {
+  const loaded = loadLine(parent);
+  const params = buildParams(loaded);
+  const nominal = JSON.parse(readFileSync(path.join(REPO, 'sim/models/toy-car-line-sonnet/nominal.log.json'), 'utf8'));
+  const twin = JSON.parse(readFileSync(path.join(REPO, 'sim/models/toy-car-line-sonnet/twin-nominal.log.json'), 'utf8'));
+  const wrong = (change) => {
+    const given = structuredClone({ params, log: nominal, twin });
+    change(given);
+    return layoutDiff({ ...loaded, ...given }).rows.filter((row) => !row.ok).map((row) => `${row.group}: ${row.what}`);
+  };
+
+  it('agrees with itself in every picture', () => {
+    const { rows, mismatches } = layoutDiff({ ...loaded, params, log: nominal, twin });
+    expect(mismatches).toBe(0);
+    expect([...new Set(rows.map((row) => row.group))]).toEqual(['IDs', 'Links', 'Capacities', 'Units', 'Counts']);
+  });
+
+  it.each([
+    ['an id', ({ params: p }) => { p.stations[1].id = 'someone-else'; }, 'IDs: Station ids'],
+    ['a link', ({ params: p }) => { p.belts[1].from = drill; }, 'Links: Belts, in order'],
+    ['a capacity', ({ params: p }) => { p.belts[1].capacity = 4; }, 'Capacities: ST2 → ST3: places'],
+    ['minutes for seconds', ({ params: p }) => { p.stations[0].phases.work.typical /= 60; }, 'Units: ST1: work (s)'],
+    ['a run in milliseconds', ({ log }) => { log.events.forEach((event) => { event.t *= 1000; }); }, 'Units: ST1: work (s)'],
+    ['a count', ({ log }) => { log.events = log.events.filter((event) => event.unit !== 20); }, 'Counts: Units in a run'],
+    ['a run that takes another way', ({ log }) => { log.events = log.events.filter((event) => event.station !== axle); }, 'IDs: Station ids'],
+  ])('finds %s that differs', (_name, change, row) => {
+    expect(wrong(change)).toContain(row);
   });
 });
 

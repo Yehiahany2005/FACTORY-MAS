@@ -6,7 +6,7 @@ import { cash, num } from './sim-model.js';
 import {
   SHOWN, buildBody, formOf, fourWay, freshRows, gainOf, leverGroups, progressOf, runnerRows, searchWords, splitOf, stagesOf, studyOf, verdictOf,
 } from './optimizer-model.js';
-import { changeLabel, modeChip, sectionHead } from './sim-parts.js';
+import { changeLabel, modeChip, sectionHead, whereFrom } from './sim-parts.js';
 
 const GOAL_ICON = { throughput: 'trending-up', profit: 'coins', leadTime: 'timer', energy: 'zap' };
 const VERDICT_ICON = { ok: 'circle-check', warn: 'triangle-alert', bad: 'circle-x' };
@@ -169,7 +169,8 @@ function winnerCard(state, sim, last, actions, jumpTo) {
       own && !stale && h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, title: 'The Analyst runs all the changes together and each alone, and says where the gain comes from', onclick: () => { jumpTo('ag-sim-analyst'); actions.simAsk('Explain the Optimizer\'s result: which of its changes makes the difference?'); } }, icon('bot', 13), 'Explain this result'),
       !stale && h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, title: 'Keeps the winner\'s fresh shifts with everything needed to run them again, as a file in results/trials', onclick: save }, icon('folder', 13), 'Save as trial'),
       state.build.versions && h('button', { type: 'button', class: 'ag-btn is-small is-primary', disabled: state.busy || Boolean(notHere), title: notHere ?? 'Puts these settings in a new version of the line, to test beside the one you have', onclick: () => actions.versionEdit(body).then((done) => { if (done) jumpTo('ag-sim-edit'); }) }, icon('pencil-ruler', 13), 'Build this version')),
-    changes.length > 0 && notHere && h('p', { class: 'ag-lab-refused' }, notHere));
+    changes.length > 0 && notHere && h('p', { class: 'ag-lab-refused' }, notHere),
+    whereFrom(last.source, { result: 'optimizer', state, sim, actions }));
 }
 
 function runners(result, sim, version) {
@@ -208,5 +209,6 @@ function fourSection(state, sim, last, actions) {
         h('thead', {}, h('tr', {}, ['', ...made.columns].map((text) => h('th', { scope: 'col' }, text)))),
         h('tbody', {}, made.rows.map((row) => h('tr', {}, h('th', { scope: 'row' }, row.name), row.cells.map((cell) => h('td', { class: `is-${cell.tone}` }, h('span', {}, cell.text), cell.difference && h('small', {}, cell.difference)))))))),
       splitOf(four, result.metric, currency) && h('p', { class: 'ag-opt-split' }, splitOf(four, result.metric, currency)),
+      whereFrom(four.source, { result: 'four', state, sim, actions }),
     ]);
 }

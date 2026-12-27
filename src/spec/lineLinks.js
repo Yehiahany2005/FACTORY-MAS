@@ -3,7 +3,7 @@
  * (validateLineSpec.js), the simulation (agent/sim/params.mjs, python.mjs) and the 3D line
  * (src/station/kit/Line.js), so a link one of them refuses is refused by all. Plain code.
  *
- *   linkProblems({ stations, links }) → [{ kind, message }]      empty when the chain is whole
+ *   linkProblems({ stations, links }) → [{ kind, message, fix }]      empty when the chain is whole
  *
  *   stations   in line order: [{ id, code?, takes?, gives? }]; the stages are compared when both
  *              ends of a link say them
@@ -13,9 +13,20 @@
  * twice, or two links out of or into one station), 'missing' (two neighbours nothing joins),
  * 'order' (a link that skips or goes back), 'stage' (the next station takes another stage).
  */
+
+/** What to do about each kind. */
+const FIXES = {
+  unknown: 'name a station of this line',
+  loop: 'let each station hand on to the next one only, and the last one to none',
+  duplicate: 'keep one belt between two stations',
+  missing: 'add the belt that joins them',
+  order: 'join each station to the one right after it',
+  stage: 'let the first give what the second takes',
+};
+
 export function linkProblems({ stations, links }) {
   const problems = [];
-  const add = (kind, message) => problems.push({ kind, message });
+  const add = (kind, message) => problems.push({ kind, message, fix: FIXES[kind] });
   const at = new Map(stations.map((station, index) => [station.id, index]));
   const name = (id) => stations[at.get(id)]?.code ?? id;
 

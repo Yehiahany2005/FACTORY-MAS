@@ -25,6 +25,7 @@
  *   extraChecks(spec) → [problem]   the line's cross-checks that concern this station
  */
 import { applyPatch, describeChanges, diffSpecs } from './patch.mjs';
+import { attemptOf } from './attempts.mjs';
 import { checkSpec, OWNED_PATHS } from './checks.mjs';
 
 export const MAX_REPAIRS = 3;
@@ -169,6 +170,8 @@ export class SpecWriter {
     this.proposal = null;
     /** Every model call, for the record: { purpose, costUsd, ms, usage, reply, parseError }. */
     this.log = [];
+    /** How each write and change got through the checks (attempts.mjs). */
+    this.attempts = [];
   }
 
   get costUsd() {
@@ -213,11 +216,17 @@ export class SpecWriter {
     return reply;
   }
 
+  attempted(stage, retries, { repairs, problems }) {
+    this.attempts.push(attemptOf({ doc: this.id ?? 'station', code: this.label ?? 'The station', stage, retries, repairs, problems }));
+  }
+
   /** Writes the first spec from the brief, then repairs it until the checks pass (or give up). */
   async write() {
     let spec = null;
     let message = '';
+    let retries = -1;
     for (let attempt = 0; attempt <= 1 && !spec; attempt += 1) {
+      retries += 1;
       const retry = attempt ? ` Your last reply was not one valid JSON object of the form {"message": "…", "spec": {…}} (${this.lastParseError ?? 'it had no "spec"'}): send it again in exactly that form, strict JSON (double quotes, no comments, no trailing commas, no text around it).` : '';
       const ask = this.line ? 'Write the station spec for this station of the line.' : 'Write the station spec for this brief.';
       const reply = await this.send('write', `${this.head()}\n\n${ask}${retry}`);
@@ -228,6 +237,7 @@ export class SpecWriter {
     }
     if (!spec) throw new Error('the spec writer returned no spec');
     const repaired = await this.repair(spec, { mode: 'write' });
+    this.attempted('write', retries, repaired);
     this.spec = repaired.spec;
     this.problems = repaired.problems;
     this.warnings = repaired.warnings;
@@ -289,8 +299,10 @@ export class SpecWriter {
     const allowed = patch.filter((operation) => !owned.includes(operation));
     let applied = applyPatch(before, allowed);
     let start = applied.document;
+    let retries = 0;
     if (applied.errors.length) {
       // Let the writer fix its own patch: the checker lists the failed operation.
+      retries = 1;
       const retry = await this.send('change-repair', `${this.head()}\n\n${wrap('current_spec', before)}\n\n${wrap('user_message', request)}\n\n${checkerMessage([`patch: ${applied.errors[0]}; nothing was applied. Send the whole patch again, fixed.`])}`);
       applied = applyPatch(before, Array.isArray(retry?.patch) ? retry.patch : []);
       start = applied.errors.length ? before : applied.document;
@@ -298,6 +310,7 @@ export class SpecWriter {
     const candidate = this.own(start, { revision: before.meta.revision, status: before.meta.status, before });
     candidate.meta.id = before.meta.id;
     const repaired = await this.repair(candidate, { mode: 'change', before });
+    this.attempted('change', retries, repaired);
     const changes = diffSpecs(before, repaired.spec);
     this.proposal = { request, spec: repaired.spec, problems: repaired.problems, warnings: repaired.warnings, changes, message };
     return {

@@ -155,7 +155,11 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     versions().keep({ reason: 'less space' });
     expect(existsSync(path.join(folders.drafts, line))).toBe(false);
     expect(kept(line).lineSpec.meta.status).toBe('approved');
-    expect(shown()).toMatchObject({ default: 1, draft: null, list: [{ n: 1 }, { n, reason: 'less space', test: { mismatches: 0 } }] });
+    expect(shown()).toMatchObject({ default: 1, draft: null, list: [{ n: 1 }, { n, reason: 'less space', test: { mismatches: 0, matching: { mismatches: 0, checked: 'documents, params, SimPy run and 3D' } } }] });
+    const { source } = shown().list[1].test.compare.seeds;
+    expect(source).toMatchObject({ line, version: { n }, mode: 'seeds', seeds: { first: 1, last: 30, count: 30 } });
+    expect(source.units.good + source.units.scrapped + source.units.inLine).toBe(source.units.started);
+    expect(existsSync(path.join(REPO, source.file))).toBe(true);
     expect(view(build).simulation).toMatchObject({ line: TOY, version: { n: 1 } });
 
     // What the user set stays with its station; what the version's document now says is dropped, in words.
@@ -174,6 +178,19 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     expect((await pipeline.lineSimLog(line))?.build).toBe(build.id);
     expect((await pipeline.lineSimLog(TOY))?.build).not.toBe(build.id);
     expect(view(build).simulation.overview.status).toBe('done');
+
+    // Its number followed back to its run: run again it is the same, and one report covers every stage.
+    const from = () => view(build).simulation.overview.source;
+    expect(from()).toMatchObject({ line, version: { n }, configuration: { set: {} }, shift: { plannedMinutes: 450 }, units: { started: expect.any(Number) } });
+    expect(readFileSync(path.join(REPO, from().file), 'utf8')).toContain('"results"');
+    await pipeline.simRecheck(build, { result: 'overview' });
+    expect(build.error).toBeNull();
+    expect(view(build).simulation.checked[from().run]).toMatchObject({ same: true, differences: [] });
+    await pipeline.simMatch(build);
+    expect(view(build).simulation.matching).toMatchObject({ version: { n }, mismatches: 0, error: null, checked: 'documents, params, SimPy run and 3D' });
+    await pipeline.simRecheck(build, { result: 'gone' });
+    expect(build.error?.message ?? build.error).toContain('run it again first');
+    build.error = null;
     pipeline.trialsDir = path.join(root, 'trials');
     pipeline.simTrial(build, { name: 'On the version' });
     const [trial] = readdirSync(pipeline.trialsDir);

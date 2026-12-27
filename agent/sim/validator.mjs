@@ -19,7 +19,8 @@
  *    places; (3) no belt or station over its capacity; (4) every unit through the stations in line
  *    order, each station's phases in order; (5) every phase within the spec's min..max (exactly
  *    typical in the nominal run, the distribution's mean in a deterministic one); (8) breakdowns and rejects only where params has them, each
- *    down repaired; (9) the run finishes; every station and belt used. The shift run also:
+ *    down repaired; (9) the run finishes; every station and belt used; (12) started = good +
+ *    scrapped + still in the line, where what is still there is counted from the places. The shift run also:
  *    (11) no station starts a new unit during a break, and nothing happens after the shift ends.
  * 4. (6) Determinism: seed A twice gives the same events, seed B other events when anything is
  *    random. The deterministic shift is the same for both seeds. (7) The bottleneck bound: steady throughput never above what the slowest station
@@ -226,6 +227,11 @@ export function checkLog(log, params, { run = 'run' } = {}) {
   });
   beltIds.forEach((id) => { if (!usedBelts.has(id)) add('belts', `${id} never carries a unit`); });
   order.forEach((id) => { if (downs.get(id)) add('breakdowns', `${stationOf.get(id).label ?? id} breaks down at ${downs.get(id).t} s and is never repaired`); });
+
+  // (12) The unit balance: what the counts leave over is what is really standing somewhere.
+  const inLine = where.size + [...onBelt.values()].reduce((sum, count) => sum + count, 0) + [...released].filter((unit) => !visits.has(unit)).length;
+  const [good, scrapped] = ['exit', 'reject'].map((kind) => log.events.filter((event) => event.kind === kind).length);
+  if (released.size !== good + scrapped + inLine) add('balance', `the units don't add up: ${released.size} started, but ${good} good + ${scrapped} scrapped + ${inLine} still in the line is ${good + scrapped + inLine}`);
 
   // (7) The bottleneck bound.
   const bound = throughputBound(params);

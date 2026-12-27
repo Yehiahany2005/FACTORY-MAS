@@ -250,6 +250,7 @@ describe('the writer loop', () => {
     expect(writer.spec.meta).toMatchObject({ status: 'draft', revision: 1 });
     expect(writer.spec.assumptions.every((assumption) => assumption.confirmed === false)).toBe(true);
     expect(writer.approvable).toBe(true);
+    expect(writer.attempts).toMatchObject([{ stage: 'write', retries: 0, repairs: 1, left: 0, outcome: 'repaired', found: expect.arrayContaining([expect.stringMatching(/two rates for one station/), expect.stringMatching(/^\/acceptance\/1\/check\/target: the brief settles 53.7 s/)]) }]);
   });
 
   it('keeps a spec it could not repair, but not as approvable', async () => {
@@ -262,6 +263,7 @@ describe('the writer loop', () => {
     expect(result.repairs).toHaveLength(3);
     expect(result.problems.length).toBeGreaterThan(0);
     expect(() => writer.approve()).toThrow(/can't be approved/);
+    expect(writer.attempts).toMatchObject([{ repairs: 3, outcome: 'person' }]);
   });
 
   it('proposes a change as before/after, drops owned fields, and accepts it as the next revision', async () => {
@@ -312,6 +314,7 @@ describe('the writer loop', () => {
     const result = await writer.propose('more per hour');
     expect(sent[2]).toMatch(/nothing was applied/);
     expect(result.lines).toEqual(['KPIs › Frames per hour (alone) › Target: 67.1 → 70']);
+    expect(writer.attempts).toMatchObject([{ stage: 'write', outcome: 'clean' }, { stage: 'change', retries: 1, repairs: 0, outcome: 'clean' }]);
   });
 
   it('sets owned fields on a bare spec', () => {

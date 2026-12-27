@@ -32,6 +32,6 @@ describe('the links of a line', () => {
   it('refuses two stages that do not fit, and says both', () => {
     const wrong = [stations[0], { ...stations[1], takes: 'painted' }, stations[2]];
     const [problem] = linkProblems({ stations: wrong, links: chainOf(wrong) });
-    expect(problem).toEqual({ kind: 'stage', message: "ST1 gives 'cut', but ST2 takes 'painted'" });
+    expect(problem).toMatchObject({ kind: 'stage', message: "ST1 gives 'cut', but ST2 takes 'painted'" });
   });
 });

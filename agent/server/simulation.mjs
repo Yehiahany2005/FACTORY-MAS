@@ -17,7 +17,8 @@
  *                                     analystRun, analystRestart, log, shift (batch 8: a whole shift
  *                                     with its minute-by-minute KPIs), saveScenario, forgetScenario,
  *                                     saveUpgrade (a price, its source, the payback limit), optimize,
- *                                     optimizeStop, optimizeWords, optimizeUpgrade (the Optimizer)
+ *                                     optimizeStop, optimizeWords, optimizeUpgrade (the Optimizer), recheck
+ *                                     (a result run again), match (the matching report)
  *   benchAt(build, n)                 benchOf for any version: the Optimizer can start from each
  *
  * build.simulation: { forModel (the accepted model's finishedAt: a new model starts afresh),
@@ -38,7 +39,11 @@
  *   saved from here, agent/sim/trials.mjs), optimizer { status (running, done, stopped, failed),
  *   stage, done, of, version { n, name }, settings, rev, result (optimizer.mjs resultOf), build
  *   { name, label, why }, skipped, run, four (current, optimized, upgraded, both), error, ms, at },
- *   optimizerWords (a sentence read as settings, waiting for your yes) }. The Optimizer runs each of
+ *   optimizerWords (a sentence read as settings, waiting for your yes), checked { run id: { same,
+ *   differences, at } } (a result run again to see whether it gives the same numbers), matching
+ *   { version, rows, mismatches, checked, error, at } (the matching report of the line in use,
+ *   agent/sim/layout-diff.mjs) }. Every result carries its `source` (agent/sim/source.mjs): the
+ *   version, configuration, mode, seeds, shift, run, model and commit it came from. The Optimizer runs each of
  *   its stages in one mode whatever the page is on, so it is never parked. }
  *
  * Results of two modes are never compared: `overview`, `whatIfs` and `analyst` are always the
@@ -48,8 +53,10 @@
  * The model runs where the Sim validator ran it: a model the agents wrote in the no-network
  * sandbox, a Mock's saved model (written by the team) on this computer.
  */
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PAYBACK_LIMIT } from '../../src/sim/worth.js';
 import { analystPrompt, analystReport, analystTurn, checkScenario, overviewOf, scenariosOf } from '../sim/analyst.mjs';
@@ -59,6 +66,7 @@ import { applyOverrides, defaultTarget, GENERATED, idealMaximum, loadLine, plann
 import { checkStudy, GOALS, goalsOf, leversOf, resultOf, studyOf, studySettings } from '../sim/optimizer.mjs';
 import { runExperiment, runModel, runOptimizer } from '../sim/python.mjs';
 import { rulesAnalystCall } from '../sim/mock-analyst.mjs';
+import { recheck, sourceOf } from '../sim/source.mjs';
 import { readStudy, wordsPrompt } from '../sim/study-words.mjs';
 import { makeTrial, writeTrial } from '../sim/trials.mjs';
 import { checkUpgrade, scenarioOf, upgradeCatalogue } from '../sim/upgrades.mjs';
@@ -184,7 +192,7 @@ const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 function targetProblem({ target, shift }, stations) {
   const most = idealMaximum(stations, shift);
   if (!target?.perShift || target.perShift <= most.units) return [];
-  return [`A target of ${target.perShift} is more than this line could ever make: ${most.station.code} ${most.station.name} takes ${Math.round(most.cycle * 100) / 100} s a unit, so the ${plannedSeconds(shift) / 60} working minutes of a shift give at most ${most.units}.`];
+  return [`A target of ${target.perShift} is more than this line could ever make: ${most.station.code} ${most.station.name} takes ${Math.round(most.cycle * 100) / 100} s a unit, so the ${plannedSeconds(shift) / 60} working minutes of a shift give at most ${most.units}. Set at most ${most.units}, or make ${most.station.code} faster.`];
 }
 
 /**
@@ -374,6 +382,8 @@ export function simulationView(build) {
     trials: record?.trials ?? build.simulation?.trials ?? [],
     scenarios: scenarioChoices(record ?? { whatIfs: [], saved: build.simulation?.saved ?? [] }, params, inputSet(params, settings.line ?? {})),
     analyst,
+    checked: record?.checked ?? {},
+    matching: record?.matching ?? null,
     optimizer: optimizerView(build, record, params, settings),
     // The saved question of the line's Mock Analyst set (the page offers it when the Analyst is on Mock).
     // It was recorded on 30 seeds, so in deterministic mode the plain rules answer instead.
@@ -520,7 +530,8 @@ export class Simulation {
     // Kept as they are now, for "Save as trial": the documents may change before it is pressed.
     writeFileSync(this.ranOn(record.mode), JSON.stringify(params));
     const { results, error } = await this.experiment(params, { compare: ['all'] });
-    record.overview = error ? { status: 'failed', rev, results: null, error, ms: Date.now() - started, at: now() } : { status: 'done', rev, results, error: null, ms: Date.now() - started, at: now() };
+    const source = error ? null : this.sourceFor(results, { run: this.keepRun('overview', { params, experiment: { compare: ['all'], scenarios: [] }, results }) });
+    record.overview = { status: error ? 'failed' : 'done', rev, results: results ?? null, source, error: error ?? null, ms: Date.now() - started, at: now() };
     this.pipeline.publish(this.build);
     return record.overview;
   }
@@ -573,6 +584,59 @@ export class Simulation {
     return file;
   }
 
+  /** Where a result came from: what the page shows under "Where does this number come from?". */
+  sourceFor(results, { run = null, scenario = 'base', at = activeVersion(this.build), name = null } = {}) {
+    return sourceOf({
+      results, version: at, scenario, name, documentRevision: documentsOf(this.build, at)?.lineSpec?.meta?.revision ?? null, runsIn: at.runsIn,
+      file: run && path.relative(REPO, path.join(folderOf(this.build), 'what-ifs', run)),
+    });
+  }
+
+  /**
+   * "Run it again": a kept result ({ result: 'overview', 'analyst', 'optimizer', 'four' or an id
+   * of the results list }) run once more on the numbers it ran on, every number compared with the ones on the page.
+   */
+  async recheck({ result } = {}) {
+    const record = this.ready();
+    const { optimizer } = record;
+    const [entry, at] = result === 'overview' || result === 'analyst' ? [record[result], activeVersion(this.build)]
+      : result === 'optimizer' || result === 'four' ? [result === 'four' ? optimizer?.four : optimizer, optimizer && versionOf(this.build, optimizer.version.n)]
+        : [record.whatIfs.find((item) => item.id === result), activeVersion(this.build)];
+    const file = entry?.source?.file && path.join(REPO, entry.source.file);
+    if (!file || !existsSync(file)) throw new Error('This result is from before runs were kept: run it again first.');
+    const kept = JSON.parse(readFileSync(file, 'utf8'));
+    const checked = await recheck(kept, { modelPath: modelFile(this.build, at), mode: at.runsIn });
+    if (checked.run !== entry.source.run) checked.same = false;
+    record.checked = { ...record.checked, [entry.source.run]: { ...checked, at: now() } };
+    this.pipeline.publish(this.build);
+    return checked;
+  }
+
+  /**
+   * The matching report of the line in use: its documents, params.json, one run of its model, and
+   * the 3D scene with its own run (scripts/layout-diff.mjs, in a process of its own: the scene's code
+   * is loaded fresh, and a mistake in it can't stop the server).
+   */
+  async match() {
+    const record = this.ready();
+    const at = activeVersion(this.build);
+    const work = mkdtempSync(path.join(tmpdir(), 'matching-'));
+    const file = path.join(work, 'report.json');
+    const args = ['--no-warnings', '--import', './agent/spec-writer/register-json.mjs', 'scripts/layout-diff.mjs', path.join(GENERATED, at.line), '--sim', folderOf(this.build, at), '--json', file, ...(at.runsIn === 'sandbox' ? ['--sandbox'] : [])];
+    try {
+      const said = await new Promise((resolve) => { execFile(process.execPath, args, { cwd: REPO, timeout: 180_000, maxBuffer: 1 << 24 }, (_error, _stdout, stderr) => resolve(stderr)); });
+      const report = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+      record.matching = {
+        version: { n: at.n, name: at.name }, at: now(), rows: report?.rows ?? [], mismatches: report?.mismatches ?? null, checked: report?.checked ?? null,
+        error: report ? null : String(said).trim().split('\n').at(-1) || 'the comparison gave no answer',
+      };
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+    this.pipeline.publish(this.build);
+    return record.matching;
+  }
+
   /** A new entry of the results list, from a scenario scenarioOf made. */
   listed(made, more) {
     const record = this.record();
@@ -611,7 +675,7 @@ export class Simulation {
   finish(item, results, id, run) {
     const base = results.scenarios.find((scenario) => scenario.kind === 'base');
     const scenario = results.scenarios.find((entry) => entry.id === id);
-    return Object.assign(item, { status: 'done', runs: results.runs, run, scenario, base: { kpis: base.kpis } });
+    return Object.assign(item, { status: 'done', runs: results.runs, run, scenario, base: { kpis: base.kpis }, source: this.sourceFor(results, { run, scenario: id, name: item.name }) });
   }
 
   // ---- The Analyst ---------------------------------------------------------------------------
@@ -719,10 +783,11 @@ export class Simulation {
       const scenarios = scenariosOf(plan);
       const { results, error } = await this.experiment(params, { scenarios, runs: plan.runs });
       if (error) throw new Error(`the experiment failed: ${error}`);
+      const n = Math.max(0, ...record.whatIfs.map((item) => item.n)) + 1;
+      const run = this.keepRun(`plan-${n}`, { params, experiment: { scenarios }, results });
+      analyst.source = this.sourceFor(results, { run, name: scenarios.length ? `The line as it is, and ${scenarios.length} change${scenarios.length === 1 ? '' : 's'} of the plan` : null });
       // Each scenario joins the one results list, with why the Analyst chose it.
       if (scenarios.length) {
-        const n = Math.max(0, ...record.whatIfs.map((item) => item.n)) + 1;
-        const run = this.keepRun(`plan-${n}`, { params, experiment: { scenarios }, results });
         analyst.resultIds = Object.fromEntries(plan.scenarios.map((scenario) => {
           const item = this.listed({ ...scenario, why: scenario.labelWhy, price: scenario.price ?? null }, { by: 'analyst', why: scenario.why, question: plan.question });
           return [scenario.id, this.finish(item, results, scenario.id, run).id];
@@ -833,6 +898,7 @@ export class Simulation {
       const fresh = await this.freshRun(bench, bench.params, scenarios);
       if (fresh.error) throw new Error(`the winner's fresh shifts didn't run: ${fresh.error}`);
       run.run = this.keepRun('optimizer', { params: bench.params, experiment: { scenarios, firstSeed: FRESH_SEED }, results: fresh.results }, 'seeds');
+      run.source = this.sourceFor(fresh.results, { run: run.run, scenario: 'optimized', at: bench.at, name: whole.name });
       // The changes as the change format has them, with what each was: "Build this version" takes these.
       result.winner.changes = whole.changes;
     }
@@ -906,13 +972,15 @@ export class Simulation {
       { id: 'upgraded', name: 'Upgraded', set: bought.set, texts: [upgrade.name], cost: 0, price: upgrade.price },
       { id: 'both', name: 'Upgraded and optimized', set: { ...bought.set, ...tuned?.set }, texts: [upgrade.name, ...(tuned?.texts ?? [])], cost: tuned?.cost ?? 0, price: upgrade.price },
     ];
-    const { results, error: failed } = await this.freshRun(bench, bench.params, rows.filter((row) => Object.keys(row.set).length).map(({ id: scenario, name, set, price }) => ({ id: scenario, name, kind: price ? 'investment' : 'custom', set, ...(price ? { price } : {}) })));
+    const scenarios = rows.filter((row) => Object.keys(row.set).length).map(({ id: scenario, name, set, price }) => ({ id: scenario, name, kind: price ? 'investment' : 'custom', set, ...(price ? { price } : {}) }));
+    const { results, error: failed } = await this.freshRun(bench, bench.params, scenarios);
     if (failed) Object.assign(four, { status: 'failed', error: failed });
     else {
       const [base] = results.scenarios;
       const found = (row) => results.scenarios.find((scenario) => scenario.id === row.id) ?? base; // nothing to tune: the same line
       Object.assign(four, {
         status: 'done', seeds: [results.seeds[0], results.seeds.at(-1)],
+        source: this.sourceFor(results, { at: bench.at, name: 'The four lines beside each other', run: this.keepRun('optimizer-four', { params: bench.params, experiment: { scenarios, firstSeed: FRESH_SEED }, results }, 'seeds') }),
         rows: [{ id: 'current', name: 'Current', texts: [], cost: 0, price: null, kpis: base.kpis, vsBase: null, payback: null }, ...rows.map((row) => ({ ...row, kpis: found(row).kpis, vsBase: found(row).vsBase ?? null, payback: found(row).payback ?? null }))],
       });
     }

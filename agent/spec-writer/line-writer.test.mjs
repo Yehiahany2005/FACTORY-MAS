@@ -270,6 +270,7 @@ describe('writing a line', () => {
     const { writer, stationCalls } = await writeLine({ station: [written(stationSpec()), written(stationSpec({ portHeight: 0.8 })), { kind: 'changes', message: 'Ports on the belt.', patch: fix }, written(stationSpec())] });
     expect(stationCalls.sent[2]).toMatch(/Line check: ST2's spec's layout.ports.input.at is at 0.8 m/);
     expect(writer.log.map((call) => call.purpose)).toEqual(['line write', 'ST1 write', 'ST2 write', 'ST2 repair', 'ST3 write']);
+    expect(writer.attempts.map(({ code, outcome }) => `${code} ${outcome}`)).toEqual(['The line clean', 'ST1 clean', 'ST2 repaired', 'ST3 clean']);
     expect(writer.approvable).toBe(true);
   });
 
@@ -292,6 +293,14 @@ describe('writing a line', () => {
 });
 
 describe('changing, undoing and approving a line', () => {
+  it('refuses a target no shift reaches, and only flags one that a change elsewhere leaves behind', async () => {
+    const { writer } = await writeLine();
+    const [specs, before] = [writer.specs(), writer.line];
+    const asked = { ...before, production: { targetPerShift: 100000 } };
+    expect(crossProblems(asked, specs, { before })).toMatchObject({ line: [expect.stringContaining('/production/targetPerShift')], warnings: [] });
+    expect(crossProblems({ ...asked, runSize: 5 }, specs, { before: asked })).toMatchObject({ line: [], warnings: [expect.stringContaining('/production/targetPerShift')] });
+  });
+
   it('passes a station\'s part of a change to that station only, and moves every document to the next revision', async () => {
     const { writer, lineCalls, stationCalls } = await writeLine();
     lineCalls.replies.push({ kind: 'changes', message: 'Passed to ST2.', patch: [], stations: [{ id: 'printer-line-x-2', request: 'Call it the fast frame.' }] });

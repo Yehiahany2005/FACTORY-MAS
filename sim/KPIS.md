@@ -87,6 +87,11 @@ is ST3 Check wheels, at 15 s a car.
 | **Money** | **contribution** = output × margin per unit − scrap × scrap cost per unit; **downtime cost** = every station's downtime hours × downtime cost per hour; **running cost** = planned hours × running cost per hour, whether the line works or stands; **profit** = contribution − running cost − downtime cost. An hour down is already in the running cost, so the downtime cost per hour is only what a stop costs *on top* (a repair crew, say): that way it is never counted twice. The rates are `economics` in params.json, marked `assumed` until someone sets them or a document says them |
 | **Energy** | each station's `powerKw` × its working hours, added up: kWh a shift and per good unit. Only once every station has a power; it has no price of its own, since the running cost includes it |
 
+**The units add up.** For every run, in both modes: units in the line at the start + started = good +
+scrapped + still in the line at the end. What is still there is counted from the places (stations and
+belts), not worked out from the others, so the sum is a real check; `experiment.py` stops when it
+fails, and so does the Sim validator (check 12).
+
 ### Worked example: the toy-car line, nominal
 
 This is the shift without variability, breakdowns or scrap, checked in `tests/test_shift.py`.

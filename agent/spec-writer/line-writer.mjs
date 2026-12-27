@@ -35,6 +35,7 @@ import { LINE_CHECKLIST } from '../clarifier/checklist.mjs';
 import { briefFloor, inTopicFields } from './checks.mjs';
 import { lineFields } from './line-fields.mjs';
 import { applyPatch, describeChanges, diffSpecs } from './patch.mjs';
+import { attemptOf } from './attempts.mjs';
 import { MAX_REPAIRS, SpecWriter, checkerMessage, readReply, wrap } from './writer.mjs';
 
 export { lineFields };
@@ -198,11 +199,14 @@ export function checkLine(line, { brief = null, mode = 'write', before = null, s
 /**
  * What validateLineSpec finds once the station specs are given, beyond the line spec's own
  * problems, sorted by where it is fixed: a station's spec (its place, product, neighbours, belt
- * height) or the line spec (the layout and the floor). Stations without a spec yet are skipped.
+ * height) or the line spec (the layout, the floor and the target). Stations without a spec yet are
+ * skipped. `before`: the line a change starts from. A target that was already asked for and that the
+ * change puts out of reach is flagged, not refused: making a station slower can be right.
  */
-export function crossProblems(line, specs) {
+export function crossProblems(line, specs, { before = null } = {}) {
   const own = new Set(validateLineSpec(line).errors.map(pointerText));
-  const result = { line: [], stations: new Map() };
+  const result = { line: [], stations: new Map(), warnings: [] };
+  const sameWish = before && JSON.stringify(before.production ?? {}) === JSON.stringify(line.production ?? {});
   const full = validateLineSpec(line, { stations: specs });
   for (const error of full.errors) {
     if (own.has(pointerText(error)) || /has no station spec yet/.test(error.message)) continue;
@@ -212,7 +216,7 @@ export function crossProblems(line, specs) {
       if (!result.stations.has(entry.id)) result.stations.set(entry.id, []);
       result.stations.get(entry.id).push(`Line check: ${error.message}.`);
     } else {
-      result.line.push(pointerText(error));
+      (sameWish && error.path.startsWith('/production/') ? result.warnings : result.line).push(pointerText(error));
     }
   }
   return result;
@@ -261,6 +265,8 @@ export class LineSpecWriter {
     this.requests = {};
     /** Every model call of every document, in order: { purpose ('line write', 'ST2 repair'), costUsd, … }. */
     this.log = [];
+    /** How each write and change of each document got through the checks (attempts.mjs). */
+    this.attempts = [];
     /** Station specs under consideration (a change), read by the cross-checks instead of the current ones. */
     this.pending = null;
   }
@@ -318,7 +324,12 @@ export class LineSpecWriter {
     const known = this.specs();
     const specs = line.stations.every((station) => known[station.id]) ? known : {};
     if (checked.problems.length || Object.keys(specs).length < line.stations.length) return checked;
-    return { ...checked, problems: crossProblems(line, specs).line };
+    const cross = crossProblems(line, specs, { before });
+    return { ...checked, problems: cross.line, warnings: [...checked.warnings, ...cross.warnings] };
+  }
+
+  attempted(stage, { repairs, problems }, retries = 0) {
+    this.attempts.push(attemptOf({ doc: 'line', code: 'The line', stage, retries, repairs, problems }));
   }
 
   /** Like SpecWriter.repair, for the line spec. */
@@ -384,6 +395,7 @@ export class LineSpecWriter {
     });
     writer.id = id;
     writer.log = this.log;
+    writer.attempts = this.attempts;
     writer.label = code;
     return writer;
   }
@@ -392,8 +404,10 @@ export class LineSpecWriter {
   async write() {
     let line = null;
     let message = '';
+    let retries = -1;
     this.onEvent({ type: 'doc', doc: 'line', code: 'Line', status: 'writing' });
     for (let attempt = 0; attempt <= 1 && !line; attempt += 1) {
+      retries += 1;
       const retry = attempt ? ` Your last reply was not one valid JSON object of the form {"message": "…", "spec": {…}} (${this.lastParseError ?? 'it had no "spec"'}): send it again in exactly that form, strict JSON.` : '';
       const reply = await this.sendLine('write', `${wrap('brief', this.brief)}\n\nWrite the line spec for this brief: one entry in "stations" for each of the brief's ${this.brief.stations.length} station${this.brief.stations.length === 1 ? '' : 's'}, in its order.${retry}`);
       if (reply?.spec && typeof reply.spec === 'object') {
@@ -403,6 +417,7 @@ export class LineSpecWriter {
     }
     if (!line) throw new Error('the line spec writer returned no line spec');
     const repaired = await this.repairLine(line, { mode: 'write' });
+    this.attempted('write', repaired, retries);
     let repairs = repaired.repairs.length;
     this.line = repaired.spec;
     this.lineProblems = repaired.problems;
@@ -426,6 +441,7 @@ export class LineSpecWriter {
       // With every footprint known, the layout is checked; what doesn't fit is the line spec's to fix.
       this.onEvent({ type: 'doc', doc: 'layout', code: 'Layout', status: 'writing' });
       const laidOut = await this.repairLine(this.line, { mode: 'write', doc: 'layout' });
+      if (laidOut.repairs.length || laidOut.problems.length) this.attempted('layout', laidOut);
       repairs += laidOut.repairs.length;
       this.setLine(laidOut.spec);
       this.lineProblems = laidOut.problems;
@@ -435,6 +451,7 @@ export class LineSpecWriter {
       if (laidOut.repairs.length) {
         for (const writer of this.writers.filter((item) => item.problems.length)) {
           const again = await writer.repair(writer.spec, { mode: 'write' });
+          writer.attempted('layout', 0, again);
           Object.assign(writer, { spec: again.spec, problems: again.problems, warnings: again.warnings });
           repairs += again.repairs.length;
         }
@@ -492,6 +509,7 @@ export class LineSpecWriter {
       if (applied.errors.length) lineChecked.problems.push(`patch: ${applied.errors[0]}; the line spec was left as it was`);
       if (!applied.errors.length) {
         const repaired = await this.repairLine(start, { mode: 'change', before });
+        this.attempted('change', repaired);
         line = repaired.spec;
         lineChecked = { problems: repaired.problems, warnings: repaired.warnings };
       }
@@ -533,6 +551,7 @@ export class LineSpecWriter {
     }
     const owned = lineOwnFields(start, { revision: before.meta.revision, status: before.meta.status, before, brief: this.brief });
     const repaired = await this.repairLine(owned, { mode: 'change', before, list });
+    this.attempted('add', repaired);
     const fresh = repaired.spec.stations.find((station) => !before.stations.some(({ id }) => id === station.id));
     if (!fresh || repaired.spec.stations.length !== list.length) {
       this.proposal = null;
@@ -593,7 +612,11 @@ export class LineSpecWriter {
         const checked = writer.check(candidates[id], { mode: 'change', before: mine.get(id)?.spec ?? null });
         results[id] = { ...(results[id] ?? {}), problems: checked.problems, warnings: checked.warnings };
       });
-      if (!lineChecked.problems.length) lineChecked.problems.push(...crossProblems(line, candidates).line);
+      if (!lineChecked.problems.length) {
+        const cross = crossProblems(line, candidates, { before });
+        lineChecked.problems.push(...cross.line);
+        lineChecked.warnings = [...new Set([...(lineChecked.warnings ?? []), ...cross.warnings])];
+      }
     } finally {
       this.pending = null;
       this.requests = saved;

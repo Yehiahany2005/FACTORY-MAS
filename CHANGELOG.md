@@ -4,6 +4,16 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- **Every number can be followed back to its run.** "Where do these numbers come from?" under each
+  result shows the line version, the change, the mode, seeds, shift, unit balance, model and commit,
+  and "Run it again and compare" checks that the same run gives the same numbers.
+- **One matching report for every stage.** `npm run layout-diff` and the Edit line tab compare ids,
+  links, capacities, units and counts across the documents, params.json, a SimPy run and the 3D line.
+- **The whole line drawn on the Documents step**, from above and to scale, before anything is built.
+- **Units add up.** Every run is checked: started = good + scrapped + still in the line.
+- **Impossible inputs are refused with a way out**: two rates for one station, repairs longer than the
+  time between breakdowns, everything scrapped, overlapping stations, a target no shift reaches,
+  missing links. How each document got through the checks is kept and shown.
 - **Optimizer.** A new tab on the Simulation page finds the best settings of a line you already have:
   belts, repair times and planned stops. You choose the goal, what may change, its limits and what a
   change costs, in a form or in a sentence you confirm. Plain code searches, checks the best on 30

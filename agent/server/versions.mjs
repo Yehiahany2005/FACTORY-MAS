@@ -7,7 +7,7 @@
  *                accepts or rejects it. Any step can be undone.
  *   2. build     only the stations the change needs built: the builder in its sandbox, or on Mock
  *                the team's inspection station (agent/line-builder/inspection-station.mjs)
- *   3. test      the program writes the draft's line, compares document, SimPy and 3D
+ *   3. test      the program writes the draft's line, compares documents, params, SimPy run and 3D
  *                (scripts/layout-diff.mjs), checks its model with the Sim validator and runs it
  *                beside its parent, in both modes, each mode on its own
  *   4. keep      the draft becomes a line of its own (src/station/generated/<line>-v<n>/), or discard
@@ -34,8 +34,10 @@ import { stationFolder } from '../line-builder/line-files.mjs';
 import { modelFor, moveVersion, versionSlug, writeVersion } from '../line-builder/version-files.mjs';
 import { affects, applyChanges, changeOptions, changesFromSet, docProblems, needsBuild } from '../sim/changes.mjs';
 import { buildParams, GENERATED, loadLine } from '../sim/params.mjs';
-import { runExperiment, runPython } from '../sim/python.mjs';
+import { layoutDiff } from '../sim/layout-diff.mjs';
+import { runExperiment, runModel, runPython } from '../sim/python.mjs';
 import { readChange } from '../sim/read-change.mjs';
+import { sourceOf } from '../sim/source.mjs';
 import { validateModel } from '../sim/validator.mjs';
 import { activeVersion, versionOf } from './active-version.mjs';
 import { readSummary } from './records.mjs';
@@ -561,19 +563,20 @@ export class Versions {
     test.lostLooks = this.lostLooks(draft);
 
     // 2. The same line three times over, and a run of the 3D one.
-    say('scene', 'comparing its document, SimPy and 3D scene, and running the 3D line once.');
+    say('scene', 'comparing its documents, params and 3D scene, and running the 3D line once.');
     const work = this.work(draft);
     const sim = path.join(work, 'sim');
     mkdirSync(sim, { recursive: true });
     const [diffFile, twinFile] = [path.join(work, 'layout-diff.json'), path.join(sim, 'twin-nominal.log.json')];
     [diffFile, twinFile].forEach((file) => rmSync(file, { force: true }));
     build.versionBuild = { status: 'running', test: true, lines: [], events: [], startedAt: now() };
-    await pipeline.spawnScript(build, 'versionBuild', ['-c', 'exec node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/layout-diff.mjs "$@"', 'diff', this.folder(draft), '--json', diffFile, '--twin-out', twinFile], { ...process.env }, () => {});
+    await pipeline.spawnScript(build, 'versionBuild', ['-c', 'exec node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/layout-diff.mjs "$@"', 'diff', this.folder(draft), '--no-sim', '--json', diffFile, '--twin-out', twinFile], { ...process.env }, () => {});
     const { lines } = build.versionBuild;
     build.versionBuild = null;
     test.diff = readJson(diffFile);
     if (!test.diff) { check('3D scene', false, `The scene could not be built: ${lines.at(-1) ?? 'no answer'}`); return end('failed', 'The 3D scene could not be built.'); }
-    if (!check('Document, SimPy and 3D', test.diff.mismatches === 0, `${test.diff.mismatches} mismatches in ${test.diff.rows.length} comparisons.`)) return end('failed', 'The three pictures of the line don\'t match.');
+    const matches = () => check(`${test.diff.checked.charAt(0).toUpperCase()}${test.diff.checked.slice(1)}`, test.diff.mismatches === 0, `${test.diff.mismatches} mismatches in ${test.diff.rows.length} comparisons.`);
+    if (test.diff.mismatches) { matches(); return end('failed', 'The pictures of the line don\'t match.'); }
     if (!existsSync(twinFile)) { check('3D run', false, lines.at(-1) ?? 'The 3D line did not finish its run.'); return end('failed', 'The 3D line did not finish its run.'); }
     await runPython('summarize.py', [twinFile]);
 
@@ -590,6 +593,12 @@ export class Versions {
     writeFileSync(path.join(sim, 'validation.json'), `${JSON.stringify(validation, null, 2)}\n`);
     Object.assign(test, { runsIn, model: model.by });
     if (!check('Simulation model', validation.ok, validation.ok ? `${model.by === 'program' ? 'The program wrote it for the new list of stations' : 'The same model as before, on the new numbers'}; it does what the 3D line does.` : validation.problems[0].message)) return end('failed', 'Its simulation doesn\'t pass the Sim validator.');
+    const run = await runModel({ modelPath: path.join(sim, 'model.py'), params, scenario: 'nominal', options: { variability: false, breakdowns: false, scrap: false }, mode: runsIn });
+    if (run.error) { check('SimPy run', false, run.error); return end('failed', 'Its model did not run.'); }
+    const { scene: built, ...diff } = layoutDiff({ ...docs, params, scene: test.diff.scene, log: run.log, twin: readJson(twinFile) });
+    test.diff = diff;
+    writeFileSync(diffFile, `${JSON.stringify({ ...diff, scene: built })}\n`);
+    if (!matches()) return end('failed', 'The pictures of the line don\'t match.');
 
     // 4. Beside its parent, each mode on its own.
     say('compare', 'running a shift of it and of the version it comes from, both ways.');
@@ -605,7 +614,7 @@ export class Versions {
       if (failed) { check('Comparison', false, failed); return end('failed', 'The comparison did not run.'); }
       const base = ({ results }) => results.scenarios.find((scenario) => scenario.kind === 'base').kpis;
       const [was, is] = [base(before), base(after)];
-      test.compare[runMode] = { currency: after.results.economics?.currency ?? null, target: after.results.target ?? null, bottleneck: [before.results.bottleneck, after.results.bottleneck], rows: COMPARED.filter(([key]) => was[key] && is[key]).map(([key, name, unit]) => ({ key, name, unit, before: was[key], after: is[key] })) };
+      test.compare[runMode] = { source: sourceOf({ results: after.results, version: { n: draft.n, name: `Version ${draft.n}` }, documentRevision: docs.lineSpec.meta.revision, runsIn, file: rel(path.join(sim, 'params.json')) }), currency: after.results.economics?.currency ?? null, target: after.results.target ?? null, bottleneck: [before.results.bottleneck, after.results.bottleneck], rows: COMPARED.filter(([key]) => was[key] && is[key]).map(([key, name, unit]) => ({ key, name, unit, before: was[key], after: is[key] })) };
     }
     check('Comparison', true, `Run beside ${draft.parent === 1 ? 'the original' : `version ${draft.parent}`}: one exact shift, and ${RUNS} shifts with the same seeds.`);
     return end('passed');
@@ -635,10 +644,11 @@ export class Versions {
     ['model.py', 'params.json', 'twin-nominal.log.json', 'validation.json'].forEach((name) => copyFileSync(path.join(sim, name), path.join(from, 'sim', name)));
     moveVersion(from, target);
     const { diff, compare, checks, runsIn, model, lostLooks, ms } = draft.test;
+    Object.values(compare).forEach(({ source }) => { source.file = rel(path.join(sim, 'params.json')); });
     versions.list.push({
       n: draft.n, name: `Version ${draft.n}`, kind: 'edit', parent: draft.parent, line: draft.line, sim: rel(sim), runsIn, stamp: draft.test.at, at: now(), reason: String(reason ?? '').trim().slice(0, 300) || null,
       changes: draft.steps.map(({ text }) => text), label: affects(documentsAt(draft.parentLine), docs).label, revision: docs.lineSpec.meta.revision, costUsd: draft.spec.costUsd ?? 0,
-      test: { checks, model, lostLooks, ms, compare, mismatches: diff.mismatches, compared: diff.rows.length },
+      test: { checks, model, lostLooks, ms, compare, mismatches: diff.mismatches, compared: diff.rows.length, matching: diff },
     });
     versions.draft = null;
     this.pipeline.ledger(this.build, { role: 'you', what: `kept version ${draft.n}`, runsOn: 'local', costUsd: 0 });

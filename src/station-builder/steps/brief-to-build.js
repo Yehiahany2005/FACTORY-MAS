@@ -205,6 +205,9 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simOptimizeStop: () => post('sim/optimize/stop'),
     simOptimizeWords: (body) => post('sim/optimize/words', body),
     simOptimizeUpgrade: (body) => post('sim/optimize/upgrade', body),
+    /** A result run again on what it ran on; the line in use compared at every stage. */
+    simRecheck: (result) => post('sim/recheck', { result }),
+    simMatch: () => post('sim/match'),
     simSave: (body) => post('sim/save', body),
     simForget: (id) => post('sim/forget', { id }),
     /** The line the twin shows: the Part editor's saved version of the built line, or null for the built one. */

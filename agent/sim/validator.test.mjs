@@ -54,6 +54,12 @@ describe('the Sim validator\'s log checks (no Python needed)', () => {
     expect(checks(broken((log) => { log.format = 'other'; }))).toEqual(['log']);
   });
 
+  it('catches units that don\'t add up', () => {
+    // A car that leaves twice, and one that leaves without ever having started.
+    expect(checks(broken((log) => { log.events.push({ ...log.events.findLast((event) => event.kind === 'exit') }); }))).toContain('balance');
+    expect(broken((log) => { log.events.push({ ...log.events.findLast((event) => event.kind === 'exit'), unit: 999 }); }).find(({ check }) => check === 'balance').message).toMatch(/don't add up: \d+ started, but \d+ good/);
+  });
+
   it('catches a belt over its capacity', () => {
     const tight = applyOverrides(params, { '/belts/1/capacity': 1 });
     expect(checks(checkLog(sample, tight))).toContain('capacity');

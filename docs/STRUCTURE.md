@@ -66,10 +66,10 @@ src/station-builder/
 │                             around it as departments), crew-bay.js (one crew's agent cards), crew.css (the views, the
 │                             crew tabs, Ready to build, the fly layer the shared pieces travel in)
 │   ├── brief-to-build.js     STEPS 2–4 for one build: Brief, Documents and Build, on the server's build record
-│   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents)
+│   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents), line-sketch.js / line-plan.js (the whole line from above)
 │   ├── build/                STEP 4 · run-view.js (one station: build, checks, review), line-build-view.js (a line, station by station)
 │   └── simulation/           STEP 5 · sim-view.js (KPIs, Analyst, settings), lab.js (what-ifs, results, upgrades), optimizer.js (the Optimizer), sim-theatre.js (one shift played in 3D),
-│                             edit-line.js (change the line, its versions), sim-model.js / lab-model.js / optimizer-model.js / theatre-model.js / versions-model.js
+│                             edit-line.js (change the line, its versions), sim-model.js / lab-model.js / optimizer-model.js / theatre-model.js / versions-model.js / source-model.js
 │                             (their logic, unit-tested), editor-hud.js (the Part editor's HUD)
 └── test-data/                saved server responses the tests read
 ```
@@ -162,7 +162,7 @@ are read by the code at run time: keep their names and places.
 | `pilot/` | **Builder**: Claude Code in an offline Docker sandbox writes the station (`PROMPT*.md`, `run-pilot.sh`) | `pilot/README.md` |
 | `review/` | **Visual reviewer** and **Fixer**: judge screenshots against the spec, fix, repeat (`REVIEWER.md`, `FIXER*.md`) | `review/README.md` |
 | `line-builder/` | plain code that lays out a line's files and its review criteria, writes a version's files (`version-files.mjs`) and the team's inspection station (`inspection-station.mjs`) | – |
-| `sim/` | **simulation crew**: Sim modeller / fixer (`modeller.mjs`, `prompt.mjs`), the plain-code Sim validator, the **Analyst**, the Optimizer's settings (`optimizer.mjs`; the search is `sim/twinsim/optimize.py`); the one format for a change to a line (`changes.mjs`) and the document/SimPy/3D comparison (`layout-diff.mjs`) | – |
+| `sim/` | **simulation crew**: Sim modeller / fixer (`modeller.mjs`, `prompt.mjs`), the plain-code Sim validator, the **Analyst**, the Optimizer's settings (`optimizer.mjs`; the search is `sim/twinsim/optimize.py`); the one format for a change to a line (`changes.mjs`) and the matching report over documents, params, SimPy run and 3D (`layout-diff.mjs`); where a result came from (`source.mjs`) | – |
 | `editor/` | **Part editor** agent: one sentence about one part → a new version of the line | – |
 | `mock/` | saved runs every role can replay for free (**Mock** in step 1) | `mock/README.md` |
 | `config/` | `prices.json` (model prices); `crew.json` is this machine's crew choice (git-ignored) | – |

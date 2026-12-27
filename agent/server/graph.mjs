@@ -43,6 +43,8 @@ export const NODE_OF = {
   'review/start': 'reviewer',
   'sim/settings': 'simulation',
   'sim/experiment': 'simulation',
+  'sim/recheck': 'simulation',
+  'sim/match': 'simulation',
   'sim/what-if': 'simulation',
   'sim/analyst/message': 'simulation',
   'sim/analyst/run': 'simulation',

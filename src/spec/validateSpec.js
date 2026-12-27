@@ -1,4 +1,5 @@
 import Ajv2020 from 'ajv/dist/2020.js';
+import { unitSeconds } from './rates.js';
 import schema from './station-spec.schema.json';
 
 /*
@@ -23,6 +24,8 @@ const RECIPE_OF = { pickPlace: 'pickPlace', driveScrews: 'driveScrew', conveyorT
 const PHASES = ['intake', 'work', 'output'];
 /** Seconds of slack allowed when comparing stated durations with their parts. */
 const TIME_SLACK = 0.05;
+/** How far the simulated cycle may be from the one the station is accepted at. */
+const RATE_SLACK = 0.1;
 /** Metres a tool may be outside its stated workspace (the kit robots allow the same). */
 const REACH_SLACK = 0.05;
 /** Metres a part's origin may stand outside the envelope of the equipment it lies on. */
@@ -43,7 +46,8 @@ export function validateSpec(spec) {
     return { valid: false, errors, warnings };
   }
   const report = {
-    error: (path, message) => errors.push({ path, message }),
+    // `fix`: what to do about it, kept apart as well so it can be counted (step 6.4).
+    error: (path, message, fix = null) => errors.push({ path, message: fix ? `${message}. To fix it: ${fix}` : message, ...(fix ? { fix } : {}) }),
     warn: (path, message) => warnings.push({ path, message }),
   };
   const index = indexSpec(spec, report);
@@ -457,18 +461,28 @@ function checkSimulation(spec, index, { error }) {
     if (seen.has(entry.phase)) error(`${path}/phase`, `phase '${entry.phase}' appears twice`);
     seen.add(entry.phase);
     if (!resourceIds.has(entry.resource)) error(`${path}/resource`, `no resource '${entry.resource}'`);
-    if (!(entry.min <= entry.typical && entry.typical <= entry.max)) error(path, 'needs min ≤ typical ≤ max');
-    if (entry.distribution === 'fixed' && !(entry.min === entry.typical && entry.typical === entry.max)) error(path, 'a fixed time needs min = typical = max');
+    if (!(entry.min <= entry.typical && entry.typical <= entry.max)) error(path, `needs min ≤ typical ≤ max (it has ${entry.min}, ${entry.typical}, ${entry.max})`, 'put the shortest time in min and the longest in max');
+    if (entry.distribution === 'fixed' && !(entry.min === entry.typical && entry.typical === entry.max)) error(path, 'a fixed time needs min = typical = max', `use ${entry.typical} for all three, or another distribution`);
     // The 3D cycle can stretch a step to fit a longer simulated time, never shrink it.
     const animated = stepSeconds(spec, { phase: entry.phase, inLine: true });
-    if (entry.min < animated - TIME_SLACK) error(`${path}/min`, `${entry.min} s is faster than the 3D cycle's ${entry.phase} steps (${animated.toFixed(2)} s)`);
+    if (entry.min < animated - TIME_SLACK) error(`${path}/min`, `${entry.min} s is faster than the 3D cycle's ${entry.phase} steps (${animated.toFixed(2)} s)`, `use at least ${animated.toFixed(2)} s, or shorten those steps`);
   });
   PHASES.forEach((phase) => {
     if (spec.process.steps.some((step) => step.phase === phase && !step.standAloneOnly) && !seen.has(phase)) error('/simulation/phases', `phase '${phase}' has steps but no simulated time`);
   });
   breakdowns.forEach((breakdown, b) => {
     if (!resourceIds.has(breakdown.resource)) error(`/simulation/breakdowns/${b}/resource`, `no resource '${breakdown.resource}'`);
+    if (breakdown.mttr >= breakdown.mtbf) error(`/simulation/breakdowns/${b}`, `'${breakdown.name}' lasts ${breakdown.mttr} s and comes after every ${breakdown.mtbf} s of work: the station would be stopped more than it works`, 'check the units (both are seconds), then raise mtbf or lower mttr');
   });
+  if (spec.simulation.scrapRate >= 1) error('/simulation/scrapRate', 'every unit would be scrapped, so the line would never make a good one', 'give the share as a fraction (0.05 is 5 %)');
+  // Two rates for one station: what it is accepted at, and what the simulation is told.
+  const interval = spec.acceptance.findIndex((criterion) => criterion.check?.kind === 'unitInterval');
+  // On its own the station also runs the steps it has no use for in a line (standAloneOnly).
+  const alone = stepSeconds(spec) - stepSeconds(spec, { inLine: true });
+  const [said, simulated] = [(spec.acceptance[interval]?.check.target ?? 0) - alone, unitSeconds(spec)];
+  if (interval >= 0 && simulated > 0 && Math.abs(simulated - said) > said * RATE_SLACK) {
+    error('/simulation/phases', `the simulated phases take ${round3(simulated)} s a unit${alone > 0 ? ` (${round3(simulated + alone)} s with the steps it only does on its own)` : ''}, but the station is accepted at one every ${round3(said + alone)} s (/acceptance/${interval}/check/target): two rates for one station`, `make the phases add up to ${round3(said)} s, or change the interval it is accepted at`);
+  }
 }
 
 // ---- Assumptions --------------------------------------------------------------------------------

@@ -34,7 +34,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from .kpis import kpis as shift_kpis
+from .kpis import balance_text, kpis as shift_kpis
 from .params import MODES, Params, ParamsError
 from .run import load_model, parse_set, simulate
 from .stats import describe, exact, paired, scale
@@ -88,6 +88,8 @@ def _one(job):
     params = Params.from_data(data, seed=seed, overrides=overrides, options={**options, 'shift': True})
     log = simulate(model_path, params, scenario=scenario, summary=False)
     k = shift_kpis(log, params)
+    if not k['units']['ok']:  # a model that loses or invents a unit gives no results at all
+        raise ValueError(f"the units of scenario '{scenario}' on seed {seed} don't add up: {balance_text(k['units'])}")
     busy = {s: st['busy'] for s, st in k['stations'].items()}
     return {'seed': seed, 'kpis': k, 'busy': busy}
 
@@ -134,6 +136,8 @@ def _summarise(runs, planned, stats=describe):
           'stops': stats([item['stops'] for item in items] + [0] * (len(runs) - len(items)))}
          for (s, name), items in causes.items()),
         key=lambda row: -(row['minutes']['mean'] or 0))
+    # Added over every run, so the sum is of whole units (each run was checked on its own, _one).
+    out['balance'] = {name: sum(r['kpis']['units'][name] for r in runs) for name in ('before', 'started', 'good', 'scrapped', 'inLine')}
     out['perRun'] = [{'seed': r['seed'], 'output': r['kpis']['output']['good'], 'oee': r['kpis']['oee']['oee'], 'contribution': r['kpis']['money']['contribution']} for r in runs]
     return out
 
