@@ -136,7 +136,7 @@ runs next. At each step the graph stops (`interrupt()`) until a person sends one
 | **The documents**, with everything guessed | Engineer: *Approve* | "spec" gate; `writer.approve()` refuses while a check still fails. A model can't approve: the program owns that field | Stays a draft. Building answers "Approve the spec first" |
 | Every change to the documents | Engineer: *Accept* or *Reject*, before and after side by side | One proposal at a time (`writer.propose`, `accept`, `reject`) | Rejected: the document stays as it was |
 | Starting a build | Engineer | "build" gate | Nothing runs |
-| A model or station that still fails after its fixes | Engineer | Status "needs attention"; no results are shown from it | Try again, or change the documents |
+| A model or station that still fails after its fixes | Engineer | Status "needs attention"; the Simulation page stays closed ([how it looks](../media/needs-attention.png)) | Try again, or change the documents |
 | An Analyst's plan | Engineer: *Run it* | `sim/analyst/run`; a plan with a failed check is refused | Nothing is run |
 | Keeping a changed line | Engineer: *Keep* | `versions.mjs`: only a version that passed its test, at the same revision | "Test the version first" |
 | Making a version the default | Engineer, with a written reason | `versions.mjs`, `makeDefault`; kept with its date | "Say why"; the old default stays |

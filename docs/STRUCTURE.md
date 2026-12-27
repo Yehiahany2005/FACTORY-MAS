@@ -200,6 +200,7 @@ line's `model.py` and `params.json`. Tests in `sim/tests/` (`npm run test:sim`).
 |---|---|
 | `docs/README.md` | the index of all documentation |
 | `docs/STRUCTURE.md` | this file |
+| `docs/RUBRIC_CHECK.md` | the project against the course's criteria: met, partly, missing, with the evidence |
 | `docs/architecture/` | how the system is designed: the Station Builder design record (decisions D1–D52), the project overview, the stations' technical notes |
 | `docs/planning/` | plans and roadmaps (the simulation plan, the roadmap) |
 | `docs/changes/` | records of larger changes, one file each, newest first by date |

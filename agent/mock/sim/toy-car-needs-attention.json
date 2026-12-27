@@ -1,0 +1,9 @@
+{
+  "$comment": "Team-made answers (not a recorded Claude run) that never get it right: each model is one of agent/sim/fixtures/planted/, so the Sim validator refuses all three. After two fixes the loop stops with 'needs attention' and a person has to look.",
+  "line": "toy-car-line-sonnet",
+  "answers": [
+    { "role": "simModeller", "modelFile": "agent/sim/fixtures/planted/too-fast.py", "notes": ["Belts and stations are the twinsim blocks, in line order."], "ms": 2500 },
+    { "role": "simFixer", "modelFile": "agent/sim/fixtures/planted/skips-a-station.py", "notes": ["The phases take their times from params again."], "ms": 2500 },
+    { "role": "simFixer", "modelFile": "agent/sim/fixtures/planted/ignores-breaks.py", "notes": ["Every station is in the line again."], "ms": 2500 }
+  ]
+}

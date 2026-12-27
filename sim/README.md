@@ -374,10 +374,11 @@ it. The outcome is `accepted`, `needsAttention` (problems left after 2 fix round
 `stopped` or `skipped` (no line, no crew, or no saved Mock set for that line). "Model again" on
 the page runs it once more.
 
-**Mock** (`agent/mock/sim/`): two team-made sets of the toy car line, labelled as such, not
+**Mock** (`agent/mock/sim/`): three team-made sets of the toy car line, labelled as such, not
 recorded Claude runs. `toy-car-reference` answers with the reference model (accepted first time);
 `toy-car-one-fix` first answers with `agent/sim/fixtures/planted/ignores-breaks.py` (the shift
-check finds ST3 starting cars in the break), then the fixer answers with the reference model. The
+check finds ST3 starting cars in the break), then the fixer answers with the reference model;
+`toy-car-needs-attention` is wrong all three times and ends in "needs attention". The
 validator, the runs and the 3D comparison are real.
 
 ## Watching a whole shift (batch 8)

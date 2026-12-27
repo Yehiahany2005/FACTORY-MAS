@@ -14,6 +14,8 @@ import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, valida
 import { MockSpecWriter, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls } from './mock.mjs';
 import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
 import { LineBuild, lineSteps, reviewSettings, simSettings } from './line-build.mjs';
+import { modelAndValidate } from '../sim/modeller.mjs';
+import { loadLine } from '../sim/params.mjs';
 import { hasLocalPython } from '../sim/python.mjs';
 import { rerunTrial } from '../sim/trials.mjs';
 import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
@@ -84,7 +86,7 @@ describe('the crew (D17)', () => {
       expect(sim.find((role) => role.id === id)).toMatchObject({ provisional: true, default: 'sonnet', tested: { sonnet: { result: expect.stringMatching(/not benchmarked yet/) } } });
       for (const preset of PRESETS) expect(preset.models[id]).toBe('sonnet');
     }
-    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['toy-car-reference', 'toy-car-one-fix', 'dining-table-line']);
+    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['toy-car-reference', 'toy-car-one-fix', 'toy-car-needs-attention', 'dining-table-line']);
     expect(validateCrew({ roles: { simFixer: { runsOn: 'mock', mock: 'toy-car-one-fix' } } }, { mockSets: mockSets() }).problems).toEqual([]);
     expect(mockSets().analyst.map((set) => set.id)).toEqual(['toy-car-second-st3']);
     expect(validateCrew({ roles: { analyst: { runsOn: 'mock', mock: 'toy-car-second-st3' } } }, { mockSets: mockSets() }).problems).toEqual([]);
@@ -441,6 +443,22 @@ describe('a line build', () => {
     });
 
     describe.skipIf(!hasLocalPython())('on Mock, with the Sim validator for real', () => {
+      it('asks for a person when the model is still wrong after two fixes', async () => {
+        const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-attention-'));
+        try {
+          const line = 'toy-car-line-sonnet';
+          const { write, fix } = mockSimCalls({ setId: 'toy-car-needs-attention', line, pace: 0 });
+          const { lineSpec, stationSpecs } = loadLine(path.join(REPO_ROOT, 'src/station/generated', line));
+          const params = JSON.parse(readFileSync(path.join(REPO_ROOT, 'sim/models', line, 'params.json'), 'utf8'));
+          const result = await modelAndValidate({ write, fix, lineSpec, stationSpecs, params, folder, mode: 'local' });
+          expect(result.status).toBe('needsAttention');
+          expect(result.rounds.map(({ role, ok }) => [role, ok])).toEqual([['simModeller', false], ['simFixer', false], ['simFixer', false]]);
+          expect(result.validation.problems.length).toBeGreaterThan(0);
+        } finally {
+          rmSync(folder, { recursive: true, force: true });
+        }
+      }, 60000);
+
       it('models the replayed toy car line after its steps: the validator finds the break problem, the fixer mends it', async () => {
         const folder = mkdtempSync(path.join(os.tmpdir(), 'sim-build-'));
         const generated = path.join(REPO_ROOT, 'src/station/generated/toy-car-line-sonnet/sim');

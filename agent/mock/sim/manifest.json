@@ -23,6 +23,16 @@
       "file": "agent/mock/sim/toy-car-one-fix.json"
     },
     {
+      "id": "toy-car-needs-attention",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: three wrong models, so a person has to look (team-made)",
+      "madeBy": "team",
+      "rounds": 3,
+      "file": "agent/mock/sim/toy-car-needs-attention.json"
+    },
+    {
       "id": "dining-table-line",
       "kind": "line",
       "line": "dining-table-line-sonnet",

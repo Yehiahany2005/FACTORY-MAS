@@ -3,6 +3,9 @@
 Start with the [repository README](../README.md) (what Factory MAS is, how to run it), then
 [STRUCTURE.md](STRUCTURE.md) (where everything is).
 
+The project against the course's criteria, line by line: [RUBRIC_CHECK.md](RUBRIC_CHECK.md). Everything measured:
+[results/RESULTS.md](../results/RESULTS.md).
+
 ## Architecture: how it is designed
 
 | Document | What it covers |

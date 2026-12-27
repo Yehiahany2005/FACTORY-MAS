@@ -337,7 +337,7 @@ function simCard(record) {
         h('summary', {}, icon('list-checks', 14), `The ${sim.rounds.length} round${sim.rounds.length === 1 ? '' : 's'}: what the validator found and what the crew noted`),
         h('div', { class: 'ag-lb-review-rounds' }, sim.rounds.map((round) => simRoundCard(round, false)))),
       sim.model && h('details', { class: 'ag-station-notes' },
-        h('summary', {}, icon('code-xml', 14), 'model.py, the model the validator accepted last'),
+        h('summary', {}, icon('code-xml', 14), ok ? 'model.py, the accepted model' : 'model.py, the last one tried: not accepted'),
         h('pre', { class: 'ag-json ag-notes-text' }, sim.model)),
       (sim.folder || sim.saved) && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, sim.saved ?? sim.folder), sim.saved ? ' (npm run sim finds it here)' : mock ? ' (Mock writes nothing beside the line)' : '')));
 }

@@ -33,6 +33,7 @@ the files; the Sim validator, its five runs and the comparison with the 3D line 
 | --- | --- | --- |
 | `toy-car-reference` | the reference model `sim/models/toy-car-line-sonnet/model.py`: accepted first time | (not asked) |
 | `toy-car-one-fix` | `agent/sim/fixtures/planted/ignores-breaks.py`, whose ST3 starts cars in the break: the shift check finds it | the reference model: accepted after 1 fix round |
+| `toy-car-needs-attention` | `planted/too-fast.py`, twice as fast as its times allow | `planted/skips-a-station.py`, then `planted/ignores-breaks.py`: refused three times, so the line waits for a person |
 
 The **Analyst** (batch 6) has one set, also team-made, in the same manifest (`analyst`):
 
