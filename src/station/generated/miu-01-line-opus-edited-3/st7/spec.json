@@ -1,0 +1,1018 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "miu-01-line-opus-edited-3-st7",
+    "code": "ST7",
+    "name": "Pallet transport",
+    "summary": "One worker takes each wrapped pallet from the ST6 out-stand to a marked storage drop place at ST8 with a manual pallet jack, then walks the empty jack back.",
+    "status": "approved",
+    "revision": 2,
+    "line": {
+      "id": "miu-01-line",
+      "name": "MIU 01 toy car line",
+      "order": 7
+    },
+    "color": "#6b7a8f",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 7 of 8. The worker cannot be modelled as a person: the worker is a marked operator pad that travels behind the jack handle.",
+      "Line build copy: meta.id set to miu-01-line-opus-edited-3-st7."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        16,
+        3.2
+      ]
+    },
+    "maxHeight": 3.35,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      -6.2,
+      0.06,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -6.2,
+          0.9,
+          0
+        ],
+        "edge": [
+          -8,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where the front wrapped pallet stands on the out-stand (pallet underside centre). ST6 pushes pallets in from the left edge.",
+          "The port height 0.9 m is the line's belt height, used only for joining the line; the pallet itself stands on the out-stand with its underside at 0.06 m."
+        ]
+      },
+      "output": {
+        "at": [
+          5.5,
+          0.9,
+          0
+        ],
+        "edge": [
+          8,
+          0.9,
+          0
+        ],
+        "details": [
+          "The marked drop place; ST8 takes the pallet from here.",
+          "The port height 0.9 m is the line's belt height, used only for joining the line; the pallet is set down with its underside at 0.003 m."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "JackAisle",
+        "name": "Marked jack aisle (1.5 m)",
+        "x": [
+          -5.7,
+          4.9
+        ],
+        "z": [
+          -0.55,
+          0.95
+        ]
+      },
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -8,
+          8
+        ],
+        "z": [
+          1.15,
+          1.6
+        ]
+      }
+    ],
+    "details": [
+      "x is the flow: out-stand at the left (x -7.5 to -5.8), drop place at the right (x 5.0 to 6.0), about 11.7 m apart.",
+      "Loaded, the jack drives along z = 0. Empty, after backing out, it returns in a side lane at z = 0.66 so its forks do not touch the set-down pallet, then slides back to z = 0 at its parking spot (x = -4.0).",
+      "The sign stands at the back (z = -1.15) with the fence behind it; the status monitor stands at the front left."
+    ]
+  },
+  "products": [
+    {
+      "id": "MiuCar",
+      "name": "MIU 01 toy sports car",
+      "description": "A low, wide red two-door toy coupe, 12×5×3.5 cm, with two white stripes and white MIU 01 lettering on the roof. It rides loose on the belt and leaves the line in a clear box, in a carton, on a wrapped pallet. At this station one unit is one wrapped pallet carrying 64 cars (16 cartons).",
+      "size": [
+        0.12,
+        0.05,
+        0.035
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "palletized",
+        "description": "Wooden pallet with 16 cartons (64 cars) in one 4×4 layer, stretch-wrapped."
+      },
+      "leaves": {
+        "stage": "moved",
+        "description": "The same wrapped pallet, carried to the storage area."
+      },
+      "frame": {
+        "description": "Origin at the centre of the underside of the pallet; axes as the station's. The MiuCar object here is the wrapped pallet's group: it holds only WrappedPallet at its origin and is moved with the pallet. The pallet's poses below are given in the station frame on the equipment they stand on.",
+        "originAtWork": [
+          -6.2,
+          0.06,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "WrappedPallet",
+          "name": "Wrapped pallet",
+          "size": [
+            0.74,
+            0.27,
+            0.7
+          ],
+          "looks": "Plain light-wood pallet carrying 16 brown cartons with large black MIU letters and light-brown tape, in clear stretch film.",
+          "handledHere": true,
+          "start": {
+            "place": "OutStand",
+            "at": [
+              -6.2,
+              0.06,
+              0
+            ]
+          },
+          "end": {
+            "place": "DropZone",
+            "at": [
+              5.5,
+              0.003,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the pallet's underside. Bounding box [-0.37, 0, -0.35] to [0.37, 0.27, 0.35].",
+            "Pallet 0.72 (x) × 0.1 (y) × 0.68 (z): three runners 0.72 × 0.07 × 0.08 along x at z = -0.30, 0 and +0.30 (the forks go in between them), and a top deck of five boards 0.72 × 0.03 × 0.12 along x with 0.02 gaps, at y 0.07–0.10. Plain light wood.",
+            "Load: 16 cartons in a 4×4 layer on the deck. Each carton is a rounded box 0.176 × 0.16 × 0.166 (2 mm gaps), centres at x = ±0.09 and ±0.27, z = ±0.085 and ±0.255, y = 0.18. Brown cardboard; a light-brown tape strip 0.04 wide across the top; large black MIU on every outer side face of the stack (drawn into a texture).",
+            "Film: one clear, nearly transparent box 0.74 × 0.19 × 0.70 at y 0.08–0.27 round the load and top of the pallet, casting no shadow; the MIU letters show through it.",
+            "Carried at 0.10 m above the floor (underside) with the forks raised 0.115 m; on the out-stand its underside is at 0.06 m, at the drop place at 0.003 m.",
+            "Copies (the second waiting pallet) get their own names, e.g. 'Waiting pallet 2'."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        16,
+        0.02,
+        3.2
+      ],
+      "options": {
+        "bounds": {
+          "minX": -8,
+          "maxX": 8,
+          "minZ": -1.6,
+          "maxZ": 1.6
+        },
+        "walkwayZ": 1.15
+      },
+      "details": [
+        "Kit slab with walkway line at z = 1.15 and rear fence along the back.",
+        "Extra floor markings, each 4 mm thick: two yellow aisle edge lines 0.05 m wide at z = -0.55 and z = 0.95 from x = -5.7 to x = 4.9; three white arrows 0.3 m long pointing +X on the loaded lane (z = 0) and three pointing -X on the return lane (z = 0.66), spread along the aisle."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.15
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST7",
+        "title": "Pallet transport",
+        "color": "#6b7a8f"
+      }
+    },
+    {
+      "id": "StatusMonitor",
+      "name": "Status monitor",
+      "kind": "monitor",
+      "kit": "createStatusMonitor",
+      "position": [
+        -1.5,
+        0,
+        1.3
+      ],
+      "size": [
+        0.75,
+        1.7,
+        0.4
+      ],
+      "options": {
+        "size": [
+          0.7,
+          0.42
+        ],
+        "height": 1.45
+      },
+      "details": [
+        "Pedestal monitor facing the walkway. Shows the state (LOADED, EMPTY, waiting), the jack, the pallets waiting and trips done, from states.panel."
+      ]
+    },
+    {
+      "id": "OutStand",
+      "name": "ST6 out-stand (roller lanes)",
+      "kind": "custom",
+      "position": [
+        -6.65,
+        0,
+        0
+      ],
+      "size": [
+        1.7,
+        0.09,
+        0.7
+      ],
+      "details": [
+        "Two low roller lanes along x, from x = -7.5 to -5.8, centred at z = -0.30 and z = +0.30. The middle (z -0.25 to +0.25) is open floor so the jack forks can go in.",
+        "Each lane: a base plate 1.7 × 0.02 × 0.1 on the floor, two side plates 1.7 × 0.045 × 0.012 (top at 0.055) along its edges, and 17 free-running rollers (radius 0.02, 0.076 long, axis along z, centres at y 0.04) at x = -7.45 to -5.85 every 0.1 m; the roller tops are at 0.06 m. Aluminium frame, steel rollers.",
+        "Two stop pins 0.04 × 0.03 × 0.04 in safety yellow at the right end, x = -5.82, z = ±0.30, y 0.06–0.09, stopping the front pallet.",
+        "Two pallet places: the front one centred at x = -6.2 (the pickup place) and the rear one at x = -7.0. A pallet standing in each is 0.72 long, so both fit.",
+        "A small yellow plate 0.3 × 0.004 × 0.1 on the floor beside the right end reads 'ST6 OUT' (texture)."
+      ]
+    },
+    {
+      "id": "DropZone",
+      "name": "ST8 drop place",
+      "kind": "custom",
+      "position": [
+        5.5,
+        0,
+        0
+      ],
+      "size": [
+        1,
+        0.003,
+        1
+      ],
+      "details": [
+        "A marked floor place 1.0 × 1.0 m: light-grey fill, 0.003 thick, with a 0.05 m safety-yellow border and 'ST8 DROP' written in the corner (texture). A wrapped pallet 0.74 × 0.7 stands in it, centred."
+      ]
+    },
+    {
+      "id": "PalletJack",
+      "name": "Manual pallet jack with operator pad",
+      "kind": "custom",
+      "position": [
+        -4,
+        0,
+        0
+      ],
+      "size": [
+        2.2,
+        1,
+        0.6
+      ],
+      "tools": [
+        {
+          "id": "JackForks",
+          "name": "Pallet jack forks",
+          "kind": "custom",
+          "details": [
+            "Two steel forks, 0.65 × 0.045 × 0.14, at z = ±0.17 from the jack origin; lowered, their tops are at 0.055 m; raised, they move up 0.115 m together."
+          ]
+        }
+      ],
+      "details": [
+        "The jack origin is at the floor, in the middle of its body. The forks point -X (left); the handle is at +X (right). The jack is 1.5 m long and 0.55 m wide. When parked it stands at x = -4.0, z = 0.",
+        "Forks: see JackForks. They are named by that id and sit at x -0.75 to -0.10, centres at x = -0.425, z = ±0.17.",
+        "Body: a blue housing 0.2 × 0.2 × 0.45 at x = 0, y 0.02–0.22; two black rubber rear wheels (radius 0.05, 0.04 wide, axis z) at z = ±0.25, y = 0.05.",
+        "Drawbar: a grey tube (radius 0.02) from [0, 0.22, 0] to [0.7, 0.95, 0], with a cross handle (radius 0.02, 0.4 long along z) at [0.7, 0.95, 0] and two black rubber grips on its ends.",
+        "Operator pad: a yellow pad 0.36 × 0.004 × 0.36 on the floor at x = +0.88 (0.70–1.06), z = 0, black hazard stripes and the word 'OPERATOR' (texture). It moves with the jack and stands for the worker walking behind the handle.",
+        "With a pallet: pallet origin = jack origin + [-0.425, y, 0]; y is 0.06 at the out-stand, 0.10 when carried, 0.003 at the drop place."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "The empty jack drives from its parking spot to the front pallet on the out-stand, slides its forks under it and lifts it. It drives the pallet 11.7 m along the marked aisle to the drop place, lowers it and backs out. The empty jack returns in the side lane to its parking spot.",
+    "recipes": {},
+    "steps": [
+      {
+        "id": "to-pallet",
+        "phase": "intake",
+        "state": "PICKUP",
+        "name": "Jack moving to pallet",
+        "action": "custom",
+        "duration": 14,
+        "equipment": [
+          "PalletJack"
+        ],
+        "status": {
+          "jack": "TO PALLET",
+          "load": "EMPTY",
+          "waiting": 2,
+          "delivered": 0
+        },
+        "details": [
+          "The jack drives from x = -4.0 to x = -5.775, forks sliding between the pallet's runners."
+        ]
+      },
+      {
+        "id": "raise",
+        "phase": "intake",
+        "state": "PICKUP",
+        "name": "Forks raising pallet",
+        "action": "lift",
+        "duration": 6,
+        "equipment": [
+          "PalletJack",
+          "OutStand"
+        ],
+        "status": {
+          "jack": "LIFTING",
+          "load": "LOADED",
+          "waiting": 1
+        },
+        "details": [
+          "The forks rise 0.115 m; the pallet's underside goes from 0.06 to 0.10 m, clear of the stop pins. The rear waiting pallet rolls forward to the front place."
+        ]
+      },
+      {
+        "id": "drive",
+        "phase": "work",
+        "state": "LOADED",
+        "name": "Driving pallet to storage",
+        "action": "custom",
+        "duration": 150,
+        "equipment": [
+          "PalletJack"
+        ],
+        "part": "WrappedPallet",
+        "status": {
+          "jack": "DRIVING",
+          "load": "LOADED"
+        },
+        "details": [
+          "The jack, pulled by the worker, drives from x = -5.775 to x = 5.925 along z = 0, about 0.08 m/s. Standing alone, a new pallet arrives at the out-stand so two wait again."
+        ]
+      },
+      {
+        "id": "lower",
+        "phase": "output",
+        "state": "SET_DOWN",
+        "name": "Forks lowering pallet",
+        "action": "release",
+        "duration": 6,
+        "equipment": [
+          "PalletJack",
+          "DropZone"
+        ],
+        "part": "WrappedPallet",
+        "status": {
+          "jack": "LOWERING"
+        },
+        "details": [
+          "The forks go down; the pallet's underside goes from 0.10 to 0.003 m on the drop place."
+        ]
+      },
+      {
+        "id": "back-out",
+        "phase": "output",
+        "state": "SET_DOWN",
+        "name": "Jack backing out of pallet",
+        "action": "custom",
+        "duration": 4,
+        "equipment": [
+          "PalletJack"
+        ],
+        "status": {
+          "jack": "BACKING OUT",
+          "load": "EMPTY",
+          "delivered": 1,
+          "waiting": 2
+        },
+        "details": [
+          "The jack moves 0.71 m to the right, to x = 6.64, forks clear of the pallet."
+        ]
+      },
+      {
+        "id": "walk-back",
+        "phase": "output",
+        "state": "EMPTY",
+        "name": "Walking jack back, empty",
+        "action": "custom",
+        "duration": 120,
+        "equipment": [
+          "PalletJack"
+        ],
+        "status": {
+          "jack": "WALKING BACK",
+          "load": "EMPTY"
+        },
+        "details": [
+          "The jack moves to z = 0.66, runs left along that side lane to x = -4.0, then slides back to z = 0. The unit counts when this step ends."
+        ]
+      }
+    ],
+    "details": [
+      "The sum is 300 s: 20 s picking up, 150 s driving, 10 s setting down (so 180 s 'there') and 120 s back."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "PICKUP",
+        "meaning": "The jack goes to the pallet and lifts it.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "LOADED",
+        "meaning": "The jack is carrying a wrapped pallet to storage.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "SET_DOWN",
+        "meaning": "The pallet is set down and the jack backs out.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "EMPTY",
+        "meaning": "The worker is walking the empty jack back.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No wrapped pallet is waiting at the out-stand.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "The pallet is at the drop place but ST8 has not taken it.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Number of the pallet being moved, or — when none."
+      },
+      {
+        "key": "load",
+        "name": "Jack load",
+        "type": "text",
+        "values": [
+          "EMPTY",
+          "LOADED"
+        ]
+      },
+      {
+        "key": "jack",
+        "name": "Jack",
+        "type": "text",
+        "values": [
+          "PARKED",
+          "TO PALLET",
+          "LIFTING",
+          "DRIVING",
+          "LOWERING",
+          "BACKING OUT",
+          "WALKING BACK"
+        ]
+      },
+      {
+        "key": "waiting",
+        "name": "Pallets waiting",
+        "type": "count",
+        "meaning": "Wrapped pallets waiting at the out-stand (up to 2)."
+      },
+      {
+        "key": "delivered",
+        "name": "Pallet delivered",
+        "type": "count",
+        "meaning": "0 or 1 for the pallet in this trip."
+      },
+      {
+        "key": "completed",
+        "name": "Trips done",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST7 · PALLET TRANSPORT",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Jack",
+          "show": "{jack}"
+        },
+        {
+          "label": "Load",
+          "show": "{load}"
+        },
+        {
+          "label": "Pallets waiting",
+          "show": "{waiting}"
+        },
+        {
+          "label": "Trips done",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "delivered",
+        "total": 1,
+        "label": "Delivered {delivered}/1   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Jack",
+        "show": "{jack}"
+      },
+      {
+        "label": "Jack Load",
+        "show": "{load}"
+      },
+      {
+        "label": "Pallets Waiting",
+        "show": "{waiting}"
+      },
+      {
+        "label": "Trips Done",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Not used by this station",
+      "run": "Not used by this station",
+      "wait": "Not used by this station",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "palletizing",
+      "name": "ST6 · Palletizing",
+      "stage": "palletized"
+    },
+    "downstream": {
+      "station": "storage",
+      "name": "ST8 · Storage area",
+      "stage": "moved"
+    },
+    "interface": {
+      "kind": "manual",
+      "height": 0.9,
+      "details": [
+        "No belt: the pallet goes by jack. Up to 2 wrapped pallets wait on the out-stand's low roller lanes (6 cm), and the jack sets pallets on the marked floor place at ST8."
+      ]
+    },
+    "handshake": "One pallet at a time. The worker takes a pallet only when ST6 has one waiting on the out-stand (otherwise WAITING) and sets it down only when the drop place is free and ST8 takes it (otherwise HOLDING).",
+    "standAlone": "Alone, two wrapped pallets are always waiting at the out-stand (a new one arrives during each drive), and the pallet set down at the drop place is removed when the jack has walked back."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Trips per hour",
+      "unit": "1/h",
+      "target": 12,
+      "headline": true,
+      "how": "3600 ÷ the trip time of 300 s, if a pallet is always waiting."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Time per trip",
+      "unit": "s",
+      "target": 300,
+      "headline": true,
+      "how": "Time between two pallets being delivered and the jack back at its spot: 180 s there, 120 s back."
+    },
+    {
+      "id": "workerUtilisation",
+      "name": "Worker busy (alone)",
+      "unit": "fraction",
+      "target": 1,
+      "how": "Trip time ÷ time between two trips; in the line it is much lower because ST6 makes a pallet far less often."
+    },
+    {
+      "id": "palletsWaiting",
+      "name": "Most pallets waiting",
+      "unit": "count",
+      "target": 2,
+      "how": "The highest number of wrapped pallets standing at the out-stand."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "Alone, a trip is done every 300 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 300,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-drive-time",
+      "text": "The loaded drive takes 150 s ±10% per trip.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "LOADED"
+        ],
+        "counter": "completed",
+        "target": 150,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Each trip goes: jack to pallet, forks raise the pallet, drive loaded, forks lower the pallet, walk back empty.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Jack moving to pallet",
+          "Forks raising pallet",
+          "Driving pallet to storage",
+          "Forks lowering pallet",
+          "Walking jack back"
+        ]
+      }
+    },
+    {
+      "id": "AC-delivered",
+      "text": "Every trip delivers its pallet.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "delivered",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-loaded",
+      "text": "The jack is shown LOADED during every trip.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "load",
+        "value": "LOADED"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "PICKUP",
+          "LOADED",
+          "SET_DOWN",
+          "EMPTY"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-look-pallet",
+      "text": "The wrapped pallet shows 16 brown cartons in a 4×4 layer on a light-wood pallet, in clear film, with the black MIU letters visible through it.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:WrappedPallet",
+        "iso"
+      ],
+      "times": [
+        25
+      ]
+    },
+    {
+      "id": "AC-carried",
+      "text": "The wrapped pallet is clearly carried to storage: forks under the pallet, pallet lifted clear of the floor, the operator pad behind the handle.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front",
+        "focus:PalletJack"
+      ],
+      "times": [
+        60,
+        120
+      ]
+    },
+    {
+      "id": "AC-set-down",
+      "text": "The pallet stands centred in the marked drop place and the jack has backed out of it.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "focus:DropZone"
+      ],
+      "times": [
+        178,
+        185
+      ]
+    },
+    {
+      "id": "AC-return-empty",
+      "text": "The jack returns empty in the side lane, past the set-down pallet, and nothing is on its forks.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "top"
+      ],
+      "times": [
+        220,
+        270
+      ]
+    },
+    {
+      "id": "AC-out-stand",
+      "text": "Two pallets wait on the out-stand's roller lanes, with the stop pins at the front.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:OutStand"
+      ],
+      "times": [
+        5
+      ]
+    },
+    {
+      "id": "AC-markings",
+      "text": "The 1.5 m aisle, its arrows and the drop place are marked on the floor.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "focus:StationBase"
+      ],
+      "times": [
+        3
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "worker",
+        "equipment": [
+          "PalletJack"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "worker",
+        "distribution": "triangular",
+        "min": 20,
+        "typical": 20,
+        "max": 22
+      },
+      {
+        "phase": "work",
+        "resource": "worker",
+        "distribution": "triangular",
+        "min": 150,
+        "typical": 150,
+        "max": 165
+      },
+      {
+        "phase": "output",
+        "resource": "worker",
+        "distribution": "triangular",
+        "min": 130,
+        "typical": 130,
+        "max": 143
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0,
+    "details": [
+      "One worker with one jack is the only resource moving pallets; a trip uses all three phases."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-parts",
+      "text": "One wrapped pallet per trip, about 0.74 × 0.27 × 0.70 m, and one manual jack 1.5 m long and 0.55 m wide (forks 0.65 m long, 0.14 m wide). The pallet is 0.72 × 0.68 m so the 16 cartons (0.18 × 0.17 m each) fill its top exactly.",
+      "refs": [
+        "/products/0/parts/0/size",
+        "/equipment/5/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Wrapped pallets wait on a short out-stand of two roller lanes, 6 cm high (not at 0.9 m belt height, because a jack cannot lift from there), with room for 2 pallets and stop pins at the front.",
+      "refs": [
+        "/products/0/parts/0/start",
+        "/equipment/3",
+        "/connections/interface"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-worker",
+      "text": "The worker is shown as a marked operator pad that travels behind the jack handle; no person is drawn.",
+      "refs": [
+        "/equipment/5"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-jack",
+      "text": "The jack has plain steel forks that rise 0.115 m (more than a real jack's lift) so the pallet clears the stop pins and the rollers.",
+      "refs": [
+        "/equipment/5/tools"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-path",
+      "text": "The marked path is 11.7 m long, so the 180 s drive and 120 s walk back look slow (about 0.08 m/s). Of the 180 s, 20 s are spent picking up and 10 s setting down.",
+      "refs": [
+        "/layout/ports",
+        "/process/steps/2/duration",
+        "/process/steps/5/duration"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "A sign and a status monitor (state, load, pallets waiting, trips done); no control panel or stack light, so the stack light card says 'Not used'.",
+      "refs": [
+        "/states/panel",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 16 m × 3.2 m with a 1.5 m marked aisle (z -0.55 to 0.95). The empty jack returns in a side lane at z = 0.66 so it passes the set-down pallet.",
+      "refs": [
+        "/layout/footprint",
+        "/layout/zones/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-samepath",
+      "text": "Every pallet takes the same path and trip; none are rejected or sent elsewhere.",
+      "refs": [
+        "/process/steps/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "Trips per hour (12), trip time (300 s), worker utilisation (1.0 when a pallet is always waiting) and most pallets waiting (2) are the numbers to judge it by.",
+      "refs": [
+        "/kpis/0",
+        "/kpis/2",
+        "/kpis/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The pallet must visibly be lifted and carried to storage, and the jack must return with nothing on its forks.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/13"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Trip times vary by up to +10% (only slower, since the animation cannot be faster than its steps); no breakdowns.",
+      "refs": [
+        "/simulation/phases"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-looks",
+      "text": "Pallet wood is plain light wood and carton tape is light brown. The film is drawn 1 cm thick around the load, which is thicker than real film so it shows.",
+      "refs": [
+        "/products/0/parts/0/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-portheight",
+      "text": "The line expects its ports at the 0.9 m belt height, so I gave them that height. This station has no belt: the pallet really stands at 0.06 m on the out-stand and 0.003 m at the drop place.",
+      "refs": [
+        "/layout/ports/input/at",
+        "/layout/ports/output/at"
+      ],
+      "confirmed": true
+    }
+  ]
+}

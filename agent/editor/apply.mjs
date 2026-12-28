@@ -8,7 +8,7 @@
  * `targets`: the chosen part, or a list of them.
  * `files` and `specs` go to LineVersions.propose; `lines` say what changed in the spec, in words.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { applyPatch, describeChanges, diffSpecs } from '../spec-writer/patch.mjs';
 import { validateSpec } from '../../src/spec/validateSpec.js';
@@ -70,8 +70,10 @@ export function packStationSpec(folder, doc, before, changed, problems) {
   // The line keeps its own copy of each station's spec, under the id it was approved with.
   const copy = `line/stations/${doc}.json`;
   const kept = JSON.parse(readFileSync(path.join(folder, copy), 'utf8'));
+  // A station that isn't built yet has only that copy: its builder reads the change there.
+  const built = existsSync(path.join(folder, doc, 'spec.json'));
   return {
-    files: { [`${doc}/spec.json`]: asText(after) },
+    files: built ? { [`${doc}/spec.json`]: asText(after) } : {},
     specs: { [copy]: asText({ ...after, meta: { ...after.meta, id: kept.meta.id, notes: kept.meta.notes } }) },
     lines,
   };
@@ -142,7 +144,11 @@ export function applyReply(folder, line, chosen, context, reply) {
       problems.push(`The spec patch may not change ${refused.map((operation) => `${doc}${operation.path}`).join(', ')} (only fields about looks and place, of the chosen machine and of the machines whose id is in "also"; of the belts between stations only /belt/width and /belt/looks)`);
       return;
     }
-    const owner = line.stations.find((item) => item.folder === doc);
+    const owner = [...line.stations, ...(line.later ?? [])].find((item) => item.folder === doc);
+    if (doc !== 'line' && !owner) {
+      problems.push(`"${doc}" is not one of the specs you were given`);
+      return;
+    }
     const before = doc === 'line' ? line.line : owner.spec;
     const { document: after, errors } = applyPatch(before, operations.map(({ op, path: at, value }) => ({ op, path: at, value })));
     if (errors.length) {

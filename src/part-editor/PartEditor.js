@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Pause, Play, Save, Undo2, X, createElement } from 'lucide';
 import { SelectionHighlight } from '../engine/scene/SelectionHighlight.js';
 import { LinePreview } from './LinePreview.js';
-import { act, lineState, listed, openLine } from './editorApi.js';
+import { lineApi, listed } from './editorApi.js';
 import { loadLineSpecs } from './lineSpecs.js';
 import { objectAt, partPath, stepsTo } from './partPath.js';
 import { findSimilar, groupAlike, partOf, similarKeys } from './similar.js';
@@ -92,8 +92,12 @@ export class PartEditor {
    * onSaved(saved): where the saved line opens. Without it the page goes to the twin's scene of
    * that name (the Station viewer); the Simulation step passes its own, which keeps its page.
    * saveWith: more for the server's save (the Simulation step's { build }).
+   * api, preview: where the line comes from, and how its versions are shown, when it is not a finished
+   * line in its own scene (the look room, src/station-builder/steps/look/).
    */
-  constructor({ view, builtIn, onSaved = null, saveWith = {} }) {
+  constructor({ view, builtIn, onSaved = null, saveWith = {}, api = lineApi, preview = (host) => new LinePreview({ builtIn: host }) }) {
+    this.api = api;
+    this.makePreview = preview;
     this.view = view;
     this.builtIn = builtIn;
     this.onSaved = onSaved;
@@ -106,6 +110,7 @@ export class PartEditor {
     this.wrongTint = new SelectionHighlight({ color: 0xff4d4d, opacity: 0.5 });
     this.more = []; // parts chosen with the first one: [{ path, level, all }]
     this.similar = new Map();
+    this.places = new WeakMap(); // a chosen part → { folder of its station, path }
     this.box = new THREE.Box3();
     this.corner = new THREE.Vector3();
     this.onKey = (event) => this.key(event);
@@ -125,7 +130,7 @@ export class PartEditor {
     const ticket = ++this.ticket;
     let state;
     try {
-      state = await openLine(active.entry.id);
+      state = await this.api.open(active.entry.id);
       if (state.offline) state = { ...state, ...(await loadLineSpecs(active.entry.id)) };
     } catch (error) {
       this.view.status.error(`This line can't be edited: ${error.message}`);
@@ -135,7 +140,7 @@ export class PartEditor {
     if (ticket !== this.ticket || this.builtIn.active !== active) return;
     this.active = true;
     this.line = active.entry.id;
-    this.preview = new LinePreview({ builtIn: this.builtIn });
+    this.preview = this.makePreview(this.builtIn);
     this.runtime = active.runtime;
     this.take(state);
     if (!['running', 'ready'].includes(this.job?.status)) this.job = null;
@@ -328,7 +333,7 @@ export class PartEditor {
     const body = { ...(parts.length > 1 ? { parts } : parts[0]), request };
     return this.task(async () => {
       this.message = null;
-      this.take(await act(this.line, 'edit', body));
+      this.take(await this.api.act(this.line, 'edit', body));
       await this.followJob();
     });
   }
@@ -338,7 +343,7 @@ export class PartEditor {
     while (this.job?.status === 'running') {
       this.renderPanel();
       await new Promise((resolve) => { setTimeout(resolve, POLL_MS); });
-      const state = await lineState(line);
+      const state = await this.api.state(line);
       if (ticket !== this.ticket) return;
       this.take(state);
     }
@@ -355,23 +360,25 @@ export class PartEditor {
     return this.task(async () => {
       const { ticket } = this;
       const candidate = this.job?.folder;
-      const state = await act(this.line, action, body);
+      const state = await this.api.act(this.line, action, body);
       if (ticket !== this.ticket) return;
       this.message = null;
       this.take(state);
       await this.showVersion(this.shownFolder);
       if (action === 'discard') this.preview.forget(candidate);
+      // What was just kept or undone shows in its own colours, until something is chosen again.
+      if (action === 'keep' || action === 'undo') this.selectTint.clear();
     });
   }
 
   stop() {
     // The job ends as 'stopped'; followJob sees it.
-    act(this.line, 'stop').catch((error) => this.say(error.message, 'bad'));
+    this.api.act(this.line, 'stop').catch((error) => this.say(error.message, 'bad'));
   }
 
   save() {
     return this.task(async () => {
-      const { saved } = await act(this.line, 'save', this.saveWith);
+      const { saved } = await this.api.act(this.line, 'save', this.saveWith);
       this.say(`Saved as ${saved}. Opening it…`);
       const ready = await listed(saved);
       if (this.onSaved) {
@@ -386,7 +393,25 @@ export class PartEditor {
 
   /** Where an object is in the line shown now, to find it again in another version. */
   stepsOf(object) {
-    return stepsTo(object, { root: this.runtime.root, stations: this.stations });
+    const known = this.places.get(object);
+    if (!known || this.isInLine(object)) return stepsTo(object, { root: this.runtime.root, stations: this.stations });
+    return { station: this.stations.find((station) => station.folder === known.folder) ?? null, path: known.path };
+  }
+
+  isInLine(object) {
+    let node = object;
+    while (node && node !== this.runtime.root) node = node.parent;
+    return Boolean(node);
+  }
+
+  /** Keeps where the chosen parts are: a product leaves the scene when its run goes on. */
+  rememberPlaces() {
+    this.items.forEach(({ path, level }) => {
+      const { object } = path.levels[level];
+      if (!this.isInLine(object)) return;
+      const { station, path: steps } = this.stepsOf(object);
+      this.places.set(object, { folder: station?.folder ?? null, path: steps });
+    });
   }
 
   /** A chosen part as the server and the model need it. */
@@ -587,6 +612,7 @@ export class PartEditor {
 
   /** The tint marks what is chosen, but would hide the very colour a preview is about. */
   tint() {
+    this.rememberPlaces();
     this.selectTint.set(this.job?.status === 'ready' ? [] : this.targets);
   }
 
@@ -665,7 +691,7 @@ export class PartEditor {
     this.barNote.textContent = this.message && !this.path ? this.message.text : edits.length ? plural(edits.length, 'edit') : '';
     this.barNote.title = edits.map((edit) => edit.request).reverse().join('\n');
     this.undoButton.hidden = !edits.length;
-    this.saveButton.hidden = !edits.length;
+    this.saveButton.hidden = !edits.length || Boolean(this.state.building); // a build keeps them itself
     this.undoButton.disabled = busy;
     this.saveButton.disabled = busy;
   }
@@ -701,13 +727,14 @@ export class PartEditor {
       tone = message.tone;
     } else if (job?.status === 'running') {
       const seconds = Math.max(0, Math.round((Date.now() - new Date(job.startedAt)) / 1000));
-      parts.push(el('p', '', `“${job.request}”`), el('p', 'pe-progress', `${job.doing ?? STAGES[job.stage] ?? 'Starting'}… ${inMinutes(seconds)}`));
+      parts.push(el('p', '', `“${job.request}”`), el('p', 'pe-progress', `${job.doing ?? (this.state.building && job.stage === 'checking' ? 'Trying it, and running what it touches to check that all still works' : STAGES[job.stage]) ?? 'Starting'}… ${inMinutes(seconds)}`));
       if (job.stage === 'replacing') parts.push(el('p', 'pe-also', 'A new kind of part is designed, built and tested on the line. That takes several minutes.'));
     } else if (job?.status === 'ready') {
       tone = 'good';
       parts.push(el('p', '', job.message), ...this.adviceParts(job));
       if (job.times) parts.push(el('p', 'pe-also', paceText(job.times)));
       if (job.also.length) parts.push(el('p', 'pe-also', `Changed with it: ${job.also.slice(0, 5).join(', ')}${job.also.length > 5 ? ` and ${job.also.length - 5} more` : ''}.`));
+      if (job.checkedOn?.length) parts.push(el('p', 'pe-also', `Checked on ${job.checkedOn.join(', ')}: ${job.checkedOn.length === 1 ? 'it still does' : 'each still does'} the same.`));
       if (job.untouched?.length) parts.push(el('p', 'pe-also', `Stayed as before: ${job.untouched.join(', ')}.`));
       if (job.lines.length) parts.push(el('details', '', el('summary', '', `${plural(job.lines.length, 'line')} of the spec`), list(job.lines)));
     } else if (job?.status === 'refused') {

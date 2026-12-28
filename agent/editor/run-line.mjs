@@ -3,7 +3,8 @@
  * check-edit.mjs, check-replace.mjs). Only loaded in the locked-down process check-run.mjs starts.
  *
  *   const run = new Run(folder, { stations, products });   a whole line; build(), advance(), look()
- *   const { runtime, read } = await openStation(folder, 'st2');   one station on its own
+ *   const run = new StationRun(folder, station, { products, seconds });   one station on its own, the same way
+ *   const { runtime, read } = await openStation(folder, 'st2');   one station, to play by hand
  */
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -93,6 +94,49 @@ export class Run {
       if (!this.found.has(key)) this.found.set(key, problem);
     });
     return snapshot(root, { ...this.options, stationRoots: this.runtime.stationRoots });
+  }
+}
+
+/** One station of the line on its own, for `seconds`: the same interface as a whole line's Run. */
+export class StationRun extends Run {
+  constructor(folder, station, { products, seconds }) {
+    super(folder, { stations: [station], products });
+    this.station = station.folder;
+    this.seconds = seconds;
+  }
+
+  async build() {
+    await this.own(async () => {
+      const { default: manifest } = await import(pathToFileURL(path.join(this.folder, this.station, 'manifest.js')).href);
+      this.runtime = await manifest.create({ scene: new THREE.Scene(), renderer: null, cameraManager: null, controls: null });
+      this.runtime.listen((status) => { this.status = status; });
+      await this.runtime.show();
+      this.runtime.setSpeed(1);
+      this.runtime.start();
+      // A station in a line hangs from the line's root: here from one that stands for it.
+      this.holder = new THREE.Group();
+      this.runtime.root.parent?.add(this.holder);
+      this.holder.add(this.runtime.root);
+    });
+    this.note();
+  }
+
+  get finished() {
+    return this.time >= this.seconds;
+  }
+
+  note() {
+    const step = `${this.status.state ?? ''} · ${this.status.step ?? ''}`;
+    const [steps] = this.steps;
+    if (steps.at(-1)?.step !== step) steps.push({ step, at: this.time });
+  }
+
+  look() {
+    [...sceneProblems(this.runtime.root), ...structureProblems(this.runtime.root, { budget: budgetFor(this.runtime) }).problems].forEach((problem) => {
+      const key = `${problem.check}|${problem.object ?? ''}`;
+      if (!this.found.has(key)) this.found.set(key, problem);
+    });
+    return snapshot(this.holder, { ...this.options, stationRoots: [this.runtime.root] });
   }
 }
 

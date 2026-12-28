@@ -47,6 +47,8 @@ describe('autopilot', () => {
     expect(autopilotNext({ ...done, spec: approved }).action).toBe('buildStart');
     expect(autopilotNext({ ...done, spec: approved, build: { status: 'running' } })).toBeNull();
     expect(autopilotNext({ ...done, spec: approved, build: { status: 'passed' } }).action).toBe('reviewStart');
+    expect(autopilotNext({ ...done, spec: approved }).arg).toEqual({ stops: false });
+    expect(autopilotNext({ ...done, spec: approved, build: { kind: 'line', status: 'waiting', waits: { at: 'x' }, steps: [{ status: 'passed' }] } })).toMatchObject({ action: 'buildGoOn', arg: { stops: false } });
     // A line is reviewed inside its Build step: nothing more to start (the server would refuse it).
     expect(autopilotNext({ ...done, spec: approved, build: { kind: 'line', status: 'passed' } })).toBeNull();
     expect(autopilotNext({ ...done, spec: approved, build: { status: 'failed' } }).pause).toMatch(/code criteria fail/);

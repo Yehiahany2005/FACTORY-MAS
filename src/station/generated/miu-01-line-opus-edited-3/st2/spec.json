@@ -1,0 +1,1486 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "miu-01-line-opus-edited-3-st2",
+    "code": "ST2",
+    "name": "Painting",
+    "summary": "Two identical paint booths take gray car bodies in turn, spray them glossy red, add two white stripes and print white MIU 01 on the roof, then send them on.",
+    "status": "approved",
+    "revision": 4,
+    "line": {
+      "id": "miu-01-line",
+      "name": "MIU 01 toy car line",
+      "order": 2
+    },
+    "color": "#c8321e",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Line build copy: meta.id set to miu-01-line-opus-edited-3-st2."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        4.6
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.9,
+      -1
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.9,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a gray body stops on the belt as it arrives, on the centre line z = 0, belt top 0.9 m."
+        ]
+      },
+      "output": {
+        "at": [
+          1.9,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a painted body stops on the belt before it leaves, on the centre line z = 0."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.85,
+          2.3
+        ]
+      }
+    ],
+    "details": [
+      "The main belt runs along z = 0 at belt height 0.9 m. A diverter at x = -1.2 sends bodies sideways to a booth belt at z = -1.0 (rear booth) or z = +1.0 (front booth); a merge section at x = 1.2 brings them back to z = 0.",
+      "The work position is the middle of the rear booth (x = 0, z = -1.0); the front booth is the same, mirrored about z = 0.",
+      "The control panel stands at the front left on the walkway; the stack light stands at the rear right, beside the outfeed belt."
+    ]
+  },
+  "products": [
+    {
+      "id": "MiuCar",
+      "name": "MIU 01 toy sports car",
+      "description": "A low, wide two-door toy coupe, 12 cm long, 5 cm wide and 3.5 cm high. It rides loose on the belt. Here it arrives as a plain matte gray body and leaves glossy red with two white stripes and white MIU 01 on the roof.",
+      "size": [
+        0.12,
+        0.035,
+        0.05
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "body",
+        "description": "Plain matte gray body, no wheels, windows or writing."
+      },
+      "leaves": {
+        "stage": "painted",
+        "description": "Glossy red body with two white stripes from hood to rear and white MIU 01 on the roof."
+      },
+      "frame": {
+        "description": "Car space: origin at the bottom centre of the car, on the belt top. +X is the car's front (the hood, the direction of travel on the main belt), +Y up, +Z its left side when seen from the front of the station. The car does not turn in the booth.",
+        "originAtWork": [
+          0,
+          0.9,
+          -1
+        ]
+      },
+      "parts": [
+        {
+          "id": "Body",
+          "name": "Car body",
+          "size": [
+            0.12,
+            0.035,
+            0.05
+          ],
+          "looks": "Smooth one-piece curved two-door sports coupe body with no separate cabin. Plain matte gray when it arrives; after the red coat it is glossy bright red (the paint is shown only as a colour change that spreads from the hood to the rear).",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0175,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0175,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the body; its bounding box runs from [-0.06, -0.0175, -0.025] to [0.06, 0.0175, 0.025]. The hood is at +x, the roof is the highest point (0.035 m above the belt) with its flat part centred at x = -0.01.",
+            "It sits on the belt and is not picked up here."
+          ]
+        },
+        {
+          "id": "Stripes",
+          "name": "White racing stripes",
+          "size": [
+            0.11,
+            0.006,
+            0.042
+          ],
+          "looks": "Two bright white stripes, each 8 mm wide, running from the front of the hood over the roof to the rear.",
+          "handledHere": true,
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0335,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the pair; its bounding box runs from [-0.055, -0.003, -0.021] to [0.055, 0.003, 0.021]. The stripes lie at z = ±0.017 (each 0.013 to 0.021 from the centre line) and follow the curve of the body, 3 mm thick.",
+            "They appear along the body from hood to rear while the stripes step runs."
+          ],
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0335,
+              0
+            ]
+          }
+        },
+        {
+          "id": "RoofText",
+          "name": "MIU 01 roof writing",
+          "size": [
+            0.05,
+            0.003,
+            0.022
+          ],
+          "looks": "White capital letters MIU 01 engraved flat into the top of the roof, readable from above; no block around them.",
+          "handledHere": true,
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.01,
+              0.0365,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the writing; its bounding box runs from [-0.025, -0.0015, -0.011] to [0.025, 0.0015, 0.011]. It lies on the flat part of the roof, between the two stripes.",
+            "The text reads along the car from rear to front, with the tops of the letters towards -z; seen from above with the hood to the right, it reads normally. The letters are a flat layer on the roof top only, flush with the surface, and appear while the printing step runs."
+          ],
+          "start": {
+            "place": "assembled",
+            "at": [
+              -0.01,
+              0.0365,
+              0
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.02,
+        4.6
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -2.3,
+          "maxZ": 2.3
+        },
+        "walkwayZ": 1.85
+      },
+      "details": [
+        "Epoxy slab with a yellow walkway line and the rear guard fence (the kit draws both)."
+      ]
+    },
+    {
+      "id": "InfeedBelt",
+      "name": "Infeed belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        -1.855,
+        0
+      ],
+      "size": [
+        0.99,
+        0.92,
+        0.22
+      ],
+      "options": {
+        "path": {
+          "from": [
+            -2.35,
+            0
+          ],
+          "to": [
+            -1.36,
+            0
+          ]
+        },
+        "beltHeight": 0.9,
+        "width": 0.22
+      },
+      "details": [
+        "Straight flat belt from the left edge of the station to the diverter, belt top 0.9 m, 0.22 m wide, side rails and legs as the kit draws them.",
+        "It runs at 0.2 m/s and carries the cars loose, one behind the other."
+      ]
+    },
+    {
+      "id": "OutfeedBelt",
+      "name": "Outfeed belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        1.855,
+        0
+      ],
+      "size": [
+        0.99,
+        0.92,
+        0.22
+      ],
+      "options": {
+        "path": {
+          "from": [
+            1.36,
+            0
+          ],
+          "to": [
+            2.35,
+            0
+          ]
+        },
+        "beltHeight": 0.9,
+        "width": 0.22
+      },
+      "details": [
+        "Straight flat belt from the merge section to the right edge of the station, same size and speed as the infeed belt."
+      ]
+    },
+    {
+      "id": "Diverter",
+      "name": "Booth diverter",
+      "kind": "custom",
+      "position": [
+        -1.2,
+        0,
+        0
+      ],
+      "size": [
+        0.3,
+        0.95,
+        2.22
+      ],
+      "details": [
+        "A flat belt module 0.22 m wide running along z at x = -1.2, from z = -1.0 to z = +1.0, belt top 0.9 m, on a dark grey frame with four legs and aluminium side rails. Its centre sits level with the infeed belt, 0.01 m beyond its end.",
+        "Two cross belts: one from the centre to z = -1.0 (rear booth), one from the centre to z = +1.0 (front booth). Only the one chosen for the car moves, at 0.2 m/s.",
+        "A blue pusher paddle (0.14 m wide, 0.04 m tall, 0.01 m thick) at the centre, mounted on a small air cylinder beside the infeed belt (z = ±0.14 around the centre). It pushes the car sideways onto the chosen cross belt.",
+        "At each end of the cross belts (z = ±1.0) a second paddle pushes the car along +X onto the booth belt, across a 0.05 m gap.",
+        "A small signal arrow lamp on a post at the centre shows the booth chosen: green on the side of the booth in use.",
+        "Cars alternate: the 1st, 3rd, 5th... go to the rear booth, the 2nd, 4th, 6th... to the front booth."
+      ]
+    },
+    {
+      "id": "Merger",
+      "name": "Booth merge section",
+      "kind": "custom",
+      "position": [
+        1.2,
+        0,
+        0
+      ],
+      "size": [
+        0.3,
+        0.95,
+        2.22
+      ],
+      "details": [
+        "The diverter mirrored about x = 0: two cross belts at x = 1.2 from z = ±1.0 to the centre, belt top 0.9 m, 0.22 m wide, with a paddle at each booth belt end pushing the car sideways onto the cross belt, and a paddle at the centre pushing the car along +X onto the outfeed belt (0.01 m gap).",
+        "Same frame, rails and legs as the diverter."
+      ]
+    },
+    {
+      "id": "PaintBooth1",
+      "name": "Paint booth 1 (rear)",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -1
+      ],
+      "size": [
+        2.08,
+        1.8,
+        1
+      ],
+      "details": [
+        "Booth belt: a kit straight belt (createLineConveyor) along x from -1.04 to 1.04 at z = 0 of the booth (station z = -1.0), belt top 0.9 m, 0.22 m wide, 0.2 m/s. The car stops at x = 0 for painting.",
+        "Enclosure over x -0.65 to 0.65, z -0.5 to 0.5 of the booth, 1.7 m high: four safety-yellow posts 0.05 × 1.7 × 0.05 at x = ±0.65, z = ±0.475; a dark roof plate 1.3 × 0.04 × 1.0 at y 1.68.",
+        "Clear polycarbonate walls (guard material) 0.01 m thick: front and back panels 1.3 m long from y 0.95 to 1.65; end panels at x = ±0.65 from y 1.05 to 1.65. Under them a 0.1 m opening each end lets the belt through (y 0.9 to 1.05).",
+        "Two tunnel doors: clear plates 0.26 × 0.15 × 0.01 at x = ±0.665 (just outside the end panels). Open they are raised to y 1.25; closed they cover the belt opening at y 0.975.",
+        "A stainless drip tray 1.2 × 0.02 × 0.8 under the belt at y 0.72.",
+        "Gantry inside: two aluminium rails along x at z = ±0.4 from x = -0.55 to 0.55, at y 1.55; a cross beam along z (0.04 × 0.04 × 0.84) between them; a carriage 0.1 × 0.08 × 0.08 on the beam. The beam moves in x and the carriage moves in z, so the heads can reach every point over the car (x ±0.08, z ±0.04 of the car's centre).",
+        "Two vertical rams (0.02 m in diameter) hang from the carriage, 0.12 m apart in x. The first ends in the spray head (SprayHead1): a grey body 0.06 long with a stainless nozzle cone, tip at y 1.05. The second ends in the printing head (PrintHead1): a black box 0.1 × 0.08 × 0.06 with a thin white print bar under it, underside at y 1.05. The head not in use is raised 0.05 m.",
+        "Two hoses (red and white paint) run from feed fittings on the back wall at y 1.5 (x = -0.2 and +0.2) along the roof to the carriage in an energy chain.",
+        "A small lamp on the roof (x = 0, y 1.74): green while the booth works, off when it is free.",
+        "Spray head sweeps the car like a raster over 40 s; the stripes are made by a mask frame lowered on the car and the spray head, and the roof writing by the printing head."
+      ],
+      "tools": [
+        {
+          "id": "SprayHead1",
+          "name": "Spray head 1",
+          "kind": "custom",
+          "details": [
+            "Red and white paint nozzle, a stainless cone 0.03 m across at the base, 0.06 m high, on a grey body."
+          ]
+        },
+        {
+          "id": "PrintHead1",
+          "name": "Printing head 1",
+          "kind": "custom",
+          "details": [
+            "Black block 0.1 × 0.08 × 0.06 m with a thin white print bar beneath it; it prints the roof writing."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PaintBooth2",
+      "name": "Paint booth 2 (front)",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "size": [
+        2.08,
+        1.8,
+        1
+      ],
+      "details": [
+        "The same as paint booth 1, at z = +1.0 (station frame), with the same layout and dimensions. Its belt, gantry, doors and lamp are as described for booth 1; its feed fittings are on the front wall at z = +1.5.",
+        "Its tools are SprayHead2 and PrintHead2, built like SprayHead1 and PrintHead1."
+      ],
+      "tools": [
+        {
+          "id": "SprayHead2",
+          "name": "Spray head 2",
+          "kind": "custom",
+          "details": [
+            "Same as spray head 1."
+          ]
+        },
+        {
+          "id": "PrintHead2",
+          "name": "Printing head 2",
+          "kind": "custom",
+          "details": [
+            "Same as printing head 1."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PaintTanks1",
+      "name": "Paint tanks for booth 1",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -1.65
+      ],
+      "size": [
+        0.7,
+        0.6,
+        0.2
+      ],
+      "details": [
+        "Behind booth 1 (z -1.75 to -1.55): a dark grey base plate 0.7 × 0.04 × 0.2 on the floor, with two boxes on it.",
+        "Red tank: a red-grey box 0.24 × 0.5 × 0.18 at x = -0.2. White tank: a white box 0.24 × 0.5 × 0.18 at x = +0.2. Both start on the plate (y 0.04) and have a black cap on top.",
+        "Each tank has a hose from its top (y 0.56) that rises to y 1.1 and runs to a feed fitting on the back wall of the booth at y 1.5 (x = ±0.2). Every hose ends in a fitting."
+      ]
+    },
+    {
+      "id": "PaintTanks2",
+      "name": "Paint tanks for booth 2",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        1.65
+      ],
+      "size": [
+        0.7,
+        0.6,
+        0.2
+      ],
+      "details": [
+        "The same as the tanks for booth 1, at z +1.55 to +1.75 (in front of booth 2, on the operator side), with the hoses running to its front wall fittings at z = +1.5."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.85
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST2",
+        "title": "Painting",
+        "color": "#c8321e"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.8,
+        0,
+        1.9
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen at the front left; see the panel settings for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        2,
+        0,
+        -1
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A gray body arrives. The diverter sends it to the free booth, the tunnel doors close and the booth sprays the red base coat, lets it dry, adds the two white stripes and prints MIU 01 on the roof. The doors open and the painted body leaves on the outfeed belt. The two booths take bodies in turn, so each works on one body for 120 s while the other works on the next.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.2,
+        "ramp": 0.3
+      }
+    },
+    "outcomes": [
+      {
+        "id": "Passed",
+        "name": "Good body",
+        "when": "The paint finish is checked at the end of the booth cycle and is fine.",
+        "share": 0.98
+      },
+      {
+        "id": "Rejected",
+        "name": "Scrapped body",
+        "when": "The finish check finds a defect (run, dust, bad stripe); the body is taken off as a reject.",
+        "share": 0.02
+      }
+    ],
+    "steps": [
+      {
+        "id": "divert",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Diverter set to free booth",
+        "action": "custom",
+        "duration": 0.4,
+        "equipment": [
+          "Diverter"
+        ],
+        "status": {
+          "layers": 0
+        }
+      },
+      {
+        "id": "body-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Body transport to booth",
+        "action": "conveyorTravel",
+        "distance": 2.9,
+        "duration": 14.8,
+        "equipment": [
+          "InfeedBelt",
+          "Diverter",
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "details": [
+          "From the input port to the paint position: 0.7 m on the infeed belt, 1.0 m on the cross belt and 1.2 m on the booth belt."
+        ]
+      },
+      {
+        "id": "doors-close",
+        "phase": "work",
+        "state": "PAINTING",
+        "name": "Booth doors closing",
+        "action": "custom",
+        "duration": 2,
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "details": [
+          "The booth the body was sent to closes both tunnel doors."
+        ]
+      },
+      {
+        "id": "red-coat",
+        "phase": "work",
+        "state": "PAINTING",
+        "name": "Spraying red base coat",
+        "action": "custom",
+        "duration": 40,
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "status": {
+          "layers": 0
+        },
+        "details": [
+          "The spray head sweeps over the body. The gray turns glossy red from the hood to the rear. At the end the layers counter becomes 1."
+        ]
+      },
+      {
+        "id": "red-dry",
+        "phase": "work",
+        "state": "DRYING",
+        "name": "Red coat drying",
+        "action": "wait",
+        "duration": 10,
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "details": [
+          "The heads wait raised at the beam's centre."
+        ]
+      },
+      {
+        "id": "stripes",
+        "phase": "work",
+        "state": "STRIPING",
+        "name": "Masking and spraying white stripes",
+        "action": "custom",
+        "duration": 22,
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "status": {
+          "layers": 1
+        },
+        "details": [
+          "The spray head draws the two white stripes from the hood to the rear. At the end the layers counter becomes 2."
+        ]
+      },
+      {
+        "id": "roof-text",
+        "phase": "work",
+        "state": "PRINTING",
+        "name": "Printing MIU 01 on the roof",
+        "action": "custom",
+        "duration": 12,
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "status": {
+          "layers": 2
+        },
+        "details": [
+          "The printing head prints the letters M, I, U, then 0 and 1, on the roof. At the end the layers counter becomes 3."
+        ]
+      },
+      {
+        "id": "finish-check",
+        "phase": "work",
+        "state": "DRYING",
+        "name": "Finish check · booth doors opening",
+        "action": "inspect",
+        "duration": 3.6,
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "status": {
+          "layers": 3
+        },
+        "details": [
+          "The finish is checked and the tunnel doors open. A good body goes on; a rejected one is taken off."
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Body released to merge section",
+        "action": "release",
+        "duration": 0.4,
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2"
+        ]
+      },
+      {
+        "id": "reject-takeoff",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Rejected body lifted off belt",
+        "action": "custom",
+        "duration": 3,
+        "onlyFor": "Rejected",
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "details": [
+          "The body is taken off at the booth outlet by the operator and counted in the rejects."
+        ]
+      },
+      {
+        "id": "body-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Painted body transport to output port",
+        "action": "conveyorTravel",
+        "distance": 2.9,
+        "duration": 14.8,
+        "onlyFor": "Passed",
+        "equipment": [
+          "Merger",
+          "OutfeedBelt",
+          "PaintBooth1",
+          "PaintBooth2"
+        ],
+        "details": [
+          "1.2 m on the booth belt, 1.0 m on the merge cross belt and 0.7 m on the outfeed belt to the output port."
+        ]
+      }
+    ],
+    "details": [
+      "A unit's steps in a booth add up to 120 s. The two booths overlap, so one painted body leaves every 60 s.",
+      "The 3D run shows good bodies only; the 2 % rejects are in the simulation numbers."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A gray body is being sent to a booth.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "PAINTING",
+        "meaning": "A booth is closed and spraying the red coat.",
+        "color": "#d93b2b"
+      },
+      {
+        "id": "DRYING",
+        "meaning": "The red coat is drying, or the finish is being checked.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "STRIPING",
+        "meaning": "A booth is adding the two white stripes.",
+        "color": "#f2f2f2"
+      },
+      {
+        "id": "PRINTING",
+        "meaning": "A booth is printing MIU 01 on the roof.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "A painted body is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No body is offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "A painted body is ready but the station downstream is not.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the body being sent to a booth, or — when empty."
+      },
+      {
+        "key": "booth",
+        "name": "Booth in use",
+        "type": "text",
+        "values": [
+          "—",
+          "BOOTH 1",
+          "BOOTH 2"
+        ],
+        "meaning": "The booth the latest body went to."
+      },
+      {
+        "key": "booth1",
+        "name": "Booth 1",
+        "type": "text",
+        "values": [
+          "FREE",
+          "DOORS",
+          "RED COAT",
+          "DRYING",
+          "STRIPES",
+          "WRITING",
+          "UNLOADING"
+        ]
+      },
+      {
+        "key": "booth1Step",
+        "name": "Booth 1 step",
+        "type": "text"
+      },
+      {
+        "key": "booth2",
+        "name": "Booth 2",
+        "type": "text",
+        "values": [
+          "FREE",
+          "DOORS",
+          "RED COAT",
+          "DRYING",
+          "STRIPES",
+          "WRITING",
+          "UNLOADING"
+        ]
+      },
+      {
+        "key": "booth2Step",
+        "name": "Booth 2 step",
+        "type": "text"
+      },
+      {
+        "key": "layers",
+        "name": "Paint layers",
+        "type": "count",
+        "meaning": "Layers done on the body: red coat, stripes, writing."
+      },
+      {
+        "key": "layerTotal",
+        "name": "Layers per body",
+        "type": "count",
+        "meaning": "Always 3."
+      },
+      {
+        "key": "completed",
+        "name": "Bodies painted",
+        "type": "count",
+        "meaning": "Counted when the painted body has left."
+      },
+      {
+        "key": "rejects",
+        "name": "Rejects",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST2 · PAINTING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Booth 1",
+          "show": "{booth1}"
+        },
+        {
+          "label": "Booth 2",
+          "show": "{booth2}"
+        },
+        {
+          "label": "Layers",
+          "show": "{layers} / {layerTotal}"
+        },
+        {
+          "label": "Bodies painted",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "layers",
+        "total": "layerTotal",
+        "label": "Paint {layers}/{layerTotal} layers   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Booth 1",
+        "show": "{booth1} · {booth1Step}"
+      },
+      {
+        "label": "Booth 2",
+        "show": "{booth2} · {booth2Step}"
+      },
+      {
+        "label": "Paint Layers",
+        "show": "{layers} / {layerTotal}"
+      },
+      {
+        "label": "Bodies Painted",
+        "show": "{completed}"
+      },
+      {
+        "label": "Rejects",
+        "show": "{rejects}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "molding",
+      "name": "ST1 · Molding",
+      "stage": "body"
+    },
+    "downstream": {
+      "station": "assembly",
+      "name": "ST3 · Assembly",
+      "stage": "painted"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.22,
+        "speed": 0.2
+      },
+      "details": [
+        "Cars ride loose on a flat belt, 0.22 m wide, belt top at 0.9 m, 0.2 m/s."
+      ]
+    },
+    "handshake": "One body at a time enters at the input port. The station takes a body only when upstream offers one and a booth is free (otherwise WAITING), and sends a painted body on only when downstream is ready (otherwise HOLDING).",
+    "standAlone": "Alone, a new plain gray body appears at the input port every 60 s and goes to the booth whose turn it is; the painted body is removed at the output port."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Bodies painted per hour",
+      "unit": "1/h",
+      "target": 60,
+      "headline": true,
+      "how": "2 × 3600 ÷ 120 s: two booths working at the same time, each giving one body every 120 s."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Time between two painted bodies",
+      "unit": "s",
+      "target": 60,
+      "headline": true,
+      "how": "Time between two painted bodies leaving the station (120 s per booth ÷ 2 booths)."
+    },
+    {
+      "id": "boothCycle",
+      "name": "Time in a booth per body",
+      "unit": "s",
+      "target": 120,
+      "how": "From the body entering the intake to leaving at the output, in one booth."
+    },
+    {
+      "id": "boothUtilisation",
+      "name": "Booth utilisation",
+      "unit": "fraction",
+      "target": 0.75,
+      "headline": true,
+      "how": "Share of time each booth is busy. With assembly downstream at 45 bodies per hour, 45 ÷ 60 = 0.75."
+    },
+    {
+      "id": "firstPassYield",
+      "name": "First-pass yield",
+      "unit": "fraction",
+      "target": 0.98,
+      "headline": true,
+      "how": "Bodies passing the finish check ÷ bodies painted."
+    },
+    {
+      "id": "layersPerBody",
+      "name": "Paint layers per body",
+      "unit": "count",
+      "target": 3,
+      "how": "Red coat, white stripes, white roof writing."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A painted body leaves every 60 s (±10%): the two booths work at the same time, each on one body for 120 s.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 60,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Painting time per body is 89.6 s ±10% (red coat, drying, stripes, writing, finish check).",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "PAINTING",
+          "DRYING",
+          "STRIPING",
+          "PRINTING"
+        ],
+        "counter": "completed",
+        "target": 89.6,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The paint goes on in order: red base coat, white stripes, MIU 01 roof writing.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "red base coat",
+          "white stripes",
+          "MIU 01"
+        ]
+      }
+    },
+    {
+      "id": "AC-layers",
+      "text": "All 3 paint layers are applied to every body.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "layers",
+        "value": 3
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "PAINTING",
+          "DRYING",
+          "STRIPING",
+          "PRINTING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 70,000 triangles and 700 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 70000,
+        "meshes": 700
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The body, the stripes and the roof writing end within 5 mm of their finished positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Body",
+          "Stripes",
+          "RoofText"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-car",
+      "text": "The painted car is glossy bright red with two white stripes from hood to rear and bold white MIU 01 on the roof, readable from above. Before painting it is plain matte gray.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "top"
+      ],
+      "times": [
+        16,
+        58,
+        90,
+        103
+      ]
+    },
+    {
+      "id": "AC-look-booth",
+      "text": "Booth 1 has a clear enclosure with a small gantry carrying a spray head and a printing head, tunnel doors at both ends, and a lamp on the roof.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:PaintBooth1"
+      ],
+      "times": [
+        30
+      ]
+    },
+    {
+      "id": "AC-look-booth2",
+      "text": "Booth 2 works on the second body while booth 1 is still busy, and looks the same as booth 1.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:PaintBooth2"
+      ],
+      "times": [
+        100
+      ]
+    },
+    {
+      "id": "AC-look-diverter",
+      "text": "The diverter pushes the body onto the cross belt to the booth whose turn it is, and the merge section brings painted bodies back to one belt.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:Diverter"
+      ],
+      "times": [
+        6,
+        112
+      ]
+    },
+    {
+      "id": "AC-look-tanks",
+      "text": "Each booth has a red and a white paint tank with hoses running to fittings on its wall; no hose ends in mid-air.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:PaintTanks1"
+      ],
+      "times": [
+        5
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "The heads and doors never pass through the car, the walls or the belt, and the car stays on the belt.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:PaintBooth1"
+      ],
+      "times": [
+        20,
+        45,
+        70,
+        95
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "belts",
+        "equipment": [
+          "InfeedBelt",
+          "Diverter",
+          "Merger",
+          "OutfeedBelt"
+        ],
+        "capacity": 2
+      },
+      {
+        "id": "booths",
+        "equipment": [
+          "PaintBooth1",
+          "PaintBooth2",
+          "PaintTanks1",
+          "PaintTanks2"
+        ],
+        "capacity": 2
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "belts",
+        "distribution": "triangular",
+        "min": 15.2,
+        "typical": 15.2,
+        "max": 16.7
+      },
+      {
+        "phase": "work",
+        "resource": "booths",
+        "distribution": "triangular",
+        "min": 89.6,
+        "typical": 89.6,
+        "max": 98.6
+      },
+      {
+        "phase": "output",
+        "resource": "belts",
+        "distribution": "triangular",
+        "min": 15.2,
+        "typical": 15.2,
+        "max": 16.7
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "booths",
+        "name": "Booth unplanned stop",
+        "mtbf": 14400,
+        "mttr": 120
+      },
+      {
+        "resource": "booths",
+        "name": "Booth cleaning and nozzle change",
+        "mtbf": 28800,
+        "mttr": 600,
+        "planned": true
+      }
+    ],
+    "scrapRate": 0.02,
+    "details": [
+      "Each booth works on one body at a time; the two booths alternate."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-time",
+      "text": "You asked for 120 s per body in each booth and 60 bodies an hour for the station. Each body's steps in a booth add up to exactly 120 s (about 15 s in, 89.6 s of painting, about 15 s out). The other booth overlaps it, so a body leaves every 60 s.",
+      "refs": [
+        "/process/steps",
+        "/kpis/1",
+        "/acceptance/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-size",
+      "text": "The line lists the car as 12 × 5 × 3.5 cm. I used 12 cm long, 5 cm wide and 3.5 cm high, because the car is low and wide.",
+      "refs": [
+        "/products/0/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-parts",
+      "text": "The body, the two stripes and the roof writing are three parts of the car. The paint itself is only a colour change on the body, and the stripes and letters appear on it.",
+      "refs": [
+        "/products/0/parts/0",
+        "/products/0/parts/1",
+        "/products/0/parts/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-thickness",
+      "text": "The stripes and letters are drawn 3 mm thick so they can be seen; real paint is thinner.",
+      "refs": [
+        "/products/0/parts/1/size",
+        "/products/0/parts/2/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Each booth has its own tank bank with a red and a white tank (boxes with hoses), behind the booth for the rear one and in front for the front one.",
+      "refs": [
+        "/equipment/7",
+        "/equipment/8"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "Each booth has a small gantry with a spray head and a printing head, and tunnel doors and a clear enclosure that I designed; these are not kit parts.",
+      "refs": [
+        "/equipment/5",
+        "/equipment/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "Cars go on a diverter belt sideways to one of two booth belts, one at z = -1.0 m and one at z = +1.0 m, and come back through a merge section. Each way is 2.9 m, about 15 s at 0.2 m/s.",
+      "refs": [
+        "/equipment/3",
+        "/equipment/4",
+        "/process/steps/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-steps",
+      "text": "I split the 89.6 s of painting into: doors 2 s, red coat 40 s, drying 10 s, stripes 22 s, roof writing 12 s, finish check 3.6 s.",
+      "refs": [
+        "/process/steps/2",
+        "/process/steps/3",
+        "/process/steps/4",
+        "/process/steps/5",
+        "/process/steps/6",
+        "/process/steps/7"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The panel and side card show each booth's state and step, the paint layers, bodies painted and rejects. The stack light shows only stopped, running and waiting.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station fills about 4.7 × 4.6 m. The operator is at the front, with the walkway line at z = 1.85 m.",
+      "refs": [
+        "/layout/footprint",
+        "/layout/operatorSide"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-workpos",
+      "text": "The work position is the middle of the rear booth. The front booth is its mirror image and is checked by the reviewer only.",
+      "refs": [
+        "/layout/workPosition",
+        "/products/0/frame/originAtWork"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "2 % of the bodies fail the finish check and are lifted off the belt. The 3D run shows good bodies only.",
+      "refs": [
+        "/process/outcomes",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "Booth utilisation is expected at 0.75 because assembly downstream makes only 45 cars an hour. First-pass yield is 98 %.",
+      "refs": [
+        "/kpis/3",
+        "/kpis/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "The step times vary by up to 10 % longer than the 3D run (never shorter). An unplanned stop of 2 minutes happens about every 4 hours per booth, and a planned 10-minute cleaning once a shift (8 hours) per booth.",
+      "refs": [
+        "/simulation/phases",
+        "/simulation/breakdowns"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "For the simulation the two booths are one resource that works on two bodies at once, and the belts and diverters that move bodies in and out are another resource that can carry two bodies at once. Booth stops are counted for the pair (a 2-minute stop every 4 hours, a 10-minute cleaning once a shift).",
+      "refs": [
+        "/simulation/resources",
+        "/simulation/breakdowns"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport-guess",
+      "text": "Bodies come in on the belt from the left, a diverter sends them alternately to the rear and front booth, and a merge section puts painted bodies back on one belt to the right. Each way is 2.9 m, about 15 s at 0.2 m/s.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-booth-pair",
+      "text": "For the simulation the two booths are one resource that works on two bodies at once, so its stops are counted for the pair (a 2-minute stop every 4 hours, a 10-minute cleaning once a shift).",
+      "refs": [
+        "/simulation/resources/0",
+        "/simulation/breakdowns"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-interval-check",
+      "text": "You asked for 60 bodies an hour for the station and 120 s per body in each booth. The step times add up to 120 s for one body, so the automatic interval check uses 120 s; the 60 s station interval comes from the two booths overlapping and is kept in the figures. Please check.",
+      "refs": [
+        "/acceptance/0/check/target",
+        "/simulation/phases",
+        "/kpis/1"
+      ],
+      "confirmed": true
+    }
+  ]
+}

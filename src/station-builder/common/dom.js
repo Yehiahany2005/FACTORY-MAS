@@ -6,7 +6,7 @@ import {
   Info, KeyRound, Layers, LayoutGrid, Lightbulb, ListChecks, Lock, LoaderCircle, Maximize2, MessageCircleQuestionMark, Minimize2, MessageSquareReply, Moon, Pause, Power, ScanText, Users, PencilLine, PencilRuler, Play, Plus,
   RefreshCcw, RotateCcw, RotateCw, Route, Ruler, Scale, ScanEye, ScrollText, Send, Settings2, ShieldCheck, Sparkles, Timer, Trash2, TriangleAlert,
   Undo2, User, Wallet, Workflow, Wrench, X, Zap, Package, Waypoints, Minus, Folder, EyeOff,
-  Activity, ArrowUpRight, Crosshair, Equal, Target, TrendingDown, TrendingUp,
+  Activity, ArrowUpRight, Crosshair, Equal, StepForward, Target, TrendingDown, TrendingUp, UnfoldHorizontal,
 } from 'lucide';
 
 const ICONS = {
@@ -15,7 +15,7 @@ const ICONS = {
   Layers, LayoutGrid, Lightbulb, ListChecks, Lock, LoaderCircle, Maximize2, MessageCircleQuestionMark, Minimize2, MessageSquareReply, Moon, Pause, Power, ScanText, Users, PencilLine, PencilRuler, Play, Plus, RefreshCcw,
   RotateCcw, RotateCw, Route, Ruler, Scale, ScanEye, ScrollText, Send, Settings2, ShieldCheck, Sparkles, Timer, Trash2, TriangleAlert, Undo2,
   User, Wallet, Workflow, Wrench, X, Zap, Package, Waypoints, Minus, Folder, EyeOff,
-  Activity, ArrowUpRight, Crosshair, Equal, Target, TrendingDown, TrendingUp,
+  Activity, ArrowUpRight, Crosshair, Equal, StepForward, Target, TrendingDown, TrendingUp, UnfoldHorizontal,
 };
 
 const pascal = (name) => name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());

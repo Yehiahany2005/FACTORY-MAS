@@ -58,8 +58,12 @@ export function autopilotNext(build) {
     }
     return null;
   }
-  if (!b.build) return { key: `${b.id}:build`, label: 'Starting the build', action: 'buildStart' };
+  // Autopilot doesn't wait to look at each step: it runs without stopping.
+  if (!b.build) return { key: `${b.id}:build`, label: 'Starting the build', action: 'buildStart', arg: { stops: false } };
   if (b.build.status === 'running') return null;
+  if (b.build.status === 'waiting') {
+    return b.build.steps?.[0]?.status === 'passed' ? { key: `${b.id}:go-on:${b.build.waits?.at}`, label: 'Going on without stopping', action: 'buildGoOn', arg: { stops: false } } : { pause: 'The product hasn’t passed its check, and every station builds on it.' };
+  }
   if (b.build.status === 'failed') return { pause: 'The build finished, but some code criteria fail. Read the report on the Build step.' };
   if (b.build.status === 'stopped') return { pause: 'The build was stopped.' };
   // A line is reviewed inside its own Build step (each station, then the whole line): there is

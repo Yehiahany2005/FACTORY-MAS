@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../../agent/server/crew.mjs';
 import {
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, savedRunSections, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, reviewOutcome, simOutcome,
+  guessSections, guessSubject, savedRunSections, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, reviewOutcome, simOutcome, problemGroups, problemProof, problemCountsText,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8'));
@@ -485,7 +485,13 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     expect(reviewOutcome({ status: 'running', rounds: [{ round: 0 }] }).text).toBe('Being reviewed: 1 round judged');
     expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 0 } }).text).toBe('Review accepted as built');
     expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 1 } }).text).toBe('Review accepted after 1 fix round');
-    expect(reviewOutcome({ status: 'handedOver', end: { fixRounds: 2 } }).text).toBe('Review not accepted after 2 fix rounds: built, with the review\'s findings');
+    expect(reviewOutcome({ status: 'handedOver', end: { fixRounds: 2 } }).text).toBe('Built, but the review still sees problems after 2 fix rounds');
+    const counts = { found: 7, fixed: 6, open: 1, questions: 0, notReal: 2, finished: false };
+    expect(reviewOutcome({ status: 'handedOver', counts }).text).toBe('7 found, 6 fixed, 1 open');
+    expect(reviewOutcome({ status: 'accepted', counts: { ...counts, fixed: 7, open: 0, finished: true } }).text).toBe('Looked at and finished: 7 found, 7 fixed');
+    expect(reviewOutcome({ status: 'accepted', counts: { found: 0, fixed: 0, open: 0, questions: 0, notReal: 2, finished: true } }).text).toBe('Looked at and finished: nothing real found (2 checked and closed)');
+    expect(reviewOutcome({ status: 'failed', why: 'Claude\'s limit is reached.', counts }).text).toBe('Claude\'s limit is reached. So far: 7 found, 6 fixed, 1 open');
+    expect(reviewOutcome({ status: 'running', now: { what: 'Fixing 3 of 7: the tube floats above the ramp' } }).text).toBe('Fixing 3 of 7: the tube floats above the ramp');
     expect(reviewOutcome({ status: 'skipped', why: 'The reviewer is on Saved Runs.' }).text).toBe('Not reviewed: The reviewer is on Saved Runs.');
 
     // A built station under review is the step at work.
@@ -511,6 +517,18 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
 });
 
 describe('the line\'s simulation (simulation crew, batch 5)', () => {
+  it('groups a list of problems: questions and open ones first, none left out', () => {
+    const problems = ['found', 'open', 'real', 'fixed', 'notReal'].map((state, i) => ({ id: `P${i}`, state, size: state === 'real' ? 'big' : 'small', tries: [] }));
+    const groups = problemGroups(problems);
+    expect(problemCountsText({ found: 3, fixed: 1, open: 1, questions: 1, notReal: 0 }, true)).toBe('3 found, 1 fixed, 1 open, 1 not checked yet');
+    expect(groups.open.map(({ id }) => id)).toEqual(['P2', 'P1']);
+    expect(Object.values(groups).flat()).toHaveLength(problems.length);
+    expect(problemProof({ tries: [{ did: 'x', undone: 'the belt stopped' }] }).after.text).toMatch(/undone: the belt stopped/);
+    const record = { kind: 'line', status: 'waiting', runsOn: 'subscription', waits: { why: 'ST1 has 1 open problem. The line waits for you.' }, steps: [{ key: 'st1', status: 'passed', review: { status: 'handedOver', counts: { open: 1 } } }] };
+    expect(lineBuildNow(record).text).toBe(record.waits.why);
+    expect(lineReviewable(record, 'st1')).toBe(true);
+  });
+
   it('has its own crew bay: the Sim modeller leads, then the Sim validator, the Sim fixer and the Analyst', () => {
     expect(GROUPS.map((g) => g.id)).toEqual(['spec', 'scene', 'simulation', 'running']);
     const sim = crewMembers(ROLES).filter((m) => m.group === 'simulation');

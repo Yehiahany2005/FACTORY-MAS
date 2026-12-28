@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CONFIG_DIR = path.resolve(HERE, '../config');
-export const CREW_FILE = path.join(CONFIG_DIR, 'crew.json');
+export const CREW_FILE = process.env.TWINGEN_CREW_FILE ?? path.join(CONFIG_DIR, 'crew.json');
 
 /** The effort levels Claude Code's --effort takes; null is the model's own default. */
 export const EFFORTS = ['low', 'medium', 'high'];

@@ -34,11 +34,14 @@ import { existingStations, lineSpecWriterPrompt, specWriterPrompt } from '../spe
 import { SpecWriter, ownFields } from '../spec-writer/writer.mjs';
 import { MODEL_IDS } from './crew.mjs';
 import { GENERATED } from '../sim/params.mjs';
+import { BuildVersions } from './build-look.mjs';
+import { counts, readList } from '../review/problems.mjs';
 import { LineBuild, reviewSettings, simSettings } from './line-build.mjs';
 import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSets, mockSpecSuggestion, wait } from './mock.mjs';
 import { compactReport, firstProblem, readLoopLine, readSummary, reviewEnding, runProblem, stoppedEarly } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
 import { activeVersion } from './active-version.mjs';
+import { canOpen, restore, snapshot, summaryOf } from './saved-edits.mjs';
 import { Simulation, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
 import { readLine } from './transcript.mjs';
 import { Versions, settleVersions, versionsView } from './versions.mjs';
@@ -57,7 +60,9 @@ const MAX_ATTEMPTS = 80;
 export class BusyError extends Error {}
 
 export class Pipeline {
-  constructor({ store, hub, pool, crew }) {
+  /** `savedEdits` (saved-edits.mjs): what was saved on the saved runs. The tests leave it out. */
+  constructor({ store, hub, pool, crew, savedEdits = null }) {
+    this.savedEdits = savedEdits;
     this.store = store;
     this.hub = hub;
     this.pool = pool;
@@ -422,7 +427,7 @@ export class Pipeline {
     return null;
   }
 
-  buildStart(build) {
+  buildStart(build, { stops = false } = {}) {
     this.assertIdle(build);
     const spec = build.spec?.current;
     if (spec?.meta?.status !== 'approved') throw new Error('Approve the spec first.');
@@ -438,8 +443,9 @@ export class Pipeline {
       // Then the simulation crew models the line that passed (batch 5).
       // The versions were of the line built before: the kept ones stay in src/station/generated/.
       this.dropDraft(build);
+      this.keepUnfinished(build);
       build.versions = null;
-      build.build = LineBuild.start(build, config, { reviewer: this.config('reviewer'), fixer: this.config('fixer'), ...this.simCrew() });
+      build.build = LineBuild.start(build, config, { reviewer: this.config('reviewer'), fixer: this.config('fixer'), ...this.simCrew() }, { stops });
       build.review = null;
       const line = new LineBuild(this, build);
       return this.job(build, 'builder', 'The builder is building the line', () => (config.runsOn === 'mock' ? line.replay() : line.live()));
@@ -474,6 +480,102 @@ export class Pipeline {
     const line = new LineBuild(this, build);
     const step = build.build.steps.find((item) => item.key === key);
     return this.job(build, 'builder', key === 'line' ? 'Checking the line again' : `Building ${step.code} again`, () => line.retry());
+  }
+
+  /** "Looks good, go on": a build that waited runs its next steps. */
+  goOn(build, { stops = null } = {}) {
+    this.assertIdle(build);
+    const refusal = LineBuild.goOnRefusal(build);
+    if (refusal) throw new Error(refusal);
+    if (build.build.runsOn !== 'mock') {
+      const busy = this.liveSandboxBusy();
+      if (busy) throw new BusyError(busy);
+    }
+    if (stops !== null) build.build.stops = Boolean(stops);
+    const plan = LineBuild.goOnStart(build);
+    const line = new LineBuild(this, build);
+    return this.job(build, 'builder', 'The builder goes on with the line', () => line.goOn(plan));
+  }
+
+  /** What the user says about a problem of a finished step. Quick, and possible while the next steps build. */
+  tellProblem(build, body) {
+    if (build.build?.kind !== 'line') throw new Error('Only the stations of a line have a list of problems.');
+    LineBuild.tell(build, body);
+    this.publish(build);
+  }
+
+  /**
+   * An edit of a line being built was kept or taken back (build-look.mjs). When the product's shape
+   * changed, a live build measures its finished stations again in the background; a saved run's were
+   * run with it before the edit was offered, and its saved line is never written.
+   */
+  lookEdited(build, { product = false, shape = false }) {
+    if (product && shape && build.build.runsOn !== 'mock') new LineBuild(this, build).recheckBeside('You changed the product.');
+    this.publish(build);
+  }
+
+  /** The changes a saved run plays with, or null. */
+  editsOf(id) {
+    const entry = this.savedEdits?.get(id) ?? null;
+    return entry?.off ? null : entry;
+  }
+
+  /** A saved run starts: from its line with the looks saved on it before. */
+  startEdits(build) {
+    const record = build.build;
+    if (record.edited !== undefined || !this.savedEdits) return;
+    // What was kept in a run of it that never finished is saved now.
+    this.store.list().filter((other) => other.id !== build.id && other.build?.mock === record.mock).forEach((other) => this.keepUnfinished(other));
+    const entry = this.editsOf(record.mock);
+    record.edited = entry?.line === record.line && canOpen(entry.look) ? entry.look : null;
+    record.savedEdits = summaryOf(this.savedEdits.get(record.mock));
+  }
+
+  /**
+   * A saved run is over: what was saved on it before is there again, and the line with the edits made
+   * while it ran is saved, which the twin opens.
+   */
+  saveLook(build) {
+    const record = build.build;
+    const entry = record.edited !== undefined && record.status === 'passed' ? this.editsOf(record.mock) : null;
+    const used = entry?.line === record.line ? restore(build, entry, this.store.folder(build.id)) : 1;
+    // A look kept in a run that never finished isn't in the list of versions yet.
+    if (entry && record.twinLine) new Versions(this, build).addLooks(record.twinLine);
+    const saved = new BuildVersions(build, { builds: this.store.dir }).saveEdited();
+    if (saved) this.savedLooks(build, saved);
+    if (build.versions) build.versions.default = used;
+    if (saved) this.rememberEdits(build);
+    this.publish(build);
+    return saved;
+  }
+
+  /** Something was saved on a finished saved run: it stays with that saved run (saved-edits.mjs). */
+  rememberEdits(build) {
+    const record = build.build;
+    if (!this.savedEdits || record?.kind !== 'line' || record.runsOn !== 'mock' || record.status !== 'passed') return;
+    record.savedEdits = summaryOf(this.savedEdits.put(record.mock, snapshot(build, this.store.folder(build.id))));
+  }
+
+  /** Edits kept in a saved run that is left before its end: saved too, once. */
+  keepUnfinished(build) {
+    const record = build.build;
+    if (!this.savedEdits || record?.kind !== 'line' || record.runsOn !== 'mock' || ['running', 'passed'].includes(record.status)) return;
+    const versions = new BuildVersions(build, { builds: this.store.dir });
+    const { current } = versions.state;
+    if (current == null || record.keptEdit === current) return;
+    const look = versions.saveEdited();
+    if (!look) return;
+    Object.assign(record, { edited: look, keptEdit: current });
+    const entry = this.savedEdits.get(record.mock) ?? { folder: path.relative(REPO, this.store.folder(build.id)), versions: null, simulation: null };
+    record.savedEdits = summaryOf(this.savedEdits.put(record.mock, { ...entry, at: new Date().toISOString(), off: false, line: record.line, look }));
+    this.store.save(build);
+  }
+
+  /** The page's switch: the next runs play the original, or the saved changes again. */
+  useEdits(build, { on = true } = {}) {
+    if (!this.savedEdits || build.build?.runsOn !== 'mock') throw new Error('Only a saved run keeps your changes this way.');
+    build.build.savedEdits = summaryOf(this.savedEdits.off(build.build.mock, !on));
+    this.publish(build);
   }
 
   /** The crew's Sim modeller and Sim fixer, for LineBuild.start. */
@@ -530,6 +632,7 @@ export class Pipeline {
   simSettingsSave(build, body) {
     this.assertIdle(build);
     this.simulation(build).saveSettings(body);
+    this.rememberEdits(build);
   }
 
   /** Deterministic or seeds: each mode keeps its own results, so switching is quick and no job. */
@@ -591,6 +694,7 @@ export class Pipeline {
   simSave(build, body) {
     this.assertIdle(build);
     this.simulation(build).saveScenario(body);
+    this.rememberEdits(build);
   }
 
   /** "Save as trial": the current results, whole, in results/trials/. Quick, so no job. */
@@ -603,6 +707,7 @@ export class Pipeline {
   simUpgrade(build, body) {
     this.assertIdle(build);
     this.simulation(build).saveUpgrade(body);
+    this.rememberEdits(build);
   }
 
   /** The Optimizer (step 4): a search over the line's own settings. Long, so a job; "Stop" ends it. */
@@ -651,6 +756,7 @@ export class Pipeline {
   simForget(build, body) {
     this.assertIdle(build);
     this.simulation(build).forgetScenario(body);
+    this.rememberEdits(build);
   }
 
   /**
@@ -668,6 +774,7 @@ export class Pipeline {
       if (!existsSync(path.join(GENERATED, line, 'line/manifest.js'))) throw new Error(`There is no line "${line}" in src/station/generated/.`);
     }
     active.own.twinLine = line === active.line ? null : line;
+    this.rememberEdits?.(build);
     this.publish(build);
   }
 
@@ -918,20 +1025,17 @@ export class Pipeline {
       if (found) record.loop = rel(path.join(loopsDir, found));
     };
     const label = what ? `${what} ` : '';
+    const watch = setInterval(() => { if (this.followProblems(record)) this.publish(build); }, 4000);
     return this.spawnScript(build, stage, ['agent/review/run-loop.sh', slug, record.fixer, record.reviewer], env, (line) => {
       findLoop(line);
       const event = readLoopLine(line);
       if (!event) return;
-      if (event.kind === 'review') {
-        const dir = path.join(REPO, record.loop ?? '', `round${event.round}`);
-        const review = readJson(path.join(dir, 'packet/reviews', record.reviewer, 'review.json'));
-        record.rounds.push({ ...event, review, shots: review ? roundShots(review, dir) : {}, fix: null });
+      this.followProblems(record, event);
+      if (event.kind === 'full' || event.kind === 'look') {
         record.costUsd += event.costUsd ?? 0;
-        this.ledger(build, { role: 'reviewer', what: `${label}review ${event.round}`, model: record.reviewer, effort: record.reviewerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0 });
+        this.ledger(build, { role: 'reviewer', what: `${label}${event.kind === 'full' ? 'review' : 'second look'}`, model: record.reviewer, effort: record.reviewerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0 });
       }
       if (event.kind === 'fix') {
-        const round = record.rounds.find((item) => item.round === event.round - 1);
-        if (round) round.fix = event;
         record.costUsd += event.costUsd ?? 0;
         this.ledger(build, { role: 'fixer', what: `${label}fix ${event.round}`, model: record.fixer, effort: record.fixerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0, ms: (event.minutes ?? 0) * 60_000 });
       }
@@ -944,7 +1048,32 @@ export class Pipeline {
       if (event.kind === 'end') record.end = event;
       if (event.kind === 'end' || event.kind === 'stopped') Object.assign(record, reviewEnding(event));
       this.publish(build);
-    });
+    }).finally(() => { clearInterval(watch); this.followProblems(record); record.now = null; });
+  }
+
+  /**
+   * A review's list as the loop leaves it (problems.json), and what is being done now, with when it
+   * began and where it stops. While the fixer works, the copies it keeps after each proved fix say
+   * which problem it is at. True when something changed.
+   */
+  followProblems(record, event = null) {
+    if (!record.loop) return false;
+    const loop = path.join(REPO, record.loop);
+    const before = JSON.stringify([record.counts, record.now]);
+    if (event?.kind === 'now') record.now = { phase: event.phase, minutes: event.minutes, what: event.what, at: new Date().toISOString() };
+    let list;
+    // The loop may be writing it at this moment: the next look finds it whole.
+    try { list = readList(path.join(loop, 'problems.json')); } catch { return false; }
+    if (list) Object.assign(record, { problems: list.problems, counts: counts(list) });
+    if (list && record.now?.phase === 'fix') {
+      const fix = path.join(loop, `fix${list.fixes + 1}`);
+      const todo = readJson(path.join(fix, 'packet/problems.json')) ?? [];
+      const steps = path.join(fix, 'verify-out/steps');
+      const proved = new Set((existsSync(steps) ? readdirSync(steps) : []).flatMap((n) => readJson(path.join(steps, n, 'result.json')) ?? []).filter(({ ok }) => ok !== false).map(({ id }) => id));
+      const at = todo.findIndex(({ id }) => !proved.has(id));
+      if (todo.length) Object.assign(record.now, { of: todo.length, current: at < 0 ? todo.length : at + 1, what: at < 0 ? 'The last checks before the fix is measured' : `Fixing ${at + 1} of ${todo.length}: ${todo[at].what}` });
+    }
+    return JSON.stringify([record.counts, record.now]) !== before;
   }
 
   async reviewLive(build) {
@@ -981,12 +1110,6 @@ export function reportShots(report, runDir, slug, verifyDir = path.join(runDir, 
     seen.add(file);
     return { file: rel(file), time: item.time, cam: item.cam, criterion: item.criterion ?? null };
   }).filter(Boolean);
-}
-
-/** Screenshot name in a review → its file in the round's packet. */
-function roundShots(review, dir) {
-  const names = [...review.criteria.flatMap((criterion) => criterion.problems), ...review.otherProblems].flatMap((problem) => problem.screenshots);
-  return Object.fromEntries([...new Set(names)].map((name) => [name, path.join(dir, 'packet', name)]).filter(([, file]) => existsSync(file)).map(([name, file]) => [name, rel(file)]));
 }
 
 /** Which stage the build is at, for the list and the spine. */
@@ -1039,7 +1162,7 @@ function partialDocuments(partial) {
 export function stageOf(build) {
   if (!build.clarifier?.done) return 'describe';
   if (build.spec?.current?.meta?.status !== 'approved') return 'spec';
-  if (!build.build || build.build.status === 'running' || build.build.status === 'stopped') return 'build';
+  if (!build.build || ['running', 'waiting', 'stopped'].includes(build.build.status)) return 'build';
   // A line is reviewed inside its Build step (each station, then the whole line): a finished line build is the end.
   if (build.build.kind === 'line') return 'done';
   if (!build.review || build.review.status === 'running' || build.review.status === 'stopped') return 'review';

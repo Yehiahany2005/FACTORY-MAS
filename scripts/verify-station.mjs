@@ -31,6 +31,14 @@
 //                      (agent/line-builder/line-review.mjs writes them)
 //   --review-views <n> at most n views per moment for each criterion (its close-ups first, then
 //                      its other views in order: a line's reviews use 2, to save rendering time)
+//                      A close-up is taken from a side that really sees the object; when none does,
+//                      what stands in front is left out and the picture says so (ClearView.js).
+//                      The contact check (agent/review/check-contact.mjs) runs beside the pictures
+//                      and its findings go into the report as `contact`.
+//   --only-shots <file>  only pictures of these: { shots: [{ id, time, focus, near, size, angles, skip }],
+//                      claims: [{ id, time, names }] }, and what the scene says about the claims' names
+//                      (agent/review/problems.mjs writes it, for a second look at each problem);
+//                      with --contact, the contact check as well
 //   --gpu              draw with the graphics card (OpenGL through ANGLE) instead of in software;
 //                      falls back to software when there is none. The report's `renderer` says
 //                      which one drew. Off by default (software gives the same pictures anywhere);
@@ -60,13 +68,15 @@ const CAP = { memory: '4G', cpu: '400%' };
 // Software rendering: a close view of a detailed product can take a minute on a busy or capped
 // machine (the agent's sandbox), past Playwright's 30 s default.
 const SCREENSHOT_TIMEOUT = 120_000;
+// How long the contact check may take beside the pictures.
+const CONTACT_MINUTES = 5;
 // How long the page may take to open (seconds). The agent server gives a long line more.
 const OPEN_SECONDS = Number(process.env.VERIFY_OPEN_SECONDS) || 300;
 
 // ---- Options -----------------------------------------------------------------------------------
 
 function parseOptions(argv) {
-  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false, reviewCriteria: null, reviewViews: null, gpu: process.env.TWINGEN_VERIFY_GPU === '1' };
+  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false, reviewCriteria: null, reviewViews: null, onlyShots: null, contact: false, gpu: process.env.TWINGEN_VERIFY_GPU === '1' };
   const list = (value) => value.split(',').map((item) => item.trim()).filter(Boolean);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -89,6 +99,8 @@ function parseOptions(argv) {
     else if (arg === '--review') options.review = true;
     else if (arg === '--review-criteria') options.reviewCriteria = value();
     else if (arg === '--review-views') options.reviewViews = Number(value());
+    else if (arg === '--only-shots') options.onlyShots = value();
+    else if (arg === '--contact') options.contact = true;
     else if (arg === '--gpu') options.gpu = true;
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else options.ids.push(arg);
@@ -264,6 +276,39 @@ function runLineOnce(id, limit) {
   }
 }
 
+/**
+ * The contact check in a process of its own, beside the pictures: a promise of its result, of
+ * { error }, or of null for a whole line (its stations were each checked) or where the check isn't.
+ */
+function startContactCheck(id, out) {
+  const folder = findStationFolder(id);
+  const script = path.join(REPO, 'agent/review/check-contact.mjs');
+  if (!folder || !existsSync(script) || !existsSync(path.join(REPO, folder, 'spec.json'))) return Promise.resolve(null);
+  const file = path.join(out, 'contact.json');
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, ['--no-warnings', script, folder, '--json', file], { cwd: REPO, stdio: ['ignore', 'ignore', 'pipe'], timeout: CONTACT_MINUTES * 60_000 });
+    let said = '';
+    child.stderr.on('data', (data) => { said += data; });
+    child.on('error', (error) => resolve({ error: error.message, findings: [] }));
+    child.on('close', (code) => {
+      if (code === 0) resolve(JSON.parse(readFileSync(file, 'utf8')));
+      else resolve({ error: said.split('\n').find((line) => /Error/.test(line)) ?? `it stopped (${code ?? 'over its time'})`, findings: [] });
+    });
+  });
+}
+
+/** What a line's station draws or paints of the product itself (scripts/check-copies.mjs); null elsewhere. */
+function productCopies(id) {
+  const folder = findStationFolder(id);
+  if (!folder || !/^st\d+$/.test(path.basename(folder)) || !existsSync(path.join(REPO, folder, '../product/index.js'))) return null;
+  const run = spawnSync(process.execPath, ['--no-warnings', 'scripts/check-copies.mjs', folder], { cwd: REPO, encoding: 'utf8', timeout: 60_000 });
+  try {
+    return JSON.parse(run.stdout.trim().split('\n').at(-1));
+  } catch {
+    return null; // the station doesn't load: the browser says so in its own words
+  }
+}
+
 // ---- One station -------------------------------------------------------------------------------
 
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)} s`;
@@ -283,6 +328,7 @@ async function verifyStation(chromium, baseUrl, id) {
   const ahead = runLineOnce(id, options.run);
   if (ahead) console.log(`  ran the line without drawing: ${ahead.finished ? 'finished' : 'not finished'} at ${ahead.seconds} s, ${ahead.problems.length || 'no'} problem${ahead.problems.length === 1 ? '' : 's'}`);
 
+  const contact = options.review || options.contact ? startContactCheck(id, path.resolve(folder)) : null;
   const browser = await launchBrowser(chromium);
   try {
     const page = await browser.newPage({ viewport: { width, height } });
@@ -334,6 +380,9 @@ async function verifyStation(chromium, baseUrl, id) {
       result.jumps = ahead.jumps;
       result.problems.push(...ahead.problems);
     }
+    const copies = productCopies(id);
+    copies?.parts.forEach(({ name, part, stage, time }) => result.problems.push({ check: 'productCopy', message: `"${name}" is the product's "${part}" (stage ${stage}) drawn again: use what product/index.js exports, or a change of the product won't show here`, object: name, time, count: 1 }));
+    copies?.colours.forEach(({ file, line: at, colour }) => result.warnings.push({ check: 'productColour', message: `${file}:${at} writes ${colour}, a colour of the product: if it is the product's paint, take it from product/index.js`, time: 0, count: 1 }));
     let specPassed = true;
 
     const found = options.spec ? findSpec(id) : null;
@@ -342,6 +391,15 @@ async function verifyStation(chromium, baseUrl, id) {
     if (options.review && (found || extra.length)) {
       const criteria = [...(found?.spec.acceptance ?? []).filter((entry) => entry.checkedBy === 'reviewer'), ...extra];
       result.review = await reviewShots(page, folder, criteria, options.reviewViews);
+    }
+    if (options.onlyShots) {
+      const { shots = [], claims = [] } = JSON.parse(readFileSync(options.onlyShots, 'utf8'));
+      result.facts = await claimFacts(page, claims);
+      result.shots = await problemShots(page, folder, shots);
+    }
+    if (contact) {
+      result.contact = await contact;
+      if (result.contact) console.log(result.contact.error ? `  contact check: failed, ${result.contact.error}` : `  contact check: ${result.contact.findings.filter((one) => one.confirmed).length} found, in ${result.contact.tookSeconds} s`);
     }
     if (found) {
       const { file, spec } = found;
@@ -392,7 +450,7 @@ async function reviewShots(page, folder, criteria, maxViews = null) {
           entry.screenshots.push({ ...taken.get(key) });
           continue;
         }
-        const shown = await page.evaluate((view) => window.__station.setView(view), cam);
+        const shown = await page.evaluate((view) => window.__station.clearView(view), cam);
         if (!shown) {
           entry.screenshots.push({ time: t, cam, missing: `view "${cam}" doesn't exist (no such object?)` });
           continue;
@@ -400,14 +458,54 @@ async function reviewShots(page, folder, criteria, maxViews = null) {
         await page.evaluate(() => window.__station.settled());
         const file = path.join(folder, `review-${criterion.id}-t${fileTime(t)}-${cam.replace(/[^\w-]+/g, '-')}.png`);
         await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
-        entry.screenshots.push({ time: t, cam, file });
-        taken.set(key, { time: t, cam, file });
+        const shot = { time: t, cam, file, ...viewNote(cam, shown) };
+        entry.screenshots.push(shot);
+        taken.set(key, shot);
         console.log(`  review ${criterion.id} t=${t} s ${cam}: ${file}`);
       }
     }
     shots.push(entry);
   }
   return shots;
+}
+
+/** What a close-up's note says: the side it was taken from, how much is seen, what was left out. */
+const viewNote = (cam, { from, share, hidden }) => (cam.startsWith('focus:') ? { from, share, hidden } : {});
+
+/** What the scene says about the things each claim names, at the claim's moment. */
+async function claimFacts(page, claims) {
+  const facts = [];
+  for (const { id, time, names } of [...claims].sort((a, b) => a.time - b.time)) {
+    await page.evaluate((at) => window.__station.seek(at), time);
+    facts.push({ id, time, things: await page.evaluate((list) => window.__station.facts(list), names) });
+  }
+  return facts;
+}
+
+/** Close-ups of named problems, each from `angles` different sides; the whole station when there is nothing of that name. */
+async function problemShots(page, folder, wanted) {
+  const shots = [];
+  for (const one of [...wanted].sort((a, b) => a.time - b.time)) {
+    await page.evaluate((time) => window.__station.seek(time), one.time);
+    const used = [...(one.skip ?? [])];
+    for (let angle = 0; angle < (one.angles ?? 2); angle += 1) {
+      const cam = `focus:${one.focus}`;
+      let view = one.focus && await page.evaluate(([focus, more]) => window.__station.clearView(focus, more), [cam, { near: one.near ?? null, size: one.size ?? null, skip: used }]);
+      const whole = !view;
+      if (whole) {
+        const from = ['iso', 'front', 'back', 'top'].find((name) => !used.includes(name));
+        if (!from || !(await page.evaluate((name) => window.__station.setView(name), from))) break;
+        view = { from, share: 1, hidden: [] };
+      }
+      used.push(view.from.replace(/, closer$/, ''));
+      await page.evaluate(() => window.__station.settled());
+      const file = path.join(folder, `look-${one.id}-${angle + 1}.png`);
+      await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
+      shots.push({ id: one.id, time: one.time, cam: whole ? view.from : cam, file, ...view, ...(whole && one.focus ? { note: `nothing named "${one.focus}" is to be seen then` } : {}) });
+      console.log(`  look ${one.id} t=${one.time} s from ${view.from}: ${file}`);
+    }
+  }
+  return shots.sort((a, b) => wanted.findIndex(({ id }) => id === a.id) - wanted.findIndex(({ id }) => id === b.id));
 }
 
 function printSpec(spec) {

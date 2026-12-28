@@ -11,7 +11,7 @@ import { REPO } from './sandbox.mjs';
 import { settleSimulation } from './simulation.mjs';
 import { settleVersions } from './versions.mjs';
 
-export const BUILDS_DIR = path.join(REPO, 'agent/builds');
+export const BUILDS_DIR = process.env.TWINGEN_BUILDS_DIR ?? path.join(REPO, 'agent/builds');
 const ID = /^[a-z0-9]{6,16}$/;
 
 export function newBuild(title) {

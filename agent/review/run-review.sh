@@ -4,7 +4,10 @@
 # notes, no shell, no writing; the network reaches only api.anthropic.com. Signed in like the
 # pilot (agent/pilot/README.md).
 #
-#   agent/review/run-review.sh <packet folder> sonnet|opus
+#   agent/review/run-review.sh <packet folder> sonnet|opus [look]
+#
+# look: the short second look at single findings (LOOKER.md, look.schema.json) instead of the full
+# review. REVIEW_MINUTES: where it stops (20); twice that on a second try (STEP_TRY, run-loop.sh).
 #
 # Output in <packet folder>/reviews/<model>/: review.json (the structured answer),
 # transcript.jsonl, stderr.log, summary.txt (minutes, tokens, cost at API prices).
@@ -20,7 +23,9 @@ ME=run-review
 die() { echo "$ME: error: $*" >&2; exit 1; }
 # shellcheck source=../pilot/sandbox-lib.sh
 source "$PILOT/sandbox-lib.sh"
-[ $# -eq 2 ] || die "usage: agent/review/run-review.sh <packet folder> sonnet|opus"
+[ $# -ge 2 ] || die "usage: agent/review/run-review.sh <packet folder> sonnet|opus [look]"
+PROMPT=REVIEWER.md; SCHEMA=review.schema.json
+if [ "${3:-}" = look ]; then PROMPT=LOOKER.md; SCHEMA=look.schema.json; fi
 PACKET="$(cd "$1" && pwd)"
 case "$2" in
   sonnet) MODEL=claude-sonnet-5-5 ;;
@@ -44,11 +49,12 @@ docker run --rm \
   --cpus 1 --memory 1g --memory-swap 1g --pids-limit 256 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
   --env-file "$TOKEN_FILE" -e REVIEW_MODEL="$MODEL" -e REVIEW_EFFORT="${REVIEW_EFFORT:-}" \
+  -e REVIEW_MINUTES=$((${REVIEW_MINUTES:-20} * ${STEP_TRY:-1})) \
   -v "$PACKET/REVIEW.md:/review/REVIEW.md:ro" \
   -v "$PACKET/spec.json:/review/spec.json:ro" \
   -v "$PACKET/shots:/review/shots:ro" \
-  -v "$HERE/REVIEWER.md:/agent/REVIEWER.md:ro" \
-  -v "$HERE/review.schema.json:/agent/review.schema.json:ro" \
+  -v "$HERE/$PROMPT:/agent/REVIEWER.md:ro" \
+  -v "$HERE/$SCHEMA:/agent/review.schema.json:ro" \
   -v "$HERE/review-entrypoint.sh:/agent/review-entrypoint.sh:ro" \
   --entrypoint /agent/review-entrypoint.sh \
   "$IMAGE" >"$OUT/transcript.jsonl" 2>"$OUT/stderr.log" || STATUS=$?
@@ -63,8 +69,14 @@ node -e '
   const result = lines.filter((line) => line.type === "result").pop();
   let review = result?.structured_output;
   if (!review && typeof result?.result === "string") { try { review = JSON.parse(result.result); } catch {} }
-  if (!Array.isArray(review?.criteria) || !Array.isArray(review?.otherProblems)) { console.error("run-review: error: the reviewer gave no usable answer"); process.exit(1); }
+  const look = Array.isArray(review?.answers);
+  if (!look && (!Array.isArray(review?.criteria) || !Array.isArray(review?.otherProblems))) { console.error("run-review: error: the reviewer gave no usable answer"); process.exit(1); }
   fs.writeFileSync(out, JSON.stringify(review, null, 2) + "\n");
+  if (look) {
+    const told = (answer) => review.answers.filter((entry) => entry.answer === answer).length;
+    console.log(`run-review: ${told("real")} real, ${told("notReal")} not real, ${told("cantSee")} not to be seen`);
+    process.exit(0);
+  }
   const count = (verdict) => review.criteria.filter((entry) => entry.verdict === verdict).length;
   console.log(`run-review: ${count("pass")} pass, ${count("fail")} fail, ${count("unsure")} unsure; ${review.otherProblems.length} other problems`);
 ' "$OUT/transcript.jsonl" "$OUT/review.json"

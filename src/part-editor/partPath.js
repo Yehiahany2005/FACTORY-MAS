@@ -40,6 +40,11 @@ export function specObjects(spec) {
   return found;
 }
 
+/** The objects of the same name beside it, itself included; alone when it was taken out of the scene. */
+function siblings(object) {
+  return object.parent?.children.filter((other) => other.name === object.name) ?? [object];
+}
+
 /**
  * Where an object is, by names: the station it is in (its root, or null) and the steps down to it,
  * [{ name, index }], index counting the objects of one name beside each other. The same steps lead
@@ -49,7 +54,7 @@ export function stepsTo(object, { root, stations }) {
   const path = [];
   let node = object;
   while (node && node !== root && !stations.some((station) => station.root === node)) {
-    path.unshift({ name: node.name, index: node.parent.children.filter((other) => other.name === node.name).indexOf(node) });
+    path.unshift({ name: node.name, index: siblings(node).indexOf(node) });
     node = node.parent;
   }
   return { station: stations.find((station) => station.root === node) ?? null, path };
@@ -85,7 +90,7 @@ export function partPath(object, { root, stations }) {
       id: item.name,
       name: known?.entry.name ?? inWords(item.name),
       kind: known?.kind ?? 'part',
-      alike: item.parent.children.filter((other) => other.name === item.name),
+      alike: siblings(item),
     };
   });
   // A belt between stations is one thing: the program builds all of it from the line spec.

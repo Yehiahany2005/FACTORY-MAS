@@ -13,6 +13,7 @@ import { renderLineDocs } from './documents/line-docs.js';
 import { thread } from '../common/thread.js';
 import { buildLaunch, renderRun } from './build/run-view.js';
 import { renderLineBuild } from './build/line-build-view.js';
+import { closeLook } from './look/look-room.js';
 import { draftWhatIf } from './simulation/lab.js';
 import { optimizerShape } from './simulation/optimizer-model.js';
 import { renderSim } from './simulation/sim-view.js';
@@ -50,6 +51,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     document.body.classList.remove('ag-is-working');
     stopEvents();
     clearTimeout(poll);
+    closeLook();
   };
 
   const saved = localStorage.getItem(BUILD_KEY);
@@ -91,7 +93,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   /** What changes the screen (anything else, such as a new builder event, updates in place). */
   const shape = (b) => JSON.stringify(b && [b.stage, b.busy?.label, Boolean(b.busy?.preparing), b.error, b.title, b.clarifier.log.length, b.clarifier.done,
     b.spec?.current?.meta?.revision, b.spec?.current?.meta?.status, Boolean(b.spec?.proposal), b.spec?.thread?.length, b.spec?.history?.length,
-    b.build?.status, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join(),
+    b.build?.status, b.build?.waits?.at, b.build?.station, b.review?.status, b.review?.rounds?.length, b.review?.rounds?.map((r) => Boolean(r.fix)).join(),
     simShape(b.simulation), versionShape(b.versions)]);
   const versionShape = (v) => v && [v.default, v.list.length, v.history.length, v.run?.status, v.run?.station, v.draft && [v.draft.n, v.draft.revision, v.draft.status, v.draft.steps.length, v.draft.thread.length, Boolean(v.draft.proposal), v.draft.waiting.length, v.draft.error, v.draft.test?.status, v.draft.test?.phase, v.draft.test?.checks.length]];
   /** The Simulation step's part of shape(): its record changes only when something finished or started. */
@@ -186,8 +188,14 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     specReject: () => post('spec/reject'),
     specRevert: (revision) => post('spec/revert', { revision }),
     specApprove: () => post('spec/approve'),
-    buildStart: () => post('build/start'),
+    /** `stops`: wait for you after the product, and before the line when something is still open. */
+    buildStart: ({ stops = true } = {}) => post('build/start', { stops }),
+    buildGoOn: ({ stops } = {}) => post('build/go-on', stops === undefined ? {} : { stops }),
+    /** What you say about a station's problems: { step, do: words | reopen | fine | add, id, text, where, time }. */
+    problemSay: (body) => post('build/problem', body),
     buildStop: () => post('build/stop'),
+    /** A saved run plays with the changes saved on it (`on`), or as it was recorded. */
+    savedEdits: (on) => post('build/edits', { on }),
     stepRetry: (step, { review = false } = {}) => post('build/retry', { step, review }),
     simAgain: () => post('build/sim-again'),
     simExperiment: () => post('sim/experiment'),

@@ -1,8 +1,12 @@
 {
-  "$comment": "The visual reviewer's answer (step 10, D32). Claude Code holds the reviewer to it with --json-schema. The problem shape is written out twice on purpose (no $ref), so every schema reader takes it.",
+  "$comment": "The visual reviewer's answer (step 10, D32). Claude Code holds the reviewer to it with --json-schema. problems.mjs reads kind, names, time and colour to settle a finding by code where it can. The problem shape is written out twice on purpose (no $ref), so every schema reader takes it.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["criteria", "otherProblems", "summary"],
+  "required": [
+    "criteria",
+    "otherProblems",
+    "summary"
+  ],
   "properties": {
     "criteria": {
       "description": "One entry per reviewer criterion in REVIEW.md, in its order.",
@@ -10,24 +14,121 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "verdict", "seen", "problems"],
+        "required": [
+          "id",
+          "verdict",
+          "seen",
+          "problems"
+        ],
         "properties": {
-          "id": { "type": "string", "description": "The criterion id, e.g. AC-finished." },
-          "verdict": { "enum": ["pass", "fail", "unsure"], "description": "pass: the pictures show it is met. fail: a picture shows it is not. unsure: the pictures can't show it." },
-          "seen": { "type": "string", "description": "What the screenshots show for this criterion, naming the files. For unsure: which view or moment would settle it." },
+          "id": {
+            "type": "string",
+            "description": "The criterion id, e.g. AC-finished."
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "fail",
+              "unsure"
+            ],
+            "description": "pass: the pictures show it is met. fail: a picture shows it is not. unsure: the pictures can't show it."
+          },
+          "seen": {
+            "type": "string",
+            "description": "What the screenshots show for this criterion, naming the files. For unsure: which view or moment would settle it."
+          },
           "problems": {
             "type": "array",
             "description": "Empty when the verdict is pass.",
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["severity", "what", "where", "screenshots", "fix"],
+              "required": [
+                "severity",
+                "what",
+                "where",
+                "screenshots",
+                "fix",
+                "kind",
+                "names",
+                "time",
+                "colour"
+              ],
               "properties": {
-                "severity": { "enum": ["major", "minor"], "description": "major: breaks a criterion or visibly contradicts the spec. minor: cosmetic." },
-                "what": { "type": "string", "description": "What is wrong, as seen." },
-                "where": { "type": "string", "description": "The spec id of the object or part (e.g. Upright_L, ScrewPresenter), or the place in the station." },
-                "screenshots": { "type": "array", "items": { "type": "string" }, "description": "The files that show it." },
-                "fix": { "type": "string", "description": "What must change in the scene, in the spec's terms (ids, metres, seconds), not code." }
+                "severity": {
+                  "enum": [
+                    "major",
+                    "minor"
+                  ],
+                  "description": "major: breaks a criterion or visibly contradicts the spec. minor: cosmetic."
+                },
+                "what": {
+                  "type": "string",
+                  "description": "What is wrong, as seen."
+                },
+                "where": {
+                  "type": "string",
+                  "description": "The spec id of the object or part (e.g. Upright_L, ScrewPresenter), or the place in the station."
+                },
+                "screenshots": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The files that show it."
+                },
+                "fix": {
+                  "type": "string",
+                  "description": "What must change in the scene, in the spec's terms (ids, metres, seconds), not code."
+                },
+                "kind": {
+                  "enum": [
+                    "missing",
+                    "count",
+                    "colour",
+                    "place",
+                    "contact",
+                    "look",
+                    "sense",
+                    "document",
+                    "blocked"
+                  ],
+                  "description": "missing: a thing that should be there isn't. count: too few or too many of something. colour: the wrong colour. place: in the wrong place or pose. contact: floating, sunk into, or passing through something. look: a shape or detail that looks wrong. sense: impossible or strange in a real factory (the common-sense list). document: the scene is right and the spec is wrong or contradicts itself. blocked: something stands in front, or the picture doesn't show it."
+                },
+                "names": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The exact spec ids or names the problem is about, the main one first (for a count: every one that should be there, e.g. Magazine tray 1, Magazine tray 2)."
+                },
+                "time": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The moment it shows, in seconds, from the picture's name or REVIEW.md."
+                },
+                "colour": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": false,
+                  "required": [
+                    "wanted",
+                    "drawn"
+                  ],
+                  "properties": {
+                    "wanted": {
+                      "type": "string"
+                    },
+                    "drawn": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "Only for kind colour: one plain colour word each."
+                }
               }
             }
           }
@@ -36,20 +137,97 @@
     },
     "otherProblems": {
       "type": "array",
-      "description": "Anything else the pictures show that contradicts the spec (looks, colours, counts, sizes, positions, missing or extra things, floating, passing through), not covered by a criterion above.",
+      "description": "Anything else the pictures show that contradicts the spec or the common-sense list, big or small, not covered by a criterion above.",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["severity", "what", "where", "screenshots", "fix"],
+        "required": [
+          "severity",
+          "what",
+          "where",
+          "screenshots",
+          "fix",
+          "kind",
+          "names",
+          "time",
+          "colour"
+        ],
         "properties": {
-          "severity": { "enum": ["major", "minor"] },
-          "what": { "type": "string" },
-          "where": { "type": "string" },
-          "screenshots": { "type": "array", "items": { "type": "string" } },
-          "fix": { "type": "string" }
+          "severity": {
+            "enum": [
+              "major",
+              "minor"
+            ]
+          },
+          "what": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string"
+          },
+          "screenshots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fix": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "missing",
+              "count",
+              "colour",
+              "place",
+              "contact",
+              "look",
+              "sense",
+              "document",
+              "blocked"
+            ],
+            "description": "missing: a thing that should be there isn't. count: too few or too many of something. colour: the wrong colour. place: in the wrong place or pose. contact: floating, sunk into, or passing through something. look: a shape or detail that looks wrong. sense: impossible or strange in a real factory (the common-sense list). document: the scene is right and the spec is wrong or contradicts itself. blocked: something stands in front, or the picture doesn't show it."
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The exact spec ids or names the problem is about, the main one first (for a count: every one that should be there, e.g. Magazine tray 1, Magazine tray 2)."
+          },
+          "time": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The moment it shows, in seconds, from the picture's name or REVIEW.md."
+          },
+          "colour": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": false,
+            "required": [
+              "wanted",
+              "drawn"
+            ],
+            "properties": {
+              "wanted": {
+                "type": "string"
+              },
+              "drawn": {
+                "type": "string"
+              }
+            },
+            "description": "Only for kind colour: one plain colour word each."
+          }
         }
       }
     },
-    "summary": { "type": "string", "description": "Two or three sentences: the overall verdict and the most important fixes." }
+    "summary": {
+      "type": "string",
+      "description": "Two or three sentences: the overall verdict and the most important fixes."
+    }
   }
 }

@@ -76,6 +76,12 @@ export function readSummary(text) {
   };
 }
 
+/** "7 found, 6 fixed, 1 open" in an end line → { counts }, or nothing in a record from before the list. */
+function countsIn(text) {
+  const of = (word) => Number(text.match(new RegExp(`(\\d+) ${word}`))?.[1] ?? 0);
+  return /\d+ found|nothing (real )?found/.test(text) ? { counts: { found: of('found'), fixed: of('fixed'), open: of('open'), questions: of('question') } } : {};
+}
+
 /**
  * One line of loop.txt → a loop event:
  *   { kind: 'start', builder, reviewer }                         "loop: <slug>, builder sonnet, reviewer opus, …"
@@ -85,6 +91,9 @@ export function readSummary(text) {
  *   { kind: 'end', accepted: false, fixRounds, reason, resetsAt, why }  "loop: handed over after 1 fix rounds; <reason>; <resets>; <why>"
  *   { kind: 'stopped', reason, resetsAt, why }                   "loop: stopped; <reason>; <resets>; <why>"
  *        reason: 'limit' (the Claude limit), 'signIn', 'failed' or 'unchanged' (the fixer changed no code)
+ *   { kind: 'now', phase, minutes, what }                         "now: fix · 8 · Fixing 3 problems"
+ *   { kind: 'full', costUsd } / { kind: 'look', costUsd }        "review: 5 pass, …" / "second look: done …"
+ *   { kind: 'end', counts: { found, fixed, open, questions } }   the end lines, from the list (problems.mjs)
  *   { kind: 'lost', role, costUsd }                              "loop: a failed try of the fixer · cost …"
  *   { kind: 'finished' }                                         "loop: finished …"
  */
@@ -112,14 +121,18 @@ export function readLoopLine(line) {
     const summary = readSummary(match[2].replace(/(minutes:|cost at)/g, '\n$1'));
     return { kind: 'fix', round: Number(match[1]), minutes: summary.minutes, modelMinutes: summary.modelMinutes, costUsd: summary.costUsd };
   }
+  match = text.match(/^now: (\w+) · (\d+) · (.+)$/);
+  if (match) return { kind: 'now', phase: match[1], minutes: Number(match[2]), what: match[3] };
+  match = text.match(/^(review|second look): .+? · (?:cost at API prices \(USD\): ([\d.]+))?/);
+  if (match) return { kind: match[1] === 'review' ? 'full' : 'look', costUsd: number(match[2]) };
   match = text.match(/^loop: accepted after (\d+) fix rounds?/);
-  if (match) return { kind: 'end', accepted: true, fixRounds: Number(match[1]) };
+  if (match) return { kind: 'end', accepted: true, fixRounds: Number(match[1]), ...countsIn(text) };
   match = text.match(/^loop: (\d+) fix rounds done/);
   if (match) return { kind: 'end', accepted: false, fixRounds: Number(match[1]) };
   match = text.match(/^loop: (?:stopped|handed over after (\d+) fix rounds); (\w+); (\d+|-); (.+)$/);
   if (match) {
     const why = { reason: match[2], resetsAt: match[3] === '-' ? null : Number(match[3]), why: match[4] };
-    return match[1] === undefined ? { kind: 'stopped', ...why } : { kind: 'end', accepted: false, fixRounds: Number(match[1]), ...why };
+    return match[1] === undefined ? { kind: 'stopped', ...why } : { kind: 'end', accepted: false, fixRounds: Number(match[1]), ...why, ...countsIn(text) };
   }
   match = text.match(/^loop: a failed try of the (reviewer|fixer) · cost at API prices \(USD\): ([\d.]+)/);
   if (match) return { kind: 'lost', role: match[1], costUsd: number(match[2]) };

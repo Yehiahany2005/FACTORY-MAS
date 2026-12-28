@@ -32,9 +32,9 @@ import { fileURLToPath } from 'node:url';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LINE_ID = /^[a-z0-9][a-z0-9-]*$/;
 // What an edit may change: a station's or the product's own files. line/ is written by the program.
-const EDITABLE_FILE = /^(?!line\/)[a-z0-9-]+\/[\w-]+\.(js|json|md)$/;
+export const EDITABLE_FILE = /^(?!line\/)[a-z0-9-]+\/[\w-]+\.(js|json|md)$/;
 // What the program keeps in line/; only the program changes it, through `specs`.
-const LINE_SPEC = /^line\/((line-spec|line|stations\/[a-z0-9-]+)\.json|manifest\.js)$/;
+export const LINE_SPEC = /^line\/((line-spec|line|stations\/[a-z0-9-]+)\.json|manifest\.js)$/;
 const EDITED = /-edited(-\d+)?$/;
 
 /** The name a line is saved under: an edited line keeps its own, another gets the first free one. */

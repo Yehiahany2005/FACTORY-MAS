@@ -1,0 +1,41 @@
+{
+  "$comment": "The second look's answer (run-review.sh \u2026 look): one short answer per question.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "answers"
+  ],
+  "properties": {
+    "answers": {
+      "type": "array",
+      "description": "One entry per question in REVIEW.md, in its order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "answer",
+          "seen"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The question's id, e.g. P3."
+          },
+          "answer": {
+            "enum": [
+              "real",
+              "notReal",
+              "cantSee"
+            ],
+            "description": "real: the pictures show that the statement is true. notReal: they show that it is false. cantSee: they don't show it."
+          },
+          "seen": {
+            "type": "string",
+            "description": "One sentence: what the pictures show, naming the file."
+          }
+        }
+      }
+    }
+  }
+}

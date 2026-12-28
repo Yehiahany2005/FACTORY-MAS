@@ -57,6 +57,14 @@ describe('the path of a clicked part', () => {
     expect(path(root)).toBe(null);
   });
 
+  it('still names the steps of a part whose product has left the scene', () => {
+    const car = named('ToyCar', root);
+    const part = named('AxleA', car);
+    car.removeFromParent();
+    expect(stepsTo(part, { root, stations })).toEqual({ station: null, path: [{ name: 'ToyCar', index: 0 }, { name: 'AxleA', index: 0 }] });
+    expect(path(part)).toBe(null);
+  });
+
   it('reads every scene name out of a spec', () => {
     expect([...specObjects(spec).keys()]).toEqual(['AxleRobot', 'AxleGripper', 'MainBelt', 'ToyCar', 'AxleA']);
     expect(specObjects(undefined).size).toBe(0);

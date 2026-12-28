@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { getBuiltInScene } from '../station/registry.js';
+import { findClearView, hiddenNames } from './ClearView.js';
+import { sceneFacts } from './SceneFacts.js';
 import { StationRun, budgetFor } from './StationChecks.js';
 
 /*
@@ -20,6 +22,12 @@ import { StationRun, budgetFor } from './StationChecks.js';
  *   time                   simulated seconds since Start
  *   seek(t)                run to time t (going back restarts the cycle)
  *   setView(cam)           one of the cam values above; false if the object isn't found
+ *   clearView(cam, more)   the same for a close-up, from a side that really sees the object
+ *                          (src/verify/ClearView.js): { from, share, hidden }, or false. What had to
+ *                          be hidden is shown again by the next view. more: { near: [x, y, z] picks
+ *                          the object of that name nearest to there, skip: sides not to use,
+ *                          size: metres round `near` to frame instead of the whole object }
+ *   facts(names)           is each there now, where, how big, which colours (src/verify/SceneFacts.js)
  *   settled()              resolves once what is on screen is final (loading screen gone, the
  *                          Factory Hall compiled, a frame drawn)
  *   report()               the checks so far (src/verify/StationChecks.js) as plain data
@@ -121,6 +129,8 @@ export class StationProbe {
       time: 0,
       seek: (time) => this.seek(time),
       setView: (cam) => this.setView(cam),
+      clearView: (cam, more) => this.clearView(cam, more),
+      facts: (names) => { this.showAgain(); return this.runtime ? sceneFacts(this.runtime.root, names) : []; },
       settled: () => this.settled(),
       report: () => this.run?.report() ?? null,
       fields: () => this.fields(),
@@ -156,6 +166,7 @@ export class StationProbe {
   seek(time) {
     const { runtime } = this;
     if (!runtime) return null;
+    this.showAgain();
     if (!this.run || time < this.run.time - 1e-9) {
       if (this.run) runtime.reset();
       this.run = new StationRun(runtime, { budget: budgetFor(runtime) });
@@ -166,7 +177,47 @@ export class StationProbe {
     return this.hook.time;
   }
 
+  showAgain() {
+    this.hidden?.forEach((object) => { object.visible = true; });
+    this.hidden = [];
+  }
+
+  clearView(cam, { near = null, size = null, skip = [] } = {}) {
+    this.showAgain();
+    const root = this.runtime?.root;
+    if (!root || !cam.startsWith('focus:')) return this.setView(cam) ? { from: cam, share: 1, hidden: [] } : false;
+    root.updateMatrixWorld(true);
+    const name = cam.slice('focus:'.length);
+    const spot = near && root.localToWorld(new THREE.Vector3(...near));
+    let target = null;
+    let nearest = Infinity;
+    root.traverseVisible((object) => {
+      if (object.name !== name) return;
+      const bounds = visibleBounds(object);
+      if (bounds.isEmpty()) return;
+      const distance = spot ? bounds.distanceToPoint(spot) : 0;
+      if (!target || distance < nearest) { target = object; nearest = distance; }
+    });
+    if (!target) return false;
+    let bounds = visibleBounds(target);
+    if (spot && size) bounds = new THREE.Box3().setFromCenterAndSize(spot, new THREE.Vector3(size, size, size));
+    const turn = root.getWorldQuaternion(new THREE.Quaternion());
+    const { camera } = this.cameraManager;
+    const centre = bounds.getCenter(new THREE.Vector3());
+    const place = (direction, closer) => {
+      const back = new THREE.Vector3(...direction).normalize().applyQuaternion(turn);
+      return centre.clone().addScaledVector(back, fitDistance(bounds, centre, back, camera) * 1.06 * closer);
+    };
+    const view = findClearView(root, target, { place, first: VIEWS.iso, skip });
+    if (!view) return false;
+    view.hidden.forEach((object) => { object.visible = false; });
+    this.hidden = view.hidden;
+    this.look(place(view.back, view.closer), centre, bounds);
+    return { from: view.name, share: view.share, hidden: hiddenNames(view.hidden, root) };
+  }
+
   setView(cam) {
+    this.showAgain();
     const root = this.runtime?.root;
     if (!root) return false;
     let target = root;
@@ -182,10 +233,17 @@ export class StationProbe {
     // Directions are in station space: a station turned inside a line is still seen from its front.
     const turn = root.getWorldQuaternion(new THREE.Quaternion());
     const back = new THREE.Vector3(...direction).normalize().applyQuaternion(turn);
-    const { camera } = this.cameraManager;
     const center = bounds.getCenter(new THREE.Vector3());
-    const distance = fitDistance(bounds, center, back, camera) * 1.06;
-    camera.position.copy(center).addScaledVector(back, distance);
+    const distance = fitDistance(bounds, center, back, this.cameraManager.camera) * 1.06;
+    this.look(center.clone().addScaledVector(back, distance), center, bounds);
+    return true;
+  }
+
+  /** Puts the camera at `eye`, looking at `center`; `bounds` is what the picture is of. */
+  look(eye, center, bounds) {
+    const { camera } = this.cameraManager;
+    const distance = eye.distanceTo(center);
+    camera.position.copy(eye);
     const radius = bounds.getSize(new THREE.Vector3()).length() / 2;
     camera.near = Math.max(radius / 500, 0.001);
     camera.far = Math.max((distance + radius) * 20, 100);
@@ -195,7 +253,6 @@ export class StationProbe {
     controls.maxDistance = Math.max(controls.maxDistance, distance * 2);
     controls.target.copy(center);
     controls.update();
-    return true;
   }
 
   // Polled by the clock, not by frames: drawing one frame in software can take many seconds.

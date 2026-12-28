@@ -12,6 +12,11 @@
  * code checks them (apply.mjs) and builds and runs the line with them (check-edit.mjs). A reply
  * that fails goes back with the reasons, at most twice.
  *
+ * A line that is still being built (agent/server/build-look.mjs) is edited the same way: `line` is then
+ * 'build:<id>', and `builds(id)` gives what LineVersions gives for a finished line, plus what only a
+ * build has: which parts may be edited now, that each finished part is checked on its own, and the
+ * station's list, where a request about movement or times goes for the fixer.
+ *
  * When the request turns the part into another kind of thing, the first call says so and a second
  * agent takes over (D47, section 28): it designs the new part itself on a workbench (bench.mjs),
  * where it can change the station's code, run and measure it and look at pictures of it. What it
@@ -22,6 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClaudeCliEngine } from '../clarifier/engine-claude-cli.mjs';
+import { cycleSeconds } from '../line-builder/line-files.mjs';
 import { applyReply } from './apply.mjs';
 import { Bench } from './bench.mjs';
 import { BENCH, serveBench } from './bench-server.mjs';
@@ -35,7 +41,7 @@ import { REPLACE_SCHEMA, REPLACE_SYSTEM, replaceAgainMessage, replaceMessage, re
 import { LineVersions } from './versions.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const RECORDS = path.join(REPO, 'agent/edits');
+const RECORDS = process.env.TWINGEN_EDITS_DIR ?? path.join(REPO, 'agent/edits');
 const REPAIRS = 2;
 // Answers take seconds, a long one a minute and a half: after this the call hangs, and a first one is made again.
 const CALL_TIMEOUT_MS = 150_000;
@@ -92,10 +98,15 @@ function callProblem(error) {
 /** The chosen parts in a few words, for the log. */
 const partName = ([first, ...more]) => (more.length ? `${first.name} and ${more.length} more` : first.name);
 
+const BUILD = /^build:(.+)$/;
+/** One station alone runs this long in its check: two units and a bit. */
+const aloneSeconds = (spec) => Math.min(200, Math.max(40, Math.round((cycleSeconds(spec) ?? 40) * 2.2)));
+
 const REFUSED = { edits: [], spec: [], also: [] };
 
 export class PartEditing {
-  constructor({ crew, station, records = RECORDS, engine = engineFor, check = runSceneCheck, pictures = findPictures }) {
+  constructor({ crew, station, records = RECORDS, engine = engineFor, check = runSceneCheck, pictures = findPictures, builds = null }) {
+    this.builds = builds;
     this.crew = crew;
     this.options = { ...(station ? { station } : {}), records };
     this.records = records;
@@ -111,6 +122,8 @@ export class PartEditing {
   }
 
   versions(line) {
+    const build = this.builds && line.match(BUILD)?.[1];
+    if (build) return this.builds(build);
     return new LineVersions(line, this.options);
   }
 
@@ -124,7 +137,7 @@ export class PartEditing {
       line,
       current,
       // Where the page loads the version from; null is the line as it was built.
-      folder: current == null ? null : path.basename(versions.folder()),
+      folder: current == null && !versions.building ? null : path.basename(versions.folder()),
       edits: kept.map((n) => list.find((entry) => entry.n === n)).map(({ n, request, message, at }) => ({ n, request, message, at })),
       ...readLine(versions.folder()),
       // A candidate brings its own specs: a replaced part has another name there.
@@ -146,6 +159,8 @@ export class PartEditing {
     const folder = versions.folder();
     const read = readLine(folder);
     const targets = readTargets(body, read);
+    const closed = versions.building && versions.closed(targets);
+    if (closed) throw new EditError(closed);
     // A candidate that was not kept makes room for the next try.
     const last = this.jobs.get(line);
     if (last?.n && !versions.entry(last.n).kept) versions.discard(last.n);
@@ -195,7 +210,7 @@ export class PartEditing {
       job.stage = attempt ? 'repairing' : 'asking';
       active.stop = () => session.engine.stop?.();
       // The Mock editor (D52) writes its edit from the context itself; a model ignores these.
-      const ask = () => session.engine.send(text, { line, target, targets, request, context, read });
+      const ask = () => session.engine.send(text, { line: versions.line, target, targets, request, context, read });
       const { output, costUsd = 0 } = await ask().catch((error) => {
         alive();
         if (again || attempt || !NO_ANSWER.test(error.message)) throw error;
@@ -205,6 +220,11 @@ export class PartEditing {
       job.costUsd += costUsd;
       alive();
       const reply = { ...REFUSED, ...output };
+      if (versions.building && ['motion', 'replace'].includes(reply.kind)) {
+        Object.assign(job, versions.forFixer(reply, targets, request));
+        return;
+      }
+      if (reply.kind === 'motion') reply.kind = 'refuse';
       if (reply.kind === 'replace' && (several || target.belt)) {
         Object.assign(job, { status: 'refused', message: several ? 'Another kind of part is designed and tested for one place at a time. Choose one of them, keep the result, and then do the next.' : 'The belts between the stations can be wider, narrower or another colour, but not another kind of thing.' });
         return;
@@ -231,6 +251,7 @@ export class PartEditing {
       let entry = null;
       if (!problems.length) {
         entry = versions.propose({ files, specs, request, lines });
+        const children = new Set(); // several, when the parts are checked side by side
         try {
           checked = await this.check({
             before: folder,
@@ -239,7 +260,8 @@ export class PartEditing {
             stations: read.stations.map((station) => ({ folder: station.folder, code: station.code, machines: station.spec.equipment.map((item) => item.id) })),
             products: productNames(read),
             product: target.product ? { id: read.line.product.id, stages: read.line.product.stages.map(({ stage }) => stage) } : null,
-          }, { onStart: (child) => { active.stop = () => child.kill(); } });
+            ...(versions.building ? this.partsToCheck(versions, read, targets) : {}),
+          }, { onStart: (child) => { children.add(child); active.stop = () => children.forEach((one) => one.kill()); } });
           alive();
           problems.push(...checked.problems);
         } catch (error) {
@@ -258,7 +280,8 @@ export class PartEditing {
         continue;
       }
       if (!problems.length) {
-        versions.describe(entry.n, { message: reply.message });
+        versions.describe(entry.n, { message: reply.message, ...(target.product ? { product: true, shape: Boolean(checked.shape) } : {}) });
+        if (versions.building && target.product && read.stations.length) job.checkedOn = read.stations.map(({ code }) => code);
         job.checkSeconds = Math.round((checked.ms ?? 0) / 100) / 10;
         Object.assign(job, { status: 'ready', n: entry.n, message: reply.message, advice: reply.advice || null, lines, untouched: namesOf(untouched), also: [...new Set(checked.also.map((id) => read.stations.filter((item) => targets.some((one) => one.station === item.folder)).flatMap((item) => item.spec.equipment).find((item) => item.id === id)?.name ?? id))] });
         return;
@@ -272,6 +295,15 @@ export class PartEditing {
       }
       text = repairMessage(problems);
     }
+  }
+
+  /** What an edit of a line in the making is checked on: what was edited, each part on its own. */
+  partsToCheck(versions, read, targets) {
+    const alone = (station) => ({ part: station.folder, seconds: aloneSeconds(station.spec) });
+    // The belts between stations are only there once stations are joined.
+    if (targets.some((target) => target.belt)) return { stations: versions.joined(read.stations).map((station) => ({ folder: station.folder, code: station.code, machines: station.spec.equipment.map((item) => item.id) })) };
+    if (targets[0].product) return { parts: [{ part: 'product' }, ...read.stations.map(alone)] };
+    return { parts: read.stations.filter((station) => targets.some((target) => target.station === station.folder)).map(alone) };
   }
 
   /** The agent at its bench, until what lies there passes the check or it says that it can't be done. */

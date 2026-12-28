@@ -25,6 +25,7 @@ const { defaultCrew } = await import('./crew.mjs');
 const { GATES } = await import('./graph.mjs');
 const { Pipeline, stageOf, view } = await import('./pipeline.mjs');
 const { REPO } = await import('./sandbox.mjs');
+const { SavedEdits } = await import('./saved-edits.mjs');
 const { Hub, Store, newBuild } = await import('./store.mjs');
 const { remapSettings } = await import('./versions.mjs');
 
@@ -391,5 +392,55 @@ describe('a live build of a version\'s station', () => {
     const said = execFileSync('bash', ['agent/pilot/run-pilot.sh', 'sonnet', '--line', line, '--station', spec], { cwd: REPO, encoding: 'utf8', env: { ...process.env, TWINGEN_LINES_DIR: folders.drafts, TWINGEN_PILOT_DRY_RUN: '1' } });
     expect(said).toContain(`writes ${path.join(folders.drafts, line, 'st3')}`);
     expect(said).toContain(`${path.join(folders.drafts, line, 'product')}:/work/src/station/generated/${line}/product:ro`);
+  });
+});
+
+describe('what is saved on a saved run', () => {
+  it('is there again in a new build of it, after the first one is deleted, until the original is chosen', () => {
+    const first = setup('saved-first');
+    const file = path.join(root, 'edits.json');
+    const [look, version] = [`${TOY}-edited-7`, `${TOY}-v7`];
+    [look, version].forEach((line) => cpSync(path.join(folders.generated, TOY), path.join(folders.generated, line), { recursive: true }));
+    const on = ({ build, pipeline }) => { build.build.mock = 'toy-car-line'; build.build.startedAt = 'a'; build.build.runsOn = 'mock'; pipeline.savedEdits = new SavedEdits(file); };
+    on(first);
+    first.pipeline.savedLooks(first.build, look);
+    const own = path.relative(REPO, first.store.folder(first.build.id));
+    first.build.versions.list.push({ n: 7, name: 'Version 7', kind: 'edit', parent: 1, line: version, sim: `${own}/versions/v7/sim`, runsIn: 'local', stamp: 'a', at: 'a', changes: ['x'] });
+    [path.join(folders.generated, version, 'sim'), path.join(REPO, own, 'versions/v7/sim')].forEach((to) => cpSync(path.join(REPO, 'sim/models', TOY), to, { recursive: true }));
+    first.versions().makeDefault({ n: 7, reason: 'better' });
+    first.build.simulation = { mode: 'seeds', settings: { operations: null, economics: null, line: null }, saved: [{ id: 's1', name: 'Fast', set: {} }] };
+    first.pipeline.rememberEdits(first.build);
+    first.store.remove(first.build.id);
+
+    const again = (name) => {
+      const next = setup(name);
+      on(next);
+      next.pipeline.startEdits(next.build);
+      return next;
+    };
+    const second = again('saved-second');
+    expect(second.build.build).toMatchObject({ edited: look, savedEdits: { off: false, look } });
+    // No edits were made while it played: it only gets back what was saved.
+    second.pipeline.saveLook(second.build);
+    expect(second.shown()).toMatchObject({ default: 7, line: version, list: [{ n: 1 }, { n: 2, kind: 'looks', line: look }, { n: 7, line: version }] });
+    expect(second.build.build.twinLine).toBe(look);
+    expect(second.build.simulation.saved).toMatchObject([{ name: 'Fast' }]);
+    const { sim } = second.build.versions.list.at(-1);
+    expect(sim).toContain(second.build.id);
+    expect(existsSync(path.join(REPO, sim, 'model.py'))).toBe(true);
+
+    second.pipeline.useEdits(second.build, { on: false });
+    const third = again('saved-third');
+    expect(third.build.build).toMatchObject({ edited: null, savedEdits: { off: true } });
+    third.pipeline.saveLook(third.build);
+    expect(third.shown()).toMatchObject({ default: 1, line: TOY, list: [{ n: 1 }] });
+    third.pipeline.useEdits(third.build, { on: true });
+
+    // A line whose folder is gone is left out; the original plays.
+    [look, version].forEach((line) => rmSync(path.join(folders.generated, line), { recursive: true }));
+    const fourth = again('saved-fourth');
+    expect(fourth.build.build.edited).toBeNull();
+    fourth.pipeline.saveLook(fourth.build);
+    expect(fourth.shown()).toMatchObject({ default: 1, list: [{ n: 1 }] });
   });
 });

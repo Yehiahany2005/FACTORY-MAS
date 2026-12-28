@@ -6,6 +6,9 @@
  *   const a = solid(mesh);                a mesh where it stands now (world space)
  *   between(a, b, near)  → { gap, depth, at }   metres: the gap between them (Infinity when it is
  *                          more than `near`), or how deep one is inside the other
+ *                          (`into`: how deep a is in b, and b in a)
+ *   isClosed(mesh)       → whether its surface has no open edge, so there is an inside
+ *   joined(a, b, near)   → only whether they are nearer than that, which is much quicker
  */
 import * as THREE from 'three';
 
@@ -85,8 +88,6 @@ export function solid(mesh) {
 const triangle = new THREE.Triangle();
 const point = new THREE.Vector3();
 const closest = new THREE.Vector3();
-const hit = new THREE.Vector3();
-const ray = new THREE.Ray();
 // Not along an axis, so a ray never runs inside a face of a box.
 const DIRECTIONS = [[0.8017, 0.2673, 0.5345], [-0.3235, 0.9059, 0.2733], [0.1741, -0.4352, 0.8833]].map((d) => new THREE.Vector3(...d).normalize());
 
@@ -109,30 +110,45 @@ function distanceTo(corners, limit) {
     if (apart) continue;
     setTriangle(corners, t);
     triangle.closestPointToPoint(point, closest);
-    best = Math.min(best, closest.distanceTo(point));
+    // A triangle without a surface (the tip of a lathe) has no nearest point.
+    const distance = closest.distanceTo(point);
+    if (distance < best) best = distance;
   }
   return best;
 }
 
 /** Inside a closed shape: a ray out crosses its surface an odd number of times, whichever way it goes. */
 function isInside(corners) {
-  return DIRECTIONS.every((direction) => {
-    ray.set(point, direction);
+  const { x: px, y: py, z: pz } = point;
+  return DIRECTIONS.every(({ x: dx, y: dy, z: dz }) => {
     const crossings = new Set();
+    // Möller and Trumbore's test, written out: this is where nearly all the time of a check goes.
     for (let t = 0; t < corners.length; t += 9) {
-      setTriangle(corners, t);
+      const ax = corners[t]; const ay = corners[t + 1]; const az = corners[t + 2];
+      const e1x = corners[t + 3] - ax; const e1y = corners[t + 4] - ay; const e1z = corners[t + 5] - az;
+      const e2x = corners[t + 6] - ax; const e2y = corners[t + 7] - ay; const e2z = corners[t + 8] - az;
+      const hx = dy * e2z - dz * e2y; const hy = dz * e2x - dx * e2z; const hz = dx * e2y - dy * e2x;
+      const det = e1x * hx + e1y * hy + e1z * hz;
+      if (det === 0) continue;
+      const sx = px - ax; const sy = py - ay; const sz = pz - az;
+      const u = (sx * hx + sy * hy + sz * hz) / det;
+      if (u < 0 || u > 1) continue;
+      const qx = sy * e1z - sz * e1y; const qy = sz * e1x - sx * e1z; const qz = sx * e1y - sy * e1x;
+      const v = (dx * qx + dy * qy + dz * qz) / det;
+      if (v < 0 || u + v > 1) continue;
+      const far = (e2x * qx + e2y * qy + e2z * qz) / det;
       // One crossing on the edge of two triangles is found twice, at one distance.
-      if (ray.intersectTriangle(triangle.a, triangle.b, triangle.c, false, hit)) crossings.add(Math.round(hit.distanceTo(point) * 1e6));
+      if (far >= 0) crossings.add(Math.round(far * 1e6));
     }
     return crossings.size % 2 === 1;
   });
 }
 
-/** `near` 0 only asks how deep, which is quicker. */
-export function between(a, b, near = 0.01) {
-  const result = { gap: Infinity, depth: 0, at: null };
+/** `near` 0 only asks how deep, which is quicker. `where` (a Box3) grows round every point that touches. */
+export function between(a, b, near = 0.01, where = null) {
+  const result = { gap: Infinity, depth: 0, at: null, into: [0, 0] };
   if (!b.box.clone().expandByScalar(near).intersectsBox(a.box)) return result;
-  [[a, b], [b, a]].forEach(([from, to]) => {
+  [[a, b], [b, a]].forEach(([from, to], side) => {
     const { corners } = to;
     const limits = to.box.clone().expandByScalar(near);
     // Only the points that can matter, and of those a spread when there are many.
@@ -143,11 +159,61 @@ export function between(a, b, near = 0.01) {
       point.fromArray(from.points, close[Math.floor(n)]);
       if (to.box.containsPoint(point) && isInside(corners)) {
         const depth = distanceTo(corners, 1);
+        result.into[side] = Math.max(result.into[side], depth);
         if (depth > result.depth) Object.assign(result, { depth, at: point.toArray() });
         result.gap = 0;
+        where?.expandByPoint(point);
+      } else if (near && where) {
+        const gap = distanceTo(corners, near);
+        result.gap = Math.min(result.gap, gap);
+        if (gap < near) where.expandByPoint(point);
       } else if (near && result.gap > 0) result.gap = Math.min(result.gap, distanceTo(corners, Math.min(near, result.gap)));
     }
   });
   if (result.gap >= near && !result.depth) result.gap = Infinity;
+  return result;
+}
+
+/** Whether two things are nearer than `near`, or in each other: stops at the first point that says so. `all`: tries every point. */
+export function joined(a, b, near, { all = false } = {}) {
+  const wide = b.box.clone().expandByScalar(near);
+  if (!wide.intersectsBox(a.box)) return false;
+  const pairs = [[a, b], [b, a]].map(([from, to]) => {
+    const limits = to.box.clone().expandByScalar(near);
+    const close = [];
+    for (let i = 0; i < from.points.length; i += 3) if (limits.containsPoint(point.fromArray(from.points, i))) close.push(i);
+    return { from, to, close, every: all ? 1 : Math.max(1, close.length / MAX_CLOSE) };
+  });
+  const some = (test) => pairs.some(({ from, to, close, every }) => {
+    for (let n = 0; n < close.length; n += every) {
+      point.fromArray(from.points, close[Math.floor(n)]);
+      if (test(to)) return true;
+    }
+    return false;
+  });
+  // Near a surface is quick to find; deep inside, away from every surface, is rare and asked last.
+  return some((to) => distanceTo(to.corners, near) < near) || some((to) => to.box.containsPoint(point) && isInside(to.corners));
+}
+
+const closed = new WeakMap();
+
+/** Whether a mesh's surface has no open edge. A tube without ends, or a sheet, has no inside. */
+export function isClosed({ geometry }) {
+  if (closed.has(geometry)) return closed.get(geometry);
+  const { corners } = shapeOf(geometry);
+  const ids = new Map();
+  const idOf = (at) => {
+    const key = `${Math.round(corners[at] * 1e4)},${Math.round(corners[at + 1] * 1e4)},${Math.round(corners[at + 2] * 1e4)}`;
+    if (!ids.has(key)) ids.set(key, ids.size);
+    return ids.get(key);
+  };
+  const edges = new Map();
+  for (let t = 0; t < corners.length; t += 9) {
+    const [a, b, c] = [idOf(t), idOf(t + 3), idOf(t + 6)];
+    if (a === b || b === c || a === c) continue;
+    [[a, b], [b, c], [c, a]].forEach(([p, q]) => { const key = p < q ? p * 1e6 + q : q * 1e6 + p; edges.set(key, (edges.get(key) ?? 0) + 1); });
+  }
+  const result = [...edges.values()].every((count) => count % 2 === 0);
+  closed.set(geometry, result);
   return result;
 }

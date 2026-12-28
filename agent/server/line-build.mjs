@@ -33,11 +33,21 @@
  * it is pointed at changes, through the environment: the station's extra contact criterion and the
  * whole line's review document (agent/line-builder/line-review.mjs, in line/review/), at most 2
  * views a moment, the fixer in the station's folder (or the line's, for the whole line) with the
- * product and line/ read-only. A station gets 2 fix rounds, the whole line 1; after a fix of the
- * line, the line check runs again. A review not accepted doesn't stop the line: the step stays
- * built, its review handed over. The reviews run when the builder, the reviewer and the fixer are
+ * product and line/ read-only. The loop works from one list of problems per station (agent/review/problems.mjs):
+ * found, confirmed, fixed with proof, or still open. A station with an open problem doesn't stop
+ * the next ones: it gets one last try after the last station, before the line is joined. The reviews run when the builder, the reviewer and the fixer are
  * all on a model (record.reviews says why not); a reviewed step that isn't accepted can be
  * reviewed again on its own (Review again: retryStart with review).
+ *
+ * Where the build waits for the user (docs/planning/Scene and Review Plan.md, part 2), unless it runs
+ * without stopping (record.stops false): after the product, because every station builds on it; and
+ * before the whole line, when a station still has an open problem or a question after its last try.
+ * record.status is then 'waiting' and record.waits says where it goes on ({ key, why, plan }):
+ * "Looks good, go on" (goOn). Nothing runs meanwhile, so a restart of the server loses nothing. A
+ * finished step is ready to look at (step.look) as soon as it is done, while the next one builds.
+ *
+ * When the product changes after stations were built (a fixer, or the Editor Agent), every finished
+ * station is measured again (recheckStations); what no longer fits joins that station's list.
  *
  * On Mock the whole build replays a saved live line build (the toy-car line): each step its own
  * Builder transcript at speed, then its real result; the twin opens that saved line. It has no
@@ -58,7 +68,7 @@
  * line. The simulation is not one of the steps: it is record.sim, and its outcome doesn't change
  * whether the line passed. "Model again" (simStart, simAgain) runs it once more on its own.
  *
- * The record (build.build, kind 'line'): status, startedAt, finishedAt, line (its folder name),
+ * The record (build.build, kind 'line'): status (running, waiting, passed, failed, stopped), startedAt, finishedAt, line (its folder name),
  * steps [{ key, code, name, does, status (waiting, running, passed, failed, skipped, stopped),
  * startedAt, finishedAt, run, costUsd, minutes, result, events, review }], now (the running step's
  * index), events and lines (the running step's, for the page's live view), costUsd (every step's
@@ -73,11 +83,13 @@
  * ideal cycles, run size, shift and target), twin (the 3D run it was compared with), model, notes,
  * validation, folder, saved, costUsd, earlierCostUsd, tries, startedAt, finishedAt }.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expectedRunSeconds, lineSlug, stationFolder, stationId, writeLineFiles, writeLineSpec } from '../line-builder/line-files.mjs';
 import { writeStationReview, writeWholeLineReview } from '../line-builder/line-review.mjs';
 import { modelAndValidate } from '../sim/modeller.mjs';
+import { USER_ACTIONS, addMeasured, counts, newList, readList, writeList } from '../review/problems.mjs';
 import { buildParams, idealCycle, loadLine } from '../sim/params.mjs';
 import { fixerPrompt, modellerPrompt } from '../sim/prompt.mjs';
 import { keepTwinKey, keptTwin } from '../sim/twin-key.mjs';
@@ -86,9 +98,19 @@ import { firstProblem, readSummary, reviewEnding, runProblem, stoppedEarly } fro
 import { REPO, sandboxCall } from './sandbox.mjs';
 
 const GENERATED = path.join(REPO, 'src/station/generated');
+/** Stations measured again beside a running build, by build. */
+const beside = new Map();
 const rel = (file) => path.relative(REPO, file);
 const readJson = (file) => {
   try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
+};
+/** A folder's code as one short key: has it changed? */
+const folderKey = (folder) => {
+  if (!existsSync(folder)) return null;
+  const hash = createHash('sha1');
+  readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && /\.(js|json)$/.test(entry.name)).map((entry) => path.join(entry.parentPath, entry.name)).sort()
+    .forEach((file) => hash.update(path.relative(folder, file)).update(readFileSync(file)));
+  return hash.digest('hex');
 };
 const readText = (file) => {
   try { return readFileSync(file, 'utf8'); } catch { return null; }
@@ -109,7 +131,7 @@ const DOES = {
 /** The steps of a line build, before it starts: the product, each station of the line spec, the line. */
 export function lineSteps(spec, slug) {
   const line = spec.current;
-  const step = (key, code, name, does, extra = {}) => ({ key, code, name, does, status: 'waiting', startedAt: null, finishedAt: null, run: null, costUsd: 0, minutes: null, result: null, events: [], ...extra });
+  const step = (key, code, name, does, extra = {}) => ({ key, code, name, does, status: 'waiting', startedAt: null, finishedAt: null, run: null, costUsd: 0, minutes: null, result: null, events: [], look: null, ...extra });
   return [
     step('product', 'Product', line.product.name, DOES.product),
     ...line.stations.map((entry) => step(entry.id, entry.code, entry.name, DOES.station, { folder: stationFolder(entry.code), id: stationId(slug, entry.code), review: null })),
@@ -183,7 +205,9 @@ export class LineBuild {
     if (record.runsOn === 'mock') return 'This build is a saved run: there is nothing to try again.';
     const step = record.steps.find((item) => item.key === key);
     if (!step) return `This line has no step '${key}'.`;
-    if (!['failed', 'stopped'].includes(step.status)) return `${step.code} ${step.status === 'passed' ? 'passed' : `is ${step.status}`}: only a failed or stopped step is tried again.`;
+    // While the build waits, what is ready to look at may be built again too.
+    const ready = record.status === 'waiting' && step.status === 'passed' && step.key !== 'line';
+    if (!ready && !['failed', 'stopped'].includes(step.status)) return `${step.code} ${step.status === 'passed' ? 'passed' : `is ${step.status}`}: only a failed or stopped step is tried again.`;
     if (key !== 'product' && record.steps[0].status !== 'passed') return 'The product hasn\'t passed, and every station builds on it: try the product again first.';
     return null;
   }
@@ -202,7 +226,7 @@ export class LineBuild {
     if (!step) return `This line has no step '${key}'.`;
     if (key === 'product') return 'The product is seen in every station\'s review, not on its own.';
     if (step.status !== 'passed') return `${step.code} wasn't built: build it again first.`;
-    if (step.review?.status === 'accepted') return `${step.code}'s review was accepted.`;
+    if (step.review?.status === 'accepted' && !step.review.counts?.open) return `${step.code}'s review was accepted.`;
     if (!settings.on) return `${settings.why[0].toUpperCase()}${settings.why.slice(1)}`;
     return null;
   }
@@ -210,6 +234,8 @@ export class LineBuild {
   /** The steps a try of `key` runs, in order: it, the later ones that never ran, and the line. */
   static retryPlan(record, key) {
     const index = record.steps.findIndex((step) => step.key === key);
+    // A build that waits goes back to waiting: the rest follows with "go on".
+    if (record.waits) return [index];
     const last = record.steps.length - 1;
     return record.steps.map((step, i) => i).filter((i) => i === index || i === last
       || (i > index && ['skipped', 'stopped', 'waiting'].includes(record.steps[i].status)));
@@ -236,7 +262,7 @@ export class LineBuild {
       const step = record.steps[i];
       Object.assign(step, {
         status: 'waiting', startedAt: null, finishedAt: null, result: null, events: [], minutes: null,
-        earlierRun: step.run ?? step.earlierRun ?? null, run: null,
+        earlierRun: step.run ?? step.earlierRun ?? null, run: null, look: null,
         // A rebuilt step is reviewed again: its earlier review's cost is kept with the step's.
         earlierCostUsd: (step.earlierCostUsd ?? 0) + (step.costUsd ?? 0) + reviewCost(step.review), costUsd: 0,
         tries: (step.tries ?? (step.startedAt ? 1 : 0)) + 1, // this try included
@@ -279,7 +305,7 @@ export class LineBuild {
    */
   async reviewAgain(step) {
     const { record } = this;
-    if (!(await this.reviewStep(step))) return;
+    if (!(await this.reviewStep(step, { again: true }))) return;
     const lineStep = record.steps.at(-1);
     const fixed = (step.review?.end?.fixRounds ?? 0) > 0;
     if (step !== lineStep && fixed && ['passed', 'failed'].includes(lineStep.status)) {
@@ -292,7 +318,7 @@ export class LineBuild {
   }
 
   /** A new line build record, before the job starts. `crew`: the reviewer's and fixer's config. */
-  static start(build, config, crew = {}) {
+  static start(build, config, crew = {}, { stops = false } = {}) {
     const spec = build.spec;
     const taken = (slug) => existsSync(path.join(GENERATED, slug));
     // On Mock the line is the saved build's own (its folder in src/station/generated/).
@@ -312,6 +338,8 @@ export class LineBuild {
       run: null,
       costUsd: 0,
       result: null,
+      stops,
+      waits: null,
       reviews: reviewSettings(config, crew.reviewer, crew.fixer),
       sim: simWaiting(simSettings(crew.simModeller, crew.simFixer)),
     };
@@ -382,8 +410,186 @@ export class LineBuild {
     const record = this.record;
     record.now = null;
     record.finishedAt = new Date().toISOString();
+    // A step tried again while the build waited: it waits again.
+    if (record.status === 'running' && record.waits) {
+      Object.assign(record, { status: 'waiting', finishedAt: null });
+      this.freshWaits();
+      return;
+    }
     if (record.status === 'running') record.status = record.steps.every((step) => step.status === 'passed') ? 'passed' : 'failed';
     record.result = { line: record.steps.at(-1).result };
+  }
+
+  // ---- Where the build waits for the user (part 2 of the plan) ---------------------------------
+
+  /** The build stops here until "go on"; `plan`: the steps still to run. Nothing runs meanwhile. */
+  waitFor(key, plan) {
+    Object.assign(this.record, { status: 'waiting', now: null, waits: { key, plan, why: '', at: new Date().toISOString() } });
+    this.freshWaits();
+    this.pipeline.progress(this.build, this.record.waits.why);
+    this.pipeline.publish(this.build);
+  }
+
+  /** An edit in the line being built that is still made, or waits for "Keep": it holds up the joining. */
+  editOpen() {
+    return Boolean(this.pipeline?.openEdit?.(this.build));
+  }
+
+  /** What the wait is for, in words, as the lists stand now. */
+  freshWaits() {
+    const { waits, steps } = this.record;
+    if (waits.key === 'product') waits.why = steps[0].status === 'passed' ? 'The product is ready to look at. Every station builds on it, so the build waits for you.' : 'The product has to pass its check before any station can be built on it.';
+    else {
+      const left = LineBuild.unfinished(this.record);
+      waits.why = left.length ? `${left.map(({ code, review }) => `${code} has ${[review.counts.open && `${review.counts.open} open problem${review.counts.open === 1 ? '' : 's'}`, review.counts.questions && `${review.counts.questions} question${review.counts.questions === 1 ? '' : 's'}`].filter(Boolean).join(' and ')}`).join(', ')}. The line waits for you.` : this.editOpen() ? 'You are editing a part. Keep the change or not, then the line is joined.' : 'Every station is finished. The line can be joined.';
+    }
+  }
+
+  /** The built stations with something open, or a question for the user. */
+  static unfinished(record) {
+    return record.steps.slice(1, -1).filter((step) => step.status === 'passed' && step.review?.counts && !step.review.counts.finished);
+  }
+
+  static goOnRefusal(build) {
+    const record = build.build;
+    if (record?.kind !== 'line' || record.status !== 'waiting') return 'This build isn\'t waiting for you.';
+    if (record.steps[0].status !== 'passed') return 'The product hasn\'t passed, and every station builds on it: build it again first.';
+    return null;
+  }
+
+  static goOnStart(build) {
+    const record = build.build;
+    const { key, plan } = record.waits;
+    Object.assign(record, { status: 'running', finishedAt: null, waits: null, limit: null, went: { ...(record.went ?? {}), [key]: new Date().toISOString() } });
+    return plan;
+  }
+
+  /** "Looks good, go on": the steps that were still to run. */
+  async goOn(plan) {
+    return this.record.runsOn === 'mock' ? this.replaySteps(plan) : this.runSteps(plan);
+  }
+
+  /** Whether the build stops before the step at `index` of its plan. */
+  stopsBefore(key) {
+    return Boolean(this.record.stops) && !this.record.waits && !this.record.went?.[key];
+  }
+
+  // ---- The list of problems (agent/review/problems.mjs) ----------------------------------------
+
+  /** A step's problems.json, in its review's record. */
+  static listFile(step) {
+    return step.review?.loop ? path.join(REPO, step.review.loop, 'problems.json') : null;
+  }
+
+  /** The list as it stands now, on the step, for the page. */
+  static readProblems(step) {
+    const file = LineBuild.listFile(step);
+    const list = file && readList(file);
+    if (!list) return null;
+    Object.assign(step.review, { problems: list.problems, counts: counts(list) });
+    return list;
+  }
+
+  /**
+   * What the user says about a step's problems ({ step, do: words | reopen | fine | add, id, text,
+   * where, time }). Quick, and possible while other steps build; not while this one is reviewed.
+   */
+  static tell(build, body) {
+    const record = build.build;
+    const step = record?.steps?.find((item) => item.key === body.step);
+    if (!step || step.key === 'product') throw new Error('Choose a station of this line.');
+    if (record.runsOn === 'mock') throw new Error('This build is a saved run: no fixer works on it. Build the line on a model to have a problem fixed.');
+    if (step.status !== 'passed') throw new Error(`${step.code} isn't built yet.`);
+    if (step.review?.status === 'running') throw new Error(`${step.code} is being reviewed now: wait for it to finish.`);
+    const action = Object.hasOwn(USER_ACTIONS, body.do) ? USER_ACTIONS[body.do] : null;
+    if (!action) throw new Error(`Unknown: ${body.do}.`);
+    const list = LineBuild.ownList(step);
+    action(list, body);
+    LineBuild.saveList(step, list);
+    if (record.waits) new LineBuild(null, build).freshWaits();
+  }
+
+  /** The step's list, or a new one in a record of its own (a station that was never reviewed). */
+  static ownList(step) {
+    const list = LineBuild.readProblems(step);
+    if (list) return list;
+    const loop = path.join(REPO, 'agent/review/runs/loop', `${step.id ?? step.key}-${localStamp()}`);
+    mkdirSync(loop, { recursive: true });
+    step.review = { status: 'handedOver', rounds: [], end: null, costUsd: 0, earlierCostUsd: reviewCost(step.review), tries: step.review?.tries ?? 0, why: step.review?.why ?? null, loop: rel(loop) };
+    return newList(step.id ?? step.key);
+  }
+
+  static saveList(step, list) {
+    writeList(LineBuild.listFile(step), list);
+    LineBuild.readProblems(step);
+    step.review.status = step.review.counts.finished ? 'accepted' : 'handedOver';
+  }
+
+  /**
+   * The product changed after stations were built: every finished one (but `except`) runs its
+   * checks and the contact check again, on this computer. What no longer fits joins its list.
+   * False when the user stopped it.
+   */
+  async recheckStations(why, except = null, { only = null, aside = false } = {}) {
+    const { record, build } = this;
+    for (const step of record.steps.slice(1, -1)) {
+      if (step.status !== 'passed' || step.key === except?.key || (only && step !== only) || (aside && step.review?.status === 'running')) continue;
+      this.pipeline.progress(build, `${why} Checking ${step.code} again with it.`);
+      const out = path.join(this.runs, `${record.line}-${step.folder}-recheck-${localStamp()}`, 'verify-out');
+      mkdirSync(out, { recursive: true });
+      const report = await this.recheckStation(step, out, aside ? 'recheck' : 'build');
+      if (aside ? record.status === 'stopped' : this.stopped) return false;
+      const list = LineBuild.ownList(step);
+      const before = counts(list).open;
+      // A station of an older build may have contacts nobody had measured: they are found now.
+      addMeasured(list, report);
+      LineBuild.saveList(step, list);
+      step.recheck = { at: new Date().toISOString(), why, fits: counts(list).open === before, found: counts(list).open - before };
+      this.pipeline.publish(build);
+    }
+    return true;
+  }
+
+  /**
+   * The same beside the build, which goes on: the user changed the product's shape. A second change
+   * meanwhile checks them all once more; the line waits for it (rechecked).
+   */
+  recheckBeside(why) {
+    const { record, build } = this;
+    const at = record.steps.find((step) => step.status === 'running');
+    if (at?.folder) at.productChanged = true; // it is built from the product as it was
+    const running = beside.get(build.id);
+    if (running) { running.again = true; return; }
+    const job = { again: false };
+    beside.set(build.id, job);
+    build.recheck = { lines: [] };
+    job.done = (async () => {
+      do {
+        job.again = false;
+        if (!(await this.recheckStations(why, null, { aside: true }))) break;
+      } while (job.again);
+    })().catch((error) => { build.error = `The stations could not be measured again: ${error.message}`; }).finally(() => {
+      beside.delete(build.id);
+      delete build.recheck;
+      if (record.waits) this.freshWaits();
+      this.pipeline.publish(build);
+    });
+  }
+
+  /** Once the stations that are measured beside the build are done. */
+  async rechecked() {
+    const job = beside.get(this.build.id);
+    if (!job) return;
+    this.pipeline.progress(this.build, 'Measuring the stations again with the changed product, before the line is joined.');
+    await job.done;
+  }
+
+  async recheckStation(step, out, stage = 'build') {
+    const code = await this.pipeline.spawnScript(this.build, stage, [
+      '-c', 'exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-station.mjs "$@"', 'verify',
+      step.id, '--contact', '--t', '5', '--cam', 'iso', '--out', out,
+    ], { ...process.env }, () => {});
+    return readJson(path.join(out, step.id, 'report.json')) ?? { problems: [{ check: 'opens', message: `the station can't be checked (npm run verify exited ${code})` }] };
   }
 
   // ---- Live --------------------------------------------------------------------------------
@@ -404,9 +610,17 @@ export class LineBuild {
    */
   async runSteps(indices) {
     const { record } = this;
-    for (const i of indices) {
+    const isLast = (i) => i === record.steps.length - 1;
+    for (const [at, i] of indices.entries()) {
       const step = record.steps[i];
       if (step.status === 'skipped') continue;
+      if (isLast(i) && !record.waits) {
+        // The last try for what two were not enough for, before the line is joined.
+        if (!(await this.lastTry())) return;
+        await this.rechecked();
+        if (this.stopped) { this.finish(); this.pipeline.publish(this.build); return; }
+        if (this.stopsBefore('line') && (LineBuild.unfinished(record).length || this.editOpen())) { this.waitFor('line', indices.slice(at)); return; }
+      }
       if (record.limit && this.skipForLimit(i)) continue;
       this.begin(i);
       const kind = step.key === 'product' ? 'product' : step.key === 'line' ? 'line' : 'station';
@@ -415,10 +629,32 @@ export class LineBuild {
       if (kind === 'product' && step.status !== 'passed') this.skipFrom(i + 1, 'The product failed its check, and every station builds on it.');
       // A station or the line that passed is reviewed right away (a failed one goes to Try again).
       if (kind !== 'product' && step.status === 'passed' && !(await (record.limit ? this.skipReview(step) : this.reviewStep(step)))) return;
+      if (step.status === 'passed') step.look = { at: new Date().toISOString() }; // ready to look at
+      if (step.productChanged) {
+        delete step.productChanged;
+        if (step.status === 'passed' && !(await this.recheckStations('You changed the product while it was built.', null, { only: step }))) return;
+      }
+      const rest = indices.slice(at + 1);
+      if (kind === 'product' && step.status === 'passed') {
+        if (record.waits && !(await this.recheckStations('The product was built again.'))) return;
+        if (rest.length && this.stopsBefore('product')) { this.waitFor('product', rest); return; }
+      }
     }
     // A line that passed is modelled before the build ends (a try that rebuilt it, again).
     if (indices.includes(record.steps.length - 1) && !(await this.simulate())) return;
     this.finish();
+  }
+
+  /** One more try for every station with an open problem, from its own list. False when stopped. */
+  async lastTry() {
+    const { record } = this;
+    if (!record.reviews?.on) return true;
+    for (const step of record.steps.slice(1, -1)) {
+      if (step.status !== 'passed' || !step.review?.counts?.open || step.review.lastTry || record.limit) continue;
+      if (!(await this.reviewStep(step, { again: true, last: true }))) return false;
+      step.review.lastTry = true;
+    }
+    return true;
   }
 
   /**
@@ -439,7 +675,8 @@ export class LineBuild {
   /** A built step whose review can't run now: it stays built, and Review again is offered. */
   skipReview(step) {
     const { limit } = this.record;
-    step.review = { status: 'failed', why: `${limit.why} Not reviewed yet: press Review again then.`, limit, rounds: [], end: null, costUsd: 0, earlierCostUsd: reviewCost(step.review), tries: step.review?.tries ?? 0 };
+    step.review = { status: 'failed', why: `${limit.why} Not reviewed yet: press Review again then.`, limit, rounds: [], end: null, costUsd: 0, earlierCostUsd: reviewCost(step.review), tries: step.review?.tries ?? 0, loop: step.review?.loop ?? null };
+    LineBuild.readProblems(step);
     this.pipeline.publish(this.build);
     return true;
   }
@@ -450,9 +687,10 @@ export class LineBuild {
    * The review → fix loop on a built station, or on the whole line: run-loop.sh, pointed at the
    * station's id (its spec found by id, plus line/review/<code>.json when it needs the contact
    * check) or at the line (its review document line/review/line.json). Its rounds go into
-   * step.review. False when the user stopped it.
+   * step.review. `again`: goes on from the step's own list, when it has one, without a new full
+   * review; `last`: one try only. False when the user stopped it.
    */
-  async reviewStep(step) {
+  async reviewStep(step, { again = false, last = false } = {}) {
     const { record, build } = this;
     const settings = record.reviews ?? reviewSettings(null, null, null);
     const earlierCostUsd = reviewCost(step.review);
@@ -463,13 +701,16 @@ export class LineBuild {
     }
     const isLine = step.key === 'line';
     const index = record.steps.indexOf(step);
+    const earlier = step.review?.loop ?? null;
     step.review = {
       status: 'running', why: null, runsOn: settings.runsOn, reviewer: settings.reviewer, reviewerEffort: settings.reviewerEffort, fixer: settings.fixer, fixerEffort: settings.fixerEffort,
       loop: null, rounds: [], end: null, costUsd: 0, earlierCostUsd, startedAt: new Date().toISOString(), finishedAt: null,
-      tries: (step.review?.tries ?? 0) + 1,
+      tries: (step.review?.tries ?? 0) + 1, lastTry: last || undefined,
     };
+    const from = again && earlier && existsSync(path.join(REPO, earlier, 'problems.json')) ? earlier : null;
+    if (from) Object.assign(step.review, { loop: from, going: true });
     Object.assign(record, { now: index, events: [], lines: [], run: null });
-    this.pipeline.progress(build, `Reviewing ${isLine ? 'the whole line' : `${step.code} ${step.name}`}: screenshots, the visual reviewer, then the fixer if it finds problems.`);
+    this.pipeline.progress(build, last ? `One last try for the open problems of ${step.code} ${step.name}, before the line is joined.` : `Reviewing ${isLine ? 'the whole line' : `${step.code} ${step.name}`}: pictures and measurements, one review, then the fixer for what is confirmed.`);
     this.pipeline.publish(build);
 
     const folder = path.join(this.generated, record.line);
@@ -486,11 +727,15 @@ export class LineBuild {
         env = {
           REVIEW_SPEC: path.join(REPO, document),
           // The whole run, as the line check: the panel and the report are the finished line's.
-          // More stations take longer to draw.
-          SHOTS_MINUTES: String(30 + 5 * data.stations.length),
+          // More stations take longer to draw, to look at and to mend.
+          FIND_MINUTES: String(30 + 5 * data.stations.length),
+          LOOK_SHOTS_MINUTES: String(15 + 3 * data.stations.length),
+          REVIEW_MINUTES: '12',
+          LOOK_MINUTES: '4',
+          FIX_MINUTES: '15',
+          FIX_AGAIN_MINUTES: '10',
           VERIFY_OPEN_SECONDS: String(300 + 60 * data.stations.length),
           REVIEW_VERIFY_ARGS: `--review-criteria ${relative(path.join(REPO, document))} --review-views 2 --run ${data.expectedRunSeconds}`,
-          MAX_FIX_ROUNDS: '1',
           FIX_FOLDER: record.line,
         };
       } else {
@@ -503,11 +748,15 @@ export class LineBuild {
       this.pipeline.publish(build);
       return true;
     }
+    const product = path.join(folder, 'product');
+    const productBefore = folderKey(product);
     const code = await this.pipeline.runReviewLoop(build, 'build', step.review, slug, {
-      ...process.env, ...env, FIX_LINE: record.line, REVIEW_EFFORT: settings.reviewerEffort ?? '', PILOT_EFFORT: settings.fixerEffort ?? '',
+      ...process.env, ...env, ...(last ? { MAX_FIX_ROUNDS: '1' } : {}), ...(from ? { REVIEW_CONTINUE: path.join(REPO, from) } : {}), FIX_LINE: record.line, REVIEW_EFFORT: settings.reviewerEffort ?? '', PILOT_EFFORT: settings.fixerEffort ?? '',
     }, `${record.line} ${step.code}`);
     const review = step.review;
     review.finishedAt = new Date().toISOString();
+    review.now = null;
+    LineBuild.readProblems(step);
     this.total();
     if (this.stopped) {
       review.status = 'stopped';
@@ -521,6 +770,8 @@ export class LineBuild {
     // The Claude limit ends every later agent run too: runSteps stops asking for them.
     if (review.limit) record.limit = { ...review.limit, why: review.why };
     this.pipeline.publish(build);
+    // The product's fixer worked: the other finished stations are drawn from it too.
+    if (folderKey(product) !== productBefore && !(await this.recheckStations('The product was mended.', isLine ? null : step))) return false;
     // The fixer changed stations of the line: check the whole line again (its review is kept).
     if (isLine && (review.end?.fixRounds ?? 0) > 0) {
       const kept = step.review;
@@ -684,12 +935,17 @@ export class LineBuild {
    * nothing; each step keeps what it cost live (recordedCostUsd).
    */
   async replay() {
+    return this.replaySteps(this.record.steps.map((step, i) => i));
+  }
+
+  async replaySteps(plan) {
     const { record } = this;
     const { entry, data } = mockSet('builder', record.mock, (set) => set.kind === 'line');
     record.mock = entry.id;
     record.model = data.model;
     record.line = data.line;
     record.station = data.line;
+    this.pipeline.startEdits?.(this.build);
     /** The saved step for a step of this build: the same station, else the same place in the line. */
     const savedStep = (step, i) => data.steps.find((saved) => saved.key === step.key) ?? data.steps[i];
     const play = async (saved) => {
@@ -708,7 +964,8 @@ export class LineBuild {
       if (!events.length) await wait(span * this.pace);
       return !this.stopped;
     };
-    for (let i = 0; i < record.steps.length; i += 1) {
+    for (const [at, i] of plan.entries()) {
+      if (record.steps[i].key === 'line' && this.stopsBefore('line') && (LineBuild.unfinished(record).length || this.editOpen())) return this.waitFor('line', plan.slice(at));
       const step = this.begin(i);
       const saved = savedStep(step, i);
       if (!(await play(saved))) return this.halt(step);
@@ -718,11 +975,16 @@ export class LineBuild {
         // The saved build has no saved review yet.
         ...(step.key === 'product' ? {} : { review: { status: 'skipped', why: record.reviews?.why ?? 'no review is saved with this run.', costUsd: 0 } }),
       });
+      if (step.status === 'passed') step.look = { at: new Date().toISOString() };
+      if (step.key === 'product' && step.status === 'passed' && plan.length > at + 1 && this.stopsBefore('product')) return this.waitFor('product', plan.slice(at + 1));
     }
     this.pipeline.ledger(this.build, { role: 'builder', what: 'line build (replay)', model: `mock:${entry.id}`, runsOn: 'mock', costUsd: 0 });
     // The simulation runs for real on the saved line (its own saved set when it is on Mock).
     if (!(await this.simulate())) return undefined;
-    return this.finish();
+    this.finish();
+    // What the user changed while it ran: the line with it, beside the saved one.
+    this.pipeline.saveLook?.(this.build);
+    return undefined;
   }
 
   // ---- The simulation (simulation crew, batch 5) ---------------------------------------------

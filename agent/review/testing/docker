@@ -1,8 +1,14 @@
 #!/usr/bin/env node
 /*
  * Stands in for Docker in run-loop.test.mjs: the real scripts run, only the containers are played.
- * FAKE_STATE is a folder with plan.json: { shots, review, fix, busy }, each a list of what the
- * 1st, 2nd… container of that kind does (the last one repeats). Calls are noted in calls.txt.
+ * FAKE_STATE is a folder with plan.json: { shots, review, look, fix, copies, product, busy }, each a list
+ * of what the 1st, 2nd… container of that kind does (the last one repeats). Calls are noted in calls.txt.
+ *   shots   ok · crash · killed · wontOpen · { contact: [findings], failed: [names], facts: { P1: [things] } }
+ *   review  ok · fix (one big problem) · limit · signIn · broken · noAnswer · { criteria, other }
+ *   look    real · notReal · cantSee for every question, or { P1: 'real', … }
+ *   fix     unchanged · limit · broken · timeLimit · any other word (written into the code) ·
+ *           { does, answers: [...], steps: { 1: 'code after proof 1' } }
+ *   copies  { 1: [findings], … }: the contact check on the copies the fixer kept
  */
 const { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
@@ -44,9 +50,13 @@ else if (args[0] === 'ps') {
   const does = next('busy');
   if (does !== 'ok') console.log(does);
 } else if (args[0] === 'run') {
-  const kind = args.includes('twingen-fix') ? 'fix' : args.includes('/agent/review-entrypoint.sh') ? 'review' : 'shots';
+  const kind = args.includes('twingen-fix') ? 'fix'
+    : args.includes('/agent/review-entrypoint.sh') ? (args.some((arg) => /LOOKER\.md:/.test(arg)) ? 'look' : 'review')
+      : args.includes('CHECK_COPIES=1') ? 'copies' : 'shots';
   const does = next(kind);
-  appendFileSync(path.join(state, 'calls.txt'), `${kind} ${does}\n`);
+  const product = kind === 'fix' && args.some((arg) => /^PILOT_FOLDER=.+\/product$/.test(arg)) ? ' product' : '';
+  const model = kind === 'fix' ? ` ${args.find((arg) => arg.startsWith('PILOT_MODEL=')).match(/sonnet|opus/)[0]}` : '';
+  appendFileSync(path.join(state, 'calls.txt'), `${kind}${product}${model} ${typeof does === 'string' ? does : JSON.stringify(does)}\n`);
   if (kind === 'shots') {
     if (does === 'crash') {
       console.error('node:internal/process\n    at run (file.js:1:1)\nError: Protocol error: the browser closed\n    at close (file.js:2:2)\n\nNode.js v25.5.0');
@@ -57,21 +67,54 @@ else if (args[0] === 'ps') {
     const folder = path.join(mount('/work/verify-out'), id);
     mkdirSync(folder, { recursive: true });
     writeFileSync(path.join(folder, 'a.png'), 'png');
-    const report = does === 'wontOpen' ? { passed: false, error: 'part is not defined' } : { passed: true, review: [{ id: 'AC-look', text: 'It looks right', screenshots: [{ file: '/work/verify-out/x/a.png', time: 5, cam: 'iso' }] }] };
+    const finding = (one) => ({ kind: 'through', where: 'Tube', with: 'Ramp', what: 'Tube passes 13 mm into Ramp', time: 5, from: 4, to: 6, mm: 13, at: [0, 1, 0], confirmed: true, ...one });
+    const asked = mount('/ask.json');
+    const report = does === 'wontOpen' ? { passed: false, error: 'part is not defined' } : {
+      passed: !does.failed?.length,
+      contact: does.contactError ? { error: does.contactError, findings: [] } : { findings: (does.contact ?? []).map(finding) },
+      problems: (does.failed ?? []).map((check) => ({ check, message: `${check} failed`, time: 1 })),
+    };
+    if (asked) {
+      const { shots, claims } = JSON.parse(readFileSync(asked, 'utf8'));
+      writeFileSync(path.join(state, `asked-${readFileSync(path.join(state, 'shots.count'), 'utf8')}.json`), JSON.stringify({ shots, claims }));
+      report.shots = shots.flatMap(({ id, time, focus }) => [1, 2].map((n) => {
+        writeFileSync(path.join(folder, `look-${id}-${n}.png`), 'png');
+        return { id, time, cam: `focus:${focus}`, file: `/work/verify-out/x/look-${id}-${n}.png`, from: ['left', 'back'][n - 1], share: 0.9, hidden: [] };
+      }));
+      report.facts = claims.map(({ id, time }) => ({ id, time, things: does.facts?.[id] ?? [] }));
+    } else report.review = [{ id: 'AC-look', text: 'It looks right', screenshots: [{ file: '/work/verify-out/x/a.png', time: 5, cam: 'focus:Saw', from: 'front', share: 0.9, hidden: [] }], panel: [] }];
     writeFileSync(path.join(folder, 'report.json'), JSON.stringify(report));
+  } else if (kind === 'copies') {
+    const folder = path.join(mount('/work/verify-out'), args[args.indexOf('-c') + 2]);
+    mkdirSync(folder, { recursive: true });
+    Object.entries(does).forEach(([n, contact]) => writeFileSync(path.join(folder, `${n}.json`), JSON.stringify({ findings: contact.map((one) => ({ kind: 'through', time: 5, from: 4, to: 6, mm: 9, confirmed: true, what: 'x', ...one })) })));
+    writeFileSync(path.join(folder, 'report.json'), '{"passed":true}');
+  } else if (kind === 'look') {
+    agentFailure(does);
+    const questions = [...readFileSync(mount('/review/REVIEW.md'), 'utf8').matchAll(/^## (P\d+)$/gm)].map((match) => match[1]);
+    result({ structured_output: { answers: questions.map((id) => ({ id, answer: typeof does === 'string' ? (does === 'ok' ? 'notReal' : does) : does[id] ?? 'cantSee', seen: `look-${id}-1.png` })) } });
   } else if (kind === 'review') {
     agentFailure(does);
     if (does === 'noAnswer') result({ result: 'I could not decide.' });
     else {
-      const problems = does === 'fix' ? [{ severity: 'major', description: 'A gap', screenshots: ['shots/a.png'] }] : [];
-      result({ structured_output: { criteria: [{ id: 'AC-look', verdict: does === 'fix' ? 'fail' : 'pass', problems }], otherProblems: [] } });
+      const full = (one) => ({ severity: 'major', kind: 'look', what: 'A gap', where: 'Saw', names: ['Saw'], time: 5, colour: null, fix: 'Close it', screenshots: ['shots/a.png'], ...one });
+      const problems = does === 'fix' ? [full({})] : (does.problems ?? []).map(full);
+      result({ structured_output: { criteria: [{ id: 'AC-look', verdict: does.verdict ?? (problems.length ? 'fail' : 'pass'), seen: 'It shows', problems }], otherProblems: (does.other ?? []).map(full), summary: '' } });
     }
   } else {
-    const station = args.map((arg) => arg.match(/^(.+?):\/work\/src\/station\/generated\/[^:]+$/)?.[1]).find(Boolean);
-    if (does !== 'unchanged') writeFileSync(path.join(station, 'Station.js'), `// fixed\n${does}\n`);
+    const station = args.filter((arg) => !arg.endsWith(':ro')).map((arg) => arg.match(/^(.+?):\/work\/src\/station\/generated\/[^:]+$/)?.[1]).find(Boolean);
+    const word = does.does ?? does;
+    if (word !== 'unchanged') writeFileSync(path.join(station, 'Station.js'), `// fixed\n${word}\n`);
     writeFileSync(path.join(station, 'NOTES.md'), '## Fix round\n');
-    agentFailure(does);
+    const out = mount('/work/verify-out');
+    writeFileSync(path.join(state, `fix-${readFileSync(path.join(state, 'fix.count'), 'utf8')}.json`), readFileSync(mount('/review/problems.json')));
+    if (does.answers) writeFileSync(path.join(out, 'answers.json'), JSON.stringify(does.answers));
+    Object.entries(does.steps ?? {}).forEach(([n, code]) => {
+      mkdirSync(path.join(out, 'steps', n, 'station'), { recursive: true });
+      writeFileSync(path.join(out, 'steps', n, 'station/Station.js'), `${code}\n`);
+    });
+    agentFailure(word);
     result();
-    if (does === 'timeLimit') process.exit(143);
+    if (word === 'timeLimit') process.exit(143);
   }
 }

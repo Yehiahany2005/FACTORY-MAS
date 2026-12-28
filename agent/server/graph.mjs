@@ -39,6 +39,7 @@ export const NODE_OF = {
   'spec/approve': 'approval',
   'build/start': 'builder',
   'build/retry': 'builder',
+  'build/go-on': 'builder',
   'build/sim-again': 'simulation',
   'review/start': 'reviewer',
   'sim/settings': 'simulation',
@@ -70,8 +71,8 @@ export const NODE_OF = {
   'version/default': 'approval',
 };
 
-/** Signals to a running step: they skip the graph. */
-export const DIRECT = new Set(['build/stop', 'review/stop', 'version/stop', 'sim/optimize/stop']);
+/** Signals to a running step, and the user's words about a finished one: they skip the graph. */
+export const DIRECT = new Set(['build/stop', 'build/problem', 'build/edits', 'review/stop', 'version/stop', 'sim/optimize/stop']);
 
 const SIM = Object.keys(NODE_OF).filter((action) => action.startsWith('sim/'));
 const VERSION = Object.keys(NODE_OF).filter((action) => action.startsWith('version/'));
@@ -80,7 +81,7 @@ const VERSION = Object.keys(NODE_OF).filter((action) => action.startsWith('versi
 export const GATES = {
   describe: ['clarifier/send', 'clarifier/restart'],
   spec: ['clarifier/restart', 'spec/write', 'spec/change', 'spec/accept', 'spec/reject', 'spec/revert', 'spec/approve'],
-  build: ['build/start', 'build/retry', 'build/sim-again', ...SIM],
+  build: ['build/start', 'build/go-on', 'build/retry', 'build/sim-again', ...SIM],
   review: ['review/start', 'build/start', 'build/retry'],
   done: ['review/start', 'build/start', 'build/retry', 'build/sim-again', ...SIM, ...VERSION],
 };

@@ -1,0 +1,1299 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "miu-01-line-opus-edited-3-st4",
+    "code": "ST4",
+    "name": "Boxing",
+    "summary": "A SCARA arm puts each finished MIU 01 car into its own clear box: it sets a black base on the belt, places the car on it, then places the clear cover and presses it shut.",
+    "status": "approved",
+    "revision": 2,
+    "line": {
+      "id": "miu-01-line",
+      "name": "MIU 01 toy car line",
+      "order": 4
+    },
+    "color": "#c0392b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 4 of 8 of the MIU 01 toy car line. Takes 'assembled' cars loose on the belt and gives 'boxed' cars on the belt.",
+      "Car, base and cover are drawn from the sizes in this spec; the car's look is the line's.",
+      "Line build copy: meta.id set to miu-01-line-opus-edited-3-st4."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        3.5
+      ]
+    },
+    "maxHeight": 3.33,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.9,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.7,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a finished car stands on the belt when it arrives (belt top 0.9 m)."
+        ]
+      },
+      "output": {
+        "at": [
+          1.7,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where the boxed car stands on the belt when it leaves."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.25,
+          1.75
+        ]
+      },
+      {
+        "id": "MagazineArea",
+        "name": "Magazine and robot area behind the belt",
+        "x": [
+          -0.75,
+          0.75
+        ],
+        "z": [
+          -1.1,
+          -0.35
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along the station's centre line (z = 0) at 0.9 m; the work position is at x = 0 and the car's pick-up spot at x = -0.6.",
+      "The robot stands behind the belt at x = 0, z = -0.85, with the base magazine at its left (x = -0.6) and the cover magazine at its right (x = 0.6), both at z = -0.45.",
+      "The control panel stands at the front left; the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "MiuCar",
+      "name": "MIU 01 toy sports car",
+      "description": "A low, wide red two-door toy coupe, 12×5×3.5 cm, with two white stripes and white MIU 01 lettering on the roof. At this station it goes into its own clear box (15×8×7 cm) on a thin black base.",
+      "size": [
+        0.12,
+        0.05,
+        0.035
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "assembled",
+        "description": "Finished car with wheels, tinted windows, lights and spoiler."
+      },
+      "leaves": {
+        "stage": "boxed",
+        "description": "Car in a clear box (15×8×7 cm) with a thin black base."
+      },
+      "frame": {
+        "description": "Origin at the centre of the box's underside, on the belt top at the work position. The unit's group (MiuCar) is created there when the base is placed; the car, base and cover are its parts. Axes as the station's.",
+        "originAtWork": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "BlackBase",
+          "name": "black base",
+          "size": [
+            0.15,
+            0.01,
+            0.08
+          ],
+          "looks": "Thin matte black plastic plate with slightly rounded corners and a raised rim that the clear cover snaps over.",
+          "handledHere": true,
+          "start": {
+            "place": "BaseMagazine",
+            "at": [
+              -0.6,
+              0.905,
+              -0.45
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.005,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.08,
+          "travelHeight": 0.15,
+          "details": [
+            "Origin: the centre of the plate; its bounding box runs from [-0.075, -0.005, -0.04] to [0.075, 0.005, 0.04].",
+            "Taken from the top of a stack of 6 in the base magazine, carried flat and set on the belt at the work position.",
+            "Thicker than a real thin base (1 cm) so it shows on screen."
+          ]
+        },
+        {
+          "id": "CarBody",
+          "name": "red car",
+          "size": [
+            0.12,
+            0.035,
+            0.05
+          ],
+          "looks": "The finished MIU 01 car: glossy bright red low two-door coupe, two white racing stripes from hood to rear, bold white capital letters MIU 01 on the roof (readable from above), dark tinted windows, black rubber tyres on silver five-spoke rims, white headlights, red taillights, small black rear spoiler.",
+          "handledHere": true,
+          "start": {
+            "place": "BoxingBelt",
+            "at": [
+              -0.6,
+              0.9175,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0275,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.05,
+          "travelHeight": 0.15,
+          "details": [
+            "Origin: the centre of the car body including wheels; its bounding box runs from [-0.06, -0.0175, -0.025] to [0.06, 0.0175, 0.025]. Hood towards +X; the roof writing reads from above.",
+            "Rides loose on the belt, stops at x = -0.6, is gripped across its width (the tyres) and set on the black base."
+          ]
+        },
+        {
+          "id": "ClearCover",
+          "name": "clear cover",
+          "size": [
+            0.15,
+            0.06,
+            0.08
+          ],
+          "looks": "Fully transparent clear plastic shell, open at the bottom, 3 mm walls, so the whole car and its roof writing show through.",
+          "handledHere": true,
+          "start": {
+            "place": "CoverMagazine",
+            "at": [
+              0.6,
+              0.95,
+              -0.45
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.04,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.01,
+            0
+          ],
+          "gripWidth": 0.08,
+          "travelHeight": 0.25,
+          "details": [
+            "Origin: the centre of the shell; its bounding box runs from [-0.075, -0.03, -0.04] to [0.075, 0.03, 0.04]. The open side faces down.",
+            "Taken from the top of a stack of 5 in the cover magazine, gripped across its two long walls, lowered over the car and pressed down 12 mm onto the base's rim until it snaps."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.75,
+          "maxZ": 1.75
+        },
+        "walkwayZ": 1.25
+      },
+      "details": [
+        "Epoxy slab with a yellow walkway line and a 2 m wire-mesh fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "BoxingBelt",
+      "name": "Boxing belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.9,
+        0.3
+      ],
+      "options": {
+        "start": -2.35,
+        "end": 2.35,
+        "beltHeight": 0.9,
+        "width": 0.22
+      },
+      "details": [
+        "One straight flat belt 0.22 m wide across the whole station, belt top at 0.9 m, at 0.2 m/s, with side rails and legs.",
+        "Cars ride loose on it. The belt stops under the car at x = -0.6 while the robot works and runs again to carry the boxed car out."
+      ]
+    },
+    {
+      "id": "BaseMagazine",
+      "name": "Base magazine",
+      "kind": "custom",
+      "position": [
+        -0.6,
+        0,
+        -0.45
+      ],
+      "size": [
+        0.2,
+        0.95,
+        0.2
+      ],
+      "details": [
+        "Origin: on the floor at the centre of the foot plate.",
+        "Foot plate: 0.2 × 0.02 × 0.2 m, dark painted steel, centre at y 0.01.",
+        "Column: 0.12 × 0.63 × 0.12 m, grey painted steel, centre at y 0.335 (from 0.02 to 0.65).",
+        "Platform plate: 0.19 × 0.03 × 0.19 m, brushed steel, centre at y 0.665 (top at 0.68).",
+        "Stack: 6 black bases 0.15 × 0.01 × 0.08 m each, the lowest on the platform at 0.68, the top one's surface at 0.91 (top base centre at y 0.905). The magazine lifts the stack by 0.01 m after each pick, so the top base is always at 0.91.",
+        "Four corner posts 0.012 × 0.012 m square, from y 0.68 to 0.95, yellow, centred at x ±0.087, z ±0.048 from the magazine origin; they hold the stack sides, leaving the top free for the gripper's fingers.",
+        "The stack of bases is drawn as separate named bases ('Magazine base 1' …); the top one is hidden while a base is carried, and shown again when the stack has lifted."
+      ]
+    },
+    {
+      "id": "CoverMagazine",
+      "name": "Cover magazine",
+      "kind": "custom",
+      "position": [
+        0.6,
+        0,
+        -0.45
+      ],
+      "size": [
+        0.2,
+        1.02,
+        0.2
+      ],
+      "details": [
+        "Origin: on the floor at the centre of the foot plate.",
+        "Foot plate: 0.2 × 0.02 × 0.2 m, dark painted steel, centre at y 0.01.",
+        "Column: 0.12 × 0.63 × 0.12 m, grey painted steel, centre at y 0.335 (from 0.02 to 0.65).",
+        "Platform plate: 0.19 × 0.03 × 0.19 m, brushed steel, centre at y 0.665 (top at 0.68).",
+        "Stack: 5 clear covers 0.15 × 0.06 × 0.08 m each, open side down, stacked at 0.06 m pitch from 0.68 to 0.98; the top cover's centre is at y 0.95. The magazine lifts the stack by 0.06 m after each pick, so the top cover is always at 0.95.",
+        "Four corner posts 0.012 × 0.012 m square, from y 0.68 to 1.02, yellow, centred at x ±0.087, z ±0.048 from the magazine origin; they hold the stack ends and sides, leaving a 6 mm gap beside the covers.",
+        "The covers are drawn as separate named covers ('Magazine cover 1' …); the top one is hidden while a cover is carried, and shown again when the stack has lifted."
+      ]
+    },
+    {
+      "id": "BoxingRobot",
+      "name": "Boxing SCARA robot",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        0,
+        0,
+        -0.85
+      ],
+      "size": [
+        0.4,
+        1.5,
+        0.4
+      ],
+      "options": {
+        "links": [
+          0.65,
+          0.6
+        ],
+        "armHeight": 1.45,
+        "maxGap": 0.26
+      },
+      "workspace": {
+        "x": [
+          -1.25,
+          1.25
+        ],
+        "y": [
+          0.73,
+          1.27
+        ],
+        "z": [
+          -2.1,
+          0.4
+        ],
+        "reach": 1.25
+      },
+      "home": {
+        "x": 0,
+        "y": 1.15,
+        "z": -0.25,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "BoxGripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.1,
+          "details": [
+            "Opens to 0.10 m (0.124 m across the fingers). Closes on the base and cover by their 0.08 m width and on the car by its 0.05 m width."
+          ]
+        }
+      ],
+      "details": [
+        "Stands on the floor behind the belt, between the two magazines' arc of work: base magazine 0.72 m away, car pick-up 1.04 m, work position 0.85 m, cover magazine 0.72 m.",
+        "Reach ring 0.05–1.25 m; every pick and place height is between 0.9 and 1.15 m, inside the arm's 0.73–1.27 m band."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.3
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST4",
+        "title": "Boxing",
+        "color": "#c0392b"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.6,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        2,
+        0,
+        -0.7
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A finished car comes in on the belt and stops at the pick-up spot. The robot sets a black base on the belt, moves the car onto it, lowers the clear cover over the car and presses it shut. The belt then carries the boxed car out.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.12,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Placing <part>', 'Releasing <part>' (3.2 s in all).",
+          "The cover uses the insert variant: 'Lowering' and 'Sliding … into place' instead of 'Placing' (3.7 s in all)."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.2,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "car-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Car travelling to pick-up spot",
+        "action": "conveyorTravel",
+        "distance": 1.1,
+        "duration": 5.8,
+        "equipment": [
+          "BoxingBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "fitted": 0,
+          "snap": "OPEN"
+        }
+      },
+      {
+        "id": "car-stop",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Car stopped at pick-up spot",
+        "action": "stop",
+        "duration": 0.5,
+        "equipment": [
+          "BoxingBelt"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "base-feed",
+        "phase": "work",
+        "state": "BOXING",
+        "name": "Base lifted to pick position",
+        "action": "custom",
+        "duration": 2,
+        "equipment": [
+          "BaseMagazine"
+        ],
+        "details": [
+          "The base stack lifts by 0.01 m so its top base is at pick height."
+        ]
+      },
+      {
+        "id": "place-base",
+        "phase": "work",
+        "state": "BOXING",
+        "name": "Place black base",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "BoxingRobot",
+        "tool": "BoxGripper",
+        "part": "BlackBase"
+      },
+      {
+        "id": "place-car",
+        "phase": "work",
+        "state": "BOXING",
+        "name": "Place red car",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "BoxingRobot",
+        "tool": "BoxGripper",
+        "part": "CarBody"
+      },
+      {
+        "id": "cover-feed",
+        "phase": "work",
+        "state": "BOXING",
+        "name": "Cover lifted to pick position",
+        "action": "custom",
+        "duration": 2,
+        "equipment": [
+          "CoverMagazine"
+        ],
+        "details": [
+          "The cover stack lifts by 0.06 m so its top cover is at pick height."
+        ]
+      },
+      {
+        "id": "place-cover",
+        "phase": "work",
+        "state": "BOXING",
+        "name": "Place clear cover",
+        "action": "pickPlace",
+        "duration": 3.7,
+        "robot": "BoxingRobot",
+        "tool": "BoxGripper",
+        "part": "ClearCover",
+        "insert": [
+          0,
+          0.012,
+          0
+        ]
+      },
+      {
+        "id": "snap",
+        "phase": "work",
+        "state": "CLOSING",
+        "name": "Cover pressed shut · snap",
+        "action": "adjust",
+        "duration": 2.3,
+        "part": "ClearCover",
+        "status": {
+          "snap": "SNAPPED"
+        },
+        "details": [
+          "The gripper presses the cover down 12 mm until it clicks onto the base's rim."
+        ]
+      },
+      {
+        "id": "check",
+        "phase": "work",
+        "state": "CLOSING",
+        "name": "Box check · car and writing visible",
+        "action": "inspect",
+        "duration": 3,
+        "part": "ClearCover"
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "BOXING",
+        "name": "Robot returning home",
+        "action": "toolMove",
+        "duration": 1.2,
+        "robot": "BoxingRobot",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up first, then moves home."
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing boxed car",
+        "action": "release",
+        "duration": 0.3,
+        "equipment": [
+          "BoxingBelt"
+        ],
+        "status": {
+          "conveyor": "STARTING"
+        }
+      },
+      {
+        "id": "car-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Boxed car travelling to output",
+        "action": "conveyorTravel",
+        "distance": 1.7,
+        "duration": 8.8,
+        "equipment": [
+          "BoxingBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "Every car takes the same path.",
+      "The parts counter goes up when each part is released."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A car is coming in on the belt and stopping at the pick-up spot.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "BOXING",
+        "meaning": "The robot is placing the base, the car or the cover, or returning home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "CLOSING",
+        "meaning": "The cover is pressed shut and the box is checked.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The boxed car is leaving on the belt.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No car offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the belt to the next station is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the car at the station, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Robot",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "INSERT",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "fitted",
+        "name": "Parts placed",
+        "type": "count"
+      },
+      {
+        "key": "fitTotal",
+        "name": "Parts per box",
+        "type": "count",
+        "meaning": "Always 3: base, car, cover."
+      },
+      {
+        "key": "snap",
+        "name": "Cover",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "SNAPPED"
+        ]
+      },
+      {
+        "key": "completed",
+        "name": "Cars boxed",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST4 · BOXING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Robot",
+          "show": "{robot}"
+        },
+        {
+          "label": "Gripper",
+          "show": "{gripper}"
+        },
+        {
+          "label": "Cover",
+          "show": "{snap}"
+        },
+        {
+          "label": "Cars boxed",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "fitted",
+        "total": "fitTotal",
+        "label": "Box {fitted}/{fitTotal} parts   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Belt",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Robot",
+        "show": "{robot}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Parts Placed",
+        "show": "{fitted} / {fitTotal}"
+      },
+      {
+        "label": "Cover",
+        "show": "{snap}"
+      },
+      {
+        "label": "Cars Boxed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Not used by the 3D cycle (the simulation's 2-minute stop)"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "assembly",
+      "name": "ST3 · Assembly",
+      "stage": "assembled"
+    },
+    "downstream": {
+      "station": "carton-packing",
+      "name": "ST5 · Carton packing",
+      "stage": "boxed"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.22,
+        "speed": 0.2
+      },
+      "details": [
+        "Cars and boxes ride loose on the line's 0.22 m belt at 0.9 m, 0.2 m/s."
+      ]
+    },
+    "handshake": "One car at a time. The station takes a car only when upstream offers one (otherwise WAITING) and sends the boxed car on only when the belt to ST5 has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours, each cycle a new finished car appears at the input port and the boxed car is removed at the output port. Cars are numbered 1, 2, 3, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Cars boxed per hour (alone)",
+      "unit": "1/h",
+      "target": 100,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time. In the line, assembly (45 per hour) limits it."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 36,
+      "headline": true,
+      "how": "Time between two boxed cars leaving the station."
+    },
+    {
+      "id": "utilisation",
+      "name": "Robot and belt busy",
+      "unit": "fraction",
+      "target": 0.57,
+      "how": "Boxing time (20.6 s) ÷ unit-to-unit time (36 s), when never starved."
+    },
+    {
+      "id": "starved",
+      "name": "Time starved",
+      "unit": "fraction",
+      "target": 0.55,
+      "how": "Share of time waiting for a car in the line: 1 − 45 ÷ 100, as assembly feeds 45 cars an hour."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "Alone, a boxed car leaves every 36 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 36,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Boxing and closing take 20.6 s per car ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "BOXING",
+          "CLOSING"
+        ],
+        "counter": "completed",
+        "target": 20.6,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-build-order",
+      "text": "The base is placed first, then the car on it, then the cover.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Placing black base",
+          "Placing red car",
+          "Sliding clear cover into place"
+        ]
+      }
+    },
+    {
+      "id": "AC-parts",
+      "text": "All 3 parts are placed for every box.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "fitted",
+        "value": 3
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "BOXING",
+          "CLOSING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robot within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Base, car and cover each end within 5 mm of their boxed position.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "BlackBase",
+          "CarBody",
+          "ClearCover"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-car",
+      "text": "The car is glossy red with two white stripes and bold white MIU 01 letters on the roof, tinted windows, black tyres on silver rims, lights and a small black spoiler.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CarBody",
+        "top"
+      ],
+      "times": [
+        4,
+        12
+      ]
+    },
+    {
+      "id": "AC-look-box",
+      "text": "The finished box is fully clear on a thin black base: the whole car and the white roof writing MIU 01 can be seen through it from above and from the side.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "top",
+        "iso"
+      ],
+      "times": [
+        24,
+        30
+      ]
+    },
+    {
+      "id": "AC-look-magazines",
+      "text": "Two magazines stand behind the belt: black bases stacked on the left, clear covers stacked on the right, each held by four yellow corner posts.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:BaseMagazine",
+        "focus:CoverMagazine"
+      ],
+      "times": [
+        3,
+        18
+      ]
+    },
+    {
+      "id": "AC-snap",
+      "text": "The cover sits down over the car and onto the base's rim, the box ending closed with no gap.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "front"
+      ],
+      "times": [
+        19,
+        21,
+        23
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "No finger or part passes through the car, the box, the magazines or the belt at any moment.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "right",
+        "focus:MiuCar"
+      ],
+      "times": [
+        10,
+        13,
+        19,
+        27
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "BoxingBelt",
+          "BoxingRobot",
+          "BaseMagazine",
+          "CoverMagazine"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 6.3,
+        "typical": 6.3,
+        "max": 6.9
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 20.6,
+        "typical": 20.6,
+        "max": 22.7
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 9.1,
+        "typical": 9.1,
+        "max": 10
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Unplanned stop",
+        "mtbf": 14400,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Step times vary by up to ±10 %; the 3D cycle always shows the typical times.",
+      "The station holds one car from intake to output, so all three phases use the same resource."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-parts",
+      "text": "Each box is a 1 cm thick black base (15×8 cm) and a clear cover 6 cm high with 3 mm walls, together 15×8×7 cm. The base and walls are thicker than a real thin base so they show on screen.",
+      "refs": [
+        "/products/0/parts/0/size",
+        "/products/0/parts/2/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Bases and covers wait in two small magazines behind the belt: 6 bases at the left, 5 covers at the right. The top item is always at the same height and the stacks are always full (refilling is not modelled).",
+      "refs": [
+        "/equipment/2",
+        "/equipment/3",
+        "/products/0/parts/0/start",
+        "/products/0/parts/2/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-robot",
+      "text": "One SCARA robot stands behind the belt at x = 0 with longer links (0.65 m and 0.6 m) than the kit default so it reaches the car pick-up spot, the work position and both magazines.",
+      "refs": [
+        "/equipment/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-gripper",
+      "text": "One parallel gripper opening 0.10 m does everything: it grips the car by its 5 cm width and the base and cover by their 8 cm width.",
+      "refs": [
+        "/equipment/4/tools/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-belt",
+      "text": "The station has its own straight belt: the car comes in to a stop 1.1 m along at x = -0.6, the base is set on the belt at the middle, and the boxed car leaves 1.7 m to the right. The belt stops while the robot works. Travel times follow the line's 0.2 m/s belt speed.",
+      "refs": [
+        "/layout/ports",
+        "/process/recipes/conveyorTravel",
+        "/process/steps/0",
+        "/process/steps/11"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-times",
+      "text": "The robot's own moves (kit timings) and the slow belt use about 24 s of the 36 s. I filled the rest with the magazine lifts (2 s each), the snap (2.3 s) and the box check (3 s). Please check these.",
+      "refs": [
+        "/process/steps/2",
+        "/process/steps/5",
+        "/process/steps/7",
+        "/process/steps/8"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-snap",
+      "text": "The cover is lowered beside its seat and pressed down 12 mm to snap shut; the real snap would be smaller but 12 mm shows.",
+      "refs": [
+        "/process/steps/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-path",
+      "text": "Every car takes the same path: there is no reject here.",
+      "refs": [
+        "/process/summary"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The panel shows unit, robot, gripper, cover and cars boxed; the side card shows state, step, belt, robot, gripper, parts placed, cover and cars boxed; the stack light shows green running, amber waiting or holding. The sign says 'ST4 Boxing'.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight",
+        "/equipment/5"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station fills about 4.7 × 3.5 m with the operator at the front (+Z).",
+      "refs": [
+        "/layout/footprint",
+        "/layout/operatorSide"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "Cars boxed per hour, how busy the robot is, and the time starved are the numbers it is judged by. The starved figure (55 %) assumes assembly delivers 45 cars an hour.",
+      "refs": [
+        "/kpis/0",
+        "/kpis/2",
+        "/kpis/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-must",
+      "text": "The key thing to see is the whole car with its roof writing through the closed clear box, checked from above and the side while it is checked and leaving.",
+      "refs": [
+        "/acceptance/10"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by up to 10 % above typical. An unplanned 2-minute stop happens about every 4 hours of running. No cars are scrapped.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-standalone",
+      "text": "Alone, a new finished car is always ready at the input and the boxed car is removed at the output.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    }
+  ]
+}

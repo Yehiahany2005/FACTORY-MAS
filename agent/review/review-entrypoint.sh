@@ -10,7 +10,7 @@ set -euo pipefail
 cd /review
 exec setpriv --reuid=node --regid=node --init-groups --inh-caps=-all --bounding-set=-all \
   env HOME=/home/node \
-  timeout --signal=TERM --kill-after=30s 20m \
+  timeout --signal=TERM --kill-after=30s "${REVIEW_MINUTES:-20}m" \
   claude -p "$(cat /agent/REVIEWER.md)" --model "$REVIEW_MODEL" ${REVIEW_EFFORT:+--effort "$REVIEW_EFFORT"} \
     --tools Read,Glob --permission-mode dontAsk \
     --json-schema "$(cat /agent/review.schema.json)" \

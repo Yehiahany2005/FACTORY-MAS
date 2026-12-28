@@ -268,6 +268,10 @@ a.ag-btn { text-decoration: none; }
 .ag-banner .ag-icon { color: var(--warn); margin-top: 2px; }
 .ag-banner p { margin: 0; color: var(--muted); }
 .ag-banner strong { color: var(--text); font-weight: 600; }
+.ag-banner.is-saved { align-items: center; border-color: var(--accent-border); background: var(--accent-soft); }
+.ag-banner.is-saved .ag-icon { color: var(--accent); margin-top: 0; }
+.ag-banner.is-saved p { flex: 1; }
+.ag-banner.is-saved .ag-link { flex: none; padding: 0; border: 0; background: none; cursor: pointer; }
 
 /* ---------- crew page: hero and lineup ---------- */
 
@@ -4199,3 +4203,25 @@ html.ag-th-locked .ag-main { animation: none !important; transform: none !import
 .sk-belt-places { fill: var(--muted); font: 500 11px var(--font-sans); text-anchor: middle; }
 .ag-line-sketch-bad { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--danger); font-size: 13px; }
 .ag-sketch-scroll { overflow-x: auto; }
+
+/* The list of problems of a step (steps/build/problem-list.js), and where a build waits */
+.ag-pl { display: grid; gap: 10px; }
+.ag-pl h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
+.ag-pl h3 small { color: var(--subtle); font-size: 12px; font-weight: 400; }
+.ag-pl-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.ag-pl-item { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--border-soft); }
+.ag-pl-item p { margin: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.ag-pl-top { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; }
+.ag-pl-top > .ag-icon { flex: none; margin-top: 3px; color: var(--subtle); }
+.ag-pl-top strong { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ag-pl-item.is-open .ag-pl-top > .ag-icon, .ag-pl-item.is-real .ag-pl-top > .ag-icon { color: var(--warn); }
+.ag-pl-item.is-question .ag-pl-top > .ag-icon { color: var(--accent); }
+.ag-pl-item .ag-pl-meta, .ag-pl-item .ag-pl-proof { color: var(--muted); font-size: 12.5px; }
+.ag-pl-show { border: 0; background: none; color: var(--accent); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12.5px; }
+.ag-pl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ag-pl-words { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.ag-pl-words textarea { flex: 1 1 220px; min-width: 0; min-height: 34px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; font-size: 13.5px; resize: vertical; field-sizing: content; }
+.ag-lb-problems { padding: 16px 18px; }
+.ag-lb-wait > section { margin: 0 20px 16px; }
+.ag-lb-wait-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 20px 18px; }
+.ag-lb-nostop { justify-self: end; font-size: 13px; }

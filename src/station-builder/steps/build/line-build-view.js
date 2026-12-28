@@ -8,8 +8,10 @@
 //   After      the line: its run to the end, its belts (the buffers for the simulation model), its
 //              screenshots; then each step's own results
 // The visual review (step 1.6): each built station is reviewed right after its build, the whole
-// line after its check. A row shows its review under its build; the step's card, its rounds (the
-// station review's round cards); a review not accepted has Review again on its row.
+// line after its check. A row shows what it came to ("7 found, 6 fixed, 1 open"); the step's card,
+// its list of problems (problem-list.js), where you can answer, reopen and add your own words.
+// The build waits for you after the product, and before the line when something is still open
+// (record.waits); "without stopping" skips both.
 // The simulation (simulation crew, batch 5): once the line passes, the build models it (record.sim:
 // params.json, the 3D line's own run, the Sim modeller → Sim validator → Sim fixer loop). It has its
 // own row under the steps, its live card while it runs, and its card under the line's: the rounds,
@@ -22,6 +24,8 @@ import { agentOrb } from '../../common/reading.js';
 import { h, icon } from '../../common/dom.js';
 import { shotStrip } from '../../common/gallery.js';
 import { BUILD_STEPS, buildNowText, buildProgress, criteriaOf, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, sandboxProblem, simOutcome } from '../../common/model.js';
+import { problemList } from './problem-list.js';
+import { openLook, syncLook } from '../look/look-room.js';
 import { blueprint, roleChip, roundCard } from './run-view.js';
 
 const MODEL_NAME = { sonnet: 'Sonnet 5.5', opus: 'Opus 5.5', haiku: 'Haiku 5.5' };
@@ -84,7 +88,8 @@ function lineLaunch(state, actions) {
       h('div', { class: 'ag-launch-actions' },
         h('div', { class: 'ag-launch-buttons' },
           h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reset, title: 'Keep this build on the server and start a new one' }, icon('plus', 16), 'New build'),
-          h('button', { type: 'button', class: 'ag-btn is-primary is-large', disabled: state.busy || Boolean(problem), onclick: actions.buildStart }, icon('hammer', 16), 'Build the line')),
+          h('button', { type: 'button', class: 'ag-btn is-primary is-large', disabled: state.busy || Boolean(problem), onclick: () => actions.buildStart({ stops: true }) }, icon('hammer', 16), 'Build the line')),
+        h('button', { type: 'button', class: 'ag-link ag-lb-nostop', disabled: state.busy || Boolean(problem), onclick: () => actions.buildStart({ stops: false }), title: 'For a demo or a night run: the build never waits for you' }, 'Or run without stopping'),
         h('small', {}, builder?.mock ? 'Replays a saved build for free, in about a minute.' : `On the subscription: about ${Math.round((15 + 30 * stations) / 60 * 10) / 10} hours for ${stations} stations, one run at a time.`))),
     problem && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('p', {}, h('strong', {}, `${problem}. `), 'The Builder runs in the sandbox: agent/pilot/README.md has the one-time setup.')),
     builder?.mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The Builder is on Saved Runs.'), ' It replays the saved live build of this line, step by step: the product, each station and the line check, as they really ran, at speed and for $0. Choose Subscription for the Builder on Meet the crew to build a line for real.')),
@@ -111,10 +116,10 @@ function lineLaunch(state, actions) {
         h('article', { class: 'ag-card ag-launch-how' },
           h('h2', {}, 'How a line is built'),
           h('ol', {},
-            h('li', {}, h('span', {}, icon('package', 14)), h('p', {}, h('strong', {}, 'The product first.'), ' Every station imports it, so it is checked before any station is built: if it fails, the line stops there.')),
-            h('li', {}, h('span', {}, icon('hammer', 14)), h('p', {}, h('strong', {}, 'Then each station.'), ' It sees the product but can\'t change it, and is checked on its own. One that fails doesn\'t stop the next.')),
+            h('li', {}, h('span', {}, icon('package', 14)), h('p', {}, h('strong', {}, 'The product first.'), ' Every station imports it, so the build then waits for you: look at it, change it, and go on.')),
+            h('li', {}, h('span', {}, icon('hammer', 14)), h('p', {}, h('strong', {}, 'Then each station.'), ' It sees the product but can\'t change it, and is checked on its own. The next one is built while you look at it.')),
             h('li', {}, h('span', {}, icon('route', 14)), h('p', {}, h('strong', {}, 'Then the line.'), ' Plain code places the stations and lays the belts from the specs, and the whole run must reach the end.')),
-            h('li', {}, h('span', {}, icon('scan-eye', 14)), h('p', {}, h('strong', {}, 'Each one looked at.'), ' The visual reviewer judges each station right after its build, and the whole line at the end, above all that nothing passes through anything or floats; the fixer mends what it finds.')),
+            h('li', {}, h('span', {}, icon('scan-eye', 14)), h('p', {}, h('strong', {}, 'Each one looked at.'), ' Code measures the whole cycle: nothing passes through anything, floats or pops in. The visual reviewer looks once. What is confirmed goes on one list, and the fixer proves each fix.')),
             h('li', {}, h('span', {}, icon('chart-network', 14)), h('p', {}, h('strong', {}, 'Then the simulation.'), ' The Sim modeller writes the line\'s SimPy model; plain code runs it five times, one of them a whole shift with its break, and checks every event against the specs and the 3D line\'s own run; the Sim fixer mends what it finds, at most twice.')))),
         h('article', { class: 'ag-card ag-lb-who' },
           h('div', { class: 'ag-launch-bot' }, botHead('scene')),
@@ -141,6 +146,7 @@ function lineRun(state, actions) {
     main: h('div', { class: 'ag-lb-main' }),
     results: h('div', { class: 'ag-lb-results' }),
     buttons: h('div', { class: 'ag-lb-buttons' }),
+    edits: h('div', { class: 'ag-lb-edits' }),
   };
   const view = h('section', { class: 'ag-work ag-lb is-building' },
     h('header', { class: 'ag-work-head ag-lb-head' },
@@ -158,6 +164,7 @@ function lineRun(state, actions) {
         parts.steps, parts.foot)),
       parts.main),
     parts.results);
+  view.querySelector('.ag-lb-head').after(parts.edits);
   const update = () => fill(parts, state, actions);
   update();
   state.live = update;
@@ -175,6 +182,7 @@ function fill(parts, state, actions) {
   const rows = lineBuildRows(record);
   const now = lineBuildNow(record);
   const running = record.status === 'running';
+  const waiting = record.status === 'waiting';
   const since = (iso) => Date.parse(iso ?? '') || Date.now();
 
   // (replaceChildren would write a false as text: the parts that aren't there are filtered out)
@@ -188,9 +196,10 @@ function fill(parts, state, actions) {
 
   parts.buttons.replaceChildren(...[
     running && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.sending, onclick: actions.buildStop }, icon('circle-stop', 16), 'Stop the build'),
-    !running && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reset }, icon('plus', 16), 'New build'),
-    !running && record.status !== 'passed' && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: record.runsOn === 'mock' ? 'Replay the build again' : 'Build the product and every station again, from the start: a new paid run', onclick: () => rebuild(record, actions) }, icon('refresh-ccw', 16), 'Build again'),
-    !running && lineSimAgain(record) && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: 'The simulation crew writes and checks the line\'s SimPy model again', onclick: () => simAgain(record, actions) }, icon('chart-network', 16), 'Model again'),
+    waiting && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.sending, onclick: actions.buildStop }, icon('circle-stop', 16), 'Stop the build'),
+    !running && !waiting && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reset }, icon('plus', 16), 'New build'),
+    !running && !waiting && record.status !== 'passed' && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: record.runsOn === 'mock' ? 'Replay the build again' : 'Build the product and every station again, from the start: a new paid run', onclick: () => rebuild(record, actions) }, icon('refresh-ccw', 16), 'Build again'),
+    !running && !waiting && lineSimAgain(record) && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy, title: 'The simulation crew writes and checks the line\'s SimPy model again', onclick: () => simAgain(record, actions) }, icon('chart-network', 16), 'Model again'),
   ].filter(Boolean));
 
   parts.steps.replaceChildren(...rows.map((row, i) => h('li', { class: `is-${row.status === 'running' || row.reviewed?.status === 'running' ? 'writing' : row.status === 'passed' ? 'done' : row.status}`, style: { '--i': i } },
@@ -206,9 +215,12 @@ function fill(parts, state, actions) {
       // Its visual review, under its build (step 1.6).
       row.reviewed && h('span', { class: `ag-wstep-now ag-lb-reviewed is-${REVIEW_TONE[row.reviewed.status]}` }, icon(REVIEW_ICON[row.reviewed.status], 12), row.reviewed.text),
       // A failed or stopped step can run again on its own (D44): the line check free, a Builder step paid.
+      row.status === 'passed' && lookButton(state, actions, placeOf(record, row), row.key === 'product' ? 'Look at it in 3D' : 'Open in 3D', 'is-small ag-lb-retry'),
       lineRetryable(record, row.key) && retryButton(record, row, state, actions),
       lineReviewable(record, row.key) && reviewAgainButton(record, row, state, actions)))),
   ...[simRow(record, rows.length)].filter(Boolean));
+
+  parts.edits.replaceChildren(...[editsNote(record, state, actions)].filter(Boolean));
 
   const spent = record.costUsd ?? 0;
   parts.foot.replaceChildren(...[
@@ -217,13 +229,68 @@ function fill(parts, state, actions) {
     h('span', {}, icon('cpu', 13), record.runsOn === 'mock' ? 'a saved build' : `${MODEL_NAME[record.model] ?? record.model}, one sandbox run per step`),
   ]);
 
+  const kept = keepPlace(parts);
   parts.main.replaceChildren(...(now.simulating ? [simActiveCard(record)]
-    : running && now.active ? [now.reviewing ? reviewingCard(now, record) : activeCard(now, record)]
-      : [lineCard(record, rows), simCard(record)]).filter(Boolean));
+    : running && now.active ? [now.reviewing ? reviewingCard(now, record, state, actions) : activeCard(now, record)]
+      : waiting ? [waitCard(record, state, actions)]
+        : [lineCard(record, rows, state, actions), simCard(record)]).filter(Boolean));
   // The finished steps' own results, newest first; open ones stay open across updates.
-  const open = new Set([...parts.results.querySelectorAll('details[open]')].map((el) => el.dataset.key));
+  const all = [parts.main, parts.results];
+  const open = new Set(all.flatMap((part) => [...part.querySelectorAll('details[open][data-key]')]).map((el) => el.dataset.key));
   const finished = rows.filter((row) => ['passed', 'failed'].includes(row.status) && row.key !== 'line');
-  parts.results.replaceChildren(...(finished.length ? [h('h2', { class: 'ag-lb-results-head' }, icon('layers', 16), 'Each step')] : []), ...finished.map((row) => stepCard(row, open.has(row.key), record)));
+  parts.results.replaceChildren(...(finished.length ? [h('h2', { class: 'ag-lb-results-head' }, icon('layers', 16), 'Each step')] : []), ...finished.map((row) => stepCard(row, open.has(row.key), record, state, actions)));
+  kept();
+  syncLook(state, actions);
+}
+
+/** What the user saved on this saved run before, and the way back to the original. */
+function editsNote(record, state, actions) {
+  const saved = record.savedEdits;
+  if (!saved) return null;
+  const { changes, off } = saved;
+  const list = changes.length > 1 ? `${changes.slice(0, -1).join(', ')} and ${changes.at(-1)}` : changes[0];
+  return h('div', { class: 'ag-banner is-saved' }, icon(off ? 'rotate-ccw' : 'check', 16),
+    h('p', {}, h('strong', {}, off ? 'The next run plays the original.' : 'Your changes are saved in this saved run.'), off ? ' Your changes are kept, and you can switch them on again.' : ` It loads ${list} every time, also after Start over.`),
+    h('button', { type: 'button', class: 'ag-link', disabled: state.sending, onclick: () => actions.savedEdits(off) }, off ? 'Use my changes again' : 'Play the original next time'));
+}
+
+/** Where a step is in the look room: 'product', its folder, or 'line'. */
+const placeOf = (record, step) => (step.key === 'product' || step.key === 'line' ? step.key : record.steps.find((one) => one.key === step.key)?.folder);
+
+/** A finished step opens in 3D (steps/look/look-room.js). */
+const lookButton = (state, actions, at, label, more = '') => h('button', { type: 'button', class: `ag-btn ${more}`, onclick: () => openLook(state, actions, { at }) }, icon('box', more.includes('is-small') ? 14 : 16), label);
+
+/** What the user opened or was typing in, put back after the parts are drawn again. */
+function keepPlace(parts) {
+  const all = [parts.main, parts.results];
+  const folds = new Set(all.flatMap((part) => [...part.querySelectorAll('details[open][data-keep]')]).map((el) => el.dataset.keep));
+  const active = document.activeElement;
+  const typing = active?.matches?.('textarea') && all.some((part) => part.contains(active)) ? { name: active.getAttribute('aria-label'), at: active.selectionStart } : null;
+  return () => {
+    all.forEach((part) => part.querySelectorAll('details[data-keep]').forEach((el) => { if (folds.has(el.dataset.keep)) el.open = true; }));
+    const again = typing && all.flatMap((part) => [...part.querySelectorAll('textarea')]).find((el) => el.getAttribute('aria-label') === typing.name);
+    again?.focus({ preventScroll: true });
+    again?.setSelectionRange(typing.at, typing.at);
+  };
+}
+
+/** The build waits for the user: after the product, or before the line when something is still open. */
+function waitCard(record, state, actions) {
+  const { key, why, plan } = record.waits;
+  const product = key === 'product';
+  const ready = record.steps[0].status === 'passed';
+  const left = product ? [] : record.steps.slice(1, -1).filter((step) => step.review?.counts && !step.review.counts.finished);
+  return h('article', { class: 'ag-card ag-result-full ag-lb-wait' },
+    h('div', { class: 'ag-result' },
+      h('span', { class: 'ag-result-mark' }, icon(product ? 'package' : 'triangle-alert', 22)),
+      h('div', {},
+        h('h2', {}, product ? 'Look at the product' : left.length ? 'Something is still open' : 'Ready to join the line'),
+        h('p', {}, why))),
+    h('div', { class: 'ag-lb-wait-actions' },
+      product && ready && lookButton(state, actions, 'product', 'Look at it in 3D', 'is-primary'),
+      h('button', { type: 'button', class: `ag-btn${product ? '' : ' is-primary'}`, disabled: state.busy || !ready, onclick: () => actions.buildGoOn() }, icon('arrow-right', 16), left.length ? 'Go on with it as it is' : 'Looks good, go on'),
+      plan.length > 1 && h('button', { type: 'button', class: 'ag-btn', disabled: state.busy || !ready, title: 'The build never waits for you again', onclick: () => actions.buildGoOn({ stops: false }) }, icon('chevrons-down', 16), 'Go on without stopping')),
+    ...left.map((step) => h('section', { class: 'ag-lb-review' }, h('h3', {}, `${step.code} · ${step.name}`), problemList({ step, review: step.review, record, state, actions, onShow: (problem) => openLook(state, actions, { at: placeOf(record, step), problem }) }))));
 }
 
 /** The simulation's row under the steps: waiting, at work, or what it came to. */
@@ -357,17 +424,22 @@ function retryButton(record, row, state, actions) {
   }, icon('refresh-ccw', 14), row.key === 'line' ? 'Check the line again' : `Try ${row.code === 'Product' ? 'the product' : row.code} again`);
 }
 
-/** "Review again" on a built step whose review wasn't accepted: a new review loop (paid), asked first. */
+/**
+ * On a built step whose review isn't finished: another try at what is open on its list (with your
+ * words), or a review again when there is no list. Paid, asked first.
+ */
 function reviewAgainButton(record, row, state, actions) {
-  const what = row.key === 'line' ? 'the whole line' : row.code;
+  const what = row.key === 'line' ? 'the line' : row.code;
+  const open = row.review?.counts?.open ?? 0;
+  const reviewed = row.review?.status !== 'skipped';
   const onclick = () => {
     const spent = (row.review?.costUsd ?? 0) + (row.review?.earlierCostUsd ?? 0);
-    const ask = `Review ${what} again? Screenshots, the visual reviewer and, if it finds problems, the fixer in the sandbox (${row.key === 'line' ? 'at most 1 fix round' : 'at most 2 fix rounds'}), paid.${spent ? ` Its review so far cost $${spent.toFixed(2)}.` : ''}`
-      + (row.key === 'line' ? '' : ' If the fixer changes it, the line is checked again (free).');
+    const ask = `${open ? `Fix the ${open} open problem${open === 1 ? '' : 's'} of ${what}? The fixer works on ${open === 1 ? 'it' : 'them'} in the sandbox, with your words, and each fix is measured again.` : `Review ${what}${reviewed ? ' again' : ''}? Pictures and measurements, the visual reviewer, then the fixer for what is confirmed.`} At most 2 fix rounds, paid.${spent ? ` Its review so far cost $${spent.toFixed(2)}.` : ''}`
+      + (row.key === 'line' ? '' : ' If something changes, the line is checked again (free).');
     if (!window.confirm(ask)) return;
     actions.stepRetry(row.key, { review: true });
   };
-  return h('button', { type: 'button', class: 'ag-btn is-small ag-lb-retry', disabled: state.busy, title: `The review → fix loop on ${what} again, with the crew's reviewer and fixer`, onclick }, icon('scan-eye', 14), `Review ${row.key === 'line' ? 'the line' : row.code} again`);
+  return h('button', { type: 'button', class: 'ag-btn is-small ag-lb-retry', disabled: state.busy, onclick }, icon(open ? 'wrench' : 'scan-eye', 14), open ? `Fix what is open in ${what}` : `Review ${what}${reviewed ? ' again' : ''}`);
 }
 
 /** "Build again" on a live line builds everything again, a new paid run: asked first. */
@@ -410,11 +482,17 @@ function activeCard(now, record) {
       h('div', { class: 'ag-building-side' }, blueprint(Math.min(6, record.steps.length - 2)))));
 }
 
-/** A built step under review: the loop's last line, and the rounds judged so far. */
-function reviewingCard(now, record) {
+/** What the loop does, in order; it names its phases itself (run-loop.sh, `now`). */
+const PHASES = [[['pictures', 'review'], 'camera', 'Looking for problems', 'Pictures with a clear view, and every contact measured over the whole cycle'], [['confirm'], 'scan-eye', 'Checking each one again', 'Only what is real goes on'], [['fix'], 'wrench', 'Fixing', 'Problem by problem, the worst first, each one proved'], [['recheck'], 'shield-check', 'Measuring again', 'Only what was open or touched']];
+
+/** A built step under review: what is being done now with its clock, and the list as it grows. */
+function reviewingCard(now, record, state, actions) {
   const step = now.active;
   const review = step.review;
   const name = { sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' };
+  const doing = review.now;
+  const from = Date.parse(doing?.at ?? review.startedAt ?? '') || Date.now();
+  const at = PHASES.findIndex(([phases]) => phases.includes(doing?.phase));
   return h('div', { class: 'ag-lb-reviewing' },
     h('article', { class: 'ag-card ag-building ag-lb-active', 'aria-busy': 'true', 'aria-live': 'polite' },
       h('div', { class: 'ag-building-top' },
@@ -422,20 +500,24 @@ function reviewingCard(now, record) {
         h('div', { class: 'ag-building-title' },
           h('span', { class: 'ag-building-sub' }, `${name[review.reviewer] ?? review.reviewer} reviews, ${name[review.fixer] ?? review.fixer} fixes`, h('span', { class: 'ag-build-sep' }), `step ${now.index + 1} of ${now.total}`),
           h('h2', {}, step.key === 'line' ? 'Reviewing the whole line' : `Reviewing ${step.code} · ${step.name}`),
-          h('p', { class: 'ag-building-now' }, record.lines?.at(-1) ?? 'Taking the screenshots…'))),
-      h('p', { class: 'ag-muted' }, step.key === 'line'
-        ? 'Close-ups of every belt hand-over, the layout and the flow at a busy moment, and contact everywhere: nothing passes through anything, nothing floats. At most 1 fix round; the line is checked again after a fix.'
-        : 'The station\'s own criteria and contact (nothing passes through anything, nothing floats), at most 2 views a moment. At most 2 fix rounds; a review not accepted doesn\'t stop the line.')),
-    ...[...(review.rounds ?? [])].reverse().map((round) => roundCard(round, review)));
+          h('p', { class: 'ag-building-now' }, doing?.what ?? 'Starting…', ' ', h('span', { class: 'ag-clock', 'data-since': String(from) }, mmss(Date.now() - from)), doing?.minutes && h('small', {}, ` of ${doing.minutes} min at most`)))),
+      h('div', { class: 'ag-building-body' },
+        h('ol', { class: 'ag-build-steps' }, PHASES.map(([, ic, title, line], i) => h('li', { class: i < at ? 'is-done' : i === at ? 'is-now' : '', style: { '--i': i } },
+          h('span', { class: 'ag-reading-mark' }, icon(i < at ? 'check' : ic, i < at ? 14 : 15)),
+          h('div', {}, h('strong', {}, title), h('small', {}, line))))))),
+    review.problems?.length > 0 && h('article', { class: 'ag-card ag-lb-problems' }, problemList({ step, review, record, state, actions })),
+    ...[...(review.problems ? [] : review.rounds ?? [])].reverse().map((round) => roundCard(round, review)));
 }
 
 /** A step's review, in its card: what it came to, and its rounds (folded), the newest first. */
-function reviewSection(row) {
+function reviewSection(row, record, state, actions) {
   const review = row.review;
   if (!review || !row.reviewed) return null;
   return h('section', { class: 'ag-lb-review' },
     h('h3', {}, icon(REVIEW_ICON[review.status], 14), 'The visual review', h('small', {}, row.reviewed.text), review.costUsd > 0 && h('small', {}, money(review.costUsd + (review.earlierCostUsd ?? 0)))),
-    (review.rounds ?? []).length > 0 && h('details', { class: 'ag-station-notes' },
+    review.problems && problemList({ step: row, review, record, state, actions, onShow: row.status === 'passed' && review.status !== 'running' ? (problem) => openLook(state, actions, { at: placeOf(record, row), problem }) : null }),
+    // A review from before the list of problems: its rounds.
+    !review.problems && (review.rounds ?? []).length > 0 && h('details', { class: 'ag-station-notes' },
       h('summary', {}, icon('scan-eye', 14), `${review.rounds.length} review round${review.rounds.length === 1 ? '' : 's'}, the newest first: what the reviewer found, with its screenshots, and the fixes`),
       h('div', { class: 'ag-lb-review-rounds' }, [...review.rounds].reverse().map((round) => roundCard(round, review)))),
     review.loop && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, review.loop)));
@@ -448,7 +530,7 @@ const correctedNote = ({ fixedAfter }) => fixedAfter && h('p', { class: 'ag-mute
 const JOIN_WORDS = { rollers: 'Rollers', overhead: 'Overhead rail with hooks', carried: 'Shuttle, one at a time', direct: 'Nothing: the next station takes it itself' };
 
 /** The line at the end: its run, its belts, its pictures. Before the line step: what is coming. */
-function lineCard(record, rows) {
+function lineCard(record, rows, state, actions) {
   const step = rows.at(-1);
   const result = step?.result ?? {};
   const report = result.report;
@@ -476,11 +558,11 @@ function lineCard(record, rows) {
         h('thead', {}, h('tr', {}, h('th', {}, 'From'), h('th', {}, 'To'), belts.some(({ kind }) => kind) && h('th', {}, 'What'), h('th', {}, 'Length'), h('th', {}, 'Holds'), h('th', {}, 'Travel'))),
         h('tbody', {}, belts.map((belt) => h('tr', {}, h('td', {}, name(belt.from)), h('td', {}, name(belt.to)), belts.some(({ kind }) => kind) && h('td', {}, JOIN_WORDS[belt.kind] ?? 'Belt'), h('td', {}, `${belt.length} m`), h('td', {}, `${belt.capacity} unit${belt.capacity === 1 ? '' : 's'}`), h('td', {}, `${belt.travelSeconds} s`)))))),
     (result.shots ?? []).length > 0 && shotStrip(result.shots.map((shot) => ({ src: fileUrl(shot.file), alt: `The line at ${shot.time} s, ${shot.cam} view`, caption: `${shot.time} s · ${shot.cam}` }))),
-    reviewSection(step));
+    reviewSection(step, record, state, actions));
 }
 
 /** One finished step's own results: the product's check, or a station's criteria, pictures and notes. */
-function stepCard(row, open, record) {
+function stepCard(row, open, record, state, actions) {
   const result = row.result ?? {};
   const report = result.report;
   const c = criteriaOf(report);
@@ -507,5 +589,5 @@ function stepCard(row, open, record) {
         h('td', {}, h('code', {}, x.id), h('div', {}, x.text), x.detail && h('small', { class: 'ag-muted' }, x.detail))))))),
     result.notes && h('details', { class: 'ag-station-notes' }, h('summary', {}, icon('file-text', 14), 'The Builder’s notes (NOTES.md)'), h('pre', { class: 'ag-json ag-notes-text' }, result.notes)),
     row.run && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, row.run)),
-    reviewSection(row));
+    reviewSection(row, record, state, actions));
 }

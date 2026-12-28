@@ -26,7 +26,9 @@ others of the line with the kit's belts.
   `createProduct({ stage: <the stage your spec's product arrives at>, serial })`, through
   `standAlonePorts` (handbook 14.1), and leave each product at the stage it leaves at, as
   `PRODUCT.md` says (its stage function, or a part you fit). Work on its parts by their names. If
-  the product lacks something your station needs, say so in your notes; don't copy it.
+  the product lacks something your station needs, say so in your notes; don't copy it. `npm run verify` fails a station that draws a product part itself
+  (`productCopy`), and names each colour of the product it finds in your code: a spare, a tray or a
+  spray in the product's paint takes it from what `product/index.js` exports.
 - **The ports are where the line joins you.** Build them exactly at the spec's
   `layout.ports.input.at`, `layout.ports.output.at` and their `edge`s: the belt runs along `z = 0`
   from the input edge to the output edge at the spec's belt height. Don't put anything on the

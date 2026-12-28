@@ -2,7 +2,8 @@
  * What an edit is about, read from the line itself, so it works for every generated line: the
  * chosen part's place in the specs, and the files the model may read and change.
  *
- *   readLine(folder)          → { line, stations: [{ code, name, folder, spec }] }
+ *   readLine(folder)          → { line, stations: [{ code, name, folder, spec }], later }: `later` are the
+ *                               stations a build hasn't written yet, with their approved specs
  *   readTarget(body, line)    → the checked target of a request (throws on anything odd)
  *   readTargets(body, line)   → the same for several parts chosen together (body.parts), as a list
  *   buildContext(folder, line, targets, { replace })  → { choice, specs, machines, files, kit } for the
@@ -24,17 +25,19 @@ const json = (...parts) => JSON.parse(read(...parts));
 
 export function readLine(folder) {
   const line = json(folder, 'line/line-spec.json');
-  const stations = line.stations.map(({ code, name }) => {
-    const own = stationFolder(code);
-    return { code, name, folder: own, spec: json(folder, own, 'spec.json') };
-  });
-  return { line, stations };
+  const all = line.stations.map(({ code, name }) => ({ code, name, folder: stationFolder(code) }));
+  const built = ({ folder: own }) => existsSync(path.join(folder, own, 'spec.json'));
+  return {
+    line,
+    stations: all.filter(built).map((station) => ({ ...station, spec: json(folder, station.folder, 'spec.json') })),
+    later: all.filter((station) => !built(station)).map((station) => ({ ...station, spec: json(folder, 'line/stations', `${station.folder}.json`) })),
+  };
 }
 
 /** The names of everything the line makes, in the scene: the product, and every station's parts of it. */
-export function productNames({ line, stations }) {
+export function productNames({ line, stations, later = [] }) {
   const names = new Set([line.product.id]);
-  stations.forEach(({ spec }) => spec.products.forEach((product) => {
+  [...stations, ...later].forEach(({ spec }) => spec.products.forEach((product) => {
     names.add(product.id);
     (product.parts ?? []).forEach((part) => names.add(part.id));
   }));
@@ -82,7 +85,7 @@ export function readTargets(body, line) {
   if (parts.length > MOST_PARTS) throw new Error(`Choose at most ${MOST_PARTS} parts at once.`);
   const all = parts.map((part) => readTarget(part, line));
   const targets = all.filter((target, index) => !target.belt || all.findIndex((other) => other.belt) === index);
-  if (targets.length > 1 && targets.some((target) => target.product)) throw new Error('The product is changed on its own: choose it without other parts.');
+  if (targets.some((target) => target.product) && !targets.every((target) => target.product)) throw new Error('The product is changed on its own: choose it without parts of the stations.');
   return targets;
 }
 
@@ -125,7 +128,7 @@ export function buildContext(folder, line, targets, options = {}) {
   };
 }
 
-function partContext(folder, { line, stations }, target, { replace = false } = {}) {
+function partContext(folder, { line, stations, later = [] }, target, { replace = false } = {}) {
   const station = stations.find((item) => item.folder === target.station) ?? null;
   const equipment = station?.spec.equipment ?? [];
   const own = target.product ? 'product' : target.station;
@@ -148,7 +151,7 @@ function partContext(folder, { line, stations }, target, { replace = false } = {
   const specs = target.product
     ? [
       { doc: 'line', path: '/product', value: line.product },
-      ...stations.flatMap((item) => item.spec.products.map((product, index) => ({ doc: item.folder, path: `/products/${index}`, value: product }))),
+      ...[...stations, ...later].flatMap((item) => item.spec.products.map((product, index) => ({ doc: item.folder, path: `/products/${index}`, value: product }))),
     ]
     : chosen >= 0 && target.path.length
       ? [{ doc: target.station, path: `/equipment/${chosen}`, value: equipment[chosen] }]

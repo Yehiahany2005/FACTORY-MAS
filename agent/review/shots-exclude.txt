@@ -4,7 +4,17 @@
 /.github/
 /.claude/
 /.agent-cache/
-/agent/
+# Of the agents' folder only the contact check and what it is made of.
++ /agent/
++ /agent/review/
++ /agent/review/check-contact.mjs
+/agent/review/*
++ /agent/editor/
++ /agent/editor/contact.mjs
++ /agent/editor/run-line.mjs
++ /agent/editor/scene-diff.mjs
+/agent/editor/*
+/agent/*
 /sim/
 /docs/
 /CLAUDE.md
@@ -13,3 +23,5 @@
 /dist/
 /coverage/
 /verify-out/
+# Versions of a line being edited: they come and go while a copy is made, and a file that vanishes ends it.
+/src/station/drafts*/

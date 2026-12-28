@@ -1,0 +1,50 @@
+{
+  "miu-01-line": {
+    "at": "2026-12-28T23:14:48.700Z",
+    "off": false,
+    "folder": "agent/builds/d5cfb79a",
+    "line": "miu-01-line-opus",
+    "look": "miu-01-line-opus-edited-3",
+    "versions": {
+      "default": 2,
+      "next": 3,
+      "list": [
+        {
+          "n": 2,
+          "name": "Version 2",
+          "kind": "looks",
+          "parent": 1,
+          "line": "miu-01-line-opus-edited-3",
+          "sim": "agent/builds/d5cfb79a/sim",
+          "runsIn": "local",
+          "stamp": "2026-12-28T22:34:37.947Z",
+          "at": "2026-12-28T22:53:31.718Z",
+          "reason": null,
+          "changes": [
+            "Looks changed in the Part editor"
+          ],
+          "label": "scene",
+          "test": null
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-28T23:03:14.366Z",
+          "from": 1,
+          "to": 2,
+          "reason": "car look changes",
+          "dropped": []
+        }
+      ]
+    },
+    "simulation": {
+      "mode": "deterministic",
+      "settings": {
+        "operations": null,
+        "economics": null,
+        "line": null
+      },
+      "saved": []
+    }
+  }
+}

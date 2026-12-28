@@ -8,15 +8,17 @@
  *
  * On Mock the editor understands colours ("paint it blue", "#ff8800", "from purple to pink"),
  * darker and lighter, a finish (shiny, matte), sizes ("20 % bigger", "half as tall", "5 cm wider")
- * and hiding a part. The belts between the stations take a colour or a width. The product and
- * another kind of part need a model (Subscription).
+ * and hiding a part. The belts between the stations take a colour or a width. The product's parts take
+ * the same (mock-product.mjs), in the product's own files, so every station shows it. Another kind of
+ * part needs a model (Subscription).
  */
 import { mockSet, wait } from '../server/mock.mjs';
+import { productEdit } from './mock-product.mjs';
 import { readLooks } from './looks.mjs';
 
 const THINKING_MS = 1500;
 const STATION_BUILD = /^([ \t]*)buildParts: \(\) => (build\w*\([^)]*\)),[ \t]*$/m;
-const BEHAVIOUR = /\b(faster|slower|speed|quicker|cycle|time|seconds?|pick|count|capacity|order|steps?)\b/i;
+const BEHAVIOUR = /\b(faster|slower|speed|quicker|cycle|time|seconds?|pick|count|capacity|order|steps?|wait|move|earlier|later|sooner)\b/i;
 
 const refuse = (message) => ({ output: { kind: 'refuse', message, advice: '', edits: [], spec: [], also: [] }, costUsd: 0 });
 const hex = (value) => `0x${value.toString(16).padStart(6, '0')}`;
@@ -125,14 +127,22 @@ export function mockEditEngine({ setId, delayMs = THINKING_MS }) {
         && saved.edits.find((edit) => edit.station === target.station && edit.machine === target.machine && same(edit.request, request));
       if (recorded) return { output: structuredClone(recorded.reply), costUsd: 0 };
 
-      if (targets.some((one) => one.product)) return refuse(`${LIMIT} On Saved Runs the editor changes the machines and the belts, not the product the line makes. ${LIVE}`);
       const looks = readLooks(request, target.size);
       if (!looks) {
         const hint = saved && base === saved.line && saved.edits.find((edit) => edit.station === target.station && edit.machine === target.machine);
         const recordedHint = hint ? ` A recorded edit of this part also works: "${hint.request}".` : '';
         // What the line does is no limit of Mock mode: the live editor refuses it too.
         const why = BEHAVIOUR.test(request) ? 'An edit may change how the line looks, never what it does (its steps, times or counts).' : LIMIT;
-        return refuse(`${why} ${HELP}${recordedHint} ${LIVE}`);
+        // Its movement or its times: during a build that is work for the fixer (editor.mjs).
+        const kind = BEHAVIOUR.test(request) && !target.product ? 'motion' : 'refuse';
+        const answer = refuse(`${why} ${HELP}${recordedHint} ${LIVE}`);
+        return { ...answer, output: { ...answer.output, kind } };
+      }
+      if (target.product) {
+        const made = productEdit({ read, targets, looks, context });
+        if (made.refuse) return refuse(`${made.refuse} ${LIVE}`);
+        const name = targets.length > 1 ? `The ${targets.length} chosen parts` : `The ${words(target.name)}`;
+        return { output: { kind: 'change', message: `${name} ${targets.length > 1 ? 'are' : 'is'} now ${looks.words}, in every station.${made.note ? ` ${made.note}` : ''}`, advice: '', edits: made.edits, spec: made.spec, also: [] }, costUsd: 0 };
       }
       if (targets.length === 1 && target.belt) return beltReply(read.line, looks, request);
 

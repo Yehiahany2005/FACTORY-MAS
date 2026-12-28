@@ -21,3 +21,5 @@
 /src/station/printer-line/line/PrinterLine.test.js
 /src/spec/validateSpec.test.js
 /src/verify/SpecChecks.test.js
+# Versions of a line being edited: they come and go while a copy is made, and a file that vanishes ends it.
+/src/station/drafts*/

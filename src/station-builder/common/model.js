@@ -354,17 +354,44 @@ const reviewsOff = (review) => review?.why === 'Reviews are off for this line.';
  */
 export function reviewOutcome(review) {
   if (!review || reviewsOff(review)) return null;
+  const counted = review.counts && review.status !== 'running' ? problemCountsText(review.counts) : null;
+  if (review.status === 'running' && review.now?.what) return { status: 'running', text: review.now.what };
+  if (counted && ['accepted', 'handedOver'].includes(review.status)) return { status: review.status, text: review.counts.finished ? `Looked at and finished: ${counted}` : counted[0].toUpperCase() + counted.slice(1) };
+  if (counted && review.counts.found) return { status: review.status, text: `${review.why ?? (review.status === 'stopped' ? 'Review stopped.' : 'The review stopped early.')} So far: ${counted}` };
   const rounds = review.end?.fixRounds ?? Math.max(0, (review.rounds?.length ?? 1) - 1);
   const fixes = `${rounds} fix round${rounds === 1 ? '' : 's'}`;
   const text = {
     running: review.rounds?.length ? `Being reviewed: ${review.rounds.length} round${review.rounds.length === 1 ? '' : 's'} judged` : 'Being reviewed: taking the screenshots',
     accepted: rounds ? `Review accepted after ${fixes}` : 'Review accepted as built',
-    handedOver: `Review not accepted after ${fixes}: built, with the review's findings${review.why ? `. ${review.why}` : ''}`,
+    handedOver: `Built, but the review still sees problems after ${fixes}${review.why ? `. ${review.why}` : ''}`,
     failed: review.why ?? 'The review stopped early',
     stopped: 'Review stopped',
     skipped: `Not reviewed: ${review.why ?? 'no reviewer'}`,
   }[review.status];
   return text ? { status: review.status, text } : null;
+}
+
+/** "7 found, 6 fixed, 1 open", as agent/review/problems.mjs countsText says it. */
+export function problemCountsText({ found, fixed, open, questions, notReal }, running = false) {
+  if (!found) return notReal ? `nothing real found (${notReal} checked and closed)` : 'nothing found';
+  return [`${found} found`, `${fixed} fixed`, open && `${open} open`, questions && (running ? `${questions} not checked yet` : `${questions} question${questions === 1 ? '' : 's'} for you`)].filter(Boolean).join(', ');
+}
+
+/** A step's problems the way the page groups them: what needs the user first, then what is done with. */
+export function problemGroups(problems = []) {
+  const of = (...states) => problems.filter((one) => states.includes(one.state));
+  const big = (list) => [...list].sort((a, b) => Number(b.size === 'big') - Number(a.size === 'big'));
+  return { questions: of('found'), open: big(of('open', 'real')), fixed: of('fixed'), closed: of('notReal') };
+}
+
+/** What is shown as proof under a problem: before the fix, then after the last try. */
+export function problemProof(problem) {
+  const last = problem.tries?.at(-1);
+  return {
+    before: problem.proofBefore ?? null,
+    after: last?.undone ? { text: `The fix broke something else and was undone: ${last.undone}`, shots: [] } : last?.proofAfter ?? null,
+    tries: problem.tries ?? [],
+  };
 }
 
 /** A line build's steps for the page: each with how long it took, what it came to and its review. */
@@ -444,7 +471,8 @@ export function lineBuildNow(record) {
   else if (active) {
     const what = active.key === 'product' ? `the product, ${active.name}` : active.key === 'line' ? 'the line: joining the stations and running it' : `${active.code} ${active.name}`;
     text = `${active.key === 'line' ? 'Checking' : 'Building'} ${what} (${index + 1} of ${steps.length})`;
-  } else if (record?.status === 'passed') text = 'The line is built: every step passed';
+  } else if (record?.status === 'waiting') text = record.waits?.why ?? 'The build waits for you';
+  else if (record?.status === 'passed') text = 'The line is built: every step passed';
   else if (record?.status === 'stopped') text = 'The build was stopped';
   else if (record?.status === 'failed') text = failed.length ? `Built with problems in ${failed.map((step) => step.code).join(', ')}` : 'The build stopped early';
   else text = 'Starting';
@@ -460,7 +488,7 @@ export function lineBuildNow(record) {
 export function lineReviewable(record, key) {
   if (record?.kind !== 'line' || record.status === 'running' || record.runsOn === 'mock' || key === 'product') return false;
   const step = record.steps?.find((item) => item.key === key);
-  return Boolean(step && step.status === 'passed' && step.review && !reviewsOff(step.review) && step.review.status !== 'accepted');
+  return Boolean(step && step.status === 'passed' && step.review && !reviewsOff(step.review) && (step.review.status !== 'accepted' || step.review.counts?.open));
 }
 
 /**

@@ -1,0 +1,351 @@
+{
+  "ok": true,
+  "problems": [],
+  "warnings": [
+    {
+      "check": "conformance",
+      "where": "nominal vs 3D",
+      "message": "compared with one machine at every station, as the 3D line shows it: ST2 Painting has more in the simulation"
+    }
+  ],
+  "runs": {
+    "seed A": {
+      "finished": true,
+      "makespan": 25590.9057,
+      "exited": 256,
+      "rejected": 9,
+      "throughputPerHour": 36.0128,
+      "steadyPerHour": 42.5304,
+      "bottleneck": "painting"
+    },
+    "seed A again": {
+      "finished": true,
+      "makespan": 25590.9057,
+      "exited": 256,
+      "rejected": 9,
+      "throughputPerHour": 36.0128,
+      "steadyPerHour": 42.5304,
+      "bottleneck": "painting"
+    },
+    "seed B": {
+      "finished": true,
+      "makespan": 25712.5843,
+      "exited": 256,
+      "rejected": 12,
+      "throughputPerHour": 35.8424,
+      "steadyPerHour": 42.397,
+      "bottleneck": "painting"
+    },
+    "nominal": {
+      "finished": true,
+      "makespan": 26531.8,
+      "exited": 320,
+      "rejected": 0,
+      "throughputPerHour": 43.4196,
+      "steadyPerHour": 45,
+      "bottleneck": "painting"
+    },
+    "shift": {
+      "finished": true,
+      "makespan": 28800,
+      "exited": 256,
+      "rejected": 9,
+      "throughputPerHour": 32,
+      "steadyPerHour": 38.3714,
+      "bottleneck": "painting"
+    },
+    "deterministic": {
+      "finished": true,
+      "makespan": 28800,
+      "exited": 256,
+      "rejected": 10,
+      "throughputPerHour": 32,
+      "steadyPerHour": 38.2276,
+      "bottleneck": "painting"
+    },
+    "deterministic, seed B": {
+      "finished": true,
+      "makespan": 28800,
+      "exited": 256,
+      "rejected": 10,
+      "throughputPerHour": 32,
+      "steadyPerHour": 38.2276,
+      "bottleneck": "painting"
+    }
+  },
+  "conformance": [
+    {
+      "measure": "makespan (s)",
+      "simpy": 39291.8,
+      "twin": 39335,
+      "difference": 43.2,
+      "allowed": 785.836,
+      "ok": true
+    },
+    {
+      "measure": "units out",
+      "simpy": 5,
+      "twin": 5,
+      "difference": 0,
+      "allowed": 0,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Molding: first unit taken (s)",
+      "simpy": 0,
+      "twin": 0,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Molding: intake (s, mean)",
+      "simpy": 3,
+      "twin": 3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Molding: work (s, mean)",
+      "simpy": 27.9,
+      "twin": 27.9,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Molding: output (s, mean)",
+      "simpy": 9.1,
+      "twin": 9.1,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: first unit taken (s)",
+      "simpy": 48,
+      "twin": 48,
+      "difference": 0,
+      "allowed": 0.96,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: intake (s, mean)",
+      "simpy": 15.2,
+      "twin": 15.2,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: work (s, mean)",
+      "simpy": 89.6,
+      "twin": 89.6,
+      "difference": 0,
+      "allowed": 1.792,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: output (s, mean)",
+      "simpy": 15.2,
+      "twin": 15.2,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Assembly: first unit taken (s)",
+      "simpy": 181,
+      "twin": 181,
+      "difference": 0,
+      "allowed": 3.62,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Assembly: intake (s, mean)",
+      "simpy": 6.9,
+      "twin": 6.9,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Assembly: work (s, mean)",
+      "simpy": 66.5,
+      "twin": 66.5,
+      "difference": 0,
+      "allowed": 1.33,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Assembly: output (s, mean)",
+      "simpy": 6.6,
+      "twin": 6.6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST4 Boxing: first unit taken (s)",
+      "simpy": 275,
+      "twin": 275,
+      "difference": 0,
+      "allowed": 5.5,
+      "ok": true
+    },
+    {
+      "measure": "ST4 Boxing: intake (s, mean)",
+      "simpy": 6.3,
+      "twin": 6.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST4 Boxing: work (s, mean)",
+      "simpy": 20.6,
+      "twin": 20.6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST4 Boxing: output (s, mean)",
+      "simpy": 9.1,
+      "twin": 9.1,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST5 Carton packing: first unit taken (s)",
+      "simpy": 328.75,
+      "twin": 329,
+      "difference": 0.25,
+      "allowed": 6.575,
+      "ok": true
+    },
+    {
+      "measure": "ST5 Carton packing: intake (s, mean)",
+      "simpy": 6.3,
+      "twin": 6.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST5 Carton packing: work (s, mean)",
+      "simpy": 37.9,
+      "twin": 37.9,
+      "difference": 0,
+      "allowed": 0.758,
+      "ok": true
+    },
+    {
+      "measure": "ST5 Carton packing: output (s, mean)",
+      "simpy": 2.3,
+      "twin": 2.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST6 Palletizing: first unit taken (s)",
+      "simpy": 774.25,
+      "twin": 775.5,
+      "difference": 1.25,
+      "allowed": 15.485,
+      "ok": true
+    },
+    {
+      "measure": "ST6 Palletizing: intake (s, mean)",
+      "simpy": 12,
+      "twin": 12,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST6 Palletizing: work (s, mean)",
+      "simpy": 203.8,
+      "twin": 203.8,
+      "difference": 0,
+      "allowed": 4.076,
+      "ok": true
+    },
+    {
+      "measure": "ST6 Palletizing: output (s, mean)",
+      "simpy": 14,
+      "twin": 14,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST7 Pallet transport: first unit taken (s)",
+      "simpy": 8221.8,
+      "twin": 8265,
+      "difference": 43.2,
+      "allowed": 164.436,
+      "ok": true
+    },
+    {
+      "measure": "ST7 Pallet transport: intake (s, mean)",
+      "simpy": 20,
+      "twin": 20,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST7 Pallet transport: work (s, mean)",
+      "simpy": 150,
+      "twin": 150,
+      "difference": 0,
+      "allowed": 3,
+      "ok": true
+    },
+    {
+      "measure": "ST7 Pallet transport: output (s, mean)",
+      "simpy": 130,
+      "twin": 130,
+      "difference": 0,
+      "allowed": 2.6,
+      "ok": true
+    },
+    {
+      "measure": "ST8 Storage area: first unit taken (s)",
+      "simpy": 8541.8,
+      "twin": 8585,
+      "difference": 43.2,
+      "allowed": 170.836,
+      "ok": true
+    },
+    {
+      "measure": "ST8 Storage area: intake (s, mean)",
+      "simpy": 12,
+      "twin": 12,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST8 Storage area: work (s, mean)",
+      "simpy": 6,
+      "twin": 6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST8 Storage area: output (s, mean)",
+      "simpy": 12,
+      "twin": 12,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    }
+  ],
+  "round": 0
+}

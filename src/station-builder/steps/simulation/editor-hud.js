@@ -165,7 +165,10 @@ export class EditorHud {
     this.status.lastChild.textContent = text;
     this.lineName.textContent = line;
     this.lineName.hidden = !line;
+    const first = part && !this.el.classList.contains('has-part');
     this.el.classList.toggle('has-part', part);
+    // The box to type in only shows from here on: the editor's own focus came too early for it.
+    if (first && !editor.request.disabled && [document.body, null].includes(document.activeElement)) editor.request.focus({ preventScroll: true });
     this.el.dataset.tone = tone;
     this.hint.hidden = part;
     this.request.hidden = !request;

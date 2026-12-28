@@ -16,10 +16,13 @@
  *      every action but the two stops goes through the orchestrator's LangGraph graph (graph.mjs),
  *      which refuses one the build's gate doesn't allow (409)
  * GET  /agent-api/builds/:id/graph            where the build's graph waits: its gate, what that gate allows, the last step
+ * GET  /agent-api/builds/:id/look             the product and the finished stations of a line being built, to look at in
+ *      3D and to edit (build-look.mjs); POST /agent-api/builds/:id/look/<action>: as for a line below
  * GET  /agent-api/graph                       the orchestrator's graph as a Mermaid flowchart (text)
  * GET  /agent-api/lines/:line                 a generated line for the part editor (agent/editor/): its specs, kept edits and running edit
  * POST /agent-api/lines/:line/<action>        edit { station, path, request, … } · stop · keep { n } · discard { n } · undo · save
- *      spec/approve · build/start · build/stop · build/retry { step, review } · build/sim-again ·
+ *      spec/approve · build/start { stops } · build/stop · build/retry { step, review } ·
+ *      build/go-on (a build that waits) · build/problem { step, do: words | reopen | fine | add, id, text, where, time } · build/sim-again ·
  *      review/start · review/stop · sim/mode { mode } · sim/settings { operations, economics } · sim/experiment ·
  *      sim/what-if { station, field, value } · sim/analyst/message { text } · sim/analyst/run ·
  *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id } ·
@@ -40,6 +43,8 @@ import path from 'node:path';
 import { EFFORTS, MODEL_ROLES, PRESETS, ROLES, RUNS_ON, applyPreset, loadCrew, presetOf, saveCrew, validateCrew, CREW_FILE } from './crew.mjs';
 import { EditError, PartEditing } from '../editor/editor.mjs';
 import { mockSets, offeredSets, onOfferedSets } from './mock.mjs';
+import { BuildVersions, lookKey, lookView } from './build-look.mjs';
+import { SavedEdits } from './saved-edits.mjs';
 import { GateError, Orchestrator } from './graph.mjs';
 import { BusyError, Pipeline, summary, view } from './pipeline.mjs';
 import { REPO, SandboxPool, imageBuilding, sandboxStatus, warmImage } from './sandbox.mjs';
@@ -56,8 +61,17 @@ const store = new Store({ dir: BUILDS_DIR });
 const hub = new Hub();
 const pool = new SandboxPool({ buildsDir: BUILDS_DIR });
 let crew = onOfferedSets(loadCrew(CREW_FILE, { mockSets: mockSets() }));
-const pipeline = new Pipeline({ store, hub, pool, crew: () => crew });
-const partEditing = new PartEditing({ crew: () => crew });
+const pipeline = new Pipeline({ store, hub, pool, crew: () => crew, savedEdits: new SavedEdits() });
+// The Editor Agent, on a finished line and on one that is still being built.
+const partEditing = new PartEditing({
+  crew: () => crew,
+  builds: (id) => {
+    const build = store.get(id);
+    if (!build) throw new EditError('No such build.');
+    return new BuildVersions(build, { builds: BUILDS_DIR, tell: (body) => pipeline.tellProblem(build, body) });
+  },
+});
+pipeline.openEdit = (build) => ['running', 'ready'].includes(partEditing.jobs.get(`build:${build.id}`)?.status);
 
 // ---- Helpers ---------------------------------------------------------------------------------
 
@@ -180,10 +194,13 @@ const ACTIONS = {
   'spec/reject': (build) => pipeline.specDecide(build, false),
   'spec/revert': (build, body) => pipeline.specRevert(build, body.revision),
   'spec/approve': (build) => pipeline.specApprove(build),
-  'build/start': (build) => pipeline.buildStart(build),
+  'build/start': (build, body) => pipeline.buildStart(build, { stops: body.stops === true }),
+  'build/go-on': (build, body) => pipeline.goOn(build, { stops: typeof body.stops === 'boolean' ? body.stops : null }),
+  'build/problem': (build, body) => pipeline.tellProblem(build, body),
   'build/stop': (build) => pipeline.stop(build, 'build'),
   'build/retry': (build, body) => pipeline.stepRetry(build, body.step, { review: body.review === true }),
   'build/sim-again': (build) => pipeline.simAgain(build),
+  'build/edits': (build, body) => pipeline.useEdits(build, body),
   'review/start': (build) => pipeline.reviewStart(build),
   'review/stop': (build) => pipeline.stop(build, 'review'),
   'sim/settings': (build, body) => pipeline.simSettingsSave(build, body),
@@ -247,6 +264,26 @@ async function lineRoute(method, [line, name, ...rest], request, response) {
   }
 }
 
+/** Looking at a build's line, and editing it: in the line being built, or as a version of the finished one. */
+async function lookRoute(method, build, [name, ...rest], request, response) {
+  const action = LINE_ACTIONS[name];
+  if (rest.length || (name && !action) || method !== (name ? 'POST' : 'GET')) throw new HttpError(404, 'Not found.');
+  const body = action ? await readBody(request) : null;
+  try {
+    if (!action) return send(response, 200, lookView(build, partEditing));
+    const key = lookKey(build);
+    const building = key.startsWith('build:');
+    const undone = name === 'undo' && building ? partEditing.versions(key).chain().at(-1) : null;
+    const result = action(key, name === 'save' ? { ...body, build: build.id } : body);
+    if (name === 'save') return send(response, 200, result);
+    const changed = undone ?? (name === 'keep' && building ? partEditing.versions(key).entry(body.n) : null);
+    if (changed) pipeline.lookEdited(build, changed);
+    return send(response, 200, lookView(build, partEditing));
+  } catch (error) {
+    throw new HttpError(error instanceof EditError ? 409 : 400, error.message);
+  }
+}
+
 async function route(request, response) {
   const url = new URL(request.url, `http://${HOST}`);
   const parts = url.pathname.replace(/^\/agent-api\/?/, '').split('/').filter(Boolean);
@@ -300,6 +337,7 @@ async function route(request, response) {
     const build = store.get(parts[1]);
     if (!build) throw new HttpError(404, 'No such build.');
     if (parts.length === 2 && method === 'GET') return send(response, 200, view(build));
+    if (parts[2] === 'look') return lookRoute(method, build, parts.slice(3), request, response);
     if (parts[2] === 'graph' && parts.length === 3 && method === 'GET') return send(response, 200, await orchestrator.where(build));
     if (parts.slice(2).join('/') === 'sim/log' && method === 'GET') {
       try {
@@ -322,6 +360,7 @@ async function route(request, response) {
       if (build.busy) throw new HttpError(409, `${build.busy.label}: wait for it to finish.`);
       pool.stop(build.id);
       pipeline.dropDraft(build);
+      pipeline.keepUnfinished(build);
       store.remove(build.id);
       await orchestrator.checkpointer.deleteThread(build.id);
       hub.emit({ type: 'build', id: build.id, build: null });

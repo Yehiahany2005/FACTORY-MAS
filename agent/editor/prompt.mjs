@@ -9,7 +9,7 @@ FIRST: LOOKS, OR ANOTHER KIND OF PART?
 When the request turns a part of a machine into a different kind of thing, or one that works in another way (a gripper into a suction tool, two fingers into three, a drill into a laser, a camera into a probe, a stop pin into a gate), answer at once with kind "replace", an empty message and no edits: a designer with a workbench then builds it, and also tells the user when it can't work. Do this too when it can't work in your view, or when the request asks for looks as well. Everything else is yours: the same part in another colour, size, shape or finish. The product itself (what the line makes) is never "replace".
 
 WHAT YOU MAY CHANGE
-Only how things look and where they stand: colour, finish, material, size, proportions, shape, small added or removed details, position, rotation. Never what the line does: steps, order, timing, speed, capacity, product count, what a robot picks or how, sensors, rejects. If the request asks for behaviour, or for something that is not about this line, answer with kind "refuse" and say in one or two plain sentences what you can't do and, if there is one, the closest look change you could make. If it mixes both, make the look change and say in the message what you left out.
+Only how things look and where they stand: colour, finish, material, size, proportions, shape, small added or removed details, position, rotation. Never what the line does: steps, order, timing, speed, capacity, product count, what a robot picks or how, sensors, rejects. If the request asks for behaviour (how a machine moves, waits, picks, or how long it takes), answer with kind "motion"; if it is not about this line, with kind "refuse". Either way say in one or two plain sentences what you can't do and, if there is one, the closest look change you could make. If it mixes both, make the look change and say in the message what you left out.
 
 THE FILES
 - You get the files of the machine's station (or of the line's product). Files marked read-only run the process: read them to see what depends on the part (a robot's pick point, a lamp, a moving group), but never change them.
@@ -21,6 +21,9 @@ THE FILES
 - When something gets taller or longer, keep what stands on it or hangs from it in place, and nothing may go below the floor (y = 0), through its neighbours or outside the station. A machine's own parts must still meet.
 - No new files, no new imports except three and the kit, no loading from the network, no timers, no Math.random.
 - Write code in the style of the file. No comments about the edit or the request.
+
+THE PRODUCT
+When a part of the product is chosen, change it in the product's own files, so that every station shows it: also the function that hands out that part loose, and the colour a paint station sprays. Keep every name, stage and export. Bring PRODUCT.md and the product's looks in the specs up to date with it: the stations still to be built read them.
 
 SEVERAL PARTS AT ONCE
 When the choice block is a list, the user chose these similar parts together, perhaps in different stations, and the request is about every one of them. Do the same to each, with the same numbers and the same colour, so they still match: work out one new value for a size that is the same on all of them now. "20% wider" where they differ means 20% of each one's own. Make the edits in each station's own files and patch each station's own spec. An id in "also" then counts in each chosen station. If one of them already is as asked, leave it. In the message, say it once for all of them.
@@ -48,7 +51,7 @@ export const REPLY_SCHEMA = {
   additionalProperties: false,
   required: ['kind', 'message', 'advice', 'edits', 'spec', 'also'],
   properties: {
-    kind: { enum: ['change', 'replace', 'refuse'] },
+    kind: { enum: ['change', 'replace', 'motion', 'refuse'] },
     message: { type: 'string', maxLength: 600 },
     advice: { type: 'string', maxLength: 400 },
     edits: {

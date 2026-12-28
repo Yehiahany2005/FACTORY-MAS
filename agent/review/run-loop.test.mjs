@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
+import { countsText, readList } from './problems.mjs';
 import { firstProblem, readLoop, runProblem } from '../server/records.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -22,10 +23,15 @@ const runScript = (args, options) => new Promise((resolve) => {
 });
 
 /** Runs the loop on a small station; `plan`: what each container does (testing/docker). */
-async function loop(plan, env = {}) {
+async function loop(plan, env = {}, { product = false, before = null } = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'twingen loop-')); // a space in the path, as in this repository's
   roots.push(root);
-  const station = path.join(root, 'lines/test-station');
+  const station = path.join(root, product ? 'lines/test-line/st1' : 'lines/test-station');
+  if (product) {
+    ['product', 'line'].forEach((part) => mkdirSync(path.join(root, 'lines/test-line', part), { recursive: true }));
+    writeFileSync(path.join(root, 'lines/test-line/product/index.js'), BUILT);
+    Object.assign(env, { FIX_LINE: 'test-line', FIX_FOLDER: 'test-line/st1', REVIEW_SPEC: path.join(station, 'spec.json') });
+  }
   mkdirSync(station, { recursive: true });
   mkdirSync(path.join(root, 'state'));
   writeFileSync(path.join(station, 'Station.js'), BUILT);
@@ -33,6 +39,7 @@ async function loop(plan, env = {}) {
   writeFileSync(path.join(root, 'state/plan.json'), JSON.stringify(plan));
   writeFileSync(path.join(root, 'token.env'), 'CLAUDE_CODE_OAUTH_TOKEN=test\n');
   chmodSync(path.join(HERE, 'testing/docker'), 0o755);
+  if (before) before(root, env);
   const run = await runScript([path.join(HERE, 'run-loop.sh'), 'test-station', 'sonnet', 'opus'], {
     env: { ...process.env, PATH: `${path.join(HERE, 'testing')}:${process.env.PATH}`, FAKE_STATE: path.join(root, 'state'), TWINGEN_LINES_DIR: path.join(root, 'lines'), REVIEW_LOOPS: path.join(root, 'loops'), TWINGEN_PILOT_TOKEN: path.join(root, 'token.env'), STEP_WAIT: '0', SANDBOX_WAIT: '0', ...env },
   });
@@ -45,17 +52,135 @@ async function loop(plan, env = {}) {
     events,
     last: events.filter((event) => ['end', 'stopped'].includes(event.kind)).at(-1),
     code: readFileSync(path.join(station, 'Station.js'), 'utf8'),
+    root,
+    list: () => readList(path.join(root, 'loops', readdirSync(path.join(root, 'loops'))[0], 'problems.json')),
+    told: (n) => JSON.parse(readFileSync(path.join(root, `state/fix-${n}.json`), 'utf8')),
     record: () => path.join(root, 'loops', readdirSync(path.join(root, 'loops'))[0]),
   };
 }
 
+// Editing one station while another is reviewed makes and removes folders in drafts/: a copy of the
+// repository that includes them ends when a file vanishes under it (found on 28 December 2026).
+it('leaves the versions being edited out of what the sandbox gets', () => {
+  for (const file of ['shots-exclude.txt', '../pilot/snapshot-exclude.txt']) expect(readFileSync(path.join(HERE, file), 'utf8')).toMatch(/^\/src\/station\/drafts\*\/$/m);
+});
+
 describe.concurrent('the review loop', { timeout: 60_000 }, () => {
-  it('goes from a review to a fix to an accepted review', async ({ expect }) => {
-    const run = await loop({ review: ['fix', 'ok'], fix: ['good'] });
-    expect(run.output).not.toMatch(/unbound|error:/);
-    expect(run.calls, run.output).toEqual(['shots ok', 'review fix', 'fix good', 'shots ok', 'review ok']);
-    expect(run.last).toMatchObject({ kind: 'end', accepted: true, fixRounds: 1 });
+  const by = (run, id) => run.list().problems.find((one) => one.id === id);
+
+  it('finishes after one review when nothing is found', async ({ expect }) => {
+    const run = await loop({ review: ['ok'] });
+    expect(run.output, run.output).not.toMatch(/unbound|error:/);
+    expect(run.calls, run.output).toEqual(['shots ok', 'review ok']);
+    expect(run.last).toMatchObject({ kind: 'end', accepted: true, fixRounds: 0 });
     expect(run.status).toBe(0);
+  });
+
+  it('finds, looks a second time, fixes, and proves the fix with a new look', async ({ expect }) => {
+    const run = await loop({ review: ['fix'], look: ['real', 'notReal'], fix: [{ does: 'good', answers: [{ id: 'P1', did: 'Closed the gap' }] }] });
+    expect(run.output, run.output).not.toMatch(/unbound|error:/);
+    expect(run.calls.map((call) => call.split(' ')[0]), run.output).toEqual(['shots', 'review', 'shots', 'look', 'fix', 'shots', 'look']);
+    expect(run.last).toMatchObject({ accepted: true, fixRounds: 1, counts: { found: 1, fixed: 1, open: 0 } });
+    expect(by(run, 'P1')).toMatchObject({ state: 'fixed', tries: [{ n: 1, by: 'sonnet', did: 'Closed the gap', proofAfter: { shots: ['recheck1/shots/test-station/look-P1-1.png', 'recheck1/shots/test-station/look-P1-2.png'] } }] });
+  });
+
+  it('closes a false alarm with its proof, and never starts the fixer', async ({ expect }) => {
+    const run = await loop({ review: ['fix'], look: ['notReal'] });
+    expect(run.calls.filter((call) => call.startsWith('fix'))).toEqual([]);
+    expect(run.last).toMatchObject({ accepted: true, fixRounds: 0 });
+    expect(by(run, 'P1')).toMatchObject({ state: 'notReal', closed: { text: 'look-P1-1.png', shots: [expect.any(String), expect.any(String)] } });
+  });
+
+  it('settles a miscount from the scene, without asking anybody', async ({ expect }) => {
+    const tray = (n) => ({ name: `Tray ${n}`, found: 1, shown: 1, at: [n, 0, 0], size: [1, 1, 1], colours: [] });
+    const run = await loop({ review: [{ problems: [{ kind: 'count', what: 'Only two trays', names: ['Tray 1', 'Tray 2'] }] }], shots: ['ok', { facts: { P1: [tray(1), tray(2)] } }] });
+    expect(run.calls.map((call) => call.split(' ')[0]), run.output).toEqual(['shots', 'review', 'shots']);
+    expect(by(run, 'P1')).toMatchObject({ state: 'notReal', closed: { by: 'code' } });
+  });
+
+  it('takes a new picture when the camera was blocked: never a problem of the station', async ({ expect }) => {
+    const run = await loop({ review: [{ verdict: 'unsure', problems: [{ kind: 'blocked', what: 'PickArm hides the saw' }] }], look: ['cantSee', 'notReal'] });
+    expect(run.calls.map((call) => call.split(' ')[0]), run.output).toEqual(['shots', 'review', 'shots', 'look', 'shots', 'look']);
+    expect(run.last).toMatchObject({ accepted: true });
+    expect(run.list().problems).toHaveLength(1);
+    // The second picture is from other sides than the first ones.
+    expect(JSON.parse(readFileSync(path.join(run.root, 'state/asked-3.json'), 'utf8')).shots[0].skip).toEqual(['front', 'left', 'back']);
+  });
+
+  it('asks the user what nobody can see, and does not call the station finished', async ({ expect }) => {
+    const run = await loop({ review: ['fix'], look: ['cantSee'] });
+    expect(run.last).toMatchObject({ kind: 'end', accepted: false, reason: 'open', counts: { questions: 1, open: 0 } });
+    expect(by(run, 'P1')).toMatchObject({ state: 'found', ask: 'look' });
+  });
+
+  it('asks the user, not the fixer, when the document is wrong', async ({ expect }) => {
+    const run = await loop({ review: [{ other: [{ kind: 'document', what: 'The push is too short' }] }] });
+    expect(run.calls).toHaveLength(2);
+    expect(by(run, 'P1')).toMatchObject({ state: 'found', ask: 'document' });
+    expect(run.last.accepted).toBe(false);
+  });
+
+  it('measures a contact again itself: the fixer\'s word is not enough', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, { contact: [{ mm: 7, what: 'Tube passes 7 mm into Ramp' }] }, 'ok'], fix: [{ does: 'half', answers: [{ id: 'P1', did: 'All done' }] }, 'good'] });
+    expect(run.calls.filter((call) => call.startsWith('fix')).map((call) => call.split(' ')[1]), run.output).toEqual(['sonnet', 'opus']);
+    // The stronger model is told what was tried and what came of it.
+    expect(run.told(2)[0].tried).toEqual([{ by: 'sonnet', did: 'All done', result: 'Measured again: Tube passes 7 mm into Ramp, at 5 s' }]);
+    expect(run.last).toMatchObject({ accepted: true, fixRounds: 2 });
+    expect(by(run, 'P1').state).toBe('fixed');
+  });
+
+  it('mends small problems too, after the big ones', async ({ expect }) => {
+    const run = await loop({ review: [{ problems: [{ severity: 'minor', what: 'A scratch' }, { what: 'A gap' }] }], look: ['real', 'notReal'], fix: ['good'] });
+    expect(run.told(1).map(({ what }) => what)).toEqual(['A gap', 'A scratch']);
+    expect(run.last).toMatchObject({ accepted: true, counts: { fixed: 2 } });
+  });
+
+  it('hands over with the problem still open when two tries were not enough, and goes on from the same list', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }], fix: ['a', 'b', 'c'] });
+    expect(run.last).toMatchObject({ accepted: false, reason: 'open', fixRounds: 2, counts: { found: 1, open: 1 } });
+    expect(by(run, 'P1')).toMatchObject({ state: 'open', tries: [{}, {}] });
+    // The last try: the same record, no new review, the stronger model.
+    const again = await loop({ shots: ['ok'], fix: ['good'] }, { MAX_FIX_ROUNDS: '1', REVIEW_CONTINUE: run.record() });
+    expect(again.calls.map((call) => call.split(' ')[0]), again.output).toEqual(['fix', 'shots']);
+    expect(again.calls[0]).toMatch(/opus/);
+    expect(again.last).toMatchObject({ accepted: true });
+    expect(by(run, 'P1')).toMatchObject({ state: 'fixed', tries: [{}, {}, {}] });
+  });
+
+  it('undoes a fix that breaks something, and says so to the next try', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, { contact: [{ where: 'Arm', with: 'Fence', what: 'Arm passes 30 mm into Fence' }] }], fix: ['bad', 'unchanged'] });
+    expect(run.code).toBe(BUILT);
+    expect(run.told(2)[0].tried[0].result).toMatch(/undone: Arm passes 30 mm into Fence/);
+    expect(run.last).toMatchObject({ accepted: false, fixRounds: 0, counts: { open: 1 } });
+    expect(readFileSync(path.join(run.record(), 'fix1/undone/Station.js'), 'utf8')).toMatch(/bad/);
+  });
+
+  it('keeps the good fixes of a run whose last one broke something', async ({ expect }) => {
+    const arm = { where: 'Arm', with: 'Fence', what: 'Arm passes 30 mm into Fence' };
+    const pin = { where: 'Pin', with: 'Hole', what: 'Pin passes 9 mm into Hole' };
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}, pin] }, { contact: [arm] }, { contact: [pin] }, 'ok'], copies: [{ 1: [pin], 2: [arm] }], fix: [{ does: 'bad', steps: { 1: '// first', 2: '// second' } }, 'good'] });
+    expect(run.output).toMatch(/went back to the station as it was after proof 1/);
+    expect(run.told(2).map(({ where }) => where)).toEqual(['Pin']);
+    expect(run.last).toMatchObject({ accepted: true, counts: { found: 2, fixed: 2 } });
+  });
+
+  it('notices a check that passed before the fix and fails after it', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, { failed: ['belowFloor'] }], fix: ['bad'] }, { MAX_FIX_ROUNDS: '1' });
+    expect(run.code).toBe(BUILT);
+    expect(run.last).toMatchObject({ accepted: false, counts: { open: 1 } });
+  });
+
+  it('never calls a contact fixed when it could not be measured again', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, { contactError: 'out of time' }], fix: ['good'] }, { MAX_FIX_ROUNDS: '1' });
+    expect(by(run, 'P1')).toMatchObject({ state: 'open', tries: [{ proofAfter: { text: expect.stringMatching(/Couldn't be measured/) } }] });
+  });
+
+  it('gives a problem only the product can solve to a fixer of the product', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, 'ok'], fix: [{ does: 'unchanged', answers: [{ id: 'P1', did: 'The frame needs a hole of 12 mm', needs: 'product' }] }, 'hole'] }, {}, { product: true });
+    expect(run.output, run.output).not.toMatch(/unbound|error:/);
+    expect(run.calls.filter((call) => call.startsWith('fix')), run.output).toEqual([expect.stringMatching(/^fix sonnet/), 'fix product sonnet hole']);
+    expect(readFileSync(path.join(run.root, 'lines/test-line/product/Station.js'), 'utf8')).toMatch(/hole/);
+    expect(run.code).toBe(BUILT);
   });
 
   it('takes the screenshots again after a crash, and goes on', async ({ expect }) => {
@@ -72,54 +197,53 @@ describe.concurrent('the review loop', { timeout: 60_000 }, () => {
     expect(run.status).not.toBe(0);
   });
 
-  it('stops at the Claude limit in the first review: one try, with the time it resets', async ({ expect }) => {
-    const run = await loop({ review: ['limit'] });
-    expect(run.calls, run.output).toEqual(['shots ok', 'review limit']);
+  it('stops at the Claude limit in the review, keeps what was measured, and reviews when it goes on', async ({ expect }) => {
+    const run = await loop({ review: ['limit'], shots: [{ contact: [{}] }] });
+    expect(run.calls.map((call) => call.split(' ')[0]), run.output).toEqual(['shots', 'review']);
     expect(run.last).toMatchObject({ kind: 'stopped', reason: 'limit', resetsAt: 1798422000 });
     expect(run.events).toContainEqual({ kind: 'lost', role: 'reviewer', costUsd: 0.1 });
+    expect(run.list().problems).toMatchObject([{ source: 'contact', state: 'real' }]);
+    const again = await loop({ review: ['ok'], shots: [{ contact: [{}] }, 'ok'], fix: ['good'] }, { REVIEW_CONTINUE: run.record() });
+    expect(again.calls.map((call) => call.split(' ')[0])).toEqual(['shots', 'review', 'fix', 'shots']);
+    expect(run.list().problems).toMatchObject([{ state: 'fixed' }]);
   });
 
-  it('undoes a fix the Claude limit cut off, and never pays for a second review (28 December)', async ({ expect }) => {
-    const run = await loop({ review: ['fix'], fix: ['limit'] });
-    expect(run.calls, run.output).toEqual(['shots ok', 'review fix', 'fix limit']);
-    expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 0, reason: 'limit', resetsAt: 1798422000 });
+  it('keeps every finding when the limit comes in the second look', async ({ expect }) => {
+    const run = await loop({ review: ['fix'], look: ['limit'], shots: [{ contact: [{}] }] });
+    expect(run.last).toMatchObject({ kind: 'end', accepted: false, reason: 'limit', counts: { found: 2, open: 1, questions: 1 } });
+  });
+
+  it('undoes a fix the Claude limit cut off', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }], fix: ['limit'] });
+    expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 0, reason: 'limit', resetsAt: 1798422000, counts: { open: 1 } });
     expect(run.code).toBe(BUILT);
   });
 
-  it('tries a fixer that broke off once more, from the station as it is', async ({ expect }) => {
-    const run = await loop({ review: ['fix', 'ok'], fix: ['broken', 'good'] });
-    expect(run.calls, run.output).toEqual(['shots ok', 'review fix', 'fix broken', 'fix good', 'shots ok', 'review ok']);
-    expect(run.last).toMatchObject({ accepted: true, fixRounds: 1 });
-  });
-
-  it('hands over the station as built when the fixer keeps breaking off', async ({ expect }) => {
-    const run = await loop({ review: ['fix'], fix: ['broken'] });
-    expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 0, reason: 'failed' });
+  it('tries a fixer that broke off once more; hands over the station as built when it keeps breaking off', async ({ expect }) => {
+    const shots = [{ contact: [{}] }, 'ok'];
+    expect((await loop({ review: ['ok'], shots, fix: ['broken', 'good'] })).last).toMatchObject({ accepted: true, fixRounds: 1 });
+    const run = await loop({ review: ['ok'], shots, fix: ['broken'] });
+    expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 0, reason: 'failed', counts: { open: 1 } });
     expect(run.code).toBe(BUILT);
     expect(run.status).toBe(0);
   });
 
-  it('does not review the same station twice when the fixer changed no code', async ({ expect }) => {
-    const run = await loop({ review: ['fix'], fix: ['unchanged'] });
-    expect(run.calls, run.output).toEqual(['shots ok', 'review fix', 'fix unchanged']);
-    expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 0, reason: 'unchanged' });
+  it('takes no new pictures when the fixer changed no code', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }], fix: ['unchanged'] });
+    expect(run.calls.map((call) => call.split(' ')[0]), run.output).toEqual(['shots', 'review', 'fix', 'fix']);
+    expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 0, reason: 'open' });
   });
 
   it('undoes a fix after which the station does not open, and keeps a copy of it', async ({ expect }) => {
-    const run = await loop({ shots: ['ok', 'wontOpen'], review: ['fix'], fix: ['bad'] });
-    expect(run.last).toMatchObject({ kind: 'end', fixRounds: 0, why: expect.stringMatching(/part is not defined/) });
+    const run = await loop({ shots: [{ contact: [{}] }, 'wontOpen'], review: ['ok'], fix: ['bad'] }, { MAX_FIX_ROUNDS: '1' });
+    expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 0 });
+    expect(run.output).toMatch(/part is not defined/);
     expect(run.code).toBe(BUILT);
-    expect(readFileSync(path.join(run.record(), 'round1/undone-fix/Station.js'), 'utf8')).toMatch(/bad/);
-  });
-
-  it('keeps the fix when only the review after it fails', async ({ expect }) => {
-    const run = await loop({ review: ['fix', 'limit'], fix: ['good'] });
-    expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 1, reason: 'limit' });
-    expect(run.code).toMatch(/good/);
+    expect(readFileSync(path.join(run.record(), 'fix1/undone/Station.js'), 'utf8')).toMatch(/bad/);
   });
 
   it('judges what a fixer made when its own time limit stopped it', async ({ expect }) => {
-    const run = await loop({ review: ['fix', 'ok'], fix: ['timeLimit'] });
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, 'ok'], fix: ['timeLimit'] });
     expect(run.last).toMatchObject({ accepted: true, fixRounds: 1 });
   });
 
@@ -128,6 +252,11 @@ describe.concurrent('the review loop', { timeout: 60_000 }, () => {
     const refused = await loop({ review: ['signIn'] });
     expect(refused.calls).toEqual(['shots ok', 'review signIn']);
     expect(refused.last).toMatchObject({ kind: 'stopped', reason: 'signIn' });
+  });
+
+  it('counts in plain words', ({ expect }) => {
+    const list = { problems: [...Array(6).fill({ state: 'fixed' }), { state: 'open' }, { state: 'notReal' }] };
+    expect(countsText(list)).toBe('7 found, 6 fixed, 1 open');
   });
 
   it('is not held up by the Clarifier\'s idle container, and names one that does hold it up', async ({ expect }) => {

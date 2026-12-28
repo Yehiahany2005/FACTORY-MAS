@@ -652,6 +652,7 @@ export class Versions {
     });
     versions.draft = null;
     this.pipeline.ledger(this.build, { role: 'you', what: `kept version ${draft.n}`, runsOn: 'local', costUsd: 0 });
+    this.pipeline.rememberEdits(this.build);
     this.pipeline.publish(this.build);
   }
 
@@ -693,6 +694,7 @@ export class Versions {
     versions.history.push({ at: now(), from: from.n, to: to.n, reason: why, dropped });
     versions.default = to.n;
     this.pipeline.ledger(this.build, { role: 'you', what: `made ${to.name.toLowerCase()} the default`, runsOn: 'local', costUsd: 0 });
+    this.pipeline.rememberEdits(this.build);
     this.pipeline.publish(this.build);
   }
 

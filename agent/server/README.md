@@ -37,7 +37,7 @@ curl -s http://127.0.0.1:5175/agent-api/builds/<id>/graph     # where one build 
 | Clarifier | a chat container per build, `twingen-agent-<id>` (1 core, 1 GB) | `sandbox-worker.mjs` inside it, kept for 10 idle minutes; the Claude session is saved in `agent/builds/<id>/claude-home` so a conversation survives a restart |
 | Spec writer | the same container, one call at a time | the spec writer's own checks and repairs run in the server |
 | Builder | `agent/pilot/run-pilot.sh` (4 cores, 6 GB, 45 min) | needs 7 GB of free memory; the transcript is followed live |
-| Fixer and visual reviewer | `agent/review/run-loop.sh` | at most 2 fix rounds (D32) |
+| Fixer and visual reviewer | `agent/review/run-loop.sh` | one review, then at most 2 fix rounds, from one list of problems (`agent/review/README.md`); one last try before the line is joined. A build waits for the user after the product, and before the line when something is still open (`build/go-on`); `stops: false` skips both |
 | Automatic checks | inside the build (`npm run verify`) | local, free |
 | Sim modeller and Sim fixer (batch 5) | the build's chat container, one call at a time, text only | after a line passes: `agent/sim/modeller.mjs`, at most 2 fix rounds; provisional on Sonnet (not benchmarked yet) |
 | Sim validator | plain code in the server; the model itself in the sandbox image with **no network** (1 core, 512 MB, 60 s) | a Mock's team-made model runs in `sim/.venv` instead; the 3D line's own run is recorded on this computer (`npm run sim -- <line> --record-3d --twin-out`) |
@@ -151,6 +151,22 @@ Hold Shift to choose several similar parts (all belts, say) and change them with
 itself on a workbench, which takes several minutes and costs more than a change of looks. To see its work it draws
 pictures with Playwright's Chromium or, without that, the Edge or Chrome of this computer; when there is
 none it works by measuring alone.
+
+## Looking at a build, and editing it
+
+*Look at it in 3D* and *Open in 3D* on the build page open the product, each finished station and the line so far
+(`GET /builds/:id/look`, `build-look.mjs`; the page is `src/station-builder/steps/look/`). What is shown is a copy in
+`src/station/drafts/<line>-look-<hash>`, made again when its files change, at most 12 for a line. An edit goes through
+the part editor above. On a saved run, the edited line is saved beside the original as `<line>-edited`. The part editor's setting on the Crew page counts here too: on *Subscription* an edit
+uses your plan, also in a saved run.
+
+What is saved on a saved run stays with it (`saved-edits.mjs`, `agent/mock/edits.json`): changed looks, kept versions
+and the default one, and the numbers and scenarios of the Simulation page. Every later run of it loads them, also after
+*Start over*. The recorded line is never written; *Play the original next time* on the build page switches them off.
+Commit `edits.json` together with the lines it names in `src/station/generated/`.
+
+To test with separate records, set `TWINGEN_SAVED_EDITS`, `TWINGEN_BUILDS_DIR`, `TWINGEN_EDITS_DIR` and `TWINGEN_CREW_FILE` (with
+`TWINGEN_AGENT_PORT` for the server and `TWINGEN_AGENT_URL` for Vite). Drafts and saved lines still go to `src/station/`.
 
 ## Tests
 

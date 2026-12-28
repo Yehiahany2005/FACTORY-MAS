@@ -315,9 +315,20 @@ describe('the part editor on Mock, by plain rules (D52)', () => {
   it('replays a recorded edit when it is asked for, and says what it can do otherwise', async () => {
     expect((await ask(choose('AxleTable'), 'make it 15 cm taller')).output.message).toMatch(/0\.95 m high/);
     const refused = await ask(choose('AxleTable'), 'make it faster');
-    expect(refused.output).toMatchObject({ kind: 'refuse' });
+    // Behaviour, not looks: refused on a finished line, passed on to the fixer while one is built.
+    expect(refused.output).toMatchObject({ kind: 'motion' });
     expect(refused.output.message).toMatch(/never what it does.*"make it 15 cm taller"/s);
-    expect((await ask({ product: true, path: [{ name: 'ToyCar', index: 0 }] }, 'paint it red')).output.message).toMatch(/not the product/);
+  });
+
+  it('changes a part of the product in the product\'s own files, with its description', async () => {
+    const wheel = { product: true, path: [{ name: 'ToyCar', index: 0 }, { name: 'WheelFL', index: 0 }], name: 'Front left wheel', meshes: [{ name: 'Wheel', size: [0.03, 0.03, 0.006], color: '#e3c28f' }] };
+    const { output, applied } = await ask(wheel, 'make it black');
+    expect(output.message).toContain('in every station');
+    expect(applied.problems).toEqual([]);
+    expect(Object.keys(applied.files).sort()).toEqual(['product/PRODUCT.md', 'product/index.js']);
+    expect(applied.files['product/PRODUCT.md']).toContain('**Changed since:**');
+    expect(applied.lines.join()).toMatch(/black/);
+    expect((await ask({ ...wheel, path: wheel.path.slice(0, 1) }, 'make it twice as big')).output.message).toContain('keeps its size');
   });
 
   it('passes the scene check: only the chosen part changed', async () => {

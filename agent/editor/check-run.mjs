@@ -3,6 +3,9 @@
  * no child processes, and a time limit (an edit with an endless loop must not hang the server).
  *
  *   runSceneCheck(input, { onStart }) → { problems, also, changed, … }
+ *
+ * `input.parts` (a line still being built): the product alone and each of these stations alone,
+ * [{ part: 'product' | 'st2', seconds }], a few side by side, joined into one such answer.
  */
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -17,7 +20,37 @@ const REPLACE_TIMEOUT_MS = 480_000;
 const [MAJOR, MINOR] = process.versions.node.split('.').map(Number);
 const PERMISSION = MAJOR > 22 || (MAJOR === 22 && MINOR >= 13) ? '--permission' : '--experimental-permission';
 
+const SIDE_BY_SIDE = 4;
+
+/** The parts of a line that is still being built, each on its own, and what they say together. */
+async function checkParts({ parts, ...input }, options) {
+  const several = [input.target].flat().length;
+  const results = [];
+  const waiting = parts.map((part, index) => ({ ...part, index }));
+  const worker = async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      const { index, part, seconds } = next;
+      results[index] = await runSceneCheck({ ...input, mode: 'part', part, seconds, stations: input.stations.filter((station) => station.folder === part) }, options);
+      if (results[index].problems.length) waiting.length = 0; // one reason is enough to try again
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(SIDE_BY_SIDE, parts.length) }, worker));
+  const done = results.filter(Boolean);
+  const problems = done.flatMap((result) => result.problems);
+  const touched = new Set(done.flatMap((result) => result.touched ?? []));
+  if (!problems.length && !done.some((result) => result.changed)) problems.push('Nothing in the 3D view changed: the edit has no visible effect on the chosen part');
+  return {
+    problems,
+    also: [...new Set(done.flatMap((result) => result.also ?? []))],
+    untouched: several > 1 ? Array.from({ length: several }, (_, index) => index).filter((index) => !touched.has(index)) : [],
+    changed: done.reduce((sum, result) => sum + (result.changed ?? 0), 0),
+    shape: done.some((result) => result.shape),
+    ms: Math.max(0, ...done.map((result) => result.ms ?? 0)),
+  };
+}
+
 export function runSceneCheck(input, { onStart = () => {}, read = [REPO], timeoutMs = input.mode === 'replace' ? REPLACE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
+  if (input.parts) return checkParts(input, { onStart, read, timeoutMs });
   return new Promise((resolve, reject) => {
     const args = [
       '--no-warnings',
