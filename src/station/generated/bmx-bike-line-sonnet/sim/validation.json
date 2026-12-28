@@ -1,0 +1,795 @@
+{
+  "ok": true,
+  "problems": [],
+  "warnings": [],
+  "runs": {
+    "seed A": {
+      "finished": true,
+      "makespan": 31067.2094,
+      "released": 160,
+      "exited": 160,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 18.5404,
+      "taktSeconds": 185.6082,
+      "steadyPerHour": 19.3957,
+      "leadTime": {
+        "mean": 3330.1113,
+        "min": 1555.5024,
+        "max": 4199.094
+      },
+      "wip": {
+        "mean": 17.1505,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 5,
+          "fullSeconds": 21803.8802
+        },
+        "belt-2": {
+          "maxUnits": 5,
+          "fullSeconds": 21287.1203
+        },
+        "belt-3": {
+          "maxUnits": 3,
+          "fullSeconds": 0
+        },
+        "belt-4": {
+          "maxUnits": 4,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "bmx-bike-line-cutting": {
+          "units": 160,
+          "busy": 14400,
+          "starved": 0,
+          "blocked": 11277.7139,
+          "down": 2085.6725,
+          "breakdowns": 3,
+          "utilisation": 0.4635
+        },
+        "bmx-bike-line-welding": {
+          "units": 160,
+          "busy": 24000,
+          "starved": 703.1261,
+          "blocked": 3254.0278,
+          "down": 2004.8231,
+          "breakdowns": 10,
+          "utilisation": 0.7725
+        },
+        "bmx-bike-line-painting": {
+          "units": 160,
+          "busy": 28800,
+          "starved": 947.3013,
+          "blocked": 0,
+          "down": 536.0851,
+          "breakdowns": 3,
+          "utilisation": 0.927
+        },
+        "bmx-bike-line-assembly": {
+          "units": 160,
+          "busy": 24000,
+          "starved": 6103.7556,
+          "blocked": 19.9999,
+          "down": 1687.5179,
+          "breakdowns": 7,
+          "utilisation": 0.7725
+        },
+        "bmx-bike-line-testing": {
+          "units": 160,
+          "busy": 19389.1652,
+          "starved": 11678.0442,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.6241
+        }
+      },
+      "bottleneck": "bmx-bike-line-painting",
+      "bottleneckKind": "station"
+    },
+    "seed A again": {
+      "finished": true,
+      "makespan": 31067.2094,
+      "released": 160,
+      "exited": 160,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 18.5404,
+      "taktSeconds": 185.6082,
+      "steadyPerHour": 19.3957,
+      "leadTime": {
+        "mean": 3330.1113,
+        "min": 1555.5024,
+        "max": 4199.094
+      },
+      "wip": {
+        "mean": 17.1505,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 5,
+          "fullSeconds": 21803.8802
+        },
+        "belt-2": {
+          "maxUnits": 5,
+          "fullSeconds": 21287.1203
+        },
+        "belt-3": {
+          "maxUnits": 3,
+          "fullSeconds": 0
+        },
+        "belt-4": {
+          "maxUnits": 4,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "bmx-bike-line-cutting": {
+          "units": 160,
+          "busy": 14400,
+          "starved": 0,
+          "blocked": 11277.7139,
+          "down": 2085.6725,
+          "breakdowns": 3,
+          "utilisation": 0.4635
+        },
+        "bmx-bike-line-welding": {
+          "units": 160,
+          "busy": 24000,
+          "starved": 703.1261,
+          "blocked": 3254.0278,
+          "down": 2004.8231,
+          "breakdowns": 10,
+          "utilisation": 0.7725
+        },
+        "bmx-bike-line-painting": {
+          "units": 160,
+          "busy": 28800,
+          "starved": 947.3013,
+          "blocked": 0,
+          "down": 536.0851,
+          "breakdowns": 3,
+          "utilisation": 0.927
+        },
+        "bmx-bike-line-assembly": {
+          "units": 160,
+          "busy": 24000,
+          "starved": 6103.7556,
+          "blocked": 19.9999,
+          "down": 1687.5179,
+          "breakdowns": 7,
+          "utilisation": 0.7725
+        },
+        "bmx-bike-line-testing": {
+          "units": 160,
+          "busy": 19389.1652,
+          "starved": 11678.0442,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.6241
+        }
+      },
+      "bottleneck": "bmx-bike-line-painting",
+      "bottleneckKind": "station"
+    },
+    "seed B": {
+      "finished": true,
+      "makespan": 31936.2621,
+      "released": 160,
+      "exited": 160,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 18.0359,
+      "taktSeconds": 191.0754,
+      "steadyPerHour": 18.8407,
+      "leadTime": {
+        "mean": 3799.0564,
+        "min": 1555.2725,
+        "max": 5011.0092
+      },
+      "wip": {
+        "mean": 19.0332,
+        "max": 26
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 5,
+          "fullSeconds": 26543.4773
+        },
+        "belt-2": {
+          "maxUnits": 5,
+          "fullSeconds": 25573.0509
+        },
+        "belt-3": {
+          "maxUnits": 5,
+          "fullSeconds": 1446.3419
+        },
+        "belt-4": {
+          "maxUnits": 5,
+          "fullSeconds": 65.1304
+        }
+      },
+      "stations": {
+        "bmx-bike-line-cutting": {
+          "units": 160,
+          "busy": 14400,
+          "starved": 0,
+          "blocked": 14029.8176,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.4509
+        },
+        "bmx-bike-line-welding": {
+          "units": 160,
+          "busy": 24000,
+          "starved": 378.8333,
+          "blocked": 5259.1849,
+          "down": 913.0374,
+          "breakdowns": 12,
+          "utilisation": 0.7515
+        },
+        "bmx-bike-line-painting": {
+          "units": 160,
+          "busy": 28800,
+          "starved": 648.745,
+          "blocked": 955.6753,
+          "down": 621.4006,
+          "breakdowns": 5,
+          "utilisation": 0.9018
+        },
+        "bmx-bike-line-assembly": {
+          "units": 160,
+          "busy": 24000,
+          "starved": 4252.2097,
+          "blocked": 26.6665,
+          "down": 4601.7953,
+          "breakdowns": 10,
+          "utilisation": 0.7515
+        },
+        "bmx-bike-line-testing": {
+          "units": 160,
+          "busy": 19418.3892,
+          "starved": 11820.5389,
+          "blocked": 0,
+          "down": 697.334,
+          "breakdowns": 4,
+          "utilisation": 0.608
+        }
+      },
+      "bottleneck": "bmx-bike-line-painting",
+      "bottleneckKind": "station"
+    },
+    "nominal": {
+      "finished": true,
+      "makespan": 30174.2333,
+      "released": 160,
+      "exited": 160,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 19.0891,
+      "taktSeconds": 180,
+      "steadyPerHour": 20,
+      "leadTime": {
+        "mean": 3318.2489,
+        "min": 1554.2333,
+        "max": 3483.7333
+      },
+      "wip": {
+        "mean": 17.5951,
+        "max": 20
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 5,
+          "fullSeconds": 25846.9999
+        },
+        "belt-2": {
+          "maxUnits": 5,
+          "fullSeconds": 24400.0002
+        },
+        "belt-3": {
+          "maxUnits": 1,
+          "fullSeconds": 0
+        },
+        "belt-4": {
+          "maxUnits": 1,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "bmx-bike-line-cutting": {
+          "units": 160,
+          "busy": 14400,
+          "starved": 0,
+          "blocked": 12470.5,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.4772
+        },
+        "bmx-bike-line-welding": {
+          "units": 160,
+          "busy": 24000,
+          "starved": 378.8333,
+          "blocked": 3931.6667,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.7954
+        },
+        "bmx-bike-line-painting": {
+          "units": 160,
+          "busy": 28800,
+          "starved": 590.5,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.9545
+        },
+        "bmx-bike-line-assembly": {
+          "units": 160,
+          "busy": 24000,
+          "starved": 6021.9,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.7954
+        },
+        "bmx-bike-line-testing": {
+          "units": 160,
+          "busy": 19200,
+          "starved": 10974.2333,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.6363
+        }
+      },
+      "bottleneck": "bmx-bike-line-painting",
+      "bottleneckKind": "station"
+    },
+    "shift": {
+      "finished": true,
+      "makespan": 28800,
+      "released": 157,
+      "exited": 138,
+      "rejected": 0,
+      "inProcess": 19,
+      "throughputPerHour": 17.25,
+      "taktSeconds": 198.7288,
+      "steadyPerHour": 18.1151,
+      "leadTime": {
+        "mean": 3491.5104,
+        "min": 1555.5024,
+        "max": 5482.4559
+      },
+      "wip": {
+        "mean": 17.8641,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 5,
+          "fullSeconds": 22658.1606
+        },
+        "belt-2": {
+          "maxUnits": 5,
+          "fullSeconds": 20704.964
+        },
+        "belt-3": {
+          "maxUnits": 3,
+          "fullSeconds": 0
+        },
+        "belt-4": {
+          "maxUnits": 4,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "bmx-bike-line-cutting": {
+          "units": 156,
+          "busy": 14046.7,
+          "starved": 0,
+          "blocked": 12591.0758,
+          "down": 2085.6725,
+          "breakdowns": 3,
+          "utilisation": 0.4877
+        },
+        "bmx-bike-line-welding": {
+          "units": 148,
+          "busy": 22353.6667,
+          "starved": 524.1261,
+          "blocked": 4007.9185,
+          "down": 2004.8231,
+          "breakdowns": 10,
+          "utilisation": 0.7762
+        },
+        "bmx-bike-line-painting": {
+          "units": 142,
+          "busy": 25568,
+          "starved": 947.3013,
+          "blocked": 0,
+          "down": 536.0851,
+          "breakdowns": 3,
+          "utilisation": 0.8878
+        },
+        "bmx-bike-line-assembly": {
+          "units": 138,
+          "busy": 20852.5,
+          "starved": 5753.4335,
+          "blocked": 13.3332,
+          "down": 1598.7207,
+          "breakdowns": 6,
+          "utilisation": 0.724
+        },
+        "bmx-bike-line-testing": {
+          "units": 138,
+          "busy": 16729.0003,
+          "starved": 12052.3438,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.5809
+        }
+      },
+      "bottleneck": "bmx-bike-line-painting",
+      "bottleneckKind": "station"
+    },
+    "deterministic": {
+      "finished": true,
+      "makespan": 28800,
+      "released": 157,
+      "exited": 138,
+      "rejected": 0,
+      "inProcess": 19,
+      "throughputPerHour": 17.25,
+      "taktSeconds": 198.4927,
+      "steadyPerHour": 18.1367,
+      "leadTime": {
+        "mean": 3678.9666,
+        "min": 1555.5666,
+        "max": 5834.5666
+      },
+      "wip": {
+        "mean": 18.8148,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 5,
+          "fullSeconds": 26341.4998
+        },
+        "belt-2": {
+          "maxUnits": 5,
+          "fullSeconds": 23202.8338
+        },
+        "belt-3": {
+          "maxUnits": 3,
+          "fullSeconds": 0
+        },
+        "belt-4": {
+          "maxUnits": 4,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "bmx-bike-line-cutting": {
+          "units": 156,
+          "busy": 14130,
+          "starved": 0,
+          "blocked": 14550,
+          "down": 120,
+          "breakdowns": 1,
+          "utilisation": 0.4906
+        },
+        "bmx-bike-line-welding": {
+          "units": 148,
+          "busy": 22359.3333,
+          "starved": 198.8333,
+          "blocked": 5472.9445,
+          "down": 1200,
+          "breakdowns": 7,
+          "utilisation": 0.7764
+        },
+        "bmx-bike-line-painting": {
+          "units": 142,
+          "busy": 25732,
+          "starved": 590.5,
+          "blocked": 0,
+          "down": 840,
+          "breakdowns": 3,
+          "utilisation": 0.8935
+        },
+        "bmx-bike-line-assembly": {
+          "units": 138,
+          "busy": 20710,
+          "starved": 6641.4001,
+          "blocked": 21.3332,
+          "down": 2520,
+          "breakdowns": 9,
+          "utilisation": 0.7191
+        },
+        "bmx-bike-line-testing": {
+          "units": 138,
+          "busy": 16744,
+          "starved": 9840.6333,
+          "blocked": 0,
+          "down": 420,
+          "breakdowns": 2,
+          "utilisation": 0.5814
+        }
+      },
+      "bottleneck": "bmx-bike-line-painting",
+      "bottleneckKind": "station"
+    },
+    "deterministic, seed B": {
+      "finished": true,
+      "makespan": 28800,
+      "released": 157,
+      "exited": 138,
+      "rejected": 0,
+      "inProcess": 19,
+      "throughputPerHour": 17.25,
+      "taktSeconds": 198.4927,
+      "steadyPerHour": 18.1367,
+      "leadTime": {
+        "mean": 3678.9666,
+        "min": 1555.5666,
+        "max": 5834.5666
+      },
+      "wip": {
+        "mean": 18.8148,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 5,
+          "fullSeconds": 26341.4998
+        },
+        "belt-2": {
+          "maxUnits": 5,
+          "fullSeconds": 23202.8338
+        },
+        "belt-3": {
+          "maxUnits": 3,
+          "fullSeconds": 0
+        },
+        "belt-4": {
+          "maxUnits": 4,
+          "fullSeconds": 0
+        }
+      },
+      "stations": {
+        "bmx-bike-line-cutting": {
+          "units": 156,
+          "busy": 14130,
+          "starved": 0,
+          "blocked": 14550,
+          "down": 120,
+          "breakdowns": 1,
+          "utilisation": 0.4906
+        },
+        "bmx-bike-line-welding": {
+          "units": 148,
+          "busy": 22359.3333,
+          "starved": 198.8333,
+          "blocked": 5472.9445,
+          "down": 1200,
+          "breakdowns": 7,
+          "utilisation": 0.7764
+        },
+        "bmx-bike-line-painting": {
+          "units": 142,
+          "busy": 25732,
+          "starved": 590.5,
+          "blocked": 0,
+          "down": 840,
+          "breakdowns": 3,
+          "utilisation": 0.8935
+        },
+        "bmx-bike-line-assembly": {
+          "units": 138,
+          "busy": 20710,
+          "starved": 6641.4001,
+          "blocked": 21.3332,
+          "down": 2520,
+          "breakdowns": 9,
+          "utilisation": 0.7191
+        },
+        "bmx-bike-line-testing": {
+          "units": 138,
+          "busy": 16744,
+          "starved": 9840.6333,
+          "blocked": 0,
+          "down": 420,
+          "breakdowns": 2,
+          "utilisation": 0.5814
+        }
+      },
+      "bottleneck": "bmx-bike-line-painting",
+      "bottleneckKind": "station"
+    }
+  },
+  "conformance": [
+    {
+      "measure": "makespan (s)",
+      "simpy": 30174.233,
+      "twin": 30176.5,
+      "difference": 2.267,
+      "allowed": 603.485,
+      "ok": true
+    },
+    {
+      "measure": "units out",
+      "simpy": 160,
+      "twin": 160,
+      "difference": 0,
+      "allowed": 0,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Tube cutting: first unit taken (s)",
+      "simpy": 0,
+      "twin": 0,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Tube cutting: intake (s, mean)",
+      "simpy": 6.7,
+      "twin": 6.7,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Tube cutting: work (s, mean)",
+      "simpy": 78.6,
+      "twin": 78.6,
+      "difference": 0,
+      "allowed": 1.572,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Tube cutting: output (s, mean)",
+      "simpy": 4.7,
+      "twin": 4.7,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Frame welding: first unit taken (s)",
+      "simpy": 108.833,
+      "twin": 109,
+      "difference": 0.167,
+      "allowed": 2.177,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Frame welding: intake (s, mean)",
+      "simpy": 14,
+      "twin": 14,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Frame welding: work (s, mean)",
+      "simpy": 419,
+      "twin": 419,
+      "difference": 0,
+      "allowed": 8.38,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Frame welding: output (s, mean)",
+      "simpy": 17,
+      "twin": 17,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Painting: first unit taken (s)",
+      "simpy": 590.5,
+      "twin": 591,
+      "difference": 0.5,
+      "allowed": 11.81,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Painting: intake (s, mean)",
+      "simpy": 8,
+      "twin": 8.003,
+      "difference": 0.003,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Painting: work (s, mean)",
+      "simpy": 164,
+      "twin": 164,
+      "difference": 0,
+      "allowed": 3.28,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Painting: output (s, mean)",
+      "simpy": 8,
+      "twin": 8.003,
+      "difference": 0.003,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST4 Parts assembly: first unit taken (s)",
+      "simpy": 801.9,
+      "twin": 802.5,
+      "difference": 0.6,
+      "allowed": 16.038,
+      "ok": true
+    },
+    {
+      "measure": "ST4 Parts assembly: intake (s, mean)",
+      "simpy": 10,
+      "twin": 10,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST4 Parts assembly: work (s, mean)",
+      "simpy": 570,
+      "twin": 570,
+      "difference": 0,
+      "allowed": 11.4,
+      "ok": true
+    },
+    {
+      "measure": "ST4 Parts assembly: output (s, mean)",
+      "simpy": 20,
+      "twin": 20,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST5 Brake testing: first unit taken (s)",
+      "simpy": 1434.233,
+      "twin": 1435,
+      "difference": 0.767,
+      "allowed": 28.685,
+      "ok": true
+    },
+    {
+      "measure": "ST5 Brake testing: intake (s, mean)",
+      "simpy": 6,
+      "twin": 6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST5 Brake testing: work (s, mean)",
+      "simpy": 88,
+      "twin": 88,
+      "difference": 0,
+      "allowed": 1.76,
+      "ok": true
+    },
+    {
+      "measure": "ST5 Brake testing: output (s, mean)",
+      "simpy": 26,
+      "twin": 26,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    }
+  ],
+  "round": 1
+}

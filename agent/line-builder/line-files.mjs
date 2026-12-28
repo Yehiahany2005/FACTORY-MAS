@@ -37,7 +37,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path';
 import { layoutLine } from '../../src/station/kit/LineLayout.js';
 import { trapezoidDuration } from '../../src/station/kit/Motion.js';
-import { bufferAfter, fitsOn, footprintBox, layoutOptions, layoutStations } from '../../src/spec/validateLineSpec.js';
+import { joinAfter, joinAt } from '../../src/spec/lineJoins.js';
+import { bufferAfter, footprintBox, layoutOptions, layoutStations } from '../../src/spec/validateLineSpec.js';
 
 /** The belt's acceleration ramp (s), as ProductionLine's default. */
 const BELT_RAMP = 0.3;
@@ -81,6 +82,9 @@ export function cycleSeconds(spec) {
   return total > 0 ? total : null;
 }
 
+/** The seconds between units its 3D run is accepted at (the unitInterval check), or 0. */
+const shownInterval = (spec) => spec?.acceptance?.find((entry) => entry.check?.kind === 'unitInterval')?.check.target ?? 0;
+
 const round = (value, digits = 3) => Number(value.toFixed(digits));
 
 /** The layout of the line, as the line will run it (the same layoutLine() the kit's ProductionLine calls). */
@@ -88,10 +92,10 @@ export function lineLayout(lineSpec, stationSpecs) {
   return layoutLine(layoutStations(lineSpec, stationSpecs), layoutOptions(lineSpec));
 }
 
-/** The places on belt `index`: what fits on its length, or fewer when the line spec says so. */
-function capacityOf(lineSpec, index, length) {
-  const fits = fitsOn(length, lineSpec.belt.pitch);
-  return Math.min(fits, bufferAfter(lineSpec, lineSpec.stations[index].id)?.capacity ?? fits);
+/** Seconds from one station to the next with nothing in the way: a belt's own ramp included, as ProductionLine's. */
+function rideSeconds(lineSpec, index, length) {
+  const { kind, travelSeconds } = joinAt(lineSpec, index, length);
+  return kind === 'belt' ? trapezoidDuration(length, lineSpec.belt.speed, BELT_RAMP) : travelSeconds;
 }
 
 /**
@@ -109,6 +113,12 @@ export function stationPace(built, spec) {
     if (mine.every((step) => step.factor === mine[0].factor)) return mine[0].factor === 1 ? [] : [{ state, factor: mine[0].factor }];
     return mine.filter((step) => step.factor !== 1);
   });
+}
+
+/** A join that is not a belt, for line.json: { kind, rideSeconds, spacingSeconds }; nothing for a belt. */
+function joinData(lineSpec, index, length) {
+  const { kind, travelSeconds, spacingSeconds } = joinAt(lineSpec, index, length);
+  return kind === 'belt' ? {} : { kind, rideSeconds: round(travelSeconds, 4), spacingSeconds: round(spacingSeconds, 4) };
 }
 
 /**
@@ -142,8 +152,10 @@ export function lineData(lineSpec, stationSpecs, { slug = null } = {}) {
       from: lineSpec.stations[i].id,
       to: lineSpec.stations[i + 1].id,
       length: round(join.travel.length),
-      capacity: capacityOf(lineSpec, i, join.travel.length),
-      travelSeconds: round(trapezoidDuration(join.travel.length, belt.speed, BELT_RAMP), 2),
+      capacity: joinAt(lineSpec, i, join.travel.length).places,
+      travelSeconds: round(rideSeconds(lineSpec, i, join.travel.length), 2),
+      // Only where no belt stands: what does, and its numbers for the simulation.
+      ...joinData(lineSpec, i, join.travel.length),
     })),
     bounds: layout.bounds ? Object.fromEntries(Object.entries(layout.bounds).map(([key, value]) => [key, round(value)])) : null,
     problems: layout.problems,
@@ -154,18 +166,24 @@ export function lineData(lineSpec, stationSpecs, { slug = null } = {}) {
 /**
  * How long the whole run may take, in simulated seconds, before the line check says it doesn't
  * finish: the first unit through every station and belt, then the rest at the slowest station's
- * pace, with half as much again for slack, plus 30 s.
+ * pace, with half as much again for slack, plus 30 s. After a station that packs N units into one
+ * (`packs`) there are N times fewer. The pace is the slower of what the station promises and what
+ * its 3D run is accepted at: two booths side by side may still show one unit at a time.
  */
 export function expectedRunSeconds(lineSpec, stationSpecs) {
-  const cycles = lineSpec.stations.map((entry) => cycleSeconds(stationSpecs[entry.id]) ?? 30);
+  const cycles = lineSpec.stations.map((entry) => Math.max(cycleSeconds(stationSpecs[entry.id]) ?? 30, shownInterval(stationSpecs[entry.id])));
   let travel;
   try {
-    travel = lineLayout(lineSpec, stationSpecs).joins.reduce((sum, join) => sum + trapezoidDuration(join.travel.length, lineSpec.belt.speed, BELT_RAMP), 0);
+    travel = lineLayout(lineSpec, stationSpecs).joins.reduce((sum, join, i) => sum + rideSeconds(lineSpec, i, join.travel.length), 0);
   } catch {
     travel = lineSpec.stations.length * 10;
   }
   const first = cycles.reduce((sum, value) => sum + value, 0) + travel;
-  const rest = (Math.max(1, lineSpec.runSize) - 1) * Math.max(...cycles);
+  let units = Math.max(1, lineSpec.runSize);
+  const rest = Math.max(...lineSpec.stations.map((entry, i) => {
+    units = Math.ceil(units / (entry.packs ?? 1));
+    return (units - 1) * cycles[i];
+  }));
   return Math.ceil(((first + rest) * 1.5 + 30) / 10) * 10;
 }
 
@@ -173,6 +191,15 @@ export function expectedRunSeconds(lineSpec, stationSpecs) {
 const capacitiesOf = (lineSpec) => {
   const own = lineSpec.stations.slice(0, -1).map((station) => bufferAfter(lineSpec, station.id)?.capacity ?? null);
   return own.some((capacity) => capacity !== null) ? own : null;
+};
+
+/** The joins that are not belts, one entry per place between two stations, or null when all are belts. */
+const joinsOf = (lineSpec) => {
+  const own = lineSpec.stations.slice(0, -1).map((station) => {
+    const { after: _after, ...join } = joinAfter(lineSpec, station.id) ?? { kind: 'belt' };
+    return join.kind === 'belt' ? null : join;
+  });
+  return own.some(Boolean) ? own : null;
 };
 
 const js = (value) => JSON.stringify(value);
@@ -250,7 +277,7 @@ ${entries.join('\n')}
       layout: ${js(layout)},
       product: { create: product.createProduct, stage: ${js(lineSpec.stations[0].takes)} },
       runSize: ${js(lineSpec.runSize)},
-${beltSource({ ...lineSpec.belt, capacities: capacitiesOf(lineSpec) })}
+${beltSource({ ...lineSpec.belt, capacities: capacitiesOf(lineSpec) })}${joinsOf(lineSpec) ? `\n      joins: ${js(joinsOf(lineSpec))},` : ''}
       links: ${js(lineSpec.stations.slice(1).map((station, i) => ({ from: lineSpec.stations[i].code, to: station.code })))},
     });
     return lineRuntime(line, { cameraManager, controls });

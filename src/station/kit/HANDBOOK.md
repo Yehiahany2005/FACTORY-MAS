@@ -203,6 +203,8 @@ Anything else `three` offers is fine too (rule 1): `THREE.TorusGeometry` for a r
 
 `new StepSequencer({ plan, onStepStart })`, then `queue(state, label, duration, status = {}, { onStart, onUpdate, onEnd })`, `advance(seconds)` and `clear()`. Section 6 explains it in full. It also has `now` (its own clock, exact within a frame) and a `stretch` hook: both belong to the simulation's log player (section 14.1), never set them yourself.
 
+`sequencersOf(cycle)` lists a cycle's sequencers: `cycle.sequencers` when the station has several machines side by side (section 14.3), else its one `cycle.sequencer`. The kit, the checks and the simulation use it; a station doesn't need it.
+
 ### `Robots.js`: robots
 
 `createScaraRobot({ materials, position, links = [0.55, 0.5], armHeight = 1.45, maxGap = 0.26, name = 'ScaraRobot' })`: a four-axis SCARA standing at `position` (base on the floor). Reach is a ring around it, from `|l1 − l2|` to `l1 + l2` metres. Add `robot.root` to the station root.
@@ -272,11 +274,41 @@ Plain maths (no three.js objects), used by `Line.js`. Each station is given by i
 
 `createLineConveyor({ materials, path, beltHeight, width = 0.4, name = 'LineConveyor' })`: a flat belt conveyor along a `LinePath`, straight pieces and curves, with side rails, legs and end rollers; the belt top at `beltHeight`. Returns `{ root, advance(distance) }`; `advance` scrolls the straight belts by the distance moved this frame. Products ride loose on it and turn with its curves. A station may use it for its own straight belt too: `createLineConveyor({ materials, path: new LinePath([{ kind: 'line', from: [start, 0], to: [end, 0] }]), beltHeight, width })` (the example line's press does).
 
+### `LineJoins.js`: what joins two stations when it isn't the belt
+
+Used by `Line.js` only; a station never calls these. A line spec says for each place between two stations what stands there (its `joins`): the line's belt (when it says nothing), `rollers` (a roller conveyor with its own height, width, pitch and speed), `overhead` (a rail overhead with a hook for each product, which hangs from it), `carried` (a shuttle that takes one product at a time across) or `direct` (nothing: the product stays where the first station left it until the next one takes it).
+
+| Export | Use |
+|---|---|
+| `createLineRollers({ materials, path, height, width, name })` | A roller conveyor along a `LinePath`, its top at `height`. Returns `{ root, advance(distance) }`. |
+| `createLineOverhead({ materials, path, height = 1.8, width, name })` | The overhead rail along a `LinePath`, on posts beside it, with a hook for each product. Returns `{ root, advance(), hang(place, product, heading), hide(from) }`. The hook holds a product at `product.data.hook`, a point in the product's own frame (its origin when it says none). |
+| `createLineShuttle({ materials, path, width, length = 1, name })` | A low transfer car on two floor rails along a `LinePath`. Returns `{ root, reach, set(s, height) }`: `s` is how far along the path its deck's middle stands (kept within `reach`), `height` the deck's top. |
+
+### `Overhead.js`: products that hang
+
+One overhead hook conveyor for a whole line: the same rail height in every station and between them. A station draws its own piece of rail and its own hook; it shows the hook when it takes a product and hides it as it hands the product on, and nobody sees the change because the hooks are the same.
+
+| Export | Use |
+|---|---|
+| `OVERHEAD` | `{ railY: 2.3, hookY: 1.8 }`: the beam's middle and the height the held point travels at. |
+| `railPath(corners, radius)` | A way for a rail or a carrier through `[[x, z], …]`, corners rounded: `{ length, points, pointAt(s) → { x, z, heading } }`. A bench beside the main rail gets a siding this way. |
+| `createOverheadRail({ materials, paths, posts, name })` | The I-beams along `paths`, and posts `[{ x, z, side }]`: a column `side` metres beside the rail with an arm over it. |
+| `createCarrier({ materials, name })` | Trolley, chain hoist and J-hook: `{ root, set({ x, z, heading, hookY, sway, turn }) }`. The chain always reaches from the trolley to the hook. To let go: lower `hookY` by 0.045, `sway` 0.056 sideways, then up; to take hold, the same backwards. |
+
+### `Timeline.js`: things that move at the same time
+
+A `StepSequencer` does one thing after another. Where two machines work at once (one arm fetches the next part while another tightens the last one), write the whole unit on one clock instead of adding waits.
+
+| Export | Use |
+|---|---|
+| `Timeline` | `new Timeline()`: `.robot(robot, start)` and `.value(start, apply)` give a channel; `channel.to(from, until, target)` moves it between two seconds, `.at(t, fn)` runs once, `.each(fn)` every frame. |
+| `queueTimeline(cycle, timeline, steps)` | Queues it as steps `[{ state, label, until, status }]`, each ending at second `until`, so the state, label and panel keep working. |
+
 ### `Line.js`: a whole line
 
 | Export | Use |
 |---|---|
-| `ProductionLine` | `new ProductionLine({ scene, renderer, name, stations, layout, product, runSize = 8, belt = {} })`: the line built from its stations' own classes. `belt`: `{ width, speed, pitch, looks: { belt, frame } }` (`looks`: optional colours of the belts between stations). `stations`: `[{ id, name, Station, ports: { input: { at, edge }, output: { at, edge } }, footprint: { center, size } }]` in flow order; `layout`: the options of `layoutLine`; `product`: `{ create({ stage, serial }), stage }`, how the first station's products are made and at which stage; `belt`: `{ width = 0.4, speed = 0.3, pitch = 0.5, ramp = 0.3 }`, `pitch` being the belt length one product needs. It places the stations, joins them with `createLineConveyor`, and connects the ports: products released at the first station (`runSize` per run), each belt a queue (products stop `pitch` behind the one ahead; the first waits at the end until the next station takes it; a full belt holds the station before it). `problems` lists what can't be built (a bad layout, belts at different heights); `buffers` gives each belt's `{ from, to, length, capacity, travelSeconds }` for the simulation model; `status` has `state`, `step` (the latest step of any station), `released`, `runSize`, `completed`, `rejected` (each station's `rejects` counter, or `rejected` if it has none), `inProcess`, `belts` and `station1`, `station2`…; the line root's `userData.stationBounds` is the floor it covers. Interface: `show`, `hide`, `start`, `reset`, `setSpeed`, `update`, `onUpdate`. |
+| `ProductionLine` | `new ProductionLine({ scene, renderer, name, stations, layout, product, runSize = 8, belt = {} })`: the line built from its stations' own classes. `belt`: `{ width, speed, pitch, looks: { belt, frame } }` (`looks`: optional colours of the belts between stations). `stations`: `[{ id, name, Station, ports: { input: { at, edge }, output: { at, edge } }, footprint: { center, size } }]` in flow order; `layout`: the options of `layoutLine`; `product`: `{ create({ stage, serial }), stage }`, how the first station's products are made and at which stage; `belt`: `{ width = 0.4, speed = 0.3, pitch = 0.5, ramp = 0.3 }`, `pitch` being the belt length one product needs; `joins`: one entry per place between two stations, `null` for that belt, else `{ kind: 'rollers' \| 'overhead' \| 'direct' \| 'carried', height, width, speed, pitch }` (`LineJoins.js`). It places the stations, joins them with `createLineConveyor`, and connects the ports: products released at the first station (`runSize` per run), each belt a queue (products stop `pitch` behind the one ahead; the first waits at the end until the next station takes it; a full belt holds the station before it). `jumps` gives, for each hand-over, how far (m) the next station set a product from where it stood: anything over a few centimetres is a product that jumps in front of the viewer. `problems` lists what can't be built (a bad layout, belts at different heights); `buffers` gives each belt's `{ from, to, length, capacity, travelSeconds }` for the simulation model; `status` has `state`, `step` (the latest step of any station), `released`, `runSize`, `completed`, `rejected` (each station's `rejects` counter, or `rejected` if it has none), `merged` (each station's `merged` counter: units packed into others), `inProcess`, `belts` and `station1`, `station2`…; the line root's `userData.stationBounds` is the floor it covers. Interface: `show`, `hide`, `start`, `reset`, `setSpeed`, `update`, `onUpdate`. |
 | `lineRuntime(line, { cameraManager, controls })` | Wraps a `ProductionLine` as the runtime a manifest's `create()` returns. Its `stationCount` gives the automatic checks a station's triangle budget for each station, and `npm run verify` on a line also checks that it finishes its whole run within `--run` seconds (`lineRun`). |
 | `lineFields(stationNames)` | The status read-out of a line for the manifest's `fields`: the line's state and latest step, one row per station, the belts, units in process, completed and rejected. |
 | `LINE_STATES` | `IDLE`, `RUNNING`, `FINISHED` (every unit of the run has left the line or was rejected). |
@@ -820,12 +852,15 @@ The cycle keeps `this.ports`, made once in its constructor with `standAlonePorts
 - **In:** `plan()` asks `this.ports.input.take()` for the next product. `null` means none is there yet: queue a short wait step (≈ 0.5 s, state `WAITING`, label `this.ports.input.waiting`) and return; `plan()` asks again after it. A product comes as `{ root, serial, stage, data, dispose() }`. In the first step of its work, attach it to the station at the input point: `root.attach(product.root)`, `product.root.position.set(...inputAt)`, `product.root.rotation.set(0, 0, 0)`, and add it to the cycle's set.
 - **Out:** when the work is done and the product stands at the output point, keep it as finished. Next time `plan()` runs, hand it on first: if `this.ports.output.ready()` is false, queue a short hold step (state `HOLDING`) and return; otherwise a zero-length step whose `onEnd` removes it from the cycle's set, calls `this.ports.output.put(product)` and counts it (`completed`). **After `put` the product is no longer yours:** never move or dispose it again.
 - **Rejects:** a product your station keeps back (a reject bin, a scrap chute) never reaches `put`. Count it in `this.status.rejects`, and dispose it once it is out of sight (`product.dispose()`). The line adds up every station's `rejects`: a product neither put nor counted stays "in process", and the line's run never finishes.
+- **Packing several into one:** a station that takes N products and hands on one (4 cars in a carton) adds N - 1 to `this.status.merged` when it hands that one on, and disposes the products it took once they are out of sight. They are not rejects: never count them in `rejects`. The line spec's `packs` for the station is N.
 - **Who decides a reject:** when `product.data.reject` is a boolean, follow it: `true` takes the reject path, `false` the good path. A line playing a SimPy run sets it on every product before your station takes it, so the 3D line rejects exactly the units the simulation did. Only when it is not set does your station use its own rule (a share of the serials, a measured value). Decide once, when the product is taken.
 - **The simulation drives your steps from outside** (`src/sim/`): when a line plays a SimPy run, the kit stretches your steps so each phase ends when the log says, holds your ports until the log's time, and during a breakdown pauses your sequencer, sets `status.state` to `DOWN` and the stack light to `alarm`. Nothing to write for it: keep every motion a function of the step's progress, queue the steps of a product's work together when you take it, and give each step the state its spec step has (the state tells the kit the step's phase).
 - **`reset()`** disposes the products still in the station (`product.dispose()`), forgets the finished one and calls `this.ports.reset?.()`.
 - **Alone**, `standAlonePorts` makes a new product for every `take()` (with `make(serial)`) and disposes every product it is given: the station looks as it always did. **In a line**, the line replaces both ports after building the station.
 
 **The ports' points come from the spec:** `layout.ports.input.at` and `layout.ports.output.at` (on the belt), `…edge` (where the belt leaves the footprint). The line lays the stations out from those numbers and the footprint, so build them exactly: the belt runs along `z = 0` from the input edge to the output edge, at the spec's belt height, and a product's origin sits on the belt (its underside's middle, unless the spec's product frame says otherwise).
+
+**Nothing may jump at a hand-over.** The line brings a product exactly to `input.at` and leaves it there until you take it; you put it on the line exactly at `output.at`. So take it where it stands and move it from there: never set it somewhere else (another place on the belt, another height, another way round). The line check measures it.
 
 ### 14.2 The line's product
 
@@ -837,7 +872,21 @@ In a line, the product is written once, in the line's `product/` folder (`src/st
 
 **`PRODUCT.md`** sits beside `index.js` and is what you read instead of the product's code: what the product is and its frame, the names of its parts, a `## Stages` list (one item per stage, in order, starting `` - `stage`: ``) and a `## Exports` list (one item per export of `index.js`, starting `` - `name` ``). A test keeps both lists equal to the code (`src/station/product.test.js`), and the stages equal to the line spec's. The example line's is `src/station/examples/line-demo/product/PRODUCT.md`.
 
-### 14.3 The example line
+### 14.3 Several machines side by side, and products that wait together
+
+**Two machines that work at the same time** (two paint booths, three ovens) need one `StepSequencer` each: with one, they would take turns. Then:
+
+- Write a small class for one machine, with its own `sequencer`, its own product and its own `plan()` (take, work, hand on, as in 14.1), and make one for each. The cycle's `update` advances every sequencer.
+- The cycle keeps `this.sequencers = [machine1.sequencer, machine2.sequencer]`, and `this.sequencer` as the first of them.
+- The status shows each machine by itself: `machine1_state`, `machine1_step`, `machine1_completed`, `machine2_state`…, beside the station's own `state`, `step` and `completed` (the sum). The checks judge "per unit" rules machine by machine.
+- What the machines share (a diverter, the way in, the way out, the output port) only one may use at a time: keep who has it, and let the other queue a short wait step until it is free. Take a product only when the way in is free.
+- The spec's time between units is one machine's time ÷ the number of machines.
+
+**A station that collects several products before it starts** (16 cartons for a pallet) must show them: they stand in a row on its belt, back from `input.at`, one `pitch` apart, and each goes away only when the machine picks it. Say how many are standing there in `this.ports.input.standing` (0 when none), after every take and every pick: the line then queues the next ones behind them. `this.ports.input.places` is how many may stand on the belt. While it collects, the state is `WAITING` and the step says how far it is: `Collecting cartons 7/16`.
+
+**Keep the scene light.** A whole line is drawn at once: a row of 40 identical bolts, rollers or cartons should be few objects with shared materials, not 40 groups of ten. Make products from as few meshes as look right, and dispose what is out of sight.
+
+### 14.4 The example line
 
 `src/station/examples/line-demo/` ("EX4 · Example Line (L)" in the app's menu, "EX3 · Puck Press (alone)" for one station) is a small line in this layout: `product/index.js` (a tray with three pockets), `press/` (one station, a puck press, used three times with different numbers), and `line/manifest.js`. Its product and its press's cycle, exactly as they are in the repository:
 

@@ -26,7 +26,7 @@ export const EFFORTS = ['low', 'medium', 'high'];
  */
 export const RUNS_ON = [
   { id: 'subscription', name: 'Subscription', detail: 'Claude Code in the sandbox, on your plan (D28)', available: true },
-  { id: 'mock', name: 'Mock', detail: 'Replays a saved run: free, no Claude call (D18)', available: true },
+  { id: 'mock', name: 'Saved Runs', detail: 'Replays a saved run: free, no Claude call', available: true },
   { id: 'api', name: 'Claude API', detail: 'Arrives with step 12 (D22)', available: false },
   { id: 'openrouter', name: 'OpenRouter', detail: 'Arrives with step 12 (D30)', available: false },
 ];
@@ -155,7 +155,7 @@ export const ROLES = [
     provisional: true,
     default: 'sonnet',
     tested: {
-      sonnet: { result: 'Provisional: not benchmarked yet (Mock runs only)', cost: 'about $0.15–0.30 a line (estimate)', perStation: 0.08 },
+      sonnet: { result: 'Provisional: not benchmarked yet (saved runs only)', cost: 'about $0.15–0.30 a line (estimate)', perStation: 0.08 },
     },
     untested: ['opus', 'haiku'],
     source: 'D46, section 27',
@@ -178,7 +178,7 @@ export const ROLES = [
     provisional: true,
     default: 'sonnet',
     tested: {
-      sonnet: { result: 'Provisional: not benchmarked yet (Mock runs only)', cost: 'about $0.10–0.25 a fix round (estimate)', perStation: 0.03 },
+      sonnet: { result: 'Provisional: not benchmarked yet (saved runs only)', cost: 'about $0.10–0.25 a fix round (estimate)', perStation: 0.03 },
     },
     untested: ['opus'],
     source: 'D46, section 27',
@@ -193,7 +193,7 @@ export const ROLES = [
     provisional: true,
     default: 'sonnet',
     tested: {
-      sonnet: { result: 'Provisional: not benchmarked yet (Mock runs only)', cost: 'about $0.05–0.15 a question (estimate)', perStation: 0.03 },
+      sonnet: { result: 'Provisional: not benchmarked yet (saved runs only)', cost: 'about $0.05–0.15 a question (estimate)', perStation: 0.03 },
     },
     untested: ['opus', 'haiku'],
     source: 'D48, section 27',

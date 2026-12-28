@@ -8,6 +8,8 @@
 // A line (a manifest whose read-out has a Line State, kit/Line.js) gets a station's triangle budget
 // for each of its stations, and must finish its whole run within --run seconds (the lineRun check):
 // a line still running then has a station waiting or holding for ever (step 1.4 of the line builder).
+// Before the browser opens, the line runs once without drawing (scripts/check-line.mjs, seconds): an
+// error in the middle of the run, or a product that jumps from one station to the next, is a problem.
 //
 //   npm run verify -- <station-id> [more ids] [options]
 //
@@ -58,6 +60,8 @@ const CAP = { memory: '4G', cpu: '400%' };
 // Software rendering: a close view of a detailed product can take a minute on a busy or capped
 // machine (the agent's sandbox), past Playwright's 30 s default.
 const SCREENSHOT_TIMEOUT = 120_000;
+// How long the page may take to open (seconds). The agent server gives a long line more.
+const OPEN_SECONDS = Number(process.env.VERIFY_OPEN_SECONDS) || 300;
 
 // ---- Options -----------------------------------------------------------------------------------
 
@@ -245,6 +249,21 @@ function findStationFolder(id) {
   return null;
 }
 
+/** A generated line's run without drawing, in a process of its own; null for a station or when it can't run here. */
+function runLineOnce(id, limit) {
+  const folder = findStationFolder(id);
+  const manifest = folder && path.join(folder, 'line', 'manifest.js');
+  if (!manifest || !existsSync(path.join(REPO, manifest)) || !readFileSync(path.join(REPO, manifest), 'utf8').includes('ProductionLine')) return null;
+  const run = spawnSync(process.execPath, ['--no-warnings', 'scripts/check-line.mjs', manifest, '--limit', String(limit)], { cwd: REPO, encoding: 'utf8', timeout: 180_000 });
+  try {
+    return JSON.parse(run.stdout.trim().split('\n').at(-1));
+  } catch {
+    // The browser opens the same line next and shows the same error in its own words.
+    console.warn(`  verify: the run without drawing gave no result: ${(run.stderr || run.error?.message || 'no output').trim().split('\n').find((text) => /Error|error/.test(text)) ?? 'unknown'}`);
+    return null;
+  }
+}
+
 // ---- One station -------------------------------------------------------------------------------
 
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)} s`;
@@ -255,10 +274,14 @@ async function verifyStation(chromium, baseUrl, id) {
   const folder = path.join(options.out, id);
   await mkdir(folder, { recursive: true });
   const [width, height] = options.size;
-  const query = new URLSearchParams({ station: id, t: String(options.t[0]), cam: options.cam[0], env: options.env, seed: '1' });
+  // simlog=off: a line is checked on its own timing. Its SimPy run doesn't exist yet, and asking for it is a 404.
+  const query = new URLSearchParams({ station: id, t: String(options.t[0]), cam: options.cam[0], env: options.env, seed: '1', simlog: 'off' });
   if (!options.ui) query.set('clean', '1');
   const address = `${baseUrl}/station.html?${query}`;
   const result = { station: id, address, env: options.env, size: `${width}x${height}`, passed: false, screenshots: [], consoleErrors: [] };
+
+  const ahead = runLineOnce(id, options.run);
+  if (ahead) console.log(`  ran the line without drawing: ${ahead.finished ? 'finished' : 'not finished'} at ${ahead.seconds} s, ${ahead.problems.length || 'no'} problem${ahead.problems.length === 1 ? '' : 's'}`);
 
   const browser = await launchBrowser(chromium);
   try {
@@ -273,7 +296,9 @@ async function verifyStation(chromium, baseUrl, id) {
     console.log(`  drawing with ${result.renderer}`);
     if (options.gpu && /swiftshader/i.test(result.renderer)) console.warn('  verify: no graphics card available; drawing in software.');
     await page.goto(address);
-    await page.waitForFunction(() => window.__station && (window.__station.ready || window.__station.error), null, { timeout: 300_000, polling: 250 });
+    await page.waitForFunction(() => window.__station && (window.__station.ready || window.__station.error), null, { timeout: OPEN_SECONDS * 1000, polling: 250 }).catch((error) => {
+      throw new Error(error.name === 'TimeoutError' ? `the page wasn't ready after ${Math.round(OPEN_SECONDS / 60)} minutes: still loading, or still running ahead to ${options.t[0]} s` : error.message);
+    });
     const opened = await page.evaluate(() => ({ error: window.__station.error }));
     if (opened.error) throw new Error(opened.error);
     console.log(`  opened in ${seconds(started)}`);
@@ -304,6 +329,10 @@ async function verifyStation(chromium, baseUrl, id) {
       const { problem, ...rest } = line;
       result.line = rest;
       if (problem) result.problems.push(problem);
+    }
+    if (ahead) {
+      result.jumps = ahead.jumps;
+      result.problems.push(...ahead.problems);
     }
     let specPassed = true;
 

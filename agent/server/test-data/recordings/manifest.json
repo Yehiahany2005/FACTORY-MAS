@@ -1,0 +1,161 @@
+{
+  "$comment": "Recordings of older runs, for the tests only: they are not saved runs and the page never offers them. addRecordings() in agent/server/mock.mjs puts them beside the saved runs. Their pictures are not kept.",
+  "clarifier": [
+    {
+      "id": "pizza-topping",
+      "name": "Pizza topping station (team-made conversation, real Opus build)",
+      "model": "team",
+      "madeBy": "team",
+      "station": "Pizza topping station",
+      "turns": 2,
+      "costUsd": 0,
+      "file": "agent/server/test-data/recordings/clarifier/pizza-topping.json"
+    },
+    {
+      "id": "car-paint-line",
+      "kind": "line",
+      "name": "Car paint shop line, 3 stations (live run of 2026-12-16)",
+      "model": "sonnet",
+      "station": "Car paint shop line",
+      "turns": 4,
+      "costUsd": 0.2566,
+      "file": "agent/server/test-data/recordings/clarifier/car-paint-line.json"
+    },
+    {
+      "id": "toy-car-line",
+      "kind": "line",
+      "name": "Wooden toy car line, 3 stations (live run of 2026-12-15)",
+      "model": "haiku",
+      "station": "Wooden toy car line",
+      "turns": 5,
+      "costUsd": 0.0225,
+      "file": "agent/server/test-data/recordings/clarifier/toy-car-line.json"
+    }
+  ],
+  "specWriter": [
+    {
+      "id": "pizza-topping",
+      "name": "Pizza topping spec (the approved one in the repository)",
+      "model": "team",
+      "madeBy": "team",
+      "station": "PZ1 Topping",
+      "changes": [],
+      "file": "agent/server/test-data/recordings/spec-writer/pizza-topping.json"
+    },
+    {
+      "id": "car-paint-line",
+      "kind": "line",
+      "name": "Car paint shop line, 3 stations (live run of 2026-12-16)",
+      "model": "sonnet",
+      "station": "Car paint shop line",
+      "stations": 3,
+      "changes": [],
+      "file": "agent/server/test-data/recordings/spec-writer/car-paint-line.json"
+    },
+    {
+      "id": "toy-car-line",
+      "kind": "line",
+      "name": "Wooden toy car line, 3 stations (live run of 2026-12-15)",
+      "model": "sonnet",
+      "station": "Wooden toy car line",
+      "stations": 3,
+      "changes": [],
+      "file": "agent/server/test-data/recordings/spec-writer/toy-car-line.json"
+    }
+  ],
+  "builder": [
+    {
+      "id": "toy-car-line",
+      "kind": "line",
+      "name": "Wooden toy car line built by Sonnet: product, 3 stations, the line runs to the end",
+      "model": "sonnet",
+      "station": "toy-car-line-sonnet",
+      "minutes": 40,
+      "costUsd": 2.6716,
+      "file": "agent/server/test-data/recordings/builder/toy-car-line.json"
+    }
+  ],
+  "review": [
+    {
+      "id": "st2-loop",
+      "name": "ST2 review loop: accepted after 2 fix rounds",
+      "station": "st2-loop-sonnet",
+      "reviewer": "opus",
+      "fixer": "sonnet",
+      "rounds": 3,
+      "accepted": true,
+      "costUsd": 3.2677,
+      "file": "agent/server/test-data/recordings/review/st2-loop.json"
+    }
+  ],
+  "partEditor": [
+    {
+      "id": "toy-car-line",
+      "kind": "line",
+      "name": "Wooden toy car line: parts table, axle robot, ST1 stack light",
+      "model": "sonnet",
+      "station": "Wooden toy car line",
+      "edits": [
+        {
+          "station": "st2",
+          "machine": "AxleTable",
+          "request": "make it 15 cm taller"
+        },
+        {
+          "station": "st2",
+          "machine": "AxleRobot",
+          "request": "paint the arm orange but keep the gripper as it is"
+        },
+        {
+          "station": "st1",
+          "machine": "StackLight",
+          "request": "half as tall"
+        }
+      ],
+      "file": "agent/server/test-data/recordings/part-editor/toy-car-line.json"
+    }
+  ],
+  "sim": [
+    {
+      "id": "toy-car-reference",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: the reference model, accepted first time (team-made)",
+      "madeBy": "team",
+      "rounds": 1,
+      "file": "agent/server/test-data/recordings/sim/toy-car-reference.json"
+    },
+    {
+      "id": "toy-car-one-fix",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: a model that ignores the breaks, fixed in one round (team-made)",
+      "madeBy": "team",
+      "rounds": 2,
+      "file": "agent/server/test-data/recordings/sim/toy-car-one-fix.json"
+    },
+    {
+      "id": "toy-car-needs-attention",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: three wrong models, so a person has to look (team-made)",
+      "madeBy": "team",
+      "rounds": 3,
+      "file": "agent/server/test-data/recordings/sim/toy-car-needs-attention.json"
+    }
+  ],
+  "analyst": [
+    {
+      "id": "toy-car-second-st3",
+      "kind": "line",
+      "line": "toy-car-line-sonnet",
+      "scenario": "toy-car-line",
+      "name": "Toy car line: \"Should we buy a second ST3 machine?\" (team-made)",
+      "madeBy": "team",
+      "file": "agent/server/test-data/recordings/sim/analyst-second-st3.json"
+    }
+  ]
+}

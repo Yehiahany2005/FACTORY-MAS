@@ -14,7 +14,7 @@ import { hasLocalPython, runExperiment } from './python.mjs';
 const MODEL_DIR = path.join(REPO, 'sim/models/toy-car-line-sonnet');
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const params = readJson(path.join(MODEL_DIR, 'params.json'));
-const saved = readJson(path.join(REPO, 'agent/mock/sim/analyst-second-st3.json'));
+const saved = readJson(path.join(REPO, 'agent/server/test-data/recordings/sim/analyst-second-st3.json'));
 /** A stand-in for the model: answers each call with the next of `replies` (objects are sent as JSON). */
 const scripted = (replies) => {
   const seen = [];

@@ -5,7 +5,8 @@
 //   linePlan(line, stationSpecs) → { waiting: [codes] }        a station has no footprint or ports yet
 //     or { stations, belts, input, output, bounds, size, floor, fits, problems }
 import { layoutLine, toLine } from '../../../station/kit/LineLayout.js';
-import { bufferAfter, fitsOn, layoutOptions, layoutStations } from '../../../spec/lineLayout.js';
+import { joinAt } from '../../../spec/lineJoins.js';
+import { layoutOptions, layoutStations } from '../../../spec/lineLayout.js';
 
 const STEP = 0.1; // metres between two points of a drawn belt
 const round = (v) => Math.round(v * 100) / 100;
@@ -42,8 +43,8 @@ export function linePlan(line, stationSpecs) {
       };
     }),
     belts: layout.joins.map((join, i) => {
-      const fits = fitsOn(join.travel.length, line.belt.pitch);
-      return { from: line.stations[i].code, to: line.stations[i + 1].code, points: pointsOf(join.belt), length: round(join.travel.length), places: Math.min(fits, bufferAfter(line, line.stations[i].id)?.capacity ?? fits) };
+      const { kind, places } = joinAt(line, i, join.travel.length);
+      return { kind, from: line.stations[i].code, to: line.stations[i + 1].code, points: pointsOf(join.belt), length: round(join.travel.length), places };
     }),
     input: on(first, placed[first].input.edge),
     output: on(last, placed[last].output.edge),

@@ -42,6 +42,36 @@ describe('a line spec on its own', () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it('refuses a run that leaves a pack half full', () => {
+    const line = copy();
+    line.stations[1].packs = 4;
+    line.stations[2].packs = 16;
+    line.runSize = 340;
+    expect(messages(validateLineSpec(line))).toMatch(/^\/runSize: a run of 340 can't finish: .* packs 4 into 1, .* packs 16 into 1, so one finished unit takes 64, and 20 would be left waiting/);
+    line.runSize = 320;
+    expect(messages(validateLineSpec(line))).toBe('');
+  });
+
+  it('accepts what a line says about its joins, and wants the numbers each kind needs', () => {
+    const line = copy();
+    const [first, second, last] = line.stations.map(({ id }) => id);
+    line.joins = [{ after: first, kind: 'carried', height: 0.1, width: 1 }, { after: second, kind: 'rollers', height: 0.3, width: 1, pitch: 1 }];
+    expect(messages(validateLineSpec(line))).toBe('');
+    line.joins = [{ after: first, kind: 'overhead', width: 1, pitch: 1 }];
+    expect(messages(validateLineSpec(line))).toBe('');
+    line.joins = [{ after: first, kind: 'overhead' }];
+    expect(messages(validateLineSpec(line))).toMatch(/\/joins\/0: a join of kind 'overhead' needs its pitch/);
+    line.joins = [{ after: first, kind: 'carried' }, { after: first, kind: 'belt' }, { after: last, kind: 'direct' }, { after: 'nowhere', kind: 'direct' }];
+    const text = messages(validateLineSpec(line));
+    expect(text).toMatch(/\/joins\/0: a join of kind 'carried' needs its height/);
+    expect(text).toMatch(/\/joins\/1\/after: the join after '.*' is already listed/);
+    expect(text).toMatch(/\/joins\/2\/after: .* is the last station/);
+    expect(text).toMatch(/\/joins\/3\/after: 'nowhere' is not a station/);
+    line.joins = [{ after: first, kind: 'direct' }];
+    line.buffers = [{ after: first, capacity: 3 }];
+    expect(messages(validateLineSpec(line))).toMatch(/no more than 1 unit can wait there/);
+  });
+
   it('checks the shape first', () => {
     const line = copy();
     line.layout.template = 'S';

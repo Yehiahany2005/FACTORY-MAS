@@ -66,7 +66,8 @@ breaks, and without any warm-up.
 
 ## 2. The KPIs of one shift (`kpis.py`)
 
-**Ideal cycle** of a station: its typical intake + work + output, ÷ the capacity of its machine.
+**Ideal cycle** of a station: its typical intake + work + output, ÷ the capacity of its machine
+(and ÷ `unitsEach` where units are packed together: a pallet's cycle is shared by its 64 cars).
 The line's **bottleneck** is the station with the longest ideal cycle; in the toy-car line that
 is ST3 Check wheels, at 15 s a car.
 
@@ -79,8 +80,8 @@ is ST3 Check wheels, at 15 s a car.
 | **OEE** (a station) | the same at that station: availability = (planned − its downtime) ÷ planned; performance = units it handed on × its ideal cycle ÷ its available time; quality = its good units ÷ its units. A station that is not the bottleneck has a low OEE by design: it waits for the bottleneck, which is normal |
 | **Losses** | what the bottleneck could have made (**capacity** = planned ÷ ideal cycle), minus, in units: **breakdowns** (its downtime), **starved** (it had nothing to take: the line filling up, or a station before it stopped), **blocked** (the belt after it was full), **speed** (slower cycles than ideal, and a unit unfinished at the end), **after the bottleneck** (units it finished that did not come out good: scrap at or after it, or units still on their way out). They add up exactly to the good output |
 | **Downtime** | minutes and stops per station and cause, inside the working windows |
-| **Bottleneck share** | the share of working time each station was the bottleneck, by the *active-period method*: at every moment, the station whose current active period (working or broken down, without a pause) is the longest. It shows a bottleneck that moves, for example to ST1 while ST1 is broken down |
-| **Utilisation**, starved %, blocked % | per station: working time ÷ planned time × capacity; time with nothing to take, and with a full belt after it, ÷ planned time |
+| **Bottleneck share** | the share of working time each station was the bottleneck, by the *active-period method*: at every moment, the station whose current active period (working or broken down, without a pause) is the longest; a station with several machines counts as working here only while all of them are, since with one free it holds nobody up. It shows a bottleneck that moves, for example to ST1 while ST1 is broken down |
+| **Utilisation**, starved %, blocked % | per station: working time ÷ (planned time × its machines); time with nothing to take, and with a full belt after it, ÷ the same. With two machines side by side, one of them waiting for a minute is half a minute |
 | **WIP** | units in the line, time-weighted mean and max over the shift |
 | **Lead time** | release to exit of the units that came out in the shift: mean, 95th percentile, max |
 | **First-pass yield** | good ÷ (good + scrap) |

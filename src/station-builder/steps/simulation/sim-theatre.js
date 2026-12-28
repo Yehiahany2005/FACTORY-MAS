@@ -19,12 +19,17 @@ import {
   WHICH, capacityBadges, clock, hudAt, markersOf, momentFor, nextMarker, pickSeed, seedStanding, shiftTable,
   stateCounts, stationsAt, unbuildable,
 } from './theatre-model.js';
-import { differing, firstSplit, stationStates, statesAt } from '../../../sim/shiftStates.js';
+import { collectedAt, differing, firstSplit, stationStates, statesAt } from '../../../sim/shiftStates.js';
 import { SPEEDS, STATE_SPEED, ShiftPlayer } from '../../../sim/ShiftPlayer.js';
 import { PartEditor } from '../../../part-editor/PartEditor.js';
 import { EditorHud, botMark } from './editor-hud.js';
 
 const STATE_WORDS = { working: 'Working', starved: 'Starved', blocked: 'Blocked', down: 'Down', break: 'Break', idle: 'Idle' };
+/** A station's state in words; one that packs says how much of its next pack it has while it waits. */
+const stateWords = (states, i, t, state) => {
+  const pack = states ? collectedAt(states, i, t) : null;
+  return pack ? `Collecting ${pack.have} of ${pack.of}` : STATE_WORDS[state];
+};
 const STATE_ICONS = { working: 'zap', starved: 'hourglass', blocked: 'circle-stop', down: 'wrench', break: 'clock', idle: 'minus' };
 const LANE_COLOURS = { busy: '#00c1b6', starved: '#56616e', blocked: '#f0b429', down: '#ff6b6b', break: '#2a2f37' };
 const KIND_WORDS = { base: 'Base case', investment: 'Investment', whatif: 'What-if', analyst: 'Analyst', saved: 'Saved' };
@@ -304,6 +309,7 @@ class Theatre {
       const { ShiftStage } = await import('../../../sim/ShiftStage.js');
       this.stage = await ShiftStage.open(this.refs.stageHost, this.line);
       this.stage.onPick = (index) => this.openPanel(index);
+      this.stage.labelAt = (x, y) => this.pillAt(x, y);
       this.player = new ShiftPlayer(this.stage.line);
       this.player.onEnd = () => this.ended();
       this.editorHost = new SimulationEditorHost(this, this.stage);
@@ -695,7 +701,7 @@ class Theatre {
       const state = states[i] ?? 'idle';
       c.el.dataset.state = state;
       c.el.classList.toggle('is-picked', this.station === i);
-      set(c.state, s.breakdown ? `Down · ${s.breakdown.name}, ${num(s.breakdown.left / 60, 1)} min left` : STATE_WORDS[state]);
+      set(c.state, s.breakdown ? `Down · ${s.breakdown.name}, ${num(s.breakdown.left / 60, 1)} min left` : this.wordsNow(i, state));
       set(c.oee, s.oee === null ? '–' : pct(s.oee, 0));
       c.el.classList.toggle('is-unknown', !s.known);
       c.bar.style.width = `${Math.min(100, (s.utilisation ?? 0) * 100)}%`;
@@ -787,6 +793,11 @@ class Theatre {
     this.clock?.frame(dt);
     this.tick(dt, ts);
     requestAnimationFrame(this.loop);
+  }
+
+  /** A station's state now, in words (the shift shown). */
+  wordsNow(i, state) {
+    return stateWords(this.viewData()?.states, i, this.now(), state);
   }
 
   tick(dt, ts) {
@@ -883,6 +894,17 @@ class Theatre {
     return { a, b, view: this.pick.view === 'b' ? 'B' : 'A', other: this.pick.view === 'b' ? 'A' : 'B' };
   }
 
+  /** The station whose card is at this point of the page, or null. The cards let the pointer through to the 3D. */
+  pillAt(x, y) {
+    if (this.editing) return null;
+    const at = [...this.refs.pills.children].findLastIndex((pill) => {
+      if (pill.hidden) return false;
+      const box = pill.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    });
+    return at < 0 ? null : at;
+  }
+
   placePills(states, differs, otherStates) {
     const anchors = this.stage.anchors();
     const r = this.refs;
@@ -890,7 +912,7 @@ class Theatre {
     if (!view) return;
     const stations = view.timeline.stations;
     if (r.pills.childElementCount !== stations.length) {
-      fill(r.pills, ...stations.map((s, i) => h('button', { type: 'button', class: 'ag-th-pill', tabindex: '-1', onclick: () => this.openPanel(i) },
+      fill(r.pills, ...stations.map((s) => h('div', { class: 'ag-th-pill' },
         h('i', { class: 'ag-th-dot' }), h('b', {}, s.code ?? s.id), h('span', { class: 'ag-th-pill-state' }, ''), h('span', { class: 'ag-th-pill-x' }), h('span', { class: 'ag-th-pill-other' }),
         // Shown in full screen only: the station's KPIs so far.
         h('span', { class: 'ag-th-pill-kpis' },
@@ -910,7 +932,7 @@ class Theatre {
       pill.dataset.state = states[i];
       pill.classList.toggle('is-differs', differs.includes(i));
       pill.classList.toggle('is-picked', this.station === i);
-      set(pill.children[2], STATE_WORDS[states[i]]);
+      set(pill.children[2], this.wordsNow(i, states[i]));
       set(pill.children[3], badges[i] ?? '');
       set(pill.children[4], differs.includes(i) && otherStates ? `${this.names().other}: ${STATE_WORDS[otherStates[i]].toLowerCase()}${otherBadges[i] ? ` ${otherBadges[i]}` : ''}` : '');
     });
@@ -1270,7 +1292,7 @@ class Theatre {
     fill(this.refs.panel, 
       h('header', {}, h('div', {}, h('em', {}, `Station ${i + 1}`), h('strong', {}, `${s.code} ${s.name ?? ''}`)),
         h('button', { type: 'button', class: 'ag-icon-btn', 'aria-label': 'Close', onclick: () => this.closePanel() }, icon('x', 14))),
-      h('p', { class: 'ag-th-panel-state', 'data-state': state }, icon(STATE_ICONS[state], 13), `${STATE_WORDS[state]} now`, otherStates && otherStates[i] !== state && h('span', {}, ` · ${names.other}: ${STATE_WORDS[otherStates[i]].toLowerCase()}`)),
+      h('p', { class: 'ag-th-panel-state', 'data-state': state }, icon(STATE_ICONS[state], 13), `${this.wordsNow(i, state)} now`, otherStates && otherStates[i] !== state && h('span', {}, ` · ${names.other}: ${STATE_WORDS[otherStates[i]].toLowerCase()}`)),
       h('dl', { class: 'ag-th-panel-facts' },
         h('dt', {}, 'This shift'), h('dd', {}, `${num(k.units)} units · OEE ${pct(k.oee)}`),
         h('dt', {}, 'Down'), h('dd', {}, `${num(k.down / 60, 1)} min, ${num(k.stops)} stops`),

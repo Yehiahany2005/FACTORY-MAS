@@ -1,0 +1,2390 @@
+{
+  "model": "opus",
+  "recorded": "20261227",
+  "station": "MIU 01 toy car line",
+  "log": [
+    {
+      "user": "A factory makes red toy sports cars called \"MIU 01\". Each car goes through molding, painting, assembly, boxing, carton packing and palletizing, in that order. A worker then moves the finished pallets to the storage area.\n\nFinal product: The car is a low, wide, two-door sports coupe, 12 cm long, 5 cm wide and 3.5 cm high. It has a glossy bright red body with two white racing stripes from the hood to the rear. \"MIU 01\" is written on the roof in bold white capital letters, readable from above. It has dark tinted windows, black rubber wheels with silver five-spoke rims, white headlights, red taillights and a small black rear spoiler.\n\n1. Molding: One machine makes 90 car bodies per hour. Each body is plain matte gray, with no wheels, windows or writing.\n\n2. Painting: Two identical booths each handle 30 bodies per hour. They add the red paint, white stripes and \"MIU 01\" roof writing.\n\n3. Assembly: One station handles 45 cars per hour. It adds the wheels, windows, lights and spoiler.\n\n4. Boxing: One station boxes 100 cars per hour. Each car goes into its own fully transparent plastic box, 15 cm long, 8 cm wide and 7 cm high, with a thin black base. The whole car and its roof writing stay visible.\n\n5. Carton packing: One station fills 20 cartons per hour. Each carton holds 4 boxed cars, stacked 2 wide and 2 high. The carton is brown cardboard, 17 cm long, 18 cm wide and 16 cm high, with \"MIU\" printed in large black letters on its sides. It is closed and sealed with tape.\n\n6. Palletizing: One palletizer handles 4 pallets per hour. It waits for 16 cartons, places them on a wooden pallet in one layer of 4 by 4, and wraps the load in clear stretch film. The \"MIU\" letters stay visible through the film. Each pallet holds 64 cars.\n\nMoving to storage: One worker uses a pallet jack to take each wrapped pallet to storage. The trip takes 3 minutes, plus 2 minutes to walk back.\n\nStorage area: All finished pallets are kept in one marked floor area with space for 8 pallets, arranged in neat rows. They do not leave during the shift.\n\nUp to 5 cars can wait between each pair of stations from molding to boxing. Up to 8 boxed cars can wait before carton packing, up to 32 cartons before the palletizer, and up to 2 wrapped pallets for the worker. Raw material is always available. The factory runs one 8-hour shift and starts empty.",
+      "turn": {
+        "kind": "questions",
+        "reply": "Thanks, that's a very complete description. I've set the MIU 01 line up as 8 stations, in this order:\nST1 Molding → ST2 Painting → ST3 Assembly → ST4 Boxing → ST5 Carton packing → ST6 Palletizing → ST7 Pallet transport (the worker with the pallet jack) → ST8 Storage area.\n\nA quick check on your numbers: the line can make at most 45 cars an hour, because assembly is the slowest step. Painting manages 60 an hour, carton packing 80 and the palletizer 256. In an 8-hour shift that starts empty, that's about 350 cars, or 5 full wrapped pallets. The 8-place storage area is big enough, and the worker needs 5 minutes per pallet, which is easily fast enough.\n\nOne limit: the builder can't show people. In ST7 the worker will be a marked operator position, and the pallet jack will drive along a marked path to storage (3 minutes there, 2 minutes back). The stretch film will be shown as a wrap that grows around the load. The paint will be shown as the body changing colour, not as a spray.\n\nI've filled in the rest myself: which machines do each job, the tools, panels, floor space per station, and so on. You'll see the full list to check at the end. A few questions first:\n\n1. **How do the cars travel between stations?** I'd assume each car rides loose on a flat belt conveyor from molding to boxing, boxed cars and cartons travel on belts, and wooden pallets sit on a short roller conveyor at the palletizer.\n2. **Layout:** should the 8 stations stand in one straight row, or turn in an L or a U? I'd assume one straight row, about 45 m long.\n3. **Floor space:** does the whole line have to fit in a certain area? I'd assume there's no limit.\n4. **Painting:** I'd show this as one station with the two booths side by side. Cars take turns going to the left booth and the right booth, and each booth does the red paint, stripes and roof writing on one body in 120 s. Is that right?\n5. **Stops and scrap (for the whole line):** how often does something stop, and how many units are scrapped? I'd assume step times vary by ±10 %, each machine has a 2-minute stop about every 4 hours, and there's one planned 10-minute stop per shift at molding and painting for cleaning or a nozzle change. Scrap would be 2 % at painting and 1 % at assembly, with nothing scrapped after that. The worker would be the only person moving pallets.",
+        "questions": [
+          {
+            "topic": "product",
+            "station": "",
+            "question": "How do the cars travel between stations?",
+            "default": "Each car rides loose on a flat belt from molding to boxing; boxed cars and cartons travel on belts; wooden pallets sit on a short roller conveyor at the palletizer."
+          },
+          {
+            "topic": "layout",
+            "station": "",
+            "question": "Should the 8 stations stand in one straight row, an L or a U?",
+            "default": "One straight row, about 45 m long."
+          },
+          {
+            "topic": "floor",
+            "station": "",
+            "question": "Does the whole line have to fit in a certain floor area?",
+            "default": "No limit."
+          },
+          {
+            "topic": "handling",
+            "station": "painting",
+            "question": "Is painting one station with two booths side by side, with cars taking turns between them and each booth painting one body in 120 s?",
+            "default": "Yes: one station, two identical booths side by side, cars alternate left/right, each booth paints one body in 120 s."
+          },
+          {
+            "topic": "variation",
+            "station": "molding",
+            "question": "How often does something stop the line, and how many units are scrapped?",
+            "default": "Step times vary ±10 %; a 2-minute stop about every 4 h at each machine; a planned 10-minute cleaning or nozzle change once a shift at molding and painting; 2 % scrap at painting, 1 % at assembly, none after that; the worker is the only person moving pallets."
+          }
+        ],
+        "brief": {
+          "station": "MIU 01 toy car line",
+          "stations": [
+            {
+              "id": "molding",
+              "code": "ST1",
+              "name": "Molding"
+            },
+            {
+              "id": "painting",
+              "code": "ST2",
+              "name": "Painting"
+            },
+            {
+              "id": "assembly",
+              "code": "ST3",
+              "name": "Assembly"
+            },
+            {
+              "id": "boxing",
+              "code": "ST4",
+              "name": "Boxing"
+            },
+            {
+              "id": "carton-packing",
+              "code": "ST5",
+              "name": "Carton packing"
+            },
+            {
+              "id": "palletizing",
+              "code": "ST6",
+              "name": "Palletizing"
+            },
+            {
+              "id": "pallet-transport",
+              "code": "ST7",
+              "name": "Pallet transport"
+            },
+            {
+              "id": "storage",
+              "code": "ST8",
+              "name": "Storage area"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Molding (makes gray bodies) → ST2 Painting (red paint, white stripes, MIU 01 roof writing) → ST3 Assembly (wheels, windows, lights, spoiler) → ST4 Boxing (each car into its own clear box) → ST5 Carton packing (4 boxed cars per carton, sealed) → ST6 Palletizing (16 cartons per pallet, stretch-wrapped) → ST7 Pallet transport (worker with a pallet jack takes the pallet to storage) → ST8 Storage area (8 pallet places)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Raw material (always available) → ST1: plain matte gray body 12×5×3.5 cm, no wheels, windows or writing → ST2: glossy red body with two white stripes from hood to rear and white 'MIU 01' on the roof → ST3: finished car (wheels, tinted windows, lights, spoiler) → ST4: car in a clear box 15×8×7 cm with a thin black base → ST5: sealed brown carton 17×18×16 cm holding 4 boxed cars, 2 wide × 2 high → ST6: wooden pallet with one 4×4 layer of 16 cartons (64 cars), stretch-wrapped, load about 0.68×0.72×0.16 m → ST7: the same pallet, moved → ST8: pallet stored in a marked floor place."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Car: low, wide two-door coupe, glossy bright red, two white racing stripes from hood to rear, bold white capital letters 'MIU 01' on the roof (readable from above), dark tinted windows, black rubber tyres on silver five-spoke rims, white headlights, red taillights, small black rear spoiler. Unpainted body: plain matte gray. Box: fully transparent with a thin black base. Carton: brown cardboard, large black 'MIU' on its sides, closed with tape (assumed: light-brown tape). Pallet: plain light wood (assumed), clear stretch film with the MIU letters visible through it."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt height 0.9 m, belt speed 0.2 m/s. Buffers (from the user): up to 5 cars between ST1–ST2, ST2–ST3 and ST3–ST4 (belts about 1.0 m long); up to 8 boxed cars before ST5 (about 1.5 m belt); up to 32 cartons before ST6 (an accumulating belt about 6 m long, which may run along the station); up to 2 wrapped pallets wait at the ST6 out-stand for the worker. ST7 picks up there and drops pallets at ST8. The line joins no stations outside it."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "user",
+              "value": "One 8-hour shift (28,800 s), starting empty; expect about 350 cars, i.e. 5 full wrapped pallets (320 cars) in storage, since assembly at 45 cars/h is the bottleneck. Raw material is always available. No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "molding",
+              "source": "user",
+              "value": "ST1 Molding: makes plain matte gray car bodies."
+            },
+            {
+              "id": "parts",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Plastic granulate in (shown as a hopper on the machine); one gray body 12×5×3.5 cm out per cycle."
+            },
+            {
+              "id": "supply",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Hopper on top of the molding machine, always full."
+            },
+            {
+              "id": "operations",
+              "station": "molding",
+              "source": "user",
+              "value": "Mould closes, injects and cools; mould opens; body is taken out and set on the outfeed belt; release. One body per cycle."
+            },
+            {
+              "id": "handling",
+              "station": "molding",
+              "source": "assumed",
+              "value": "A dedicated injection-molding machine (about 2.5×1.2×1.8 m, written for the station) with a small take-out SCARA placing the body on the belt."
+            },
+            {
+              "id": "tooling",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Small parallel gripper on the SCARA; two-part mould in the machine."
+            },
+            {
+              "id": "transport",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Body leaves loose on a flat belt to the right (+X); nothing enters by conveyor."
+            },
+            {
+              "id": "controls",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Standard control panel at the front, stack light, overhead sign 'ST1 Molding'; panel and side card show state, current step, bodies made."
+            },
+            {
+              "id": "space",
+              "station": "molding",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front, no height limit."
+            },
+            {
+              "id": "cycleTime",
+              "station": "molding",
+              "source": "user",
+              "value": "90 bodies/h = 40 s per body."
+            },
+            {
+              "id": "outcomes",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Every body takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Bodies per hour, utilisation, time blocked by a full buffer."
+            },
+            {
+              "id": "mustShow",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Body clearly plain matte gray with no wheels, windows or writing."
+            },
+            {
+              "id": "variation",
+              "station": "molding",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "painting",
+              "source": "user",
+              "value": "ST2 Painting: paints the body red and adds the two white stripes and the white 'MIU 01' roof writing."
+            },
+            {
+              "id": "parts",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Gray body in, painted body out; red and white paint (shown only as a colour change)."
+            },
+            {
+              "id": "supply",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Paint supplied from enclosed tanks at the back of each booth (shown as boxes with hoses)."
+            },
+            {
+              "id": "operations",
+              "station": "painting",
+              "source": "user",
+              "value": "Body arrives and goes to a free booth; red base coat; white stripes; 'MIU 01' printed on the roof; body leaves on the outfeed belt."
+            },
+            {
+              "id": "handling",
+              "station": "painting",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "tooling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Each booth: a small gantry with a spray head for the red coat and a printing/mask head for stripes and writing (written fresh)."
+            },
+            {
+              "id": "transport",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Belt in from the left, a diverter sends cars alternately to each booth, the cars merge back onto one belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST2 Painting'; side card shows each booth's state and step, bodies painted."
+            },
+            {
+              "id": "space",
+              "station": "painting",
+              "source": "assumed",
+              "value": "About 4.7×4.6 m for two booths, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "painting",
+              "source": "user",
+              "value": "Each booth 30 bodies/h (120 s per body); station 60 bodies/h."
+            },
+            {
+              "id": "outcomes",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Cars alternate between the two booths; otherwise the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Bodies painted per hour, utilisation of each booth, first-pass yield."
+            },
+            {
+              "id": "mustShow",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Glossy red body, two white stripes from hood to rear, 'MIU 01' readable from above."
+            },
+            {
+              "id": "variation",
+              "station": "painting",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "assembly",
+              "source": "user",
+              "value": "ST3 Assembly: adds wheels, windows, lights and spoiler."
+            },
+            {
+              "id": "parts",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Per car: 4 wheels (black tyre on a silver five-spoke rim, about 2.2 cm across), 1 dark tinted window insert (all windows in one piece), 2 white headlights, 2 red taillights, 1 small black spoiler: 10 parts."
+            },
+            {
+              "id": "supply",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Parts in trays on the work table, one tray per part type."
+            },
+            {
+              "id": "operations",
+              "station": "assembly",
+              "source": "user",
+              "value": "Car arrives and is located in a fixture; place window insert; place 4 wheels; place 2 headlights and 2 taillights; place spoiler; release."
+            },
+            {
+              "id": "handling",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "One SCARA on the work table."
+            },
+            {
+              "id": "tooling",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Small parallel gripper."
+            },
+            {
+              "id": "transport",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Belt in from the left, fixture stop at the SCARA, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST3 Assembly'; side card shows state, step, cars assembled."
+            },
+            {
+              "id": "space",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "assembly",
+              "source": "user",
+              "value": "45 cars/h = 80 s per car (the line bottleneck)."
+            },
+            {
+              "id": "outcomes",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Cars per hour, utilisation, first-pass yield, time starved."
+            },
+            {
+              "id": "mustShow",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "All 10 parts placed; finished car matches the final look."
+            },
+            {
+              "id": "variation",
+              "station": "assembly",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "boxing",
+              "source": "user",
+              "value": "ST4 Boxing: puts each car into its own clear plastic box."
+            },
+            {
+              "id": "parts",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Per car: 1 thin black base and 1 clear cover, together 15×8×7 cm."
+            },
+            {
+              "id": "supply",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Stacked bases and covers in two magazines next to the belt."
+            },
+            {
+              "id": "operations",
+              "station": "boxing",
+              "source": "user",
+              "value": "Car arrives; base placed; car placed on base; clear cover placed and snapped shut; boxed car released."
+            },
+            {
+              "id": "handling",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "One SCARA."
+            },
+            {
+              "id": "tooling",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Parallel gripper."
+            },
+            {
+              "id": "transport",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Belt in from the left, boxed car out on a belt to the right."
+            },
+            {
+              "id": "controls",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST4 Boxing'; side card shows state, step, cars boxed."
+            },
+            {
+              "id": "space",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "boxing",
+              "source": "user",
+              "value": "100 cars/h = 36 s per car."
+            },
+            {
+              "id": "outcomes",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Cars boxed per hour, utilisation, time starved."
+            },
+            {
+              "id": "mustShow",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Whole car and its roof writing visible through the box."
+            },
+            {
+              "id": "variation",
+              "station": "boxing",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "ST5 Carton packing: packs 4 boxed cars into a carton and seals it."
+            },
+            {
+              "id": "parts",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Per carton: 1 flat brown carton blank (17×18×16 cm when erected, 'MIU' printed in black on its sides), 4 boxed cars, tape."
+            },
+            {
+              "id": "supply",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Flat carton blanks in a magazine; tape on a roll in the sealer."
+            },
+            {
+              "id": "operations",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "Carton erected; 4 boxed cars placed 2 wide × 2 high; flaps folded; carton taped shut; carton released."
+            },
+            {
+              "id": "handling",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "A carton erector, an overhead gantry placing the boxes, and an inline tape sealer (the erector and sealer written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Parallel gripper on the gantry; tape head in the sealer."
+            },
+            {
+              "id": "transport",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Boxed cars come in on a belt from the left; cartons go out on a belt to the right."
+            },
+            {
+              "id": "controls",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST5 Carton packing'; side card shows state, step, boxes in the current carton, cartons done."
+            },
+            {
+              "id": "space",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "20 cartons/h = 180 s per carton (80 cars/h)."
+            },
+            {
+              "id": "outcomes",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Same path every time; one carton per 4 boxed cars."
+            },
+            {
+              "id": "kpis",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Cartons per hour, utilisation, time waiting for boxes."
+            },
+            {
+              "id": "mustShow",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Exactly 4 boxes, 2×2; carton taped shut; 'MIU' readable on its sides."
+            },
+            {
+              "id": "variation",
+              "station": "carton-packing",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "palletizing",
+              "source": "user",
+              "value": "ST6 Palletizing: stacks 16 cartons on a wooden pallet and stretch-wraps the load."
+            },
+            {
+              "id": "parts",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Per pallet: 1 wooden euro pallet 1.2×0.8×0.144 m, 16 cartons in one 4×4 layer (about 0.68×0.72 m), clear stretch film."
+            },
+            {
+              "id": "supply",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Empty pallets in a pallet magazine; film on the wrapper's roll."
+            },
+            {
+              "id": "operations",
+              "station": "palletizing",
+              "source": "user",
+              "value": "Wait for 16 cartons; empty pallet placed; 16 cartons placed in one 4×4 layer; pallet moves to the wrapper; load stretch-wrapped; wrapped pallet released to the out-stand."
+            },
+            {
+              "id": "handling",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "One six-axis arm, plus a turntable stretch wrapper (written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Parallel gripper on the arm (could be a vacuum cup); film carriage on the wrapper mast."
+            },
+            {
+              "id": "transport",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Cartons come in on an accumulating belt from the left; pallets move on a short roller conveyor to the wrapper and out to an out-stand on the right holding up to 2 pallets."
+            },
+            {
+              "id": "controls",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST6 Palletizing'; side card shows state, step, cartons on the current pallet, pallets done."
+            },
+            {
+              "id": "space",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "About 5.5×4.6 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "palletizing",
+              "source": "user",
+              "value": "4 pallets/h = 900 s per pallet."
+            },
+            {
+              "id": "outcomes",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Same path every time; one pallet per 16 cartons."
+            },
+            {
+              "id": "kpis",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Pallets per hour, utilisation, time waiting for cartons."
+            },
+            {
+              "id": "mustShow",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Neat 4×4 layer; 'MIU' letters visible through the film."
+            },
+            {
+              "id": "variation",
+              "station": "palletizing",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "ST7 Pallet transport: one worker takes each wrapped pallet from the palletizer to storage with a pallet jack."
+            },
+            {
+              "id": "parts",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "One wrapped pallet per trip; one manual pallet jack (about 1.5×0.55 m)."
+            },
+            {
+              "id": "supply",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Pallets picked up from the ST6 out-stand (holds up to 2)."
+            },
+            {
+              "id": "operations",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "Pick up a wrapped pallet; drive it to storage (180 s); set it down; walk back (120 s)."
+            },
+            {
+              "id": "handling",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "One worker, shown as a marked operator position on the jack; the pallet jack moves along a marked floor path (written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Manual pallet jack forks."
+            },
+            {
+              "id": "transport",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "By pallet jack along a marked path from the ST6 out-stand to ST8."
+            },
+            {
+              "id": "controls",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Station sign 'ST7 Pallet transport' and a status monitor showing state (loaded, empty, waiting) and trips done; no panel or stack light."
+            },
+            {
+              "id": "space",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "A marked aisle about 1.5 m wide between ST6 and ST8."
+            },
+            {
+              "id": "cycleTime",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "300 s per pallet (180 s there, 120 s back)."
+            },
+            {
+              "id": "outcomes",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Every pallet takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Trips done, worker utilisation, pallets waiting at the out-stand."
+            },
+            {
+              "id": "mustShow",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Wrapped pallet clearly carried to storage; jack returns empty."
+            },
+            {
+              "id": "variation",
+              "station": "pallet-transport",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "storage",
+              "source": "user",
+              "value": "ST8 Storage area: marked floor area where all finished pallets are kept for the shift."
+            },
+            {
+              "id": "parts",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Wrapped pallets, up to 8."
+            },
+            {
+              "id": "supply",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets arrive by the pallet jack from ST7."
+            },
+            {
+              "id": "operations",
+              "station": "storage",
+              "source": "user",
+              "value": "Pallet set down in the next free place; it stays there until the end of the shift."
+            },
+            {
+              "id": "handling",
+              "station": "storage",
+              "source": "assumed",
+              "value": "None of its own; ST7's worker sets the pallets down."
+            },
+            {
+              "id": "tooling",
+              "station": "storage",
+              "source": "assumed",
+              "value": "None."
+            },
+            {
+              "id": "transport",
+              "station": "storage",
+              "source": "assumed",
+              "value": "In by pallet jack only; nothing leaves during the shift."
+            },
+            {
+              "id": "controls",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Sign 'ST8 Storage' and a status monitor showing pallets stored out of 8; no panel or stack light."
+            },
+            {
+              "id": "space",
+              "station": "storage",
+              "source": "user",
+              "value": "8 pallet places in neat rows (assumed 2 rows of 4, euro pallets with 0.3 m gaps, about 6×2.5 m), floor markings in yellow."
+            },
+            {
+              "id": "cycleTime",
+              "station": "storage",
+              "source": "assumed",
+              "value": "No cycle of its own; it fills at the pace of ST7."
+            },
+            {
+              "id": "outcomes",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets fill the places in order."
+            },
+            {
+              "id": "kpis",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets stored and cars stored (64 per pallet)."
+            },
+            {
+              "id": "mustShow",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets in neat rows inside the marked places."
+            },
+            {
+              "id": "variation",
+              "station": "storage",
+              "source": "open",
+              "value": ""
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Product name: 'MIU 01' toy sports car.",
+            "The line starts empty at the beginning of the shift.",
+            "Assembly (45/h) is the bottleneck; painting has 60/h, carton packing 80 cars/h and the palletizer 256 cars/h.",
+            "People can't be modelled: the worker is a marked operator position, the film a growing wrap, the paint a colour change."
+          ]
+        }
+      },
+      "costUsd": 0.3291,
+      "ms": 113134
+    },
+    {
+      "user": "- The product: your default is fine (Each car rides loose on a flat belt from molding to boxing; boxed cars and cartons travel on belts; wooden pallets sit on a short roller conveyor at the palletizer.).\n- Layout: your default is fine (One straight row, about 45 m long.).\n- Floor space for the line: your default is fine (No limit.).\n- ST2 Painting · What does the work: your default is fine (Yes: one station, two identical booths side by side, cars alternate left/right, each booth paints one body in 120 s.).\n- ST1 Molding · Variation, breakdowns, scrap: your default is fine (Step times vary ±10 %; a 2-minute stop about every 4 h at each machine; a planned 10-minute cleaning or nozzle change once a shift at molding and painting; 2 % scrap at painting, 1 % at assembly, none after that; the worker is the only person moving pallets.).",
+      "turn": {
+        "kind": "summary",
+        "reply": "Thanks, that settles everything. Here's the MIU 01 line in order:\n\n**ST1 Molding → ST2 Painting → ST3 Assembly → ST4 Boxing → ST5 Carton packing → ST6 Palletizing → ST7 Pallet transport → ST8 Storage area**\n\n**The line:** the 8 stations stand in one straight row, about 45 m long, with no floor limit. Each car rides loose on flat belts from molding to boxing. Boxed cars and cartons also travel on belts, and the pallets sit on a short roller conveyor at the palletizer. The run is one 8-hour shift starting empty. Assembly is the slowest step at 45 cars an hour, so the shift should end with about 5 wrapped pallets (320 cars) in storage.\n\n- **ST1 Molding:** an injection-molding machine makes one plain gray body every 40 s, and a small robot arm sets it on the belt.\n- **ST2 Painting:** two booths side by side, with cars taking turns between them. Each booth adds the red paint, white stripes and \"MIU 01\" roof writing in 120 s.\n- **ST3 Assembly:** one robot arm adds 10 parts in 80 s: the window insert, 4 wheels, 4 lights and the spoiler.\n- **ST4 Boxing:** one robot arm places the black base, the car and the clear cover in 36 s.\n- **ST5 Carton packing:** a machine folds up each carton, an overhead gantry places 4 boxed cars (2 wide × 2 high), and a sealer tapes it shut, every 180 s.\n- **ST6 Palletizing:** a six-axis arm places 16 cartons in a 4×4 layer, then a turntable wraps the load in stretch film, every 900 s.\n- **ST7 Pallet transport:** the worker takes each pallet to storage with a pallet jack: 180 s there, 120 s back.\n- **ST8 Storage area:** 8 marked pallet places in neat rows.\n\n**Stops and scrap (as you accepted):** step times vary by ±10 %, and each machine has a 2-minute stop about every 4 hours. Molding and painting each have one planned 10-minute stop per shift for cleaning or a nozzle change. Scrap is 2 % at painting and 1 % at assembly.\n\n**Things I assumed, please check:**\n1. Belts are 0.9 m high and run at 0.2 m/s. Buffer belts are about 1 m long for the 5-car buffers, 1.5 m for the 8 boxed cars and about 6 m for the 32 cartons. The palletizer's out-stand holds 2 pallets.\n2. Molding: an injection-molding machine about 2.5 × 1.2 × 1.8 m with a hopper on top and a small robot arm taking out each body.\n3. Painting: each booth has a small overhead gantry with a spray head and a printing head. The paint is shown as the body changing colour. Paint tanks stand at the back.\n4. Assembly: all the windows come as one tinted insert. Wheels are about 2.2 cm across. The parts wait in trays on the table, and the car sits in a fixture while it's worked on.\n5. Boxing: bases and covers wait in two stacks next to the belt.\n6. Carton packing: flat cartons wait in a stack, and the tape is light brown.\n7. Palletizing: a wooden euro pallet 1.2 × 0.8 m in plain light wood. The 4×4 layer is about 0.68 × 0.72 m. Empty pallets wait in a stack.\n8. Pallet transport: the worker is a marked position on a pallet jack about 1.5 × 0.55 m. It moves along a marked aisle about 1.5 m wide. Trip times vary by ±10 %, and nothing breaks down here.\n9. Storage: 2 rows of 4 places with yellow floor markings, about 6 × 2.5 m. A monitor shows how many of the 8 places are full.\n10. Stations 1–6 are about 4.7 m wide and 3.5–4.6 m deep. Each has the operator at the front, a control panel, a stack light and a sign. ST7 and ST8 have only a sign and a status monitor.\n11. Every unit takes the same path, except that cars take turns between the two paint booths.\n12. Each station is judged by output per hour, utilisation, first-pass yield where there's scrap, and time spent waiting or blocked.\n\nShall I hand this over as it is, or would you like to change anything?",
+        "questions": [],
+        "brief": {
+          "station": "MIU 01 toy car line",
+          "stations": [
+            {
+              "id": "molding",
+              "code": "ST1",
+              "name": "Molding"
+            },
+            {
+              "id": "painting",
+              "code": "ST2",
+              "name": "Painting"
+            },
+            {
+              "id": "assembly",
+              "code": "ST3",
+              "name": "Assembly"
+            },
+            {
+              "id": "boxing",
+              "code": "ST4",
+              "name": "Boxing"
+            },
+            {
+              "id": "carton-packing",
+              "code": "ST5",
+              "name": "Carton packing"
+            },
+            {
+              "id": "palletizing",
+              "code": "ST6",
+              "name": "Palletizing"
+            },
+            {
+              "id": "pallet-transport",
+              "code": "ST7",
+              "name": "Pallet transport"
+            },
+            {
+              "id": "storage",
+              "code": "ST8",
+              "name": "Storage area"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Molding (makes gray bodies) → ST2 Painting (red paint, white stripes, MIU 01 roof writing) → ST3 Assembly (wheels, windows, lights, spoiler) → ST4 Boxing (each car into its own clear box) → ST5 Carton packing (4 boxed cars per carton, sealed) → ST6 Palletizing (16 cartons per pallet, stretch-wrapped) → ST7 Pallet transport (worker with a pallet jack takes the pallet to storage) → ST8 Storage area (8 pallet places)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "accepted",
+              "value": "Red toy sports car 'MIU 01', 12×5×3.5 cm finished. Each car rides loose on a flat belt from molding to boxing; boxed cars (15×8×7 cm) and cartons (17×18×16 cm) travel on belts; wooden pallets sit on a short roller conveyor at the palletizer, then go by pallet jack."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Raw material (always available) → ST1: plain matte gray body 12×5×3.5 cm, no wheels, windows or writing → ST2: glossy red body with two white stripes from hood to rear and white 'MIU 01' on the roof → ST3: finished car (wheels, tinted windows, lights, spoiler) → ST4: car in a clear box 15×8×7 cm with a thin black base → ST5: sealed brown carton 17×18×16 cm holding 4 boxed cars, 2 wide × 2 high → ST6: wooden pallet with one 4×4 layer of 16 cartons (64 cars), stretch-wrapped, load about 0.68×0.72×0.16 m → ST7: the same pallet, moved → ST8: pallet stored in a marked floor place."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Car: low, wide two-door coupe, glossy bright red, two white racing stripes from hood to rear, bold white capital letters 'MIU 01' on the roof (readable from above), dark tinted windows, black rubber tyres on silver five-spoke rims, white headlights, red taillights, small black rear spoiler. Unpainted body: plain matte gray. Box: fully transparent with a thin black base. Carton: brown cardboard, large black 'MIU' on its sides, closed with tape (assumed: light-brown tape). Pallet: plain light wood (assumed), clear stretch film with the MIU letters visible through it."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "accepted",
+              "value": "Straight: all 8 stations in one row, left to right, about 45 m long."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No limit."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt height 0.9 m, belt speed 0.2 m/s. Buffers (from the user): up to 5 cars between ST1–ST2, ST2–ST3 and ST3–ST4 (belts about 1.0 m long); up to 8 boxed cars before ST5 (about 1.5 m belt); up to 32 cartons before ST6 (an accumulating belt about 6 m long, which may run along the station); up to 2 wrapped pallets wait at the ST6 out-stand for the worker. ST7 picks up there and drops pallets at ST8. The line joins no stations outside it."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "user",
+              "value": "One 8-hour shift (28,800 s), starting empty; expect about 340 good cars, i.e. 5 full wrapped pallets (320 cars) in storage, since assembly at 45 cars/h is the bottleneck. Raw material is always available. No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "molding",
+              "source": "user",
+              "value": "ST1 Molding: makes plain matte gray car bodies."
+            },
+            {
+              "id": "parts",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Plastic granulate in (shown as a hopper on the machine); one gray body 12×5×3.5 cm out per cycle."
+            },
+            {
+              "id": "supply",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Hopper on top of the molding machine, always full."
+            },
+            {
+              "id": "operations",
+              "station": "molding",
+              "source": "user",
+              "value": "Mould closes, injects and cools; mould opens; body is taken out and set on the outfeed belt; release. One body per cycle."
+            },
+            {
+              "id": "handling",
+              "station": "molding",
+              "source": "assumed",
+              "value": "A dedicated injection-molding machine (about 2.5×1.2×1.8 m, written for the station) with a small take-out SCARA placing the body on the belt."
+            },
+            {
+              "id": "tooling",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Small parallel gripper on the SCARA; two-part mould in the machine."
+            },
+            {
+              "id": "transport",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Body leaves loose on a flat belt to the right (+X); nothing enters by conveyor."
+            },
+            {
+              "id": "controls",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Standard control panel at the front, stack light, overhead sign 'ST1 Molding'; panel and side card show state, current step, bodies made."
+            },
+            {
+              "id": "space",
+              "station": "molding",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front, no height limit."
+            },
+            {
+              "id": "cycleTime",
+              "station": "molding",
+              "source": "user",
+              "value": "90 bodies/h = 40 s per body."
+            },
+            {
+              "id": "outcomes",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Every body takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Bodies per hour, utilisation, time blocked by a full buffer."
+            },
+            {
+              "id": "mustShow",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Body clearly plain matte gray with no wheels, windows or writing."
+            },
+            {
+              "id": "variation",
+              "station": "molding",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; planned 10-minute cleaning/nozzle change once a shift; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "painting",
+              "source": "user",
+              "value": "ST2 Painting: paints the body red and adds the two white stripes and the white 'MIU 01' roof writing."
+            },
+            {
+              "id": "parts",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Gray body in, painted body out; red and white paint (shown only as a colour change)."
+            },
+            {
+              "id": "supply",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Paint supplied from enclosed tanks at the back of each booth (shown as boxes with hoses)."
+            },
+            {
+              "id": "operations",
+              "station": "painting",
+              "source": "user",
+              "value": "Body arrives and goes to a free booth; red base coat; white stripes; 'MIU 01' printed on the roof; body leaves on the outfeed belt."
+            },
+            {
+              "id": "handling",
+              "station": "painting",
+              "source": "accepted",
+              "value": "One station with two identical booths side by side; cars alternate left/right; each booth paints one body in 120 s."
+            },
+            {
+              "id": "tooling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Each booth: a small gantry with a spray head for the red coat and a printing/mask head for stripes and writing (written fresh)."
+            },
+            {
+              "id": "transport",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Belt in from the left, a diverter sends cars alternately to each booth, the cars merge back onto one belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST2 Painting'; side card shows each booth's state and step, bodies painted."
+            },
+            {
+              "id": "space",
+              "station": "painting",
+              "source": "assumed",
+              "value": "About 4.7×4.6 m for two booths, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "painting",
+              "source": "user",
+              "value": "Each booth 30 bodies/h (120 s per body); station 60 bodies/h."
+            },
+            {
+              "id": "outcomes",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Cars alternate between the two booths; 2 % scrapped (taken off as rejects)."
+            },
+            {
+              "id": "kpis",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Bodies painted per hour, utilisation of each booth, first-pass yield."
+            },
+            {
+              "id": "mustShow",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Glossy red body, two white stripes from hood to rear, 'MIU 01' readable from above."
+            },
+            {
+              "id": "variation",
+              "station": "painting",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h per booth; planned 10-minute cleaning/nozzle change once a shift; 2 % scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "assembly",
+              "source": "user",
+              "value": "ST3 Assembly: adds wheels, windows, lights and spoiler."
+            },
+            {
+              "id": "parts",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Per car: 4 wheels (black tyre on a silver five-spoke rim, about 2.2 cm across), 1 dark tinted window insert (all windows in one piece), 2 white headlights, 2 red taillights, 1 small black spoiler: 10 parts."
+            },
+            {
+              "id": "supply",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Parts in trays on the work table, one tray per part type."
+            },
+            {
+              "id": "operations",
+              "station": "assembly",
+              "source": "user",
+              "value": "Car arrives and is located in a fixture; place window insert; place 4 wheels; place 2 headlights and 2 taillights; place spoiler; release."
+            },
+            {
+              "id": "handling",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "One SCARA on the work table."
+            },
+            {
+              "id": "tooling",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Small parallel gripper."
+            },
+            {
+              "id": "transport",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Belt in from the left, fixture stop at the SCARA, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST3 Assembly'; side card shows state, step, cars assembled."
+            },
+            {
+              "id": "space",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "assembly",
+              "source": "user",
+              "value": "45 cars/h = 80 s per car (the line bottleneck)."
+            },
+            {
+              "id": "outcomes",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Every car takes the same path; 1 % scrapped."
+            },
+            {
+              "id": "kpis",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Cars per hour, utilisation, first-pass yield, time starved."
+            },
+            {
+              "id": "mustShow",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "All 10 parts placed; finished car matches the final look."
+            },
+            {
+              "id": "variation",
+              "station": "assembly",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; 1 % scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "boxing",
+              "source": "user",
+              "value": "ST4 Boxing: puts each car into its own clear plastic box."
+            },
+            {
+              "id": "parts",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Per car: 1 thin black base and 1 clear cover, together 15×8×7 cm."
+            },
+            {
+              "id": "supply",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Stacked bases and covers in two magazines next to the belt."
+            },
+            {
+              "id": "operations",
+              "station": "boxing",
+              "source": "user",
+              "value": "Car arrives; base placed; car placed on base; clear cover placed and snapped shut; boxed car released."
+            },
+            {
+              "id": "handling",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "One SCARA."
+            },
+            {
+              "id": "tooling",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Parallel gripper."
+            },
+            {
+              "id": "transport",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Belt in from the left, boxed car out on a belt to the right."
+            },
+            {
+              "id": "controls",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST4 Boxing'; side card shows state, step, cars boxed."
+            },
+            {
+              "id": "space",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "boxing",
+              "source": "user",
+              "value": "100 cars/h = 36 s per car."
+            },
+            {
+              "id": "outcomes",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Cars boxed per hour, utilisation, time starved."
+            },
+            {
+              "id": "mustShow",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Whole car and its roof writing visible through the box."
+            },
+            {
+              "id": "variation",
+              "station": "boxing",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "ST5 Carton packing: packs 4 boxed cars into a carton and seals it."
+            },
+            {
+              "id": "parts",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Per carton: 1 flat brown carton blank (17×18×16 cm when erected, 'MIU' printed in black on its sides), 4 boxed cars, tape."
+            },
+            {
+              "id": "supply",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Flat carton blanks in a magazine; tape on a roll in the sealer."
+            },
+            {
+              "id": "operations",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "Carton erected; 4 boxed cars placed 2 wide × 2 high; flaps folded; carton taped shut; carton released."
+            },
+            {
+              "id": "handling",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "A carton erector, an overhead gantry placing the boxes, and an inline tape sealer (the erector and sealer written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Parallel gripper on the gantry; tape head in the sealer."
+            },
+            {
+              "id": "transport",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Boxed cars come in on a belt from the left; cartons go out on a belt to the right."
+            },
+            {
+              "id": "controls",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST5 Carton packing'; side card shows state, step, boxes in the current carton, cartons done."
+            },
+            {
+              "id": "space",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "20 cartons/h = 180 s per carton (80 cars/h)."
+            },
+            {
+              "id": "outcomes",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Same path every time; one carton per 4 boxed cars."
+            },
+            {
+              "id": "kpis",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Cartons per hour, utilisation, time waiting for boxes."
+            },
+            {
+              "id": "mustShow",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Exactly 4 boxes, 2×2; carton taped shut; 'MIU' readable on its sides."
+            },
+            {
+              "id": "variation",
+              "station": "carton-packing",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "palletizing",
+              "source": "user",
+              "value": "ST6 Palletizing: stacks 16 cartons on a wooden pallet and stretch-wraps the load."
+            },
+            {
+              "id": "parts",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Per pallet: 1 wooden euro pallet 1.2×0.8×0.144 m, 16 cartons in one 4×4 layer (about 0.68×0.72 m), clear stretch film."
+            },
+            {
+              "id": "supply",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Empty pallets in a pallet magazine; film on the wrapper's roll."
+            },
+            {
+              "id": "operations",
+              "station": "palletizing",
+              "source": "user",
+              "value": "Wait for 16 cartons; empty pallet placed; 16 cartons placed in one 4×4 layer; pallet moves to the wrapper; load stretch-wrapped; wrapped pallet released to the out-stand."
+            },
+            {
+              "id": "handling",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "One six-axis arm, plus a turntable stretch wrapper (written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Parallel gripper on the arm; film carriage on the wrapper mast."
+            },
+            {
+              "id": "transport",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Cartons come in on an accumulating belt from the left; pallets move on a short roller conveyor to the wrapper and out to an out-stand on the right holding up to 2 pallets."
+            },
+            {
+              "id": "controls",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST6 Palletizing'; side card shows state, step, cartons on the current pallet, pallets done."
+            },
+            {
+              "id": "space",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "About 5.5×4.6 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "palletizing",
+              "source": "user",
+              "value": "4 pallets/h = 900 s per pallet."
+            },
+            {
+              "id": "outcomes",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Same path every time; one pallet per 16 cartons."
+            },
+            {
+              "id": "kpis",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Pallets per hour, utilisation, time waiting for cartons."
+            },
+            {
+              "id": "mustShow",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Neat 4×4 layer; 'MIU' letters visible through the film."
+            },
+            {
+              "id": "variation",
+              "station": "palletizing",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "ST7 Pallet transport: one worker takes each wrapped pallet from the palletizer to storage with a pallet jack."
+            },
+            {
+              "id": "parts",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "One wrapped pallet per trip; one manual pallet jack (about 1.5×0.55 m)."
+            },
+            {
+              "id": "supply",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Pallets picked up from the ST6 out-stand (holds up to 2)."
+            },
+            {
+              "id": "operations",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "Pick up a wrapped pallet; drive it to storage (180 s); set it down; walk back (120 s)."
+            },
+            {
+              "id": "handling",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "One worker, shown as a marked operator position on the jack; the pallet jack moves along a marked floor path (written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Manual pallet jack forks."
+            },
+            {
+              "id": "transport",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "By pallet jack along a marked path from the ST6 out-stand to ST8."
+            },
+            {
+              "id": "controls",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Station sign 'ST7 Pallet transport' and a status monitor showing state (loaded, empty, waiting) and trips done; no panel or stack light."
+            },
+            {
+              "id": "space",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "A marked aisle about 1.5 m wide between ST6 and ST8."
+            },
+            {
+              "id": "cycleTime",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "300 s per pallet (180 s there, 120 s back)."
+            },
+            {
+              "id": "outcomes",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Every pallet takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Trips done, worker utilisation, pallets waiting at the out-stand."
+            },
+            {
+              "id": "mustShow",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Wrapped pallet clearly carried to storage; jack returns empty."
+            },
+            {
+              "id": "variation",
+              "station": "pallet-transport",
+              "source": "accepted",
+              "value": "Trip times ±10 %; no breakdowns; one worker is the only resource moving pallets; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "storage",
+              "source": "user",
+              "value": "ST8 Storage area: marked floor area where all finished pallets are kept for the shift."
+            },
+            {
+              "id": "parts",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Wrapped pallets, up to 8."
+            },
+            {
+              "id": "supply",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets arrive by the pallet jack from ST7."
+            },
+            {
+              "id": "operations",
+              "station": "storage",
+              "source": "user",
+              "value": "Pallet set down in the next free place; it stays there until the end of the shift."
+            },
+            {
+              "id": "handling",
+              "station": "storage",
+              "source": "assumed",
+              "value": "None of its own; ST7's worker sets the pallets down."
+            },
+            {
+              "id": "tooling",
+              "station": "storage",
+              "source": "assumed",
+              "value": "None."
+            },
+            {
+              "id": "transport",
+              "station": "storage",
+              "source": "assumed",
+              "value": "In by pallet jack only; nothing leaves during the shift."
+            },
+            {
+              "id": "controls",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Sign 'ST8 Storage' and a status monitor showing pallets stored out of 8; no panel or stack light."
+            },
+            {
+              "id": "space",
+              "station": "storage",
+              "source": "user",
+              "value": "8 pallet places in neat rows (assumed 2 rows of 4, euro pallets with 0.3 m gaps, about 6×2.5 m), floor markings in yellow."
+            },
+            {
+              "id": "cycleTime",
+              "station": "storage",
+              "source": "assumed",
+              "value": "No cycle of its own; it fills at the pace of ST7."
+            },
+            {
+              "id": "outcomes",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets fill the places in order."
+            },
+            {
+              "id": "kpis",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets stored and cars stored (64 per pallet)."
+            },
+            {
+              "id": "mustShow",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets in neat rows inside the marked places."
+            },
+            {
+              "id": "variation",
+              "station": "storage",
+              "source": "accepted",
+              "value": "No stops and no scrap."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Product name: 'MIU 01' toy sports car.",
+            "The line starts empty at the beginning of the shift.",
+            "Assembly (45/h) is the bottleneck; painting has 60/h, carton packing 80 cars/h and the palletizer 256 cars/h.",
+            "People can't be modelled: the worker is a marked operator position, the film a growing wrap, the paint a colour change."
+          ]
+        }
+      },
+      "costUsd": 0.3204,
+      "ms": 71360
+    },
+    {
+      "user": "Yes, that is right. Go ahead.",
+      "turn": {
+        "kind": "done",
+        "reply": "Thanks, the MIU 01 line brief is final, and the spec writer will take it from here. You'll get the line spec and one spec for each of the 8 stations to approve before anything is built.",
+        "questions": [],
+        "brief": {
+          "station": "MIU 01 toy car line",
+          "stations": [
+            {
+              "id": "molding",
+              "code": "ST1",
+              "name": "Molding"
+            },
+            {
+              "id": "painting",
+              "code": "ST2",
+              "name": "Painting"
+            },
+            {
+              "id": "assembly",
+              "code": "ST3",
+              "name": "Assembly"
+            },
+            {
+              "id": "boxing",
+              "code": "ST4",
+              "name": "Boxing"
+            },
+            {
+              "id": "carton-packing",
+              "code": "ST5",
+              "name": "Carton packing"
+            },
+            {
+              "id": "palletizing",
+              "code": "ST6",
+              "name": "Palletizing"
+            },
+            {
+              "id": "pallet-transport",
+              "code": "ST7",
+              "name": "Pallet transport"
+            },
+            {
+              "id": "storage",
+              "code": "ST8",
+              "name": "Storage area"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Molding (makes gray bodies) → ST2 Painting (red paint, white stripes, MIU 01 roof writing) → ST3 Assembly (wheels, windows, lights, spoiler) → ST4 Boxing (each car into its own clear box) → ST5 Carton packing (4 boxed cars per carton, sealed) → ST6 Palletizing (16 cartons per pallet, stretch-wrapped) → ST7 Pallet transport (worker with a pallet jack takes the pallet to storage) → ST8 Storage area (8 pallet places)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "accepted",
+              "value": "Red toy sports car 'MIU 01', 12×5×3.5 cm finished. Each car rides loose on a flat belt from molding to boxing; boxed cars (15×8×7 cm) and cartons (17×18×16 cm) travel on belts; wooden pallets sit on a short roller conveyor at the palletizer, then go by pallet jack."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "assumed",
+              "value": "Raw material (always available) → ST1: plain matte gray body 12×5×3.5 cm, no wheels, windows or writing → ST2: glossy red body with two white stripes from hood to rear and white 'MIU 01' on the roof → ST3: finished car (wheels, tinted windows, lights, spoiler) → ST4: car in a clear box 15×8×7 cm with a thin black base → ST5: sealed brown carton 17×18×16 cm holding 4 boxed cars, 2 wide × 2 high → ST6: wooden pallet with one 4×4 layer of 16 cartons (64 cars), stretch-wrapped, load about 0.68×0.72×0.16 m → ST7: the same pallet, moved → ST8: pallet stored in a marked floor place."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Car: low, wide two-door coupe, glossy bright red, two white racing stripes from hood to rear, bold white capital letters 'MIU 01' on the roof (readable from above), dark tinted windows, black rubber tyres on silver five-spoke rims, white headlights, red taillights, small black rear spoiler. Unpainted body: plain matte gray. Box: fully transparent with a thin black base. Carton: brown cardboard, large black 'MIU' on its sides, closed with tape (assumed: light-brown tape). Pallet: plain light wood (assumed), clear stretch film with the MIU letters visible through it."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "accepted",
+              "value": "Straight: all 8 stations in one row, left to right, about 45 m long."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No limit."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "assumed",
+              "value": "Belt height 0.9 m, belt speed 0.2 m/s. Buffers (from the user): up to 5 cars between ST1–ST2, ST2–ST3 and ST3–ST4 (belts about 1.0 m long); up to 8 boxed cars before ST5 (about 1.5 m belt); up to 32 cartons before ST6 (an accumulating belt about 6 m long, which may run along the station); up to 2 wrapped pallets wait at the ST6 out-stand for the worker. ST7 picks up there and drops pallets at ST8. The line joins no stations outside it."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "user",
+              "value": "One 8-hour shift (28,800 s), starting empty; expect about 340 good cars, i.e. 5 full wrapped pallets (320 cars) in storage, since assembly at 45 cars/h is the bottleneck. Raw material is always available. No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "molding",
+              "source": "user",
+              "value": "ST1 Molding: makes plain matte gray car bodies."
+            },
+            {
+              "id": "parts",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Plastic granulate in (shown as a hopper on the machine); one gray body 12×5×3.5 cm out per cycle."
+            },
+            {
+              "id": "supply",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Hopper on top of the molding machine, always full."
+            },
+            {
+              "id": "operations",
+              "station": "molding",
+              "source": "user",
+              "value": "Mould closes, injects and cools; mould opens; body is taken out and set on the outfeed belt; release. One body per cycle."
+            },
+            {
+              "id": "handling",
+              "station": "molding",
+              "source": "assumed",
+              "value": "A dedicated injection-molding machine (about 2.5×1.2×1.8 m, written for the station) with a small take-out SCARA placing the body on the belt."
+            },
+            {
+              "id": "tooling",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Small parallel gripper on the SCARA; two-part mould in the machine."
+            },
+            {
+              "id": "transport",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Body leaves loose on a flat belt to the right (+X); nothing enters by conveyor."
+            },
+            {
+              "id": "controls",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Standard control panel at the front, stack light, overhead sign 'ST1 Molding'; panel and side card show state, current step, bodies made."
+            },
+            {
+              "id": "space",
+              "station": "molding",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front, no height limit."
+            },
+            {
+              "id": "cycleTime",
+              "station": "molding",
+              "source": "user",
+              "value": "90 bodies/h = 40 s per body."
+            },
+            {
+              "id": "outcomes",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Every body takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Bodies per hour, utilisation, time blocked by a full buffer."
+            },
+            {
+              "id": "mustShow",
+              "station": "molding",
+              "source": "assumed",
+              "value": "Body clearly plain matte gray with no wheels, windows or writing."
+            },
+            {
+              "id": "variation",
+              "station": "molding",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; planned 10-minute cleaning/nozzle change once a shift; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "painting",
+              "source": "user",
+              "value": "ST2 Painting: paints the body red and adds the two white stripes and the white 'MIU 01' roof writing."
+            },
+            {
+              "id": "parts",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Gray body in, painted body out; red and white paint (shown only as a colour change)."
+            },
+            {
+              "id": "supply",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Paint supplied from enclosed tanks at the back of each booth (shown as boxes with hoses)."
+            },
+            {
+              "id": "operations",
+              "station": "painting",
+              "source": "user",
+              "value": "Body arrives and goes to a free booth; red base coat; white stripes; 'MIU 01' printed on the roof; body leaves on the outfeed belt."
+            },
+            {
+              "id": "handling",
+              "station": "painting",
+              "source": "accepted",
+              "value": "One station with two identical booths side by side; cars alternate left/right; each booth paints one body in 120 s."
+            },
+            {
+              "id": "tooling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Each booth: a small gantry with a spray head for the red coat and a printing/mask head for stripes and writing (written fresh)."
+            },
+            {
+              "id": "transport",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Belt in from the left, a diverter sends cars alternately to each booth, the cars merge back onto one belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST2 Painting'; side card shows each booth's state and step, bodies painted."
+            },
+            {
+              "id": "space",
+              "station": "painting",
+              "source": "assumed",
+              "value": "About 4.7×4.6 m for two booths, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "painting",
+              "source": "user",
+              "value": "Each booth 30 bodies/h (120 s per body); station 60 bodies/h."
+            },
+            {
+              "id": "outcomes",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Cars alternate between the two booths; 2 % scrapped (taken off as rejects)."
+            },
+            {
+              "id": "kpis",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Bodies painted per hour, utilisation of each booth, first-pass yield."
+            },
+            {
+              "id": "mustShow",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Glossy red body, two white stripes from hood to rear, 'MIU 01' readable from above."
+            },
+            {
+              "id": "variation",
+              "station": "painting",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h per booth; planned 10-minute cleaning/nozzle change once a shift; 2 % scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "assembly",
+              "source": "user",
+              "value": "ST3 Assembly: adds wheels, windows, lights and spoiler."
+            },
+            {
+              "id": "parts",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Per car: 4 wheels (black tyre on a silver five-spoke rim, about 2.2 cm across), 1 dark tinted window insert (all windows in one piece), 2 white headlights, 2 red taillights, 1 small black spoiler: 10 parts."
+            },
+            {
+              "id": "supply",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Parts in trays on the work table, one tray per part type."
+            },
+            {
+              "id": "operations",
+              "station": "assembly",
+              "source": "user",
+              "value": "Car arrives and is located in a fixture; place window insert; place 4 wheels; place 2 headlights and 2 taillights; place spoiler; release."
+            },
+            {
+              "id": "handling",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "One SCARA on the work table."
+            },
+            {
+              "id": "tooling",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Small parallel gripper."
+            },
+            {
+              "id": "transport",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Belt in from the left, fixture stop at the SCARA, belt out to the right."
+            },
+            {
+              "id": "controls",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST3 Assembly'; side card shows state, step, cars assembled."
+            },
+            {
+              "id": "space",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "assembly",
+              "source": "user",
+              "value": "45 cars/h = 80 s per car (the line bottleneck)."
+            },
+            {
+              "id": "outcomes",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Every car takes the same path; 1 % scrapped."
+            },
+            {
+              "id": "kpis",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "Cars per hour, utilisation, first-pass yield, time starved."
+            },
+            {
+              "id": "mustShow",
+              "station": "assembly",
+              "source": "assumed",
+              "value": "All 10 parts placed; finished car matches the final look."
+            },
+            {
+              "id": "variation",
+              "station": "assembly",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; 1 % scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "boxing",
+              "source": "user",
+              "value": "ST4 Boxing: puts each car into its own clear plastic box."
+            },
+            {
+              "id": "parts",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Per car: 1 thin black base and 1 clear cover, together 15×8×7 cm."
+            },
+            {
+              "id": "supply",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Stacked bases and covers in two magazines next to the belt."
+            },
+            {
+              "id": "operations",
+              "station": "boxing",
+              "source": "user",
+              "value": "Car arrives; base placed; car placed on base; clear cover placed and snapped shut; boxed car released."
+            },
+            {
+              "id": "handling",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "One SCARA."
+            },
+            {
+              "id": "tooling",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Parallel gripper."
+            },
+            {
+              "id": "transport",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Belt in from the left, boxed car out on a belt to the right."
+            },
+            {
+              "id": "controls",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST4 Boxing'; side card shows state, step, cars boxed."
+            },
+            {
+              "id": "space",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "boxing",
+              "source": "user",
+              "value": "100 cars/h = 36 s per car."
+            },
+            {
+              "id": "outcomes",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Every car takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Cars boxed per hour, utilisation, time starved."
+            },
+            {
+              "id": "mustShow",
+              "station": "boxing",
+              "source": "assumed",
+              "value": "Whole car and its roof writing visible through the box."
+            },
+            {
+              "id": "variation",
+              "station": "boxing",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "ST5 Carton packing: packs 4 boxed cars into a carton and seals it."
+            },
+            {
+              "id": "parts",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Per carton: 1 flat brown carton blank (17×18×16 cm when erected, 'MIU' printed in black on its sides), 4 boxed cars, tape."
+            },
+            {
+              "id": "supply",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Flat carton blanks in a magazine; tape on a roll in the sealer."
+            },
+            {
+              "id": "operations",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "Carton erected; 4 boxed cars placed 2 wide × 2 high; flaps folded; carton taped shut; carton released."
+            },
+            {
+              "id": "handling",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "A carton erector, an overhead gantry placing the boxes, and an inline tape sealer (the erector and sealer written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Parallel gripper on the gantry; tape head in the sealer."
+            },
+            {
+              "id": "transport",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Boxed cars come in on a belt from the left; cartons go out on a belt to the right."
+            },
+            {
+              "id": "controls",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST5 Carton packing'; side card shows state, step, boxes in the current carton, cartons done."
+            },
+            {
+              "id": "space",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "About 4.7×3.5 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "carton-packing",
+              "source": "user",
+              "value": "20 cartons/h = 180 s per carton (80 cars/h)."
+            },
+            {
+              "id": "outcomes",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Same path every time; one carton per 4 boxed cars."
+            },
+            {
+              "id": "kpis",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Cartons per hour, utilisation, time waiting for boxes."
+            },
+            {
+              "id": "mustShow",
+              "station": "carton-packing",
+              "source": "assumed",
+              "value": "Exactly 4 boxes, 2×2; carton taped shut; 'MIU' readable on its sides."
+            },
+            {
+              "id": "variation",
+              "station": "carton-packing",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "palletizing",
+              "source": "user",
+              "value": "ST6 Palletizing: stacks 16 cartons on a wooden pallet and stretch-wraps the load."
+            },
+            {
+              "id": "parts",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Per pallet: 1 wooden euro pallet 1.2×0.8×0.144 m, 16 cartons in one 4×4 layer (about 0.68×0.72 m), clear stretch film."
+            },
+            {
+              "id": "supply",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Empty pallets in a pallet magazine; film on the wrapper's roll."
+            },
+            {
+              "id": "operations",
+              "station": "palletizing",
+              "source": "user",
+              "value": "Wait for 16 cartons; empty pallet placed; 16 cartons placed in one 4×4 layer; pallet moves to the wrapper; load stretch-wrapped; wrapped pallet released to the out-stand."
+            },
+            {
+              "id": "handling",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "One six-axis arm, plus a turntable stretch wrapper (written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Parallel gripper on the arm; film carriage on the wrapper mast."
+            },
+            {
+              "id": "transport",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Cartons come in on an accumulating belt from the left; pallets move on a short roller conveyor to the wrapper and out to an out-stand on the right holding up to 2 pallets."
+            },
+            {
+              "id": "controls",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Standard panel, stack light, sign 'ST6 Palletizing'; side card shows state, step, cartons on the current pallet, pallets done."
+            },
+            {
+              "id": "space",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "About 5.5×4.6 m, operator at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "palletizing",
+              "source": "user",
+              "value": "4 pallets/h = 900 s per pallet."
+            },
+            {
+              "id": "outcomes",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Same path every time; one pallet per 16 cartons."
+            },
+            {
+              "id": "kpis",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Pallets per hour, utilisation, time waiting for cartons."
+            },
+            {
+              "id": "mustShow",
+              "station": "palletizing",
+              "source": "assumed",
+              "value": "Neat 4×4 layer; 'MIU' letters visible through the film."
+            },
+            {
+              "id": "variation",
+              "station": "palletizing",
+              "source": "accepted",
+              "value": "Step times ±10 %; unplanned 2-minute stop about every 4 h; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "ST7 Pallet transport: one worker takes each wrapped pallet from the palletizer to storage with a pallet jack."
+            },
+            {
+              "id": "parts",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "One wrapped pallet per trip; one manual pallet jack (about 1.5×0.55 m)."
+            },
+            {
+              "id": "supply",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Pallets picked up from the ST6 out-stand (holds up to 2)."
+            },
+            {
+              "id": "operations",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "Pick up a wrapped pallet; drive it to storage (180 s); set it down; walk back (120 s)."
+            },
+            {
+              "id": "handling",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "One worker, shown as a marked operator position on the jack; the pallet jack moves along a marked floor path (written fresh)."
+            },
+            {
+              "id": "tooling",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Manual pallet jack forks."
+            },
+            {
+              "id": "transport",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "By pallet jack along a marked path from the ST6 out-stand to ST8."
+            },
+            {
+              "id": "controls",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Station sign 'ST7 Pallet transport' and a status monitor showing state (loaded, empty, waiting) and trips done; no panel or stack light."
+            },
+            {
+              "id": "space",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "A marked aisle about 1.5 m wide between ST6 and ST8."
+            },
+            {
+              "id": "cycleTime",
+              "station": "pallet-transport",
+              "source": "user",
+              "value": "300 s per pallet (180 s there, 120 s back)."
+            },
+            {
+              "id": "outcomes",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Every pallet takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Trips done, worker utilisation, pallets waiting at the out-stand."
+            },
+            {
+              "id": "mustShow",
+              "station": "pallet-transport",
+              "source": "assumed",
+              "value": "Wrapped pallet clearly carried to storage; jack returns empty."
+            },
+            {
+              "id": "variation",
+              "station": "pallet-transport",
+              "source": "accepted",
+              "value": "Trip times ±10 %; no breakdowns; one worker is the only resource moving pallets; no scrap."
+            },
+            {
+              "id": "purpose",
+              "station": "storage",
+              "source": "user",
+              "value": "ST8 Storage area: marked floor area where all finished pallets are kept for the shift."
+            },
+            {
+              "id": "parts",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Wrapped pallets, up to 8."
+            },
+            {
+              "id": "supply",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets arrive by the pallet jack from ST7."
+            },
+            {
+              "id": "operations",
+              "station": "storage",
+              "source": "user",
+              "value": "Pallet set down in the next free place; it stays there until the end of the shift."
+            },
+            {
+              "id": "handling",
+              "station": "storage",
+              "source": "assumed",
+              "value": "None of its own; ST7's worker sets the pallets down."
+            },
+            {
+              "id": "tooling",
+              "station": "storage",
+              "source": "assumed",
+              "value": "None."
+            },
+            {
+              "id": "transport",
+              "station": "storage",
+              "source": "assumed",
+              "value": "In by pallet jack only; nothing leaves during the shift."
+            },
+            {
+              "id": "controls",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Sign 'ST8 Storage' and a status monitor showing pallets stored out of 8; no panel or stack light."
+            },
+            {
+              "id": "space",
+              "station": "storage",
+              "source": "user",
+              "value": "8 pallet places in neat rows (assumed 2 rows of 4, euro pallets with 0.3 m gaps, about 6×2.5 m), floor markings in yellow."
+            },
+            {
+              "id": "cycleTime",
+              "station": "storage",
+              "source": "assumed",
+              "value": "No cycle of its own; it fills at the pace of ST7."
+            },
+            {
+              "id": "outcomes",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets fill the places in order."
+            },
+            {
+              "id": "kpis",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets stored and cars stored (64 per pallet)."
+            },
+            {
+              "id": "mustShow",
+              "station": "storage",
+              "source": "assumed",
+              "value": "Pallets in neat rows inside the marked places."
+            },
+            {
+              "id": "variation",
+              "station": "storage",
+              "source": "accepted",
+              "value": "No stops and no scrap."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Product name: 'MIU 01' toy sports car.",
+            "The line starts empty at the beginning of the shift.",
+            "Assembly (45/h) is the bottleneck; painting has 60/h, carton packing 80 cars/h and the palletizer 256 cars/h.",
+            "People can't be modelled: the worker is a marked operator position, the film a growing wrap, the paint a colour change."
+          ]
+        }
+      },
+      "costUsd": 0.2638,
+      "ms": 57194
+    }
+  ]
+}

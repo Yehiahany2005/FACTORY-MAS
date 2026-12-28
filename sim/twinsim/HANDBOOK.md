@@ -59,7 +59,7 @@ params.deterministic       # one exact shift from the averages: no chance anywhe
 |---|---|
 | `Source(env, rec, params)` | the line's supply: units 1..runSize to the first station (unlimited in a shift) |
 | `Belt(env, rec, belt)` | the belt between two stations: first in first out, holds `capacity`, each unit rides `travelSeconds`, one goes on every `spacingSeconds` |
-| `Station(env, rec, params, station, inlet, outlet)` | one station: takes a unit when its machine is free (WAITING with the belt's text while there is none), runs its phases with durations from the spec, breaks down by MTBF/MTTR between phases (a planned stop marked `inBreak` is done in the breaks), scraps with chance `scrapRate` (in the exact mode, exactly that share), puts the unit on the outlet (HOLDING while it is full), respects the shift's breaks |
+| `Station(env, rec, params, station, inlet, outlet)` | one station: takes a unit when its machine is free (WAITING with the belt's text while there is none), runs its phases with durations from the spec, breaks down by MTBF/MTTR between phases (a planned stop marked `inBreak` is done in the breaks), scraps with chance `scrapRate` (in the exact mode, exactly that share), puts the unit on the outlet (HOLDING while it is full), respects the shift's breaks. A station with `packs` N in params takes N units for each one it hands on (4 cars into a carton) by itself: nothing to write in the model |
 | `Sink(env, rec)` | the end of the line: the unit leaves finished |
 
 A plain flow line is the blocks wired in line order: see the reference model (section 6). That is
@@ -68,7 +68,7 @@ the right answer whenever the specs describe stations one after another joined b
 ## 4. When the line is more than a flow line
 
 Write your own SimPy processes, `simpy.Resource`, `Store` or `Container` only for what the specs
-describe and the blocks can't do: batching, two flows joining at an assembly station, a robot
+describe and the blocks can't do: two flows joining at an assembly station, a robot
 shared by two stations, a rework loop. Then:
 
 - An **inlet** (anything a `Station` takes from) has `id`, `waiting` (the text shown while starved),

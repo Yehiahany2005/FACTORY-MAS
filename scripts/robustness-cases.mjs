@@ -104,7 +104,7 @@ const FIRST = [
   documents(LAYOUT, true, 'ok-floor-tight', 'A floor of 12 × 4 m, just enough', (line) => { line.layout.floor = [12, 4]; }),
   documents(TARGET, true, 'ok-target-low', 'A target of 1,500 good cars', (line) => { line.production = { targetPerShift: 1500 }; }),
   documents(TARGET, true, 'ok-target-long', '2,200 good cars in a 12-hour shift', (line) => { line.production = { targetPerShift: 2200, lengthHours: 12, breakMinutes: 30 }; }),
-  documents(SHAPE, true, 'ok-two-machines', 'ST3 with room for two cars at a time', (line, st) => { st.st3.simulation.resources[0].capacity = 2; }),
+  documents(SHAPE, true, 'ok-two-machines', 'ST3 with two machines side by side: a car every 7.5 s, not every 15 s', (line, st) => { st.st3.simulation.resources[0].capacity = 2; st.st3.acceptance.find(({ check }) => check?.kind === 'unitInterval').check.target = 7.5; }),
   documents(SHAPE, true, 'ok-no-breakdowns', 'ST1 that never breaks down', (line, st) => { st.st1.simulation.breakdowns = []; st.st1.assumptions = st.st1.assumptions.filter(({ refs }) => !refs.some((ref) => ref.startsWith('/simulation/breakdowns'))); }),
   settings(SETTINGS, true, 'ok-shift', 'A 12-hour shift with two breaks', shift({ lengthHours: 12, breaks: [{ name: 'A', afterHours: 4, minutes: 30 }, { name: 'B', afterHours: 8, minutes: 30 }] })),
   settings(SETTINGS, true, 'ok-no-break', 'A shift without a break', shift({ breaks: [] })),

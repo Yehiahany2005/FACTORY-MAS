@@ -212,7 +212,7 @@ In shift mode a `Station` takes no new unit during a break (`params.calendar.hol
 it takes one and before it starts one it took). A block of a model's own that takes units must do
 the same; the validator's shift run checks it (planted defect `ignores-breaks`).
 
-For behaviour the blocks don't cover (batching, an assembly that joins two flows, a robot shared by
+For behaviour the blocks don't cover (an assembly that joins two flows, a robot shared by
 two stations, rework loops), a model writes its own SimPy processes, `Resource`s, `Store`s or
 `Container`s. Anything a `Station` takes from needs `can_take()`, `take(station_id)` (a
 generator returning a `Unit`), `waiting` (the text shown while starved) and `id`; anything it puts
@@ -374,12 +374,10 @@ it. The outcome is `accepted`, `needsAttention` (problems left after 2 fix round
 `stopped` or `skipped` (no line, no crew, or no saved Mock set for that line). "Model again" on
 the page runs it once more.
 
-**Mock** (`agent/mock/sim/`): three team-made sets of the toy car line, labelled as such, not
-recorded Claude runs. `toy-car-reference` answers with the reference model (accepted first time);
-`toy-car-one-fix` first answers with `agent/sim/fixtures/planted/ignores-breaks.py` (the shift
-check finds ST3 starting cars in the break), then the fixer answers with the reference model;
-`toy-car-needs-attention` is wrong all three times and ends in "needs attention". The
-validator, the runs and the 3D comparison are real.
+**Saved Runs** (`agent/mock/sim/`): the models the two saved lines were accepted with (the sports car
+line and the dining table line). The validator, the runs and the 3D comparison are real. The tests also use
+three team-made sets of the toy car line (`agent/server/test-data/recordings/sim/`): accepted first time, a model that ignores
+the breaks and is mended in one round, and one that is wrong three times and waits for a person.
 
 ## Watching a whole shift (batch 8)
 
@@ -493,9 +491,8 @@ play a whole shift in the step itself (above); the route stays, and the twin pla
 run by default. Saved scenarios (batch 8) name a set of changes for compare mode, a 30-shift run
 (`sim/what-if { saved }`) and the Analyst (it gets them by name in its input).
 
-**Mock:** `agent/mock/sim/analyst-second-st3.json`, a team-made plan and report for "Should we buy
-a second ST3 machine?" with the toy line's real numbers. After a setting changes, its numbers no
-longer match and the number check says so.
+**Saved Runs:** the Analyst has no saved answers; plain rules (`agent/sim/mock-analyst.mjs`) plan and
+report on either line, from its own results.
 
 ## The Optimizer
 

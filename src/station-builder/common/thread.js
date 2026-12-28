@@ -28,7 +28,7 @@ export function thread(items, state, { placeholder, onSend, typing = 'clarifier'
   };
   queueMicrotask(() => { list.scrollTop = list.scrollHeight; });
   return h('div', { class: 'ag-thread' }, list,
-    suggestion && !state.busy && h('button', { type: 'button', class: 'ag-suggest', title: 'Mock replays a saved conversation: this is what was written next in it', onclick: () => onSend(suggestion) },
+    suggestion && !state.busy && h('button', { type: 'button', class: 'ag-suggest', title: 'Replays a saved conversation: this is what was written next in it', onclick: () => onSend(suggestion) },
       h('span', { class: 'ag-chip is-quiet' }, 'Saved run'), h('span', { class: 'ag-suggest-text' }, suggestion)),
     h('div', { class: 'ag-thread-compose' }, input, h('button', { type: 'button', class: 'ag-icon-btn', 'aria-label': 'Send', disabled: state.busy, onclick: send }, icon('send', 16))));
 }

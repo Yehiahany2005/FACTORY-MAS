@@ -1,5 +1,5 @@
 import Ajv2020 from 'ajv/dist/2020.js';
-import { unitSeconds } from './rates.js';
+import { machinesAt, unitSeconds } from './rates.js';
 import schema from './station-spec.schema.json';
 
 /*
@@ -434,8 +434,9 @@ function checkAcceptance(spec, index, { error, warn }) {
       if (Math.abs(total - check.target) > check.target * check.tolerance) warn(`${path}/target`, `the steps in these states add up to ${total.toFixed(2)} s, outside ${check.target} s ±${Math.round(check.tolerance * 100)}%`);
     }
     if (check.kind === 'unitInterval') {
-      const total = stepSeconds(spec);
-      if (Math.abs(total - check.target) > check.target * check.tolerance) warn(`${path}/target`, `all steps add up to ${total.toFixed(2)} s, outside ${check.target} s ±${Math.round(check.tolerance * 100)}%`);
+      const machines = machinesAt(spec);
+      const total = stepSeconds(spec) / machines;
+      if (Math.abs(total - check.target) > check.target * check.tolerance) warn(`${path}/target`, `all steps${machines > 1 ? `, shared by ${machines} machines,` : ''} add up to ${total.toFixed(2)} s, outside ${check.target} s ±${Math.round(check.tolerance * 100)}%`);
     }
     if (check.kind === 'statesSeen') check.states.forEach((state, s) => needState(state, `${path}/states/${s}`));
     if (check.kind === 'statusReaches') needField(check.field, `${path}/field`);
@@ -481,10 +482,12 @@ function checkSimulation(spec, index, { error }) {
   // Two rates for one station: what it is accepted at, and what the simulation is told.
   const interval = spec.acceptance.findIndex((criterion) => criterion.check?.kind === 'unitInterval');
   // On its own the station also runs the steps it has no use for in a line (standAloneOnly).
-  const alone = stepSeconds(spec) - stepSeconds(spec, { inLine: true });
-  const [said, simulated] = [(spec.acceptance[interval]?.check.target ?? 0) - alone, unitSeconds(spec)];
+  // Machines side by side share it: two booths of 120 s hand on a unit every 60 s.
+  const machines = machinesAt(spec);
+  const alone = (stepSeconds(spec) - stepSeconds(spec, { inLine: true })) / machines;
+  const [said, simulated] = [(spec.acceptance[interval]?.check.target ?? 0) - alone, unitSeconds(spec) / machines];
   if (interval >= 0 && simulated > 0 && Math.abs(simulated - said) > said * RATE_SLACK) {
-    error('/simulation/phases', `the simulated phases take ${round3(simulated)} s a unit${alone > 0 ? ` (${round3(simulated + alone)} s with the steps it only does on its own)` : ''}, but the station is accepted at one every ${round3(said + alone)} s (/acceptance/${interval}/check/target): two rates for one station`, `make the phases add up to ${round3(said)} s, or change the interval it is accepted at`);
+    error('/simulation/phases', `the simulated phases take ${round3(simulated)} s a unit${machines > 1 ? ` with ${machines} machines side by side` : ''}${alone > 0 ? ` (${round3(simulated + alone)} s with the steps it only does on its own)` : ''}, but the station is accepted at one every ${round3(said + alone)} s (/acceptance/${interval}/check/target): two rates for one station`, `${machines > 1 ? `set the interval to the time of one unit ÷ ${machines}: ${round3(simulated + alone)} s` : `make the phases add up to ${round3(said)} s`}, or change the interval it is accepted at`);
   }
   // And a third: what it promises an hour. Less than it could do is fine: the line may ask no more of it.
   // A station that hands on several units at once says how many where it explains the number.

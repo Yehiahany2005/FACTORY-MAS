@@ -1,7 +1,11 @@
+import * as THREE from 'three';
 import { group } from './Geometry.js';
 import { createBeltMaterial, createKitMaterials } from './Materials.js';
-import { trapezoidDuration } from './Motion.js';
+import { smoother, trapezoidDuration } from './Motion.js';
 import { createLineConveyor } from './LineConveyor.js';
+import { createLineOverhead, createLineRollers, createLineShuttle } from './LineJoins.js';
+import { sequencersOf } from './StepSequencer.js';
+import { joinNumbers } from '../../spec/lineJoins.js';
 import { chainOf, linkProblems } from '../../spec/lineLinks.js';
 import { layoutLine } from './LineLayout.js';
 import { StationEnvironment } from './StationEnvironment.js';
@@ -14,6 +18,9 @@ const NO_CAMERA = { frameObject() {} };
 
 /** What the layout needs of each station: its footprint and its two ports. */
 const layoutOf = (stations) => stations.map(({ footprint, ports }) => ({ footprint, input: ports.input, output: ports.output }));
+
+/** An angle as the shortest turn, −180° to 180°. */
+const shortTurn = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** How long a step takes against the station's own code: its own entry, else its state's, else 1. */
 const paceOf = (pace, state, label) => (pace.find((entry) => entry.state === state && entry.label === label) ?? pace.find((entry) => entry.state === state && !entry.label))?.factor ?? 1;
@@ -42,8 +49,16 @@ const paceOf = (pace, state, label) => (pace.find((entry) => entry.state === sta
  * and the belt's capacity is the buffer between the two (D11). `buffers` gives each belt's
  * length, capacity and empty travel time, for the simulation model.
  *
- * Three things a changed line may say (agent/server/versions.mjs), all optional:
+ * A station that keeps the units it has taken standing in a row on the belt (one that collects 16
+ * cartons before it starts) says how many in `ports.input.standing`: the units behind queue up
+ * after them. `ports.input.places` is how many may stand there.
+ *
+ * Four things a line may say (agent/server/versions.mjs), all optional:
  *   belt.capacities  one entry per belt: the most products it holds, when that is less than fit
+ *   joins            one entry per place between two stations, null for the line's belt, else
+ *                    { kind: 'rollers' | 'overhead' | 'direct' | 'carried', height, width, speed, pitch }
+ *                    (src/spec/lineJoins.js, LineJoins.js). A product keeps the height it was
+ *                    handed on at, unless a shuttle carries it to the next station's.
  *   links            [{ from, to }]: the belts by station id, checked against the stations' order
  *   stations[].pace  [{ state, label?, factor }]: steps that take `factor` times as long as the
  *                    station's own code says (its machine was made faster or slower)
@@ -52,7 +67,7 @@ const paceOf = (pace, state, label) => (pace.find((entry) => entry.state === sta
  * status, onUpdate); `lineRuntime()` turns it into a manifest's runtime.
  */
 export class ProductionLine {
-  constructor({ scene, renderer, name = 'Line', stations, layout = {}, product, runSize = 8, belt = {}, links = null }) {
+  constructor({ scene, renderer, name = 'Line', stations, layout = {}, product, runSize = 8, belt = {}, joins = [], links = null }) {
     this.scene = scene;
     this.name = name;
     this.specs = stations;
@@ -60,6 +75,7 @@ export class ProductionLine {
     this.product = product;
     this.runSize = runSize;
     this.links = links;
+    this.joins = joins;
     this.belt = { width: 0.4, speed: 0.3, pitch: 0.5, ramp: 0.3, ...belt };
     this.environment = new StationEnvironment({ scene, renderer });
     this.root = null;
@@ -106,23 +122,46 @@ export class ProductionLine {
       station.root.position.set(position[0], 0, position[1]);
       station.root.rotation.y = heading;
       station.root.visible = true;
-      if (pace?.length) station.cycle.sequencer.pace = (state, label, duration) => duration * paceOf(pace, state, label);
+      if (pace?.length) sequencersOf(station.cycle).forEach((sequencer) => { sequencer.pace = (state, label, duration) => duration * paceOf(pace, state, label); });
       return station;
     });
 
     const beltMaterials = this.beltMaterials();
     this.belts = this.layout.joins.map((join, index) => {
-      const conveyor = createLineConveyor({ materials: beltMaterials, path: join.belt, beltHeight: this.beltHeight, width: this.belt.width, name: `Belt ${index + 1}→${index + 2}` });
-      root.add(conveyor.root);
-      const length = join.travel.length;
-      const fits = Math.max(1, Math.floor(length / this.belt.pitch + 1e-9));
-      return { index, conveyor, path: join.travel, length, items: [], capacity: Math.min(fits, this.belt.capacities?.[index] ?? fits) };
+      const said = this.joins[index] ?? null;
+      const { length } = join.travel;
+      const { kind, speed, pitch, most, travelSeconds } = joinNumbers(said, this.belt, length);
+      const conveyor = this.buildJoin({ kind, said, join, index, beltMaterials });
+      if (conveyor) root.add(conveyor.root);
+      return {
+        index, kind, conveyor, path: join.travel, length, items: [], speed, pitch,
+        capacity: Math.min(most, this.belt.capacities?.[index] ?? most),
+        height: said?.height ?? this.beltHeight,
+        lead: 0, // how far a product goes inside the first station before what stands between the two begins
+        travelSeconds: kind === 'belt' ? trapezoidDuration(length, this.belt.speed, this.belt.ramp) : travelSeconds,
+      };
+    });
+    this.belts.forEach((belt, index) => {
+      const { edge, at } = this.specs[index].ports.output;
+      belt.lead = Math.hypot(edge[0] - at[0], edge[2] - at[2]);
+      if (belt.kind === 'carried') belt.conveyor.set(belt.length, belt.height);
     });
     // The line's footprint, for the automatic checks: every station's and every belt's.
     root.userData.stationBounds = this.footprint();
 
     this.connectPorts();
     this.reset();
+  }
+
+  /** What stands between two stations: the line's belt, rollers, an overhead rail, a shuttle, or nothing. */
+  buildJoin({ kind, said, join, index, beltMaterials }) {
+    const place = `${index + 1}→${index + 2}`;
+    const width = said?.width ?? this.belt.width;
+    if (kind === 'direct') return null;
+    if (kind === 'rollers') return createLineRollers({ materials: this.materials, path: join.belt, height: said.height ?? this.beltHeight, width, name: `Rollers ${place}` });
+    if (kind === 'overhead') return createLineOverhead({ materials: this.materials, path: join.belt, height: said.height, width: said.width, name: `Overhead ${place}` });
+    if (kind === 'carried') return createLineShuttle({ materials: this.materials, path: join.belt, width, name: `Shuttle ${place}` });
+    return createLineConveyor({ materials: beltMaterials, path: join.belt, beltHeight: this.beltHeight, width: this.belt.width, name: `Belt ${place}` });
   }
 
   /** The kit's materials, with the colours this line's belts have of their own. */
@@ -159,7 +198,7 @@ export class ProductionLine {
         input: upstream.cycle.ports.input,
         output: {
           // Room for one more product: the belt isn't full and its start is clear.
-          ready: () => belt.items.length < belt.capacity && belt.items.every((item) => item.s >= this.belt.pitch),
+          ready: () => belt.items.length < belt.capacity && (['direct', 'carried'].includes(belt.kind) || belt.items.every((item) => item.s >= belt.pitch)),
           put: (product) => this.onBelt(belt, product),
         },
       };
@@ -167,6 +206,8 @@ export class ProductionLine {
         input: {
           waiting: `Waiting for ${this.specs[belt.index].name}`,
           take: () => this.offBelt(belt),
+          standing: 0,
+          places: belt.kind === 'belt' ? belt.capacity : 0,
         },
         output: downstream.cycle.ports.output,
       };
@@ -187,8 +228,10 @@ export class ProductionLine {
   /** The floor the line covers: the stations' footprints and the belts between them, in the line's frame. */
   footprint() {
     const bounds = { ...this.layout.bounds };
-    const reach = this.belt.width / 2 + 0.05;
-    this.layout.joins.forEach(({ belt }) => {
+    this.layout.joins.forEach(({ belt }, index) => {
+      const said = this.joins[index];
+      if (said?.kind === 'direct') return;
+      const reach = (said?.width ?? this.belt.width) / 2 + ({ carried: 0.15, overhead: 0.42 }[said?.kind] ?? 0.05);
       for (let s = 0; s <= belt.length; s += 0.05) {
         const { x, z } = belt.pointAt(s);
         bounds.minX = Math.min(bounds.minX, x - reach);
@@ -202,10 +245,19 @@ export class ProductionLine {
 
   /** A product leaves a station: it now rides the belt, in the line's frame. */
   onBelt(belt, product) {
-    this.root.attach(product.root);
-    const item = { product, s: 0 };
+    const { root } = product;
+    const before = root.getWorldPosition(new THREE.Vector3());
+    this.root.attach(root);
+    const item = { product, s: 0, shown: 0 };
     belt.items.push(item);
+    if (belt.kind === 'direct') item.s = belt.length;
+    else if (belt.kind !== 'belt') {
+      // Its own height and the way it faces, which it keeps: `bottom` is how far its origin stands over its underside.
+      const bottom = new THREE.Box3().setFromObject(root).min.y;
+      Object.assign(item, { way: 0, y: root.position.y, bottom: Number.isFinite(bottom) ? bottom : root.position.y, turn: shortTurn(root.rotation.y - belt.path.pointAt(0).heading) });
+    }
     this.placeOnBelt(belt, item);
+    this.moved(`${this.specs[belt.index].id} to ${this.specs[belt.index + 1].id}, handed on`, before, root);
   }
 
   /** The next station takes the product waiting at the end of the belt, if there is one. */
@@ -213,24 +265,71 @@ export class ProductionLine {
     const first = belt.items[0];
     if (!first || first.s < belt.length - 1e-6) return null;
     belt.items.shift();
+    if (belt.kind === 'overhead') this.hangOnRail(belt); // its hook is the next station's from here
+    this.taken.push({ where: `${this.specs[belt.index].id} to ${this.specs[belt.index + 1].id}, taken`, root: first.product.root, at: first.product.root.getWorldPosition(new THREE.Vector3()) });
     return first.product;
   }
 
+  /** Keeps the furthest a product was set from where it stood as it was handed on or taken (`jumps`). */
+  moved(where, from, root) {
+    const metres = root.getWorldPosition(new THREE.Vector3()).distanceTo(from);
+    if (metres > (this.jumps[where] ?? 0)) this.jumps[where] = Number(metres.toFixed(3));
+  }
+
   placeOnBelt(belt, item) {
-    const at = belt.path.pointAt(item.s);
-    item.product.root.position.set(at.x, this.beltHeight, at.z);
-    item.product.root.rotation.set(0, at.heading, 0);
+    if (belt.kind === 'direct') return;
+    const { root } = item.product;
+    const at = belt.path.pointAt(item.shown);
+    if (belt.kind === 'belt') {
+      root.position.set(at.x, this.beltHeight, at.z);
+      root.rotation.set(0, at.heading, 0);
+      return;
+    }
+    if (belt.kind === 'rollers' || belt.kind === 'overhead') {
+      root.position.set(at.x, item.y, at.z);
+      root.rotation.set(0, at.heading + item.turn, 0);
+      if (belt.kind === 'overhead') this.hangOnRail(belt);
+      return;
+    }
+    // The shuttle fetches it, takes it across and changes its height (and turns it) on the way.
+    const [from, to] = belt.conveyor.reach;
+    const across = smoother((item.shown - belt.lead - from) / (to - from));
+    const lift = (belt.height - item.bottom) * across;
+    root.position.set(at.x, item.y + lift, at.z);
+    root.rotation.set(0, at.heading + item.turn * (1 - across), 0);
+    const fetching = item.way < belt.length ? smoother(item.way / belt.length) : null;
+    if (fetching === null) belt.conveyor.set(item.shown - belt.lead, item.bottom + lift);
+    else belt.conveyor.set(to + (from - to) * fetching, belt.height + (item.bottom - belt.height) * fetching);
+  }
+
+  /** Every product on an overhead rail hangs on a hook of its own. */
+  hangOnRail(belt) {
+    belt.items.forEach((item, place) => belt.conveyor.hang(place, item.product, belt.path.pointAt(item.shown).heading));
+    belt.conveyor.hide(belt.items.length);
   }
 
   advanceBelt(belt, time) {
+    if (belt.kind === 'direct') return;
+    if (belt.kind === 'carried') {
+      belt.items.forEach((item) => {
+        item.way = Math.min(2 * belt.length, item.way + belt.speed * time);
+        item.s = Math.max(0, item.way - belt.length);
+        item.shown = item.s;
+        this.placeOnBelt(belt, item);
+      });
+      return;
+    }
     let moved = 0;
     let limit = belt.length;
-    belt.items.forEach((item) => {
-      const next = Math.min(item.s + this.belt.speed * time, limit);
-      if (next > item.s) moved = Math.max(moved, next - item.s);
-      item.s = Math.max(item.s, next);
+    // Units the next station has taken and keeps standing at the end of the belt: the others queue behind.
+    const standing = this.stations[belt.index + 1].cycle.ports.input.standing || 0;
+    belt.items.forEach((item, place) => {
+      item.s = Math.max(item.s, Math.min(item.s + belt.speed * time, limit));
+      const shown = Math.min(item.s, Math.max(0, belt.length - (standing + place) * belt.pitch), item.shown + belt.speed * time);
+      if (shown > item.shown) moved = Math.max(moved, shown - item.shown);
+      item.shown = Math.max(item.shown, shown);
       this.placeOnBelt(belt, item);
-      limit = item.s - this.belt.pitch;
+      limit = item.s - belt.pitch;
     });
     if (moved > 0) belt.conveyor.advance(moved);
   }
@@ -260,8 +359,12 @@ export class ProductionLine {
     this.belts.forEach((belt) => {
       belt.items.forEach((item) => item.product.dispose());
       belt.items = [];
+      if (belt.kind === 'carried') belt.conveyor.set(belt.length, belt.height);
+      if (belt.kind === 'overhead') belt.conveyor.hide(0);
     });
     this.stations.forEach((station) => station.resetCycle());
+    this.jumps = {};
+    this.taken = [];
     this.released = 0;
     this.completed = 0;
     this.time = 0;
@@ -290,7 +393,9 @@ export class ProductionLine {
     if (this.state === LINE_STATES.RUNNING) {
       this.time += delta * this.speed;
       this.belts.forEach((belt) => this.advanceBelt(belt, delta * this.speed));
-      if (this.released >= this.runSize && this.completed + this.rejected >= this.runSize) {
+      // Where the units taken in this frame stand now: a station moves a product from where it was.
+      this.taken.splice(0).forEach(({ where, root, at }) => { if (root.parent) this.moved(where, at, root); });
+      if (this.released >= this.runSize && this.completed + this.rejected + this.merged >= this.runSize) {
         this.state = LINE_STATES.FINISHED;
         this.stations.forEach((station) => { station.cycle.running = false; });
       }
@@ -310,6 +415,14 @@ export class ProductionLine {
     }, 0) ?? 0;
   }
 
+  /**
+   * Units that became part of another one: a station that packs 4 into 1 adds 3 to its `merged`
+   * counter for each one it hands on. They are neither rejects nor still in process.
+   */
+  get merged() {
+    return this.stations?.reduce((sum, station) => sum + (Number(station.cycle.status.merged) || 0), 0) ?? 0;
+  }
+
   get running() {
     return this.state === LINE_STATES.RUNNING;
   }
@@ -321,12 +434,12 @@ export class ProductionLine {
       to: this.specs[belt.index + 1].id,
       length: Number(belt.length.toFixed(3)),
       capacity: belt.capacity,
-      travelSeconds: Number(trapezoidDuration(belt.length, this.belt.speed, this.belt.ramp).toFixed(2)),
+      travelSeconds: Number(belt.travelSeconds.toFixed(2)),
     }));
   }
 
   get status() {
-    const rejected = this.rejected;
+    const { rejected, merged } = this;
     return {
       state: this.state,
       step: this.step ?? 'Ready',
@@ -336,7 +449,8 @@ export class ProductionLine {
       runSize: this.runSize,
       completed: this.completed,
       rejected,
-      inProcess: this.released - this.completed - rejected,
+      merged,
+      inProcess: this.released - this.completed - rejected - merged,
       belts: (this.belts ?? []).map((belt) => `${belt.items.length}/${belt.capacity}`).join(' · ') || '—',
       // One read-out per station: station1, station2… (status values stay plain strings and numbers).
       ...Object.fromEntries((this.stations ?? []).map((station, index) => [`station${index + 1}`, `${words(station.cycle.status.state)} · ${station.cycle.status.step}`])),
@@ -357,7 +471,7 @@ export function lineFields(stationNames) {
     ...stationNames.map((name, index) => [name, (s) => s[`station${index + 1}`]]),
     ['Belts (units / room)', (s) => s.belts],
     ['In Process', (s) => s.inProcess],
-    ['Completed / Rejected', (s) => `${s.completed} / ${s.rejected}`],
+    ['Completed / Rejected', (s) => `${s.completed} / ${s.rejected}${s.merged ? ` (${s.merged} packed into others)` : ''}`],
     ['Timeline', (s) => s.timeline],
   ];
 }

@@ -1,73 +1,48 @@
-# The mock set (D18)
+# The saved runs (Mock in the code, D18)
 
-Saved runs that the Station Builder page (agent.html) replays when a role is on **Mock** in Crew: no Claude call, no cost,
-no Docker. The real checks still run on what is replayed (the clarifier's turn checks, the spec
-writer's five layers), so a mock run exercises everything but the model.
+Runs that the Station Builder page (agent.html) replays when a role is on **Saved Runs** in Crew: no Claude
+call, no cost, no Docker. The real checks still run on what is replayed (the clarifier's turn checks,
+the document checks, the Sim validator, the comparison with the 3D line), so a replay exercises
+everything but the model.
 
-Three scenarios (D52), each replayed by every role that has a part in it:
+There are three, each a whole line from the first message to the simulation:
 
-| Scenario | Clarifier | Spec writer | Builder | Visual reviewer and Fixer |
-| --- | --- | --- | --- | --- |
-| `pizza-topping` (one station) | **team-made**: a two-turn conversation (`team/pizza-clarifier.json`) that leads to the pizza spec; the real checklist checks every turn | **team-made**: the approved spec of `src/station/generated/pizza-topping-opus/`, through the real checks | the real Opus run that built it (11 min), with its report, notes and six screenshots; the twin opens `pizza-topping-opus` | they replay `st2-loop` (Opus reviewing, Sonnet fixing ST2, accepted after 2 fix rounds) |
-| `car-paint-line` (a line of 3 stations, live run of 2026-12-16) | Sonnet, 4 turns | Sonnet: the line spec and 3 station specs, through the real `LineSpecWriter` | Sonnet: the product, ST1, ST2, ST3 and the line check. **ST3 and the line check failed in the recording** and were fixed by hand afterwards (commit `cc8be57`, ST3's footprint): they replay as passed and say so (`fixedAfter`). The twin opens `src/station/generated/car-paint-line-sonnet-3/` | no part: a line is reviewed inside its build |
-| `toy-car-line` (a line of 3 stations, live run of 2026-12-15) | Haiku, 5 turns | Sonnet: the line spec and 3 station specs, replayed through the real `LineSpecWriter` and its checks | Sonnet: the product, ST1, ST2, ST3, each its own transcript, report, notes and screenshots, then the line check (20 cars, 18 done, 2 rejected by ST3) and its 4 screenshots; the twin opens `src/station/generated/toy-car-line-sonnet/` | no part |
-
-The bearing press was dropped on 2026-12-20 (D52).
-
-**Live on Mock:** choosing Mock (or a saved run) on Meet the crew puts every role on its saved run but the **Part editor and the Analyst**: they stay live on your subscription, since they answer what you ask now about a line that is already built (`LIVE_ON_MOCK` in `src/agent-ui/model.js`). Either can still be put on Replay by hand.
-
-The **wooden dining table line** (`dining-table-line`, a live run of 2026-12-20: Haiku clarifier, Sonnet spec writer and builder) is a complete saved run with its own Sim modeller answer (`sim/dining-table-line.json`, the model in `src/station/generated/dining-table-line-sonnet/sim/`).
-
-`manifest.json` lists them with their source runs. Choose the scenario on Meet the crew and keep
-the Clarifier's suggested messages: the documents and the build are then the saved run's own. (The
-carton-labelling conversation and the patched-together `line-demo` build were dropped on
-2026-12-16.)
-
-The **simulation crew** (Sim modeller and Sim fixer, batch 5; the Analyst, batch 6) has its own sets in `sim/`
-(`sim/manifest.json`), with the `toy-car-line` scenario. They are **team-made, not recorded Claude
-runs**: each answer is a model file of the repo plus saved notes, so the replay stays in step with
-the files; the Sim validator, its five runs and the comparison with the 3D line run for real
-(`sim/.venv`).
-
-| Set | Sim modeller answers | Sim fixer answers |
+| Saved run | Recorded | The line it opens |
 | --- | --- | --- |
-| `toy-car-reference` | the reference model `sim/models/toy-car-line-sonnet/model.py`: accepted first time | (not asked) |
-| `toy-car-one-fix` | `agent/sim/fixtures/planted/ignores-breaks.py`, whose ST3 starts cars in the break: the shift check finds it | the reference model: accepted after 1 fix round |
-| `toy-car-needs-attention` | `planted/too-fast.py`, twice as fast as its times allow | `planted/skips-a-station.py`, then `planted/ignores-breaks.py`: refused three times, so the line waits for a person |
+| `miu-01-line`: the MIU 01 sports car line, 8 stations (the default) | live run of 2026-12-27, Opus. Four stations and the line were corrected by hand on 2026-12-28; those steps say what was changed (`fixedAfter`) | `src/station/generated/miu-01-line-opus/` |
+| `dining-table-line`: the wooden dining table line, 3 stations | live run of 2026-12-20: Haiku clarifier, Sonnet spec writer and builder | `src/station/generated/dining-table-line-sonnet/` |
+| `bmx-bike-line`: the BMX bike line, 5 stations | live run of 2026-12-28, Sonnet. The product, all five stations and the line were corrected by hand the same day; the steps say what was changed (`fixedAfter`) | `src/station/generated/bmx-bike-line-sonnet/` |
 
-The **Analyst** (batch 6) has one set, also team-made, in the same manifest (`analyst`):
+| Role | What it replays |
+| --- | --- |
+| Clarifier | the conversation (`clarifier/`). Keep its suggested messages, so the documents and the build match |
+| Spec writer | the line's document and one for each station (`spec-writer/`), through the real `LineSpecWriter` |
+| Builder | every step with its transcript, result, notes and screenshots (`builder/`) |
+| Visual reviewer, Fixer | nothing: no line has a saved review, so the steps say "Not reviewed" |
+| Sim modeller, Sim fixer | the model beside the line (`sim/`); it is checked and run for real (needs `sim/.venv`) |
+| Analyst | no saved answers: plain rules plan and report on any line (`agent/sim/mock-analyst.mjs`). Its report is written only from the results, so the number check passes |
+| Part editor | no saved edits: plain rules change looks on any line (`agent/editor/mock.mjs`, `looks.mjs`): a colour, darker or lighter, shiny or matte, a size, hiding a part, the belts between stations. The real checks run on it |
 
-| Set | The plan (a chat message) | The report (a message with `<results>`) |
-| --- | --- | --- |
-| `toy-car-second-st3` | "Should we buy a second ST3 machine?": the `second-st3` investment, KPIs output, OEE, contribution and hit, 30 runs, per week, with its assumptions | the answer, three sections and two caveats, every number from the toy line's real 30-shift results on the default settings |
+Everything after the build is not a replay: the simulation, what-ifs, upgrades, the Optimizer and
+new versions of the line run for real on all of them.
 
-Its checklist, the experiment and the number check run for real (`sim/.venv`). Its report fits
-the default settings only: after the shift or the money is changed on the Simulation step, the
-number check (rightly) finds its numbers missing and the page flags them.
+**Live on Saved Runs:** choosing a saved run on Meet the crew puts every role on it but the **Part
+editor and the Analyst**: they stay live on your subscription, since they answer what you ask now about a
+line that is already built (`LIVE_ON_MOCK` in `src/station-builder/common/model.js`). Either can still be put
+on Replay by hand.
 
-The page and the record say which set was replayed. `make-mock-set.mjs` doesn't touch `sim/`.
+`manifest.json` and `sim/manifest.json` list the sets, and `OFFERED` in `agent/server/mock.mjs` the runs the page offers.
+The older runs (pizza topping, car paint, toy car, the ST2 review loop) were taken out on
+2026-12-28. Their recordings, without pictures, are test data in `agent/server/test-data/recordings/`.
 
-**Any other question, on any line (D52):** the Mock Analyst plans and reports by plain rules (`agent/sim/mock-analyst.mjs`): an investment, the bottleneck, breakdowns, the target, or one change at one station. Its report is written only from the results, so the number check passes. The saved set above still answers its own question.
-
-**The part editor** has one saved set (`part-editor/toy-car-line.json`, three recorded edits), replayed when its own request is asked on its part. Any other request about looks, on any line, is written by plain rules (`agent/editor/mock.mjs`, `looks.mjs`): a colour, darker or lighter, shiny or matte, a size, hiding a part, the colour or width of the belts between stations. The real checks run on it.
-
-## Remaking it
-
-`node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs --sets` remakes the pizza and car paint sets (D52) and keeps the toy car line as it is; it needs `agent/builds/77234184` and `agent/pilot/runs/pizza-topping-opus-20261215-1601` on this machine.
-
+## Remaking them
 
 ```bash
-node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs
+node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs miu-01-line     # the sports car line
+node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs bmx-bike-line   # the BMX bike line
+node scripts/save-dining-table-mock.mjs                                            # the dining table line
 ```
 
-It reads the run records on this machine (`agent/clarifier/runs/`, `agent/spec-writer/runs/`,
-`agent/pilot/runs/`, `agent/review/runs/`; the sources are at the top of the script), corrects the
-early clarifier runs' running cost totals, and shrinks the screenshots to 960 px JPEGs with
-ffmpeg so the whole set stays about 1.2 MB.
-
-`node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs --line` remakes only
-the line set, from the page build `agent/builds/cb773a1b` (its clarifier, spec writer and line
-build, which must have passed) and the run records its steps name in `agent/pilot/runs/`, leaving
-the rest as it is; it also drops the saved runs listed in `DROPPED`. Without ffmpeg (a Mac), `sips`
-shrinks the screenshots. The whole-set mode needs the older run records, which may no longer be on
-this machine.
+The first needs the page build it was recorded from (`agent/builds/e479a001`) and the pictures of the
+corrected stations (`agent/pilot/runs/miu-01-line-opus-corrected-20261228`), both git-ignored. The BMX line needs `agent/builds/e1bb2bc5`. The dining table needs
+`agent/builds/76ad84f2`; `snapshots/dining-table-line/` is the copy it makes of it.

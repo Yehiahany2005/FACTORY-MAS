@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import toyCarClarifier from '../mock/clarifier/toy-car-line.json';
+import toyCarClarifier from './test-data/recordings/clarifier/toy-car-line.json';
 
 const folders = vi.hoisted(() => {
   // Beside src/station/generated/, at the same depth: the lines import the kit from there.

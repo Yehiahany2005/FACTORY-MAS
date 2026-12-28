@@ -133,6 +133,8 @@ class Params:
         if len(set(ids)) != len(ids):
             raise ParamsError('station ids must be unique')
         for station in stations:
+            if not isinstance(station.get('packs', 1), int) or station.get('packs', 1) < 1:
+                raise ParamsError(f"{station['id']}: packs must be a whole number from 1")
             for name, phase in station.get('phases', {}).items():
                 where = f"{station['id']} {name}"
                 if name not in PHASES:

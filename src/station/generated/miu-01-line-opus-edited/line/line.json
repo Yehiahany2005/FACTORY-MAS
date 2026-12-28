@@ -1,0 +1,199 @@
+{
+  "format": "twingen-line",
+  "formatVersion": 1,
+  "line": "miu-01-line-opus-edited",
+  "name": "MIU 01 toy car line",
+  "template": "straight",
+  "runSize": 320,
+  "product": {
+    "id": "MiuCar",
+    "stages": [
+      "raw",
+      "body",
+      "painted",
+      "assembled",
+      "boxed",
+      "cartoned",
+      "palletized",
+      "moved",
+      "stored"
+    ]
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.22,
+    "speed": 0.2,
+    "pitch": 0.2
+  },
+  "stations": [
+    {
+      "id": "molding",
+      "code": "ST1",
+      "name": "Molding",
+      "takes": "raw",
+      "gives": "body",
+      "position": [
+        0,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 40
+    },
+    {
+      "id": "painting",
+      "code": "ST2",
+      "name": "Painting",
+      "takes": "body",
+      "gives": "painted",
+      "position": [
+        5.7,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 60
+    },
+    {
+      "id": "assembly",
+      "code": "ST3",
+      "name": "Assembly",
+      "takes": "painted",
+      "gives": "assembled",
+      "position": [
+        11.4,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 80
+    },
+    {
+      "id": "boxing",
+      "code": "ST4",
+      "name": "Boxing",
+      "takes": "assembled",
+      "gives": "boxed",
+      "position": [
+        17.1,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 36
+    },
+    {
+      "id": "carton-packing",
+      "code": "ST5",
+      "name": "Carton packing",
+      "takes": "boxed",
+      "gives": "cartoned",
+      "position": [
+        23.4,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 180
+    },
+    {
+      "id": "palletizing",
+      "code": "ST6",
+      "name": "Palletizing",
+      "takes": "cartoned",
+      "gives": "palletized",
+      "position": [
+        34.05,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 900
+    },
+    {
+      "id": "pallet-transport",
+      "code": "ST7",
+      "name": "Pallet transport",
+      "takes": "palletized",
+      "gives": "moved",
+      "position": [
+        48.05,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 300
+    },
+    {
+      "id": "storage",
+      "code": "ST8",
+      "name": "Storage area",
+      "takes": "moved",
+      "gives": "stored",
+      "position": [
+        60.15,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 48
+    }
+  ],
+  "belts": [
+    {
+      "from": "molding",
+      "to": "painting",
+      "length": 1.6,
+      "capacity": 5,
+      "travelSeconds": 8.3
+    },
+    {
+      "from": "painting",
+      "to": "assembly",
+      "length": 2.6,
+      "capacity": 5,
+      "travelSeconds": 13.3
+    },
+    {
+      "from": "assembly",
+      "to": "boxing",
+      "length": 2.8,
+      "capacity": 5,
+      "travelSeconds": 14.3
+    },
+    {
+      "from": "boxing",
+      "to": "carton-packing",
+      "length": 2.32,
+      "capacity": 8,
+      "travelSeconds": 11.9
+    },
+    {
+      "from": "carton-packing",
+      "to": "palletizing",
+      "length": 7.8,
+      "capacity": 32,
+      "travelSeconds": 39.3
+    },
+    {
+      "from": "palletizing",
+      "to": "pallet-transport",
+      "length": 4.95,
+      "capacity": 1,
+      "travelSeconds": 49.5,
+      "kind": "carried",
+      "rideSeconds": 49.5,
+      "spacingSeconds": 0
+    },
+    {
+      "from": "pallet-transport",
+      "to": "storage",
+      "length": 3.2,
+      "capacity": 1,
+      "travelSeconds": 0,
+      "kind": "direct",
+      "rideSeconds": 0,
+      "spacingSeconds": 0
+    }
+  ],
+  "bounds": {
+    "minX": -2.35,
+    "maxX": 64.05,
+    "minZ": -2.3,
+    "maxZ": 2.4
+  },
+  "problems": [],
+  "expectedRunSeconds": 40990
+}

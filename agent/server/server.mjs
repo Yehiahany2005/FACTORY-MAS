@@ -39,7 +39,7 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { EFFORTS, MODEL_ROLES, PRESETS, ROLES, RUNS_ON, applyPreset, loadCrew, presetOf, saveCrew, validateCrew, CREW_FILE } from './crew.mjs';
 import { EditError, PartEditing } from '../editor/editor.mjs';
-import { mockSets } from './mock.mjs';
+import { mockSets, offeredSets, onOfferedSets } from './mock.mjs';
 import { GateError, Orchestrator } from './graph.mjs';
 import { BusyError, Pipeline, summary, view } from './pipeline.mjs';
 import { REPO, SandboxPool, imageBuilding, sandboxStatus, warmImage } from './sandbox.mjs';
@@ -55,7 +55,7 @@ const PRICES = JSON.parse(readFileSync(path.join(REPO, 'agent/config/prices.json
 const store = new Store({ dir: BUILDS_DIR });
 const hub = new Hub();
 const pool = new SandboxPool({ buildsDir: BUILDS_DIR });
-let crew = loadCrew(CREW_FILE, { mockSets: mockSets() });
+let crew = onOfferedSets(loadCrew(CREW_FILE, { mockSets: mockSets() }));
 const pipeline = new Pipeline({ store, hub, pool, crew: () => crew });
 const partEditing = new PartEditing({ crew: () => crew });
 
@@ -124,7 +124,7 @@ function crewPayload() {
     presets: PRESETS,
     preset: presetOf(crew),
     crew,
-    mockSets: mockSets(),
+    mockSets: offeredSets(),
     prices: PRICES,
     spent: spentByRole(store.list()),
     savedTo: path.relative(REPO, CREW_FILE),
@@ -283,7 +283,7 @@ async function route(request, response) {
       const next = body.preset ? applyPreset(crew, body.preset) : body;
       const { crew: checked, problems } = validateCrew(next, { mockSets: mockSets() });
       if (problems.length) throw new HttpError(400, problems.join(' '));
-      crew = checked;
+      crew = onOfferedSets(checked);
       saveCrew(crew);
       return send(response, 200, crewPayload());
     }

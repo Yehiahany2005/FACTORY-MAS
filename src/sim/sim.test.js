@@ -176,3 +176,20 @@ describe('?simlog= in the page address', () => {
     expect(line.timeline).toMatch(/^Self-timed \(SimPy log not played: not a twinlog v1/);
   });
 });
+
+describe('units packed together, in a log', () => {
+  const at = (t, kind, unit, more = {}) => ({ t, kind, station: 'pack', unit, ...more });
+  const log = {
+    ...structuredClone(sample), runSize: 2, belts: [],
+    stations: [{ id: 'pack', code: 'ST1', name: 'Pack', label: 'ST1 Pack', packs: 2, stateToPhase: { WORK: 'work' } }],
+    events: [at(0, 'release', 1), at(0, 'arrive', 1, { source: 'source' }), at(5, 'release', 2), at(5, 'arrive', 2, { source: 'source' }), at(5, 'pack', 2, { into: 1 }), at(5, 'start', 1, { phase: 'work' }), at(9, 'finish', 1, { phase: 'work' }), at(9, 'exit', 1)],
+  };
+
+  it('is twinlog v1, and the timeline knows how many go into one', () => {
+    expect(checkTwinlog(log)).toEqual([]);
+    const timeline = new LogTimeline(log);
+    expect(timeline.packsAt(0)).toBe(2);
+    expect(timeline.takes[0].map(({ unit }) => unit)).toEqual([1, 2]);
+    expect(new LogTimeline(sample).packsAt(0)).toBe(1);
+  });
+});

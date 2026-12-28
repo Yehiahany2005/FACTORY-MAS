@@ -1,0 +1,268 @@
+{
+  "meta": {
+    "id": "miu-01-line-opus",
+    "code": "Line",
+    "name": "MIU 01 toy car line",
+    "revision": 2,
+    "summary": "Gray car bodies are molded, painted, assembled, boxed, packed in cartons, stacked on pallets, wrapped and taken to storage."
+  },
+  "reviewNote": "**This is a whole production line, not one station:** 8 stations (ST1 → ST2 → ST3 → ST4 → ST5 → ST6 → ST7 → ST8), each already reviewed on its own. Judge what happens between and across them: the layout, the belts and the hand-overs from belt to station and back, and contact.\n\n`spec.json` is the line spec: the product and its stages, the stations in order, the layout and the belt. Moments are seconds from the start of the line's run (the first product enters ST1 at 0 s); `Belt 1→2` joins ST1 to ST2. The panel read-out is the whole line's.",
+  "product": {
+    "id": "MiuCar",
+    "name": "MIU 01 toy sports car",
+    "description": "A low, wide red two-door toy coupe, 12×5×3.5 cm, with two white stripes and white MIU 01 lettering on the roof. It rides loose on the belt and leaves the line in a clear box, in a carton, on a wrapped pallet.",
+    "size": [
+      0.12,
+      0.05,
+      0.035
+    ],
+    "carrier": null,
+    "stages": [
+      {
+        "stage": "raw",
+        "description": "Raw plastic granulate, always available."
+      },
+      {
+        "stage": "body",
+        "description": "Plain matte gray body, no wheels, windows or writing."
+      },
+      {
+        "stage": "painted",
+        "description": "Glossy red body with two white stripes from hood to rear and white MIU 01 on the roof."
+      },
+      {
+        "stage": "assembled",
+        "description": "Finished car with wheels, tinted windows, lights and spoiler."
+      },
+      {
+        "stage": "boxed",
+        "description": "Car in a clear box (15×8×7 cm) with a thin black base."
+      },
+      {
+        "stage": "cartoned",
+        "description": "Sealed brown carton (17×18×16 cm) with 4 boxed cars, 2 wide by 2 high."
+      },
+      {
+        "stage": "palletized",
+        "description": "Wooden pallet with 16 cartons (64 cars) in one 4×4 layer, stretch-wrapped."
+      },
+      {
+        "stage": "moved",
+        "description": "The same wrapped pallet, carried to the storage area."
+      },
+      {
+        "stage": "stored",
+        "description": "Wrapped pallet standing in a marked storage place."
+      }
+    ],
+    "looks": [
+      "Car: glossy bright red, two white racing stripes, bold white capital letters MIU 01 on the roof, dark tinted windows, black tyres on silver five-spoke rims, white headlights, red taillights, small black rear spoiler.",
+      "Unpainted body: plain matte gray.",
+      "Box: fully transparent with a thin black base.",
+      "Carton: brown cardboard, large black MIU on its sides, light-brown tape.",
+      "Pallet: plain light wood, clear stretch film with the MIU letters visible through it."
+    ]
+  },
+  "stations": [
+    {
+      "id": "molding",
+      "code": "ST1",
+      "name": "Molding",
+      "does": "Molds a plain matte gray car body and sets it on the outfeed belt.",
+      "takes": "raw",
+      "gives": "body"
+    },
+    {
+      "id": "painting",
+      "code": "ST2",
+      "name": "Painting",
+      "does": "Paints the body red in one of two booths and adds the white stripes and the white MIU 01 roof writing.",
+      "takes": "body",
+      "gives": "painted"
+    },
+    {
+      "id": "assembly",
+      "code": "ST3",
+      "name": "Assembly",
+      "does": "Fits the wheels, windows, lights and spoiler to the painted body.",
+      "takes": "painted",
+      "gives": "assembled"
+    },
+    {
+      "id": "boxing",
+      "code": "ST4",
+      "name": "Boxing",
+      "does": "Puts each car into its own clear box on a black base.",
+      "takes": "assembled",
+      "gives": "boxed"
+    },
+    {
+      "id": "carton-packing",
+      "code": "ST5",
+      "name": "Carton packing",
+      "does": "Packs 4 boxed cars into a carton and seals it with tape.",
+      "takes": "boxed",
+      "gives": "cartoned",
+      "packs": 4
+    },
+    {
+      "id": "palletizing",
+      "code": "ST6",
+      "name": "Palletizing",
+      "does": "Stacks 16 cartons on a wooden pallet and stretch-wraps the load.",
+      "takes": "cartoned",
+      "gives": "palletized",
+      "packs": 16
+    },
+    {
+      "id": "pallet-transport",
+      "code": "ST7",
+      "name": "Pallet transport",
+      "does": "A worker takes each wrapped pallet to storage with a pallet jack.",
+      "takes": "palletized",
+      "gives": "moved"
+    },
+    {
+      "id": "storage",
+      "code": "ST8",
+      "name": "Storage area",
+      "does": "Keeps the finished pallets in 8 marked floor places.",
+      "takes": "moved",
+      "gives": "stored"
+    }
+  ],
+  "layout": {
+    "template": "straight",
+    "gap": 1,
+    "radius": 0.8,
+    "aisle": 1.2,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.22,
+    "speed": 0.2,
+    "pitch": 0.2
+  },
+  "runSize": 320,
+  "acceptance": [
+    {
+      "id": "LINE-layout",
+      "text": "The stations stand in line order (ST1 → ST2 → ST3 → ST4 → ST5 → ST6 → ST7 → ST8) as a straight line, each joined to the next by one belt; no station, belt or fence overlaps another, and nothing stands in the gaps between them.",
+      "checkedBy": "reviewer",
+      "times": [
+        27081
+      ],
+      "views": [
+        "top"
+      ]
+    },
+    {
+      "id": "LINE-flow",
+      "text": "Products move through the line: several stations hold a product at once, and products ride on the belts between them, one behind the other, upright, at the stage the station before has given them (raw → body → painted → assembled → boxed → cartoned → palletized → moved → stored).",
+      "checkedBy": "reviewer",
+      "times": [
+        27081
+      ],
+      "views": [
+        "iso"
+      ]
+    },
+    {
+      "id": "LINE-belt-1",
+      "text": "Belt 1→2 (ST1 → ST2): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST1's output and enters ST2's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        44.2,
+        49.3
+      ],
+      "views": [
+        "focus:Belt 1→2"
+      ]
+    },
+    {
+      "id": "LINE-belt-2",
+      "text": "Belt 2→3 (ST2 → ST3): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST2's output and enters ST3's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        115,
+        122.6
+      ],
+      "views": [
+        "focus:Belt 2→3"
+      ]
+    },
+    {
+      "id": "LINE-belt-3",
+      "text": "Belt 3→4 (ST3 → ST4): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST3's output and enters ST4's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        208.8,
+        216.9
+      ],
+      "views": [
+        "focus:Belt 3→4"
+      ]
+    },
+    {
+      "id": "LINE-belt-4",
+      "text": "Belt 4→5 (ST4 → ST5): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST4's output and enters ST5's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        260.9,
+        271
+      ],
+      "views": [
+        "focus:Belt 4→5"
+      ]
+    },
+    {
+      "id": "LINE-belt-5",
+      "text": "Belt 5→6 (ST5 → ST6): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST5's output and enters ST6's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        469.6,
+        490.3
+      ],
+      "views": [
+        "focus:Belt 5→6"
+      ]
+    },
+    {
+      "id": "LINE-belt-6",
+      "text": "Belt 6→7 (ST6 → ST7): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST6's output and enters ST7's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        1398.3,
+        1408.3
+      ],
+      "views": [
+        "focus:Belt 6→7"
+      ]
+    },
+    {
+      "id": "LINE-belt-7",
+      "text": "Belt 7→8 (ST7 → ST8): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST7's output and enters ST8's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        1717.5,
+        1728.6
+      ],
+      "views": [
+        "focus:Belt 7→8"
+      ]
+    },
+    {
+      "id": "LINE-contact",
+      "text": "Nothing passes through anything and nothing floats, anywhere in the line: products sit on belts and in fixtures; a part goes into another only where a hole or seat is drawn (an axle through its hole, not through solid material); no part of one station reaches into the next station or into a belt.",
+      "checkedBy": "reviewer",
+      "times": [
+        49.3,
+        27081
+      ],
+      "views": [
+        "front"
+      ]
+    }
+  ]
+}

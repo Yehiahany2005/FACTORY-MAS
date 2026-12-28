@@ -215,6 +215,10 @@ class Station:
     When the station takes a unit it decides, with chance `scrapRate`, that the unit is scrap: it
     still runs every phase (the output phase is the reject path) and then leaves the line.
 
+    A station that packs (`packs` N in params) takes N units for each one it hands on. It first gets
+    its carton or pallet ready (`prepareSeconds`), then takes units as they come; the phases start
+    once all N are there. The first unit stands for the whole pack from then on.
+
     In deterministic mode (params.mode) nothing is drawn: the averages take the draws' place
     (params.sample, expovariate, first_failure), and scrap is counted out by `_Scrap`.
     """
@@ -232,6 +236,8 @@ class Station:
             raise ValueError(f'{self.id}: a station needs at least one phase')
         capacity = int(station['resources'][self.phases[0][1]['resource']]['capacity'])
         self.machine = simpy.Resource(env, capacity=capacity)
+        self.packs = int(station.get('packs', 1))
+        self.prepare = float(station.get('prepareSeconds', 0) or 0)
         self.times = params.rng(f'{self.id}/times')
         self.scrap = _Scrap(params, float(station.get('scrapRate', 0) or 0), params.rng(f'{self.id}/scrap'))
         self.breakdowns = [_Breakdown(entry, params, params.rng(f"{self.id}/breakdown/{entry['name']}"))
@@ -252,14 +258,22 @@ class Station:
             yield request
             if self.calendar:
                 yield from self.calendar.hold(self.env)
-            if not self.inlet.can_take():
-                self.rec.wait(self.id, self.inlet.waiting)
-            unit = yield from self.inlet.take(self.id, self.calendar)
+            if self.prepare:
+                yield self.env.timeout(self.prepare)
+            unit = yield from self.take()
+            for _ in range(self.packs - 1):
+                self.rec.pack(self.id, (yield from self.take()), unit)
             self.env.process(self.serve(unit, request))
+
+    def take(self):
+        if not self.inlet.can_take():
+            self.rec.wait(self.id, self.inlet.waiting)
+        unit = yield from self.inlet.take(self.id, self.calendar)
+        self.rec.arrive(self.id, unit, self.inlet.id)
+        return unit
 
     def serve(self, unit, request):
         rec, env = self.rec, self.env
-        rec.arrive(self.id, unit, self.inlet.id)
         if self.params.options['scrap'] and self.scrap.rate > 0:
             unit.data['reject'] = self.scrap.next()
         self.working += 1

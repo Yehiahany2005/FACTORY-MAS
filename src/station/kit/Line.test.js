@@ -18,7 +18,7 @@ globalThis.document ??= { createElement: () => ({ width: 1, height: 1, getContex
 const footprint = ({ bounds }) => ({ center: [0, (bounds.minZ + bounds.maxZ) / 2], size: [bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ] });
 
 /** The example line (src/station/examples/line-demo/) in any template. */
-function exampleLine(template, { runSize = 4, presses = PUCK_PRESSES, looks } = {}) {
+function exampleLine(template, { runSize = 4, presses = PUCK_PRESSES, looks, joins } = {}) {
   return new ProductionLine({
     scene: new THREE.Scene(),
     renderer: null,
@@ -28,6 +28,7 @@ function exampleLine(template, { runSize = 4, presses = PUCK_PRESSES, looks } = 
     product: { create: product.createProduct, stage: product.STAGES[0] },
     runSize,
     belt: { width: 0.34, speed: 0.3, pitch: 0.42, looks },
+    joins,
   });
 }
 
@@ -161,5 +162,119 @@ describe('a line', () => {
     manifest.fields.forEach(([label, read]) => expect(String(read(latest.status)), label).not.toMatch(/undefined|NaN/));
     expect(lineFields(['A']).map(([label]) => label)).toContain('A');
     expect(typeof lineRuntime).toBe('function');
+  });
+});
+
+describe('a station that packs units together', () => {
+  it('finishes the run: the packed units are neither rejected nor in process', () => {
+    const line = exampleLine('straight', { runSize: 4 });
+    line.build();
+    line.root.visible = true;
+    // The last press hands on one tray for every two it takes.
+    const { cycle } = line.stations.at(-1);
+    const { put } = cycle.ports.output;
+    let held = null;
+    cycle.ports.output.put = (unit) => {
+      if (!held) { held = unit; return; }
+      held.dispose();
+      held = null;
+      cycle.status.merged = (cycle.status.merged ?? 0) + 1;
+      put(unit);
+    };
+    line.start();
+    for (let t = 0; t < 200 && line.state !== 'FINISHED'; t += 1 / 30) line.update(1 / 30);
+    expect(line.status).toMatchObject({ state: 'FINISHED', completed: 2, rejected: 0, merged: 2, inProcess: 0 });
+    const [, counts] = lineFields([]).find(([label]) => label === 'Completed / Rejected');
+    expect(counts(line.status)).toBe('2 / 0 (2 packed into others)');
+  });
+});
+
+describe('what joins two stations', () => {
+  const HEIGHT = PUCK_PRESSES[0].ports.output.at[1];
+  /** The example line with `join` after its first press, run to its end; `watch(line)` sees every frame. */
+  function joined(join, { presses = PUCK_PRESSES, watch = () => {} } = {}) {
+    const line = exampleLine('straight', { joins: [join, null], presses });
+    line.build();
+    line.root.visible = true;
+    line.start();
+    for (let t = 0; t < 400 && line.state !== 'FINISHED'; t += 1 / 30) { line.update(1 / 30); watch(line); }
+    expect(line.state).toBe('FINISHED');
+    expect(line.completed).toBe(4);
+    return line;
+  }
+
+  it('is the belt when the line says nothing, and nothing jumps', () => {
+    const line = joined(null);
+    expect(line.belts.map(({ kind }) => kind)).toEqual(['belt', 'belt']);
+    Object.values(line.jumps).forEach((metres) => expect(metres).toBeLessThan(0.02));
+  });
+
+  it('can be rollers with a size, a speed and a pitch of their own', () => {
+    const line = joined({ kind: 'rollers', height: HEIGHT, width: 0.6, speed: 0.15, pitch: 0.8 });
+    const [rollers, belt] = line.belts;
+    expect(rollers.conveyor.root.name).toBe('Rollers 1→2');
+    expect(rollers.capacity).toBe(Math.floor(rollers.length / 0.8));
+    expect(rollers.travelSeconds).toBeCloseTo(rollers.length / 0.15, 6);
+    expect(belt.kind).toBe('belt');
+    Object.values(line.jumps).forEach((metres) => expect(metres).toBeLessThan(0.02));
+  });
+
+  it('can be an overhead rail: every product hangs on a hook of its own, at the height it came', () => {
+    const shown = new Set();
+    const line = joined({ kind: 'overhead', height: 1.8, width: 0.6, speed: 0.5, pitch: 0.8 }, {
+      watch: ({ belts: [rail] }) => {
+        const hooks = [];
+        rail.conveyor.root.traverse((object) => { if (/ hook \d+$/.test(object.name) && object.visible) hooks.push(object); });
+        shown.add(hooks.length - rail.items.length);
+        rail.items.forEach(({ product: unit }, i) => {
+          expect(hooks[i].position.x).toBeCloseTo(unit.root.position.x, 6);
+          expect(unit.root.position.y).toBeCloseTo(HEIGHT, 3);
+        });
+      },
+    });
+    expect(line.belts[0].conveyor.root.name).toBe('Overhead 1→2');
+    expect([...shown]).toEqual([0]);
+    Object.values(line.jumps).forEach((metres) => expect(metres).toBeLessThan(0.02));
+  });
+
+  it('can be nothing: one product at most, which stays where it was left', () => {
+    let most = 0;
+    const line = joined({ kind: 'direct' }, { watch: ({ belts }) => { most = Math.max(most, belts[0].items.length); } });
+    expect(line.belts[0]).toMatchObject({ conveyor: null, capacity: 1, travelSeconds: 0 });
+    expect(line.root.getObjectByName('Belt 1→2')).toBeUndefined();
+    expect(most).toBe(1);
+    // The presses' ports are apart, and this press sets the tray at its own input point: that is a jump, and is said.
+    expect(line.jumps['P1 to P2, taken']).toBeGreaterThan(1);
+  });
+
+  it('can be a shuttle: one product at a time, fetched first, with no jump', () => {
+    let most = 0;
+    const heights = new Set();
+    const line = joined({ kind: 'carried', height: HEIGHT, width: 0.6, speed: 0.5 }, {
+      watch: ({ belts }) => {
+        most = Math.max(most, belts[0].items.length);
+        belts[0].items.forEach(({ product: unit }) => heights.add(Number(unit.root.position.y.toFixed(3))));
+      },
+    });
+    const [shuttle] = line.belts;
+    expect(shuttle.travelSeconds).toBeCloseTo((2 * shuttle.length) / 0.5, 6);
+    expect(most).toBe(1);
+    expect([...heights]).toEqual([HEIGHT]);
+    Object.values(line.jumps).forEach((metres) => expect(metres).toBeLessThan(0.02));
+  });
+
+  it('queues the others behind the products a station keeps standing on the belt', () => {
+    const line = exampleLine('straight', { runSize: 6 });
+    line.build();
+    line.root.visible = true;
+    const { input } = line.stations[1].cycle.ports;
+    expect(input.places).toBe(line.belts[0].capacity);
+    input.take = () => null; // the second press takes nothing: the trays queue up
+    input.standing = 1; // as if one it had taken still stood there
+    line.start();
+    for (let t = 0; t < 60; t += 1 / 30) line.update(1 / 30);
+    const [belt] = line.belts;
+    expect(belt.items.length).toBeGreaterThan(1);
+    expect(belt.items[0].shown).toBeCloseTo(belt.length - belt.pitch, 6);
   });
 });

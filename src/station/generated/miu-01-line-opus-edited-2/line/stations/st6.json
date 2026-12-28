@@ -1,0 +1,1965 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "palletizing",
+    "code": "ST6",
+    "name": "Palletizing",
+    "summary": "A six-axis arm stacks 16 cartons in one 4×4 layer on a wooden pallet, and a turntable wrapper stretch-wraps the load.",
+    "status": "approved",
+    "revision": 2,
+    "line": {
+      "id": "miu-01-line",
+      "name": "MIU 01 toy car line",
+      "order": 6
+    },
+    "color": "#3a7d44",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": []
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0.85,
+        0
+      ],
+      "size": [
+        5.5,
+        4.6
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.494,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.85,
+          0.9,
+          0
+        ],
+        "edge": [
+          -1.9,
+          0.9,
+          0
+        ],
+        "details": [
+          "Cartons arrive one behind another on the belt at 0.9 m and stop at the end stop, where the arm picks them."
+        ]
+      },
+      "output": {
+        "at": [
+          2.85,
+          0.9,
+          0
+        ],
+        "edge": [
+          3.6,
+          0.9,
+          0
+        ],
+        "details": [
+          "The wrapped pallet stands on the first place of the out-stand (rollers at 0.35 m), where ST7's worker takes it with a pallet jack."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -1.9,
+          3.6
+        ],
+        "z": [
+          1.9,
+          2.3
+        ]
+      },
+      {
+        "id": "OutStandZone",
+        "name": "Out-stand with two pallet places",
+        "x": [
+          2.4,
+          3.3
+        ],
+        "z": [
+          -0.65,
+          1.85
+        ]
+      }
+    ],
+    "details": [
+      "The stacking position is at the station origin: the pallet stands centred there on the roller conveyor with its long side along x, its top 0.494 m above the floor.",
+      "The carton belt comes in from the left at 0.9 m; the arm stands behind the pallet (rear); the wrapper is to the right of the stacking position; the out-stand is at the right end.",
+      "The control panel stands at the front left, the stack light at the rear right, the sign at the back."
+    ]
+  },
+  "products": [
+    {
+      "id": "MiuCar",
+      "name": "MIU 01 toy sports car",
+      "description": "A low, wide red two-door toy coupe, 12×5×3.5 cm, with two white stripes and white MIU 01 lettering on the roof. It rides loose on the belt and leaves the line in a clear box, in a carton, on a wrapped pallet.",
+      "size": [
+        0.12,
+        0.05,
+        0.035
+      ],
+      "arrives": {
+        "stage": "cartoned",
+        "description": "Sealed brown carton (17×18×16 cm) with 4 boxed cars, 2 wide by 2 high."
+      },
+      "leaves": {
+        "stage": "palletized",
+        "description": "Wooden pallet with 16 cartons (64 cars) in one 4×4 layer, stretch-wrapped."
+      },
+      "madeHere": false,
+      "frame": {
+        "description": "Pallet-load space: origin at the centre of the pallet's top surface at the stacking position. Axes as the station's; the load never rotates while it is stacked.",
+        "originAtWork": [
+          0,
+          0.494,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Pallet",
+          "name": "Wooden pallet",
+          "partNumber": "PAL-1",
+          "size": [
+            1.2,
+            0.144,
+            0.8
+          ],
+          "looks": "Plain light wood euro pallet: top deck boards with gaps, nine blocks and three bottom boards.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              -0.072,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              -0.072,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the pallet (1.2 long along x, 0.8 along z, 0.144 high); its top is the product frame's origin plane.",
+            "Placed by the magazine and rollers; the arm does not handle it."
+          ]
+        },
+        {
+          "id": "Carton01",
+          "name": "Carton 01",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.27,
+              0.08,
+              -0.285
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506,
+          "details": [
+            "Origin: the centre of the carton; its box runs from [-0.09, -0.08, -0.085] to [0.09, 0.08, 0.085]. Size 0.18 along x, 0.16 high, 0.17 along z (the 17 × 18 × 16 cm carton, turned so the gripper closes across its 17 cm side).",
+            "Layer slots: x = -0.27, -0.09, 0.09, 0.27; z = -0.285, -0.095, 0.095, 0.285 (0.19 pitch along z). Cartons 01-04 form the rear row (z = -0.285) from left to right; each next row follows. The other 15 cartons are the same."
+          ]
+        },
+        {
+          "id": "Carton02",
+          "name": "Carton 02",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.09,
+              0.08,
+              -0.285
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton03",
+          "name": "Carton 03",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.09,
+              0.08,
+              -0.285
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton04",
+          "name": "Carton 04",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.27,
+              0.08,
+              -0.285
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton05",
+          "name": "Carton 05",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.27,
+              0.08,
+              -0.095
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton06",
+          "name": "Carton 06",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.09,
+              0.08,
+              -0.095
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton07",
+          "name": "Carton 07",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.09,
+              0.08,
+              -0.095
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton08",
+          "name": "Carton 08",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.27,
+              0.08,
+              -0.095
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton09",
+          "name": "Carton 09",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.27,
+              0.08,
+              0.095
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton10",
+          "name": "Carton 10",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.09,
+              0.08,
+              0.095
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton11",
+          "name": "Carton 11",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.09,
+              0.08,
+              0.095
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton12",
+          "name": "Carton 12",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.27,
+              0.08,
+              0.095
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton13",
+          "name": "Carton 13",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.27,
+              0.08,
+              0.285
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton14",
+          "name": "Carton 14",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.09,
+              0.08,
+              0.285
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton15",
+          "name": "Carton 15",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.09,
+              0.08,
+              0.285
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "Carton16",
+          "name": "Carton 16",
+          "size": [
+            0.18,
+            0.16,
+            0.17
+          ],
+          "looks": "Brown cardboard carton, large black MIU on its sides, light-brown tape along the top seam.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonBelt",
+            "at": [
+              -0.85,
+              0.98,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.27,
+              0.08,
+              0.285
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.17,
+          "travelHeight": 0.506
+        },
+        {
+          "id": "StretchFilm",
+          "name": "Stretch film",
+          "size": [
+            0.78,
+            0.18,
+            0.8
+          ],
+          "looks": "Clear thin stretch film wrapped round the layer, a few millimetres thick, transparent enough that the black MIU letters on the cartons show through.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.09,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.09,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the wrapped load; the film grows in bands from the bottom up while the turntable turns, then closes over the top. It is drawn as a transparent shell 3 mm thick, thicker than the real film so it shows."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0.85,
+        0,
+        0
+      ],
+      "size": [
+        5.5,
+        0.02,
+        4.6
+      ],
+      "options": {
+        "bounds": {
+          "minX": -1.9,
+          "maxX": 3.6,
+          "minZ": -2.3,
+          "maxZ": 2.3
+        },
+        "walkwayZ": 2
+      },
+      "details": [
+        "Epoxy slab with the yellow walkway line and the 2 m guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "CartonBelt",
+      "name": "Carton belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        -1.325,
+        0
+      ],
+      "size": [
+        1.15,
+        1,
+        0.26
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.22,
+        "from": [
+          -1.9,
+          0
+        ],
+        "to": [
+          -0.75,
+          0
+        ],
+        "speed": 0.2
+      },
+      "details": [
+        "Flat belt from the station's left edge (x = -1.9) to x = -0.75 at 0.9 m, the end of ST5's accumulating belt.",
+        "The side rails are 0.04 m high above the belt (to 0.94 m) and 0.015 m thick.",
+        "A yellow end stop plate 0.17 wide, 0.06 high and 0.01 thick at x = -0.755 stops the first carton with its centre at x = -0.85."
+      ]
+    },
+    {
+      "id": "PalletMagazine",
+      "name": "Pallet magazine",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        1.2
+      ],
+      "size": [
+        1.2,
+        1.1,
+        0.8
+      ],
+      "details": [
+        "Stands in front of the stacking position (x from -0.6 to 0.6, z from 0.8 to 1.6).",
+        "Four yellow corner posts 0.06 × 1.1 × 0.06 m at x = ±0.57, z = 1.2 ± 0.37.",
+        "Holds a stack of 5 empty euro pallets (light wood, long side along x), the lowest on a roller bed with its underside at 0.35 m.",
+        "A grey pusher plate 1.0 × 0.12 × 0.06 m at y = 0.42, z = 1.55 slides the lowest pallet in -z across the conveyor to the stacking position; the stack drops one pallet height afterwards.",
+        "The waiting pallets are drawn as separate objects (Spare pallet 1-4), the lowest moves."
+      ]
+    },
+    {
+      "id": "PalletConveyor",
+      "name": "Pallet roller conveyor",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.4,
+        0.35,
+        0.9
+      ],
+      "details": [
+        "Short roller conveyor from x = -0.7 to 0.7, along the centre line, top of the rollers at 0.35 m.",
+        "Two aluminium side rails 1.4 × 0.06 × 0.04 m at z = ±0.43 (top at 0.33 m).",
+        "14 steel rollers, radius 0.03 m, 0.86 m long along z, every 0.1 m from x = -0.65 to 0.65, axes at y = 0.32 m.",
+        "Four square legs 0.05 m with rubber feet at x = ±0.65, z = ±0.43.",
+        "The pallet lies on the rollers; the rollers turn while it moves."
+      ]
+    },
+    {
+      "id": "PalletArm",
+      "name": "Palletizing arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        0,
+        0,
+        -0.8
+      ],
+      "size": [
+        0.5,
+        1.6,
+        0.5
+      ],
+      "options": {
+        "heading": -1.5708,
+        "maxGap": 0.22,
+        "fingerLength": 0.12
+      },
+      "workspace": {
+        "x": [
+          -1.2,
+          1.2
+        ],
+        "y": [
+          0.35,
+          1.2
+        ],
+        "z": [
+          -2.2,
+          0.6
+        ],
+        "reach": 1.4
+      },
+      "home": {
+        "x": 0,
+        "y": 1,
+        "z": -0.2,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "CartonGripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.182,
+          "details": [
+            "Closes across the carton's 0.17 m side."
+          ]
+        }
+      ],
+      "details": [
+        "Stands behind the pallet; its base axis is 0.5 m or more from every carton position."
+      ]
+    },
+    {
+      "id": "StretchWrapper",
+      "name": "Turntable stretch wrapper",
+      "kind": "custom",
+      "position": [
+        1.5,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        1.5,
+        -0.325
+      ],
+      "size": [
+        1.5,
+        1.3,
+        2.15
+      ],
+      "details": [
+        "Pedestal: stainless cylinder, radius 0.45 m, from the floor to 0.29 m, centred at x = 1.5, z = 0.",
+        "Turntable: stainless disc, radius 0.75 m, 0.06 m thick from 0.29 to 0.35 m, centred on the pedestal, with two black chain strips 0.04 m wide flush with its top at z = ±0.25 so the pallet is pushed on and off; it turns the pallet.",
+        "Mast base plate: dark steel 0.4 × 0.04 × 0.3 m at x = 1.5, z = -1.25 on the floor.",
+        "Mast: machine-blue column 0.2 × 1.25 × 0.2 m on the plate at x = 1.5, z = -1.25.",
+        "Film carriage: grey box 0.24 × 0.3 × 0.2 m on the mast's front face at z = -1.05, rising and falling between y = 0.45 and 0.8 m.",
+        "Film roll: clear film on a vertical core, radius 0.08 m, 0.3 m high, on the carriage at z = -0.87 (0.07 m beyond the swept corners of the pallet), with a grey pre-stretch roller of radius 0.03 m beside it.",
+        "Control box: dark panel box 0.3 × 0.4 × 0.15 m on the mast's rear face (z = -1.4 side), with a green lamp."
+      ]
+    },
+    {
+      "id": "OutStand",
+      "name": "Out-stand",
+      "kind": "custom",
+      "position": [
+        2.85,
+        0,
+        0.6
+      ],
+      "size": [
+        0.9,
+        0.37,
+        2.5
+      ],
+      "details": [
+        "Roller stand with two marked places in line along z: place 1 centred at z = 0, place 2 at z = 1.2 (pallets turned 90°, 0.8 along x, 1.2 along z, so z from -0.6 to 1.8).",
+        "Two aluminium side rails 2.5 m long at x = 2.85 ± 0.43; 25 steel rollers (radius 0.03 m, 0.8 m long along x) every 0.1 m; top at 0.35 m; legs 0.05 m at the corners and mid-way.",
+        "Yellow floor marking lines round each place, 0.04 m wide, 0.5 m beyond the stand edge on the operator side, with a 'WORKER' marking at z = 1.9."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0.85,
+        0,
+        -1.85
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST6",
+        "title": "Palletizing",
+        "color": "#3a7d44"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.45,
+        0,
+        1.2
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        3.3,
+        0,
+        -1.2
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "The station waits for 16 cartons and places an empty pallet at the stacking position. The arm moves the cartons from the belt end to the pallet one by one into a 4×4 layer, then goes home. The pallet rolls to the wrapper, the load is stretch-wrapped, and the pallet is turned and released to the out-stand.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to <carton>', ... 'Placing <carton>', 'Releasing <carton>' (3.2 s per carton)."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.15,
+        "ramp": 1
+      }
+    },
+    "steps": [
+      {
+        "id": "wait-cartons",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Waiting for 16 cartons",
+        "action": "wait",
+        "duration": 670.2,
+        "equipment": [
+          "CartonBelt"
+        ],
+        "status": {
+          "cartons": 0,
+          "wrap": "IDLE",
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "pallet-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Empty pallet placed on conveyor",
+        "action": "custom",
+        "duration": 12,
+        "equipment": [
+          "PalletMagazine",
+          "PalletConveyor"
+        ]
+      },
+      {
+        "id": "place-01",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 01",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton01"
+      },
+      {
+        "id": "place-02",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 02",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton02"
+      },
+      {
+        "id": "place-03",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 03",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton03"
+      },
+      {
+        "id": "place-04",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 04",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton04"
+      },
+      {
+        "id": "place-05",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 05",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton05"
+      },
+      {
+        "id": "place-06",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 06",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton06"
+      },
+      {
+        "id": "place-07",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 07",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton07"
+      },
+      {
+        "id": "place-08",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 08",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton08"
+      },
+      {
+        "id": "place-09",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 09",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton09"
+      },
+      {
+        "id": "place-10",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 10",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton10"
+      },
+      {
+        "id": "place-11",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 11",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton11"
+      },
+      {
+        "id": "place-12",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 12",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton12"
+      },
+      {
+        "id": "place-13",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 13",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton13"
+      },
+      {
+        "id": "place-14",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 14",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton14"
+      },
+      {
+        "id": "place-15",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 15",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton15"
+      },
+      {
+        "id": "place-16",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Place Carton 16",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PalletArm",
+        "tool": "CartonGripper",
+        "part": "Carton16"
+      },
+      {
+        "id": "arm-home",
+        "phase": "work",
+        "state": "PALLETIZING",
+        "name": "Arm returning home",
+        "action": "toolMove",
+        "duration": 1.6,
+        "robot": "PalletArm",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up to travel height first (0.2 s... 0.6 s), then moves home."
+        ]
+      },
+      {
+        "id": "to-wrapper",
+        "phase": "work",
+        "state": "WRAPPING",
+        "name": "Pallet moves to the wrapper",
+        "action": "conveyorTravel",
+        "distance": 1.5,
+        "duration": 11,
+        "equipment": [
+          "PalletConveyor",
+          "StretchWrapper"
+        ]
+      },
+      {
+        "id": "wrap",
+        "phase": "work",
+        "state": "WRAPPING",
+        "name": "Stretch wrapping the load",
+        "action": "custom",
+        "duration": 140,
+        "equipment": [
+          "StretchWrapper"
+        ],
+        "status": {
+          "wrap": "WRAPPING"
+        },
+        "details": [
+          "The turntable turns while the film carriage rises along the mast: bottom turns, spiral up the layer, extra turns over the top. The film grows band by band."
+        ]
+      },
+      {
+        "id": "turn-release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Turntable turns pallet and releases it",
+        "action": "release",
+        "duration": 4,
+        "equipment": [
+          "StretchWrapper"
+        ],
+        "status": {
+          "wrap": "DONE"
+        }
+      },
+      {
+        "id": "pallet-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Wrapped pallet to the out-stand",
+        "action": "conveyorTravel",
+        "distance": 1.35,
+        "duration": 10,
+        "equipment": [
+          "StretchWrapper",
+          "OutStand"
+        ]
+      }
+    ],
+    "details": [
+      "The carton counter goes up when each carton is released; the pallet counter when the wrapped pallet has reached the out-stand."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "Waiting for 16 cartons and placing an empty pallet.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "PALLETIZING",
+        "meaning": "The arm is stacking cartons on the pallet.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "WRAPPING",
+        "meaning": "The pallet is moving to the wrapper and the load is being stretch-wrapped.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The wrapped pallet is leaving for the out-stand.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No carton offered by ST5 yet.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Wrapped pallet ready, but the out-stand holds 2 pallets.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Pallet",
+        "type": "text",
+        "meaning": "Serial of the pallet at the station, or — when empty."
+      },
+      {
+        "key": "robot",
+        "name": "Arm",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "cartons",
+        "name": "Cartons on pallet",
+        "type": "count"
+      },
+      {
+        "key": "cartonTotal",
+        "name": "Cartons per pallet",
+        "type": "count",
+        "meaning": "Always 16."
+      },
+      {
+        "key": "wrap",
+        "name": "Wrapper",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "WRAPPING",
+          "DONE"
+        ]
+      },
+      {
+        "key": "completed",
+        "name": "Pallets done",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST6 · PALLETIZING",
+      "rows": [
+        {
+          "label": "Pallet",
+          "show": "{unit}"
+        },
+        {
+          "label": "Arm",
+          "show": "{robot}"
+        },
+        {
+          "label": "Gripper",
+          "show": "{gripper}"
+        },
+        {
+          "label": "Cartons",
+          "show": "{cartons} / {cartonTotal}"
+        },
+        {
+          "label": "Wrapper",
+          "show": "{wrap}"
+        },
+        {
+          "label": "Pallets done",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "cartons",
+        "total": "cartonTotal",
+        "label": "Layer {cartons}/{cartonTotal} cartons   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Pallet",
+        "show": "{unit}"
+      },
+      {
+        "label": "Arm",
+        "show": "{robot}"
+      },
+      {
+        "label": "Cartons on Pallet",
+        "show": "{cartons} / {cartonTotal}"
+      },
+      {
+        "label": "Wrapper",
+        "show": "{wrap}"
+      },
+      {
+        "label": "Pallets Done",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING for cartons or HOLDING (out-stand full)",
+      "alarm": "Unplanned stop"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "carton-packing",
+      "name": "ST5 · Carton packing",
+      "stage": "cartoned"
+    },
+    "downstream": {
+      "station": "pallet-transport",
+      "name": "ST7 · Pallet transport",
+      "stage": "palletized"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.22,
+        "speed": 0.2,
+        "pitch": 0.2
+      },
+      "details": [
+        "Cartons come in on the 0.9 m belt. The pallet leaves on the station's low roller out-stand (0.35 m); ST7 takes it from there with a pallet jack."
+      ]
+    },
+    "handshake": "Cartons arrive one at a time; the station starts a pallet when 16 are available (otherwise WAITING). A wrapped pallet goes to the out-stand only when one of its 2 places is free (otherwise HOLDING).",
+    "standAlone": "Alone, cartons appear on the input belt one by one during the waiting step and an empty pallet is taken from the magazine each cycle; the wrapped pallet stays on the out-stand and the oldest one is removed when a third arrives."
+  },
+  "kpis": [
+    {
+      "id": "palletsPerHour",
+      "name": "Pallets per hour",
+      "unit": "1/h",
+      "target": 4,
+      "headline": true,
+      "how": "3600 ÷ the pallet-to-pallet time."
+    },
+    {
+      "id": "palletInterval",
+      "name": "Pallet-to-pallet time",
+      "unit": "s",
+      "target": 900,
+      "headline": true,
+      "how": "Time between two wrapped pallets reaching the out-stand."
+    },
+    {
+      "id": "waitCartons",
+      "name": "Time waiting for cartons",
+      "unit": "s",
+      "target": 670.2,
+      "headline": true,
+      "how": "Time per pallet spent in the step 'Waiting for 16 cartons'."
+    },
+    {
+      "id": "busy",
+      "name": "Station busy",
+      "unit": "fraction",
+      "target": 0.255,
+      "how": "Pallet placing, stacking, wrapping and output time (229.8 s) ÷ 900 s."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A wrapped pallet leaves every 900 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 900,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Stacking and wrapping take 203.8 s per pallet ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "PALLETIZING",
+          "WRAPPING"
+        ],
+        "counter": "completed",
+        "target": 203.8,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-build-order",
+      "text": "The 16 cartons are placed in order, row by row.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Placing Carton 01",
+          "Placing Carton 02",
+          "Placing Carton 03",
+          "Placing Carton 04",
+          "Placing Carton 05",
+          "Placing Carton 06",
+          "Placing Carton 07",
+          "Placing Carton 08",
+          "Placing Carton 09",
+          "Placing Carton 10",
+          "Placing Carton 11",
+          "Placing Carton 12",
+          "Placing Carton 13",
+          "Placing Carton 14",
+          "Placing Carton 15",
+          "Placing Carton 16",
+          "Stretch wrapping the load"
+        ]
+      }
+    },
+    {
+      "id": "AC-cartons",
+      "text": "All 16 cartons are on every pallet.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "cartons",
+        "value": 16
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "PALLETIZING",
+          "WRAPPING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach, no arm flips.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, tray and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 100,000 triangles and 800 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 100000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Every carton ends within 8 mm of its place in the layer.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Carton01",
+          "Carton02",
+          "Carton03",
+          "Carton04",
+          "Carton05",
+          "Carton06",
+          "Carton07",
+          "Carton08",
+          "Carton09",
+          "Carton10",
+          "Carton11",
+          "Carton12",
+          "Carton13",
+          "Carton14",
+          "Carton15",
+          "Carton16"
+        ],
+        "tolerance": 0.008
+      }
+    },
+    {
+      "id": "AC-layer",
+      "text": "The layer is a neat 4×4 grid of 16 cartons, evenly spaced in straight rows, all the same way round, standing flat on the pallet.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "focus:MiuCar"
+      ],
+      "times": [
+        710,
+        735.5
+      ]
+    },
+    {
+      "id": "AC-film",
+      "text": "The load is wrapped in clear film and the black MIU letters on the cartons can be read through it.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "iso"
+      ],
+      "times": [
+        887
+      ]
+    },
+    {
+      "id": "AC-wrapper",
+      "text": "The turntable wrapper shows a turntable, a mast with a film carriage and a film roll, and the film grows while the pallet turns.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:StretchWrapper",
+        "iso"
+      ],
+      "times": [
+        780,
+        815
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "The gripper holds each carton by its sides and no finger passes through a carton, the belt or the pallet.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CartonGripper",
+        "front",
+        "right"
+      ],
+      "times": [
+        700,
+        712,
+        725
+      ]
+    },
+    {
+      "id": "AC-pallet-feed",
+      "text": "An empty pallet is pushed from the magazine's stack onto the roller conveyor.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:PalletMagazine"
+      ],
+      "times": [
+        676
+      ]
+    },
+    {
+      "id": "AC-outstand",
+      "text": "The wrapped pallet stands inside the marked first place of the out-stand, and the stand has two marked places.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:OutStand",
+        "iso"
+      ],
+      "times": [
+        895,
+        1000
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "PalletArm",
+          "StretchWrapper",
+          "PalletConveyor"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 682.2,
+        "typical": 682.2,
+        "max": 750.4
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 203.8,
+        "typical": 203.8,
+        "max": 224.2
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 14,
+        "typical": 14,
+        "max": 15.4
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Unplanned stop",
+        "mtbf": 14400,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "The intake phase is mostly waiting for 16 cartons; the other phases are machine time.",
+      "Step times vary by up to 10% above the 3D cycle; they are never shorter."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-pallet",
+      "text": "Each pallet is a 1.2 × 0.8 × 0.144 m euro pallet of plain light wood with one 4×4 layer of 16 cartons, wrapped in clear film.",
+      "refs": [
+        "/products/0/parts/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-carton-turn",
+      "text": "I turned each carton so it stands 0.18 m along x, 0.16 m high and 0.17 m along z, and the gripper closes across 0.17 m. The layer pitch is 0.18 m along x and 0.19 m along z, so cartons have small gaps.",
+      "refs": [
+        "/products/0/parts/1/size",
+        "/products/0/parts/1/gripWidth",
+        "/products/0/parts/1/end"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Empty pallets wait in a magazine of 5 in front of the stacking position. The film comes from a roll on the wrapper's carriage, drawn thicker (3 mm) than real film so it shows.",
+      "refs": [
+        "/equipment/2",
+        "/equipment/5",
+        "/products/0/parts/17/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "One six-axis arm behind the pallet does all the stacking. The turntable wrapper is a custom machine with a mast, film carriage and roll.",
+      "refs": [
+        "/equipment/4",
+        "/equipment/5"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timing",
+      "text": "Waiting for cartons takes 670.2 s per pallet. That is the rest of the 900 s once the arm's 16 moves at 3.2 s, pallet placing at 12 s, wrapping at 140 s and output are counted.",
+      "refs": [
+        "/process/steps/0/duration",
+        "/kpis/0/target"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-output-height",
+      "text": "The output port is at the line's belt height of 0.9 m. The wrapped pallet itself stands on the low out-stand at 0.35 m, where ST7's worker takes it with a pallet jack.",
+      "refs": [
+        "/layout/ports/output",
+        "/equipment/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station covers about 5.5 × 4.6 m with the operator at the front. The sign, panel and stack light are in the usual places.",
+      "refs": [
+        "/layout/footprint",
+        "/equipment/7",
+        "/equipment/8",
+        "/equipment/9"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by up to 10% slower. About every 4 hours there is an unplanned 2-minute stop. No pallets are scrapped.",
+      "refs": [
+        "/simulation/phases",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-standalone",
+      "text": "Alone, cartons appear on the input belt one by one and a new pallet is taken from the magazine each cycle. The wrapped pallet stays on the out-stand and the oldest is removed when a third arrives.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The station is judged by pallets per hour, time waiting for cartons and how busy it is. The same path is used for every pallet.",
+      "refs": [
+        "/kpis/0",
+        "/kpis/2",
+        "/kpis/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The panel, stack light and sign are the standard ones: the sign reads 'ST6 Palletizing', and the panel and side card show state, step, cartons on the current pallet and pallets done.",
+      "refs": [
+        "/states/list",
+        "/states/status",
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "What must be right is a neat 4×4 layer of 16 cartons and the black MIU letters readable through the clear film. I check these in close views at the moments the layer is complete and the wrapping is finished.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/11"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every pallet takes the same path: no rejects and no different routes. One pallet is built from every 16 cartons, so the station has no separate outcomes.",
+      "refs": [
+        "/process/steps/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    }
+  ]
+}

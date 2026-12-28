@@ -25,7 +25,7 @@ const lower = (text) => String(text ?? '').toLowerCase();
 /** 'Second ST2 Cap screwing machine' → 'second ST2 Cap screwing machine' */
 const lead = (text) => String(text).replace(/^[A-Z](?![A-Z0-9])/, (c) => c.toLowerCase());
 
-const ASK = 'On Mock I plan from plain rules, so ask one of these: "Should we buy the second machine?", "Which station is the bottleneck?", "What do breakdowns cost us a week?", "Can we reach the target every shift?", or a what-if on one station, such as "What if ST2 were 20 % faster?", "What if ST3 had a second machine?", "What if repairs at ST1 took half as long?" or "What if ST3 scrapped 2 %?". Upgrades work too: "Should we buy a faster camera for ST3?" or "What would lift output at ST3?".';
+const ASK = 'On Saved Runs I plan from plain rules, so ask one of these: "Should we buy the second machine?", "Which station is the bottleneck?", "What do breakdowns cost us a week?", "Can we reach the target every shift?", or a what-if on one station, such as "What if ST2 were 20 % faster?", "What if ST3 had a second machine?", "What if repairs at ST1 took half as long?" or "What if ST3 scrapped 2 %?". Upgrades work too: "Should we buy a faster camera for ST3?" or "What would lift output at ST3?".';
 
 /** The station a question names (ST2, "the bottleneck", or a station's name), as its index. */
 function stationIn(q, params, overview) {
@@ -362,7 +362,7 @@ export function reportFor(planned, compact) {
     compact.ratesAssumed && 'The money rates are placeholders until you set them on the Settings tab.',
     compact.pricesAssumed && 'The prices are assumed until you write where yours come from in the upgrade catalogue.',
     compact.targetAssumed && 'The target is a placeholder until you set it.',
-    'Written by the Mock Analyst from plain rules; every number comes from the results, and the number check read them.',
+    'Written by the Analyst without Claude, from plain rules; every number comes from the results, and the number check read them.',
   ].filter(Boolean);
   return { ...body, caveats };
 }

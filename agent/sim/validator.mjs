@@ -34,6 +34,8 @@ import { lintModel, runModel } from './python.mjs';
 
 const EPS = 1e-6;
 const PHASES = ['intake', 'work', 'output'];
+/** Repair times are drawn at random: one of ten times the average is as good as never (1 in 20 000). */
+const OPEN_REPAIR = 10;
 const NOMINAL = { variability: false, breakdowns: false, scrap: false };
 
 const problem = (check, where, message) => ({ check, where, message });
@@ -65,7 +67,7 @@ export function throughputBound(params) {
     const cycle = PHASES.reduce((sum, phase) => sum + (station.phases[phase]?.min ?? 0), 0);
     const first = PHASES.find((phase) => station.phases[phase]);
     const capacity = station.resources[station.phases[first].resource]?.capacity ?? 1;
-    return cycle > 0 ? (capacity * 3600) / cycle : Infinity;
+    return cycle > 0 ? (capacity * 3600 * (station.unitsEach ?? 1)) / (cycle + (station.prepareSeconds ?? 0)) : Infinity;
   }));
 }
 
@@ -97,6 +99,11 @@ export function checkLog(log, params, { run = 'run' } = {}) {
   const lastPhase = new Map();    // station:unit → index of the last phase started
   const downs = new Map(order.map((id) => [id, null]));
   const once = new Set();
+  const sizes = new Map();        // unit → the released units it stands for (more than 1 once others are packed into it)
+  const sizeOf = (unit) => sizes.get(unit) ?? 1;
+  const open = new Map();         // station that packs → { count, units } of the pack it is filling
+  const inPack = new Map();       // station:unit → units taken for that pack
+  const count = { good: 0, scrapped: 0, onBelts: 0 };
   const report = (key, check, message) => {
     if (once.has(key)) return;
     once.add(key);
@@ -128,16 +135,32 @@ export function checkLog(log, params, { run = 'run' } = {}) {
         where.set(unit, station);
         atStation.set(station, atStation.get(station) + 1);
         const first = PHASES.find((phase) => spec.phases[phase]);
-        const capacity = spec.resources[spec.phases[first]?.resource]?.capacity ?? 1;
+        const capacity = (spec.resources[spec.phases[first]?.resource]?.capacity ?? 1) * (spec.packs ?? 1);
         if (atStation.get(station) > capacity) report(`cap:${station}`, 'capacity', `${name} holds ${atStation.get(station)} units at ${event.t} s; its capacity is ${capacity}`);
+        if (spec.packs > 1) {
+          const { count: taken, units } = open.get(station) ?? { count: 0, units: 0 };
+          open.set(station, taken + 1 === spec.packs ? { count: 0, units: 0 } : { count: taken + 1, units: units + sizeOf(unit) });
+        }
         if (event.source !== 'source') {
           if (!onBelt.has(event.source)) report(`belt:${event.source}`, 'route', `unit ${unit} comes from '${event.source}', not a belt of the line`);
           else {
             onBelt.set(event.source, onBelt.get(event.source) - 1);
+            count.onBelts -= sizeOf(unit);
             if (onBelt.get(event.source) < 0) report(`neg:${event.source}`, 'units', `${event.source} hands on a unit it never had (unit ${unit})`);
             if (event.source !== beltIds[index - 1]) report(`from:${unit}:${station}`, 'route', `${name} takes unit ${unit} from ${event.source}, but its belt in is ${beltIds[index - 1] ?? 'none (it is the first station)'}`);
           }
         } else if (index !== 0) report(`src:${station}`, 'route', `${name} takes units from the supply, but only the first station does`);
+        break;
+      }
+      case 'pack': {
+        const key = `${station}:${event.into}`;
+        if (!((spec.packs ?? 1) > 1)) report(`nopack:${station}`, 'packs', `${name} packs units together, but params gives it no packs`);
+        if (where.get(unit) !== station || where.get(event.into) !== station || unit === event.into) report(`packat:${station}`, 'packs', `${name} packs unit ${unit} into unit ${event.into}, but they are not both at the station`);
+        inPack.set(key, (inPack.get(key) ?? 1) + 1);
+        sizes.set(event.into, sizeOf(event.into) + sizeOf(unit));
+        where.delete(unit);
+        left.add(unit);
+        atStation.set(station, atStation.get(station) - 1);
         break;
       }
       case 'start': {
@@ -171,6 +194,8 @@ export function checkLog(log, params, { run = 'run' } = {}) {
         if (where.get(unit) !== station) report(`lv:${station}:${unit}`, 'route', `${name} hands on unit ${unit}, which is not at the station`);
         if (event.belt !== beltIds[index]) report(`lvb:${station}`, 'route', `${name} puts units on ${event.belt}, but its belt out is ${beltIds[index] ?? 'none (it is the last station)'}`);
         if (kind === 'leave') {
+          if ((spec.packs ?? 1) > 1 && (inPack.get(`${station}:${unit}`) ?? 1) !== spec.packs) report(`packs:${station}`, 'packs', `${name} hands on unit ${unit} made of ${inPack.get(`${station}:${unit}`) ?? 1}; it packs ${spec.packs} into 1 (params packs)`);
+          count.onBelts += sizeOf(unit);
           where.delete(unit);
           atStation.set(station, atStation.get(station) - 1);
           if (onBelt.has(event.belt)) {
@@ -189,6 +214,7 @@ export function checkLog(log, params, { run = 'run' } = {}) {
         if (kind === 'reject' && (options.scrap === false || !(spec.scrapRate > 0))) report(`rej:${station}`, 'rejects', `${name} rejects unit ${unit}, but ${options.scrap === false ? 'scrap is off in this run' : 'its scrapRate is 0'}`);
         if (left.has(unit)) report(`left2:${unit}`, 'units', `unit ${unit} leaves the line twice`);
         left.add(unit);
+        count[kind === 'exit' ? 'good' : 'scrapped'] += sizeOf(unit);
         where.delete(unit);
         atStation.set(station, atStation.get(station) - 1);
         break;
@@ -226,14 +252,23 @@ export function checkLog(log, params, { run = 'run' } = {}) {
     if (!log.events.some((event) => event.kind === 'arrive' && event.station === id)) add('stations', `${stationOf.get(id).label ?? id} never takes a unit`);
   });
   beltIds.forEach((id) => { if (!usedBelts.has(id)) add('belts', `${id} never carries a unit`); });
-  order.forEach((id) => { if (downs.get(id)) add('breakdowns', `${stationOf.get(id).label ?? id} breaks down at ${downs.get(id).t} s and is never repaired`); });
+  // A shift can end in the middle of a repair. Only one far longer than its repairs take was never going to end.
+  order.forEach((id) => {
+    const down = downs.get(id);
+    if (!down) return;
+    const mttr = stationOf.get(id).breakdowns.find((entry) => entry.name === down.name)?.mttr ?? 0;
+    if (shift && shift.end - down.t <= OPEN_REPAIR * mttr) return;
+    add('breakdowns', `${stationOf.get(id).label ?? id} breaks down at ${down.t} s and is never repaired`);
+  });
 
   // (12) The unit balance: what the counts leave over is what is really standing somewhere.
-  const inLine = where.size + [...onBelt.values()].reduce((sum, count) => sum + count, 0) + [...released].filter((unit) => !visits.has(unit)).length;
-  const [good, scrapped] = ['exit', 'reject'].map((kind) => log.events.filter((event) => event.kind === kind).length);
+  const inLine = [...where.keys()].reduce((sum, unit) => sum + sizeOf(unit), 0) + count.onBelts + [...released].filter((unit) => !visits.has(unit)).length;
+  const { good, scrapped } = count;
   if (released.size !== good + scrapped + inLine) add('balance', `the units don't add up: ${released.size} started, but ${good} good + ${scrapped} scrapped + ${inLine} still in the line is ${good + scrapped + inLine}`);
-  // A whole run ends with an empty line, so a unit still in it was lost on the way.
-  if (!shift && summary.finished && inLine) add('balance', `the run says it finished, but ${inLine} of ${released.size} units never left the line`);
+  // A whole run ends with an empty line, so a unit still in it was lost on the way. The exception:
+  // units in a carton or on a pallet that the units left could not fill.
+  const unfilled = [...open.values()].reduce((sum, { units }) => sum + units, 0);
+  if (!shift && summary.finished && inLine !== unfilled) add('balance', `the run says it finished, but ${inLine - unfilled} of ${released.size} units never left the line`);
 
   // (7) The bottleneck bound.
   const bound = throughputBound(params);

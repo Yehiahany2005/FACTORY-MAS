@@ -1,0 +1,1396 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "bmx-bike-line-testing",
+    "code": "ST5",
+    "name": "Brake testing",
+    "summary": "One test stand lowers the finished bike from its hook, spins both wheels on rollers, applies each brake, shows a green light and releases the bike to be rolled to storage.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "bmx-bike-line",
+      "name": "BMX bike production line",
+      "order": 5
+    },
+    "color": "#2f9e5a",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Last station of five. The worker and the storage racks are outside the station; only a marked worker position is drawn."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        3.5
+      ]
+    },
+    "maxHeight": 3.4,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.08,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Port at the line's 0.9 m belt height, where the line hands the bike over. Inside the station the hook conveyor carries it at 1.8 m; the bike hangs by its top tube and its origin is 0.58 m below the hook (y 1.22)."
+        ]
+      },
+      "output": {
+        "at": [
+          1.55,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Port at the line's 0.9 m belt height. The bike itself stands on its own wheels on the floor at x 1.55 after the worker has rolled it out."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.05,
+          1.7
+        ]
+      },
+      {
+        "id": "WorkerArea",
+        "name": "Worker position",
+        "x": [
+          -0.3,
+          0.3
+        ],
+        "z": [
+          0.65,
+          1.05
+        ]
+      },
+      {
+        "id": "RollOutLane",
+        "name": "Roll-out lane",
+        "x": [
+          0.8,
+          2.35
+        ],
+        "z": [
+          -0.4,
+          0.4
+        ]
+      }
+    ],
+    "details": [
+      "The hook conveyor runs along z = 0 at 1.8 m; the stand is under it at x = 0.",
+      "Control panel front left, stack light rear right, sign at the back."
+    ]
+  },
+  "products": [
+    {
+      "id": "BmxBike",
+      "name": "BMX bike",
+      "description": "A small, low BMX bike with 20-inch wheels, 1.5 m long, 0.95 m high, 0.72 m wide at the handlebars. It arrives complete, hanging from the overhead hook by its top tube, and leaves standing on its own wheels.",
+      "size": [
+        1.5,
+        0.95,
+        0.72
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "assembled",
+        "description": "Complete bike with wheels, handlebars, seat, pedals, chain and brakes, hanging on the hook."
+      },
+      "leaves": {
+        "stage": "tested",
+        "description": "Brake-tested bike that passed, ready to be rolled to storage."
+      },
+      "frame": {
+        "description": "Origin at tyre-contact level, midway between the wheel centres (x = 0), on the centre line (z = 0). +X forward, +Y up, +Z the rider's right. Wheel centres at x = +/-0.5, y = 0.25. Every part's origin is this origin except the wheels (axle centre).",
+        "originAtWork": [
+          0,
+          0.08,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "BikeFrame",
+          "name": "Frame and fork",
+          "size": [
+            1.04,
+            0.5,
+            0.12
+          ],
+          "looks": "Glossy bright red steel tubes, no writing; fork red too.",
+          "handledHere": false,
+          "details": [
+            "Bounding box [-0.52, 0.23, -0.06] to [0.52, 0.73, 0.06]. Tubes 0.032 m across.",
+            "Centre lines (x, y): bottom bracket (0, 0.29); seat tube to (-0.20, 0.66); top tube level at y 0.60 from x -0.167 to 0.38 (the hook holds it at x 0.08); head tube (0.36, 0.46) to (0.40, 0.70); down tube (0.37, 0.50) to the bracket; chain and seat stays at z +/-0.05 to the rear dropouts (-0.5, 0.25); fork legs at z +/-0.045 from (0.39, 0.46) to (0.5, 0.25)."
+          ]
+        },
+        {
+          "id": "FrontWheel",
+          "name": "Front wheel",
+          "size": [
+            0.5,
+            0.5,
+            0.13
+          ],
+          "looks": "Black tyre and rim, silver spokes, hub and valve stem.",
+          "handledHere": false,
+          "details": [
+            "Origin: axle centre (0.5, 0.25, 0). It spins about its own Z.",
+            "Tyre: torus, ring radius 0.225, tube radius 0.025. Rim: black ring radius 0.17 to 0.20, 0.03 wide. 16 spokes of radius 0.0025. Hub radius 0.02, z +/-0.05. Valve stem 0.03 long, radius 0.005, at the top of the rim so the spin shows."
+          ]
+        },
+        {
+          "id": "RearWheel",
+          "name": "Rear wheel",
+          "size": [
+            0.5,
+            0.5,
+            0.13
+          ],
+          "looks": "Black tyre and rim, silver spokes, hub and valve stem.",
+          "handledHere": false,
+          "details": [
+            "Same as the front wheel; origin at the axle centre (-0.5, 0.25, 0)."
+          ]
+        },
+        {
+          "id": "Handlebars",
+          "name": "Handlebars",
+          "size": [
+            0.08,
+            0.25,
+            0.72
+          ],
+          "looks": "High black bars with red grips.",
+          "handledHere": false,
+          "details": [
+            "Stem on the head tube top at (0.40, 0.72). Two risers at z +/-0.06 rise to the bar at y 0.93, x 0.42. Bar runs z -0.36 to 0.36, radius 0.011; cross brace at y 0.84.",
+            "Red grips radius 0.017 at |z| 0.22 to 0.36, top at y 0.947."
+          ]
+        },
+        {
+          "id": "Seat",
+          "name": "Seat",
+          "size": [
+            0.26,
+            0.1,
+            0.14
+          ],
+          "looks": "Slim, low black seat on a silver post.",
+          "handledHere": false,
+          "details": [
+            "Seat post at x -0.20, y 0.64 to 0.70; seat 0.24 long, 0.12 wide, y 0.69 to 0.74, x -0.32 to -0.08."
+          ]
+        },
+        {
+          "id": "Pedals",
+          "name": "Pedals and cranks",
+          "size": [
+            0.44,
+            0.03,
+            0.34
+          ],
+          "looks": "Black pedals and cranks.",
+          "handledHere": false,
+          "details": [
+            "Cranks horizontal at y 0.29: right crank back to x -0.17, left crank forward to x 0.17. Pedals 0.10 x 0.025 x 0.09 at (-0.17, 0.29, +0.125) and (0.17, 0.29, -0.125).",
+            "They stay still while the wheels spin (the rear hub freewheels)."
+          ]
+        },
+        {
+          "id": "Chain",
+          "name": "Chain",
+          "size": [
+            0.62,
+            0.16,
+            0.012
+          ],
+          "looks": "Silver chain.",
+          "handledHere": false,
+          "details": [
+            "Drive side z +0.04. Silver chainring radius 0.075 at the bracket, sprocket radius 0.04 at (-0.5, 0.25); chain as two slim strips, 0.012 thick, joining them."
+          ]
+        },
+        {
+          "id": "BrakeSet",
+          "name": "Brakes",
+          "size": [
+            1,
+            0.55,
+            0.72
+          ],
+          "looks": "Black levers, cables and V-brake arms with black pads.",
+          "handledHere": false,
+          "details": [
+            "Lever blades 0.09 long at |z| 0.20 to 0.32, x 0.46, y 0.90, with cables to the two brakes.",
+            "Per wheel at x = wheel centre: two arms at z +/-0.05 rising from the fork or seat stays to arm tops at (wx, 0.50, +/-0.07), outer face at |z| 0.075. Black pad 0.03 x 0.015 x 0.012 at (wx, 0.435, +/-0.033), 0.012 clear of the rim. When squeezed the arm tops move in 0.02 and the pads touch the rim."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.05
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.7,
+          "maxZ": 1.8
+        },
+        "walkwayZ": 1.05
+      }
+    },
+    {
+      "id": "HookConveyor",
+      "name": "Overhead hook conveyor",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.68,
+        2.49,
+        1.9
+      ],
+      "details": [
+        "The line has one overhead rail: an I-beam whose middle is 2.3 m above the floor, from ST2 to ST5 and between them. Every bike hangs from a hook of its own (trolley, chain hoist and J-hook) with the held tube at 1.8 m.",
+        "Here the rail ends: it hangs under three dark portal frames at x = -2.1, 0.65 and 1.62, whose cross beams pass above it.",
+        "At its right end a grey housing, the hook return, takes the empty hooks back."
+      ]
+    },
+    {
+      "id": "BikeHoist",
+      "name": "The bike's hook and hoist",
+      "kind": "custom",
+      "position": [
+        -1.56,
+        0,
+        0
+      ],
+      "size": [
+        0.28,
+        2.31,
+        0.15
+      ],
+      "details": [
+        "The same hook that carried the bike through the line: trolley on the rail, chain hoist, J-hook round the middle of the top tube.",
+        "It carries the bike in to x = 0.04, lowers it 1.14 m onto the rollers, goes down a little and sideways out from under the tube when the clamps hold the bike, rises empty, and runs on into the hook return."
+      ]
+    },
+    {
+      "id": "TestStand",
+      "name": "Brake test stand",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.6,
+        0.55,
+        1.1
+      ],
+      "details": [
+        "Deck: frameDark box 1.6 x 0.06 x 1.1, top at y 0.06, with safety-yellow edge strips.",
+        "Four steel rollers (radius 0.06, length 0.14, axis Z, axis height y 0.034) at x = -0.59, -0.41, 0.41, 0.59, emerging 0.034 above the deck top. Each has a yellow stripe 0.015 wide along it, so its spin shows, and black end caps (radius 0.03) at z +/-0.076. The wheels sit between each pair, bike origin y 0.08.",
+        "Per wheel a motor (radius 0.05, 0.14 long, axis Z) at (wheel x, 0.11, -0.21) and a belt cover 0.34 x 0.10 x 0.03 at z -0.11.",
+        "Frame clamp: two posts at x -0.108, z ±0.27, each with a cylinder at y 0.55 and a rubber pad that closes on the seat tube from both sides."
+      ],
+      "tools": [
+        {
+          "id": "WheelRollers",
+          "name": "Wheel-spinning rollers",
+          "kind": "custom",
+          "details": [
+            "The four rollers and their motors. Test speed 10 km/h: wheels about 106 rpm (11 rad/s), rollers about 441 rpm.",
+            "Spin-up takes 14 s; the motors are switched off when a brake is applied."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BrakeActuator",
+      "name": "Brake squeezers",
+      "kind": "custom",
+      "position": [
+        0,
+        0.06,
+        0
+      ],
+      "size": [
+        0.9,
+        0.83,
+        1.13
+      ],
+      "details": [
+        "Two pairs of posts, one pair at each brake: x = -0.317 for the rear brake and x = 0.46 for the front one, z = ±0.50.",
+        "On each post a cylinder at the brake's own height pushes a rod with a pad against the brake arm, 1.5 s each way.",
+        "On top of each post a valve block; blue air lines run between them."
+      ],
+      "envelopeCenter": [
+        0.07,
+        -0.005
+      ]
+    },
+    {
+      "id": "StatusLamp",
+      "name": "Green test light",
+      "kind": "custom",
+      "position": [
+        0.05,
+        0.06,
+        0.48
+      ],
+      "size": [
+        0.16,
+        0.8,
+        0.16
+      ],
+      "details": [
+        "Grey mast radius 0.02, y 0.06 to 0.62, with a black base ring. On top a green lamp (cylinder radius 0.07, 0.16 high) with a glowing material that is dark when off. It is on from the green-light step until the bike starts to roll out."
+      ]
+    },
+    {
+      "id": "ExitRamp",
+      "name": "Exit ramp",
+      "kind": "custom",
+      "position": [
+        0.9,
+        0,
+        0
+      ],
+      "size": [
+        0.2,
+        0.06,
+        0.5
+      ],
+      "details": [
+        "Wedge from the deck edge x 0.8 (0.06 high) down to the floor at x 1.0, 0.5 wide, frameDark with a yellow edge."
+      ]
+    },
+    {
+      "id": "WorkerSpot",
+      "name": "Worker position",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0.85
+      ],
+      "size": [
+        0.6,
+        0.004,
+        0.4
+      ],
+      "details": [
+        "Yellow floor marking 0.6 x 0.4 m; the worker steps here to take the bike. No person is drawn."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.25
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST5",
+        "title": "Brake Testing",
+        "color": "#2f9e5a"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.55,
+        0,
+        0.95
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.95,
+        0,
+        -0.55
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A bike on its hook is carried to the stand and lowered onto the rollers; clamps hold the frame and the hook is freed. The rollers spin both wheels to test speed, the front and then the rear brake are applied until the wheel stops, the green light comes on, the empty hook goes back and a worker rolls the bike out to storage.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.3,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "hook-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Hook conveyor bringing bike to stand",
+        "action": "conveyorTravel",
+        "distance": 1.6,
+        "duration": 5.63,
+        "equipment": [
+          "HookConveyor",
+          "BikeHoist"
+        ],
+        "status": {
+          "hoist": "TRAVEL",
+          "clamps": "OPEN",
+          "rollers": "STOPPED",
+          "brake": "OFF",
+          "lamp": "OFF",
+          "wheelRpm": 0,
+          "brakes": 0
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Bike stopped over the stand",
+        "action": "stop",
+        "duration": 0.37,
+        "equipment": [
+          "BikeHoist"
+        ],
+        "status": {
+          "hoist": "HOLDING"
+        }
+      },
+      {
+        "id": "lower",
+        "phase": "work",
+        "state": "LOWERING",
+        "name": "Hoist lowering bike onto stand",
+        "action": "lift",
+        "duration": 6,
+        "equipment": [
+          "BikeHoist"
+        ],
+        "status": {
+          "hoist": "LOWERING"
+        }
+      },
+      {
+        "id": "clamp",
+        "phase": "work",
+        "state": "LOWERING",
+        "name": "Clamping bike frame · hook freed",
+        "action": "locate",
+        "duration": 4,
+        "equipment": [
+          "TestStand",
+          "BikeHoist"
+        ],
+        "status": {
+          "hoist": "HOLDING",
+          "clamps": "CLOSED"
+        },
+        "details": [
+          "When the clamps hold the bike the hook drops 0.045 m, so the tube is free."
+        ]
+      },
+      {
+        "id": "spin-up",
+        "phase": "work",
+        "state": "SPINNING",
+        "name": "Rollers spinning wheels up",
+        "action": "custom",
+        "duration": 14,
+        "equipment": [
+          "TestStand"
+        ],
+        "status": {
+          "rollers": "RUNNING"
+        },
+        "details": [
+          "Wheel speed rises from 0 to 106 rpm."
+        ]
+      },
+      {
+        "id": "spin-test",
+        "phase": "work",
+        "state": "SPINNING",
+        "name": "Wheels at test speed · speed check",
+        "action": "inspect",
+        "duration": 36,
+        "equipment": [
+          "TestStand"
+        ],
+        "status": {
+          "wheelRpm": 106
+        }
+      },
+      {
+        "id": "brake-front",
+        "phase": "work",
+        "state": "BRAKING",
+        "name": "Applying front brake",
+        "action": "custom",
+        "duration": 11,
+        "equipment": [
+          "BrakeActuator",
+          "TestStand"
+        ],
+        "status": {
+          "brake": "FRONT"
+        },
+        "details": [
+          "Pads close 1.5 s, front wheel stops in about 3 s, held 5 s, released 1.5 s. The brakes counter goes to 1 when the wheel has stopped."
+        ]
+      },
+      {
+        "id": "brake-rear",
+        "phase": "work",
+        "state": "BRAKING",
+        "name": "Applying rear brake",
+        "action": "custom",
+        "duration": 11,
+        "equipment": [
+          "BrakeActuator",
+          "TestStand"
+        ],
+        "status": {
+          "brake": "REAR"
+        },
+        "details": [
+          "Same for the rear wheel. The brakes counter goes to 2."
+        ]
+      },
+      {
+        "id": "green",
+        "phase": "work",
+        "state": "APPROVED",
+        "name": "Green light on · bike passed",
+        "action": "custom",
+        "duration": 6,
+        "equipment": [
+          "StatusLamp"
+        ],
+        "status": {
+          "brake": "OFF",
+          "rollers": "STOPPED",
+          "lamp": "GREEN",
+          "wheelRpm": 0
+        }
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing bike · clamps open",
+        "action": "release",
+        "duration": 4,
+        "equipment": [
+          "TestStand"
+        ],
+        "status": {
+          "clamps": "OPEN"
+        }
+      },
+      {
+        "id": "hoist-up",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Hoist lifting empty hook",
+        "action": "lift",
+        "duration": 5,
+        "equipment": [
+          "BikeHoist"
+        ],
+        "status": {
+          "hoist": "RAISING"
+        },
+        "details": [
+          "The hook first moves sideways out from under the tube, then rises."
+        ]
+      },
+      {
+        "id": "hook-return",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Empty hook running on to the hook return",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "BikeHoist"
+        ],
+        "status": {
+          "hoist": "RETURN"
+        }
+      },
+      {
+        "id": "worker",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Worker taking over the bike",
+        "action": "wait",
+        "duration": 6,
+        "status": {
+          "hoist": "IDLE"
+        }
+      },
+      {
+        "id": "roll-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Worker rolling bike out to storage",
+        "action": "custom",
+        "distance": 1.55,
+        "duration": 8,
+        "equipment": [
+          "ExitRamp"
+        ],
+        "status": {
+          "lamp": "OFF"
+        },
+        "details": [
+          "Bike origin moves from x 0 to 1.55, height 0.08 on the rollers, 0.06 on the deck, 0 past x 1.0, eased; the wheels turn as it rolls. Pitch on the ramp is ignored. Then the bike is removed."
+        ]
+      }
+    ],
+    "details": [
+      "Phases: intake 6.0 s, work 88 s, output 26 s: 120 s in all."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A bike on its hook is coming in to the stand.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "LOWERING",
+        "meaning": "The hoist lowers the bike onto the rollers and the clamps close.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "SPINNING",
+        "meaning": "The rollers spin both wheels up to test speed and hold it.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "BRAKING",
+        "meaning": "Each brake is applied in turn and its wheel stops.",
+        "color": "#e07a5f"
+      },
+      {
+        "id": "APPROVED",
+        "meaning": "Green light: the bike passed.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "Clamps open, the empty hook goes back and the worker rolls the bike out.",
+        "color": "#2f9e5a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No bike offered by ST4.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the bike (B-0001...), or - when empty."
+      },
+      {
+        "key": "hoist",
+        "name": "Hoist",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "TRAVEL",
+          "LOWERING",
+          "HOLDING",
+          "RAISING",
+          "RETURN"
+        ]
+      },
+      {
+        "key": "clamps",
+        "name": "Frame clamps",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSED"
+        ]
+      },
+      {
+        "key": "rollers",
+        "name": "Rollers",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "brake",
+        "name": "Brake squeezers",
+        "type": "text",
+        "values": [
+          "OFF",
+          "FRONT",
+          "REAR"
+        ]
+      },
+      {
+        "key": "lamp",
+        "name": "Green light",
+        "type": "text",
+        "values": [
+          "OFF",
+          "GREEN"
+        ]
+      },
+      {
+        "key": "wheelRpm",
+        "name": "Wheel speed",
+        "type": "number",
+        "meaning": "Wheel speed in rpm."
+      },
+      {
+        "key": "brakes",
+        "name": "Brakes tested",
+        "type": "count"
+      },
+      {
+        "key": "brakeTotal",
+        "name": "Brakes per bike",
+        "type": "count",
+        "meaning": "Always 2."
+      },
+      {
+        "key": "completed",
+        "name": "Bikes tested",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST5 · BRAKE TESTING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Hoist",
+          "show": "{hoist}"
+        },
+        {
+          "label": "Wheel speed",
+          "show": "{wheelRpm} rpm"
+        },
+        {
+          "label": "Brakes tested",
+          "show": "{brakes} / {brakeTotal}"
+        },
+        {
+          "label": "Bikes tested",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "brakes",
+        "total": "brakeTotal",
+        "label": "Brakes {brakes}/{brakeTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Hoist",
+        "show": "{hoist}"
+      },
+      {
+        "label": "Rollers",
+        "show": "{rollers}"
+      },
+      {
+        "label": "Brake Squeezers",
+        "show": "{brake}"
+      },
+      {
+        "label": "Green Light",
+        "show": "{lamp}"
+      },
+      {
+        "label": "Wheel Speed",
+        "show": "{wheelRpm} rpm"
+      },
+      {
+        "label": "Brakes Tested",
+        "show": "{brakes} / {brakeTotal}"
+      },
+      {
+        "label": "Bikes Tested",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "Waiting for a bike from ST4",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "bmx-bike-line-assembly",
+      "name": "ST4 · Parts assembly",
+      "stage": "assembled"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "details": [
+        "The bike comes in on the overhead hook conveyor at 1.8 m (bikes never ride on a belt); out, a worker rolls it on its wheels."
+      ]
+    },
+    "handshake": "One bike at a time. The station takes a bike only when ST4 offers one on the hook conveyor (otherwise WAITING). It is the last station: a worker takes every tested bike away, so it never waits to hand on.",
+    "standAlone": "Alone, a complete bike on its hook is at the input at Start and a new one arrives each cycle, numbered B-0001, B-0002, ... Each tested bike is rolled to x 1.55 and removed there."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Bikes tested per hour",
+      "unit": "1/h",
+      "target": 30,
+      "headline": true,
+      "how": "3600 divided by the unit-to-unit time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Time per bike",
+      "unit": "s",
+      "target": 120,
+      "headline": true,
+      "how": "Time between two bikes leaving the station."
+    },
+    {
+      "id": "testTime",
+      "name": "Test time per bike",
+      "unit": "s",
+      "target": 88,
+      "how": "Time per bike spent lowering, spinning, braking and showing the green light."
+    },
+    {
+      "id": "standBusy",
+      "name": "Stand busy",
+      "unit": "fraction",
+      "target": 0.73,
+      "how": "Test time divided by the time per bike."
+    },
+    {
+      "id": "firstPass",
+      "name": "First-pass yield",
+      "unit": "fraction",
+      "target": 1,
+      "headline": true,
+      "how": "Bikes that pass the first time divided by bikes tested; every bike passes."
+    },
+    {
+      "id": "brakesPerBike",
+      "name": "Brakes tested per bike",
+      "unit": "count",
+      "target": 2,
+      "how": "Front and rear brake."
+    },
+    {
+      "id": "testedPerShift",
+      "name": "Bikes tested per 8 h shift",
+      "unit": "count",
+      "target": 160,
+      "how": "Bikes tested in a shift, limited by the painting booth upstream."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "Alone, a tested bike leaves every 120 s, plus or minus 10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 120,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Test time per bike is 88 s, plus or minus 10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "LOWERING",
+          "SPINNING",
+          "BRAKING",
+          "APPROVED"
+        ],
+        "counter": "completed",
+        "target": 88,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-test-order",
+      "text": "The bike is lowered, the wheels spun, the front then the rear brake applied, the green light shown, and the bike rolled out, in that order.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Hoist lowering bike",
+          "Rollers spinning wheels up",
+          "Applying front brake",
+          "Applying rear brake",
+          "Green light on",
+          "Worker rolling bike out"
+        ]
+      }
+    },
+    {
+      "id": "AC-brakes",
+      "text": "Both brakes are tested on every bike.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "brakes",
+        "value": 2
+      }
+    },
+    {
+      "id": "AC-lamp",
+      "text": "The green light comes on for every bike.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "lamp",
+        "value": "GREEN"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "LOWERING",
+          "SPINNING",
+          "BRAKING",
+          "APPROVED",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 80,000 triangles and 700 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 80000,
+        "meshes": 700
+      }
+    },
+    {
+      "id": "AC-look-spin",
+      "text": "The wheels visibly spin on the rollers: spokes, valve stem and the rollers' yellow stripes turn.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:TestStand"
+      ],
+      "times": [
+        24,
+        45
+      ]
+    },
+    {
+      "id": "AC-look-brakes",
+      "text": "The squeezer pads reach in and push the brake arms, the pads touch the rim and the braked wheel stops.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:BrakeActuator",
+        "front"
+      ],
+      "times": [
+        72,
+        83
+      ]
+    },
+    {
+      "id": "AC-look-green",
+      "text": "The green lamp is lit and the stack light shows green during the green-light step.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:StatusLamp",
+        "iso"
+      ],
+      "times": [
+        91
+      ]
+    },
+    {
+      "id": "AC-look-hoist",
+      "text": "The hoist carries the bike on its hook, lowers it onto the rollers, and the clamps close on the seat tube.",
+      "checkedBy": "reviewer",
+      "views": [
+        "right",
+        "focus:BikeHoist",
+        "iso"
+      ],
+      "times": [
+        3,
+        9,
+        14,
+        129
+      ]
+    },
+    {
+      "id": "AC-look-bike",
+      "text": "The bike is glossy red with black tyres and rims, black high handlebars with red grips, a slim low black seat, black pedals and a silver chain.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:BmxBike",
+        "focus:Handlebars",
+        "focus:Chain"
+      ],
+      "times": [
+        45
+      ]
+    },
+    {
+      "id": "AC-roll-out",
+      "text": "After the clamps open and the empty hook rises, the bike rolls on its own wheels over the ramp to the storage position.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "right"
+      ],
+      "times": [
+        100,
+        116
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "Nothing passes through the bike, the stand, the hook or the squeezers at any moment.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "right",
+        "focus:BmxBike"
+      ],
+      "times": [
+        9,
+        14,
+        72,
+        83,
+        104,
+        116
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "stand",
+        "equipment": [
+          "TestStand",
+          "BikeHoist",
+          "BrakeActuator"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "stand",
+        "distribution": "fixed",
+        "min": 6,
+        "typical": 6,
+        "max": 6
+      },
+      {
+        "phase": "work",
+        "resource": "stand",
+        "distribution": "triangular",
+        "min": 88,
+        "typical": 88,
+        "max": 92
+      },
+      {
+        "phase": "output",
+        "resource": "stand",
+        "distribution": "fixed",
+        "min": 26,
+        "typical": 26,
+        "max": 26
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "stand",
+        "name": "Short stop",
+        "mtbf": 14400,
+        "mttr": 120
+      },
+      {
+        "resource": "stand",
+        "name": "Cleaning or tool change",
+        "mtbf": 28800,
+        "mttr": 300,
+        "planned": true
+      }
+    ],
+    "scrapRate": 0
+  },
+  "assumptions": [
+    {
+      "id": "A-supply",
+      "text": "No parts are fed to this station: the complete bike arrives on its hook and nothing is added.",
+      "refs": [
+        "/products/0/parts"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "One test stand written for this station does the work. The bike's own hook lowers it onto the stand and runs on empty into a hook return at the end of the rail.",
+      "refs": [
+        "/equipment/2",
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The tools are four wheel-spinning rollers, brake squeezers at each wheel and a green status lamp. Test speed is 10 km/h, about 106 rpm.",
+      "refs": [
+        "/equipment/3/tools",
+        "/equipment/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The control panel stands at 1.4 m at the front left, the stack light at the rear right, the sign at the back. The side card shows state, step and the tested count.",
+      "refs": [
+        "/states/panel",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 4.7 m wide and 3.5 m deep, with the walkway at the front and the fence at the back.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-ports",
+      "text": "The ports are at the line's 0.9 m belt height as the line needs, although the bike really travels on the hook at 1.8 m and leaves on its own wheels.",
+      "refs": [
+        "/layout/ports"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The station is judged by output per hour, stand busy time, bikes tested and a first-pass yield of 100%.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "Spinning wheels, applied brakes and the green light must be clearly visible; these are checked from pictures.",
+      "refs": [
+        "/acceptance"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timings",
+      "text": "The step times (hoist 6 s, spin-up 14 s, 36 s at test speed, 11 s per brake, 8 s roll-out) are my estimates that add up to 120 s. Test time can stretch to 92 s now and then.",
+      "refs": [
+        "/process/steps",
+        "/simulation/phases/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-stops",
+      "text": "A 2-minute stop every 4 hours as you accepted. I also assumed the planned cleaning or tool change takes 5 minutes once per 8-hour shift.",
+      "refs": [
+        "/simulation/breakdowns"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-alone",
+      "text": "When the station runs alone, a complete bike on its hook is always ready at the input, and each tested bike is removed at the output.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    }
+  ]
+}

@@ -139,7 +139,7 @@ describe('where the work has got', () => {
 });
 
 describe('the spec', () => {
-  const spec = json('agent/mock/spec-writer/pizza-topping.json').spec;
+  const spec = json('agent/server/test-data/recordings/spec-writer/pizza-topping.json').spec;
 
   it('gives the headline figures', () => {
     const n = specNumbers(spec);
@@ -150,7 +150,7 @@ describe('the spec', () => {
   });
 
   it('finds the time per unit however the spec names it', () => {
-    const pizza = json('agent/mock/spec-writer/pizza-topping.json').spec;
+    const pizza = json('agent/server/test-data/recordings/spec-writer/pizza-topping.json').spec;
     expect(specNumbers(pizza)).toMatchObject({ perHour: 360, cycle: 10 });
     expect(specNumbers({ acceptance: [{ check: { kind: 'unitInterval', target: 15 } }] })).toMatchObject({ perHour: 240, cycle: 15 });
   });
@@ -198,7 +198,7 @@ describe('the build and the review', () => {
   });
 
   it('finds every problem of a review round with its screenshots', () => {
-    const round = json('agent/mock/review/st2-loop.json').rounds[0];
+    const round = json('agent/server/test-data/recordings/review/st2-loop.json').rounds[0];
     const problems = roundProblems(round);
     expect(problems.length).toBe(round.major + round.minor);
     expect(problems.some((p) => p.files.length > 0)).toBe(true);
@@ -308,16 +308,18 @@ describe('reading the brief and the spec', () => {
 });
 
 describe('Mock for the whole crew', () => {
-  // The saved runs as the server lists them (agent/mock/manifest.json).
+  // The saved runs (agent/mock/), and the older recordings the tests keep: a station of its own, a run without a simulation.
   const manifest = json('agent/mock/manifest.json');
-  const sim = json('agent/mock/sim/manifest.json').sets;
-  const analyst = json('agent/mock/sim/manifest.json').analyst;
-  const sets = { clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, simModeller: sim, simFixer: sim, analyst };
+  const saved = json('agent/mock/sim/manifest.json').sets;
+  const older = json('agent/server/test-data/recordings/manifest.json');
+  const both = (role) => [...manifest[role], ...older[role]];
+  const sim = [...saved, ...older.sim];
+  const sets = { clarifier: both('clarifier'), specWriter: both('specWriter'), builder: [...both('builder'), { id: 'pizza-topping', name: 'Pizza topping station' }, { id: 'car-paint-line', kind: 'line', name: 'Car paint shop line' }], reviewer: both('review'), fixer: both('review'), simModeller: sim, simFixer: sim, analyst: older.analyst };
   const full = (crew = defaultCrew()) => ({ ...payload(crew), mockSets: sets });
 
   it('offers one scenario per saved conversation, saying which roles replay another one', () => {
     const scenarios = mockScenarios(full());
-    expect(scenarios.map((x) => x.id)).toEqual(['pizza-topping', 'car-paint-line', 'toy-car-line', 'dining-table-line']);
+    expect(scenarios.map((x) => x.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'pizza-topping', 'car-paint-line', 'toy-car-line']);
     const pizza = scenarios.find((x) => x.id === 'pizza-topping');
     expect(pizza.own).toEqual(['clarifier', 'specWriter', 'builder']);
     expect(pizza.other.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
@@ -343,9 +345,22 @@ describe('Mock for the whole crew', () => {
     const sections = savedRunSections(scenarios);
     expect(sections.map((s) => [s.id, s.runs.map((x) => x.id)])).toEqual([
       ['partial', ['pizza-topping', 'car-paint-line']],
-      ['complete', ['toy-car-line', 'dining-table-line']],
+      ['complete', ['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'toy-car-line']],
     ]);
     expect(savedRunSections(scenarios.filter((x) => x.simulated)).map((s) => s.id)).toEqual(['complete']);
+  });
+
+  it('works with the three saved runs the page has: all complete, no alert', () => {
+    const only = { ...sets, clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, simModeller: saved, simFixer: saved, analyst: [] };
+    const offered = (crew = defaultCrew()) => ({ ...payload(crew), mockSets: only });
+    expect(mockScenarios(offered())).toMatchObject([{ id: 'miu-01-line', complete: true, simulated: true }, { id: 'dining-table-line', complete: true, simulated: true }, { id: 'bmx-bike-line', complete: true, simulated: true }]);
+    for (const id of ['miu-01-line', 'dining-table-line', 'bmx-bike-line']) {
+      const crew = mockAllCrew(offered(), id);
+      expect(['clarifier', 'specWriter', 'builder', 'simModeller', 'simFixer'].map((role) => crew.roles[role].mock)).toEqual([id, id, id, id, id]);
+      expect(crew.roles.reviewer.mock).toBeNull();
+      expect(mockMode(offered(crew))).toMatchObject({ mode: 'mock', scenario: id });
+      expect(mockProblems(offered(crew))).toEqual([]);
+    }
   });
 
   it('puts every role on Mock on the same station in one step, and back live with a preset', () => {
@@ -471,7 +486,7 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 0 } }).text).toBe('Review accepted as built');
     expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 1 } }).text).toBe('Review accepted after 1 fix round');
     expect(reviewOutcome({ status: 'handedOver', end: { fixRounds: 2 } }).text).toBe('Review not accepted after 2 fix rounds: built, with the review\'s findings');
-    expect(reviewOutcome({ status: 'skipped', why: 'The reviewer is on Mock.' }).text).toBe('Not reviewed: The reviewer is on Mock.');
+    expect(reviewOutcome({ status: 'skipped', why: 'The reviewer is on Saved Runs.' }).text).toBe('Not reviewed: The reviewer is on Saved Runs.');
 
     // A built station under review is the step at work.
     const reviewing = { kind: 'line', status: 'running', runsOn: 'local', steps: [

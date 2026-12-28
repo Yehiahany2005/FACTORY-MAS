@@ -458,7 +458,7 @@ export class Versions {
     const template = (id) => isInspection(draft.spec.requests?.[id]) && !parentDocs.stationSpecs[id];
     if (config.runsOn === 'mock') {
       const cannot = waiting.filter((id) => !template(id)).map((id) => stations.find((station) => station.id === id).code);
-      if (cannot.length) throw new Error(`Mock can only add the team's camera inspection station. Put the Builder on a model in the crew settings to build ${cannot.join(' and ')}.`);
+      if (cannot.length) throw new Error(`A saved run can only add the team's camera inspection station. Put the Builder on a model in the crew settings to build ${cannot.join(' and ')}.`);
     } else {
       const busy = pipeline.liveSandboxBusy();
       if (busy) throw new Error(busy);
@@ -721,9 +721,9 @@ function mockCalls(stationSpecs) {
   let asked = null;
   return {
     async callLine(text) {
-      if (!text.includes('<add_station>')) return say({ kind: 'noChange', message: 'On Mock the document writer can only add a camera inspection station. Use the form for numbers, or put the Spec writer on a model in the crew settings.' });
+      if (!text.includes('<add_station>')) return say({ kind: 'noChange', message: 'On Saved Runs the document writer can only add a camera inspection station. Use the form for numbers, or put the Spec writer on a model in the crew settings.' });
       const request = text.match(/<user_message>([\s\S]*?)<\/user_message>/)[1];
-      if (!isInspection(request)) return say({ kind: 'noChange', message: 'On Mock only a camera inspection station can be added. Ask for one ("a camera that checks the parts"), or put the Spec writer on a model in the crew settings.' });
+      if (!isInspection(request)) return say({ kind: 'noChange', message: 'On Saved Runs only a camera inspection station can be added. Ask for one ("a camera that checks the parts"), or put the Spec writer on a model in the crew settings.' });
       const line = block(text, 'current_spec');
       const { index, code } = block(text, 'add_station');
       const entry = inspectionEntry({ line, index, code });
@@ -732,7 +732,7 @@ function mockCalls(stationSpecs) {
       return say({ kind: 'changes', message: `${code} ${entry.name}: ${entry.does}`, patch: [{ op: 'add', path: `/stations/${index}`, value: entry }], stations: [] });
     },
     async call() {
-      if (!asked) return say({ kind: 'noChange', message: 'On Mock a station\'s document can\'t be rewritten.' });
+      if (!asked) return say({ kind: 'noChange', message: 'On Saved Runs a station\'s document can\'t be rewritten.' });
       return say({ message: 'The team\'s inspection station, sized for this belt and product.', spec: inspectionSpec(asked) });
     },
   };

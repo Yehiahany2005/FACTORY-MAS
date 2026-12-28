@@ -57,7 +57,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   const state = { saving: Promise.resolve(), at: 0, runsOpen: false };
   const members = crewMembers(data.roles);
   const presetTiles = [...data.presets,
-    { id: 'mock', name: 'Mock', detail: 'The crew replays the same saved run for free; the Part editor and the Analyst still run live, on what you ask (D18).' },
+    { id: 'mock', name: 'Saved Runs', detail: 'The crew replays the same saved run for free; the Part editor and the Analyst still run live, on what you ask.' },
     { id: 'custom', name: 'Custom', detail: 'Pick where each agent runs, its model and effort, on its card.' }];
   /** The tile that is on: Mock when every agent replays, Custom when only some do. */
   const currentTile = () => ({ mock: 'mock', mixed: 'custom' }[mockMode(data).mode] ?? data.preset);
@@ -641,7 +641,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     },
     h('span', { class: 'cv-replay-tape', 'aria-hidden': 'true' }, h('i'), h('i')),
     h('span', { class: 'cv-replay-label' }, h('small', {}, 'Every agent replays'), h('strong', {}, mode === 'mock' && scenario ? scenarioName(scenario) : 'Mixed saved runs')),
-    h('span', { class: 'cv-replay-toggle' }, open ? 'Hide' : `${mockScenarios(data).length} saved runs`, icon('chevron-down', 14)));
+    h('span', { class: 'cv-replay-toggle' }, open ? 'Hide' : `${mockScenarios(data).length} saved run${mockScenarios(data).length === 1 ? '' : 's'}`, icon('chevron-down', 14)));
   }
 
   /**
@@ -728,7 +728,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
           ['Answer the Clarifier’s questions', 'Read the documents and approve the spec', 'Start the build and the visual review'], 'Nothing is built before you approve.'),
         option('auto', 'zap', 'Autopilot', 'Describe the station; the crew does the rest.',
           ['Takes the Clarifier’s suggested answers', 'Approves the spec once its checks pass', 'Builds and reviews the station by itself'],
-          live ? `Runs on your plan without asking: about ${money(perStation)} a station at API prices.` : 'On Mock it is free: a whole saved run, start to finish.')));
+          live ? `Runs on your plan without asking: about ${money(perStation)} a station at API prices.` : 'On Saved Runs it is free: a whole saved run, start to finish.')));
   }
 
   /** What was spent, and whether the sandbox can run a live role right now. */

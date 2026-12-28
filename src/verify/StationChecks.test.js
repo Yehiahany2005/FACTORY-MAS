@@ -228,6 +228,18 @@ describe('the line check (step 1.4)', () => {
     expect(result.problem.message).toMatch(/^2 of the 20 units were lost: .*status\.rejects/);
   });
 
+  it('does not count units packed into others as lost', () => {
+    const quiet = (counts) => [
+      ['Line State', 'RUNNING'],
+      ['Units Released', '64 / 64'],
+      ['ST1 Pack', 'WAITING · Run complete: every unit released'],
+      ['Belts (units / room)', '0/23'],
+      ['Completed / Rejected', counts],
+    ];
+    expect(lineRunCheck(quiet('1 / 0 (48 packed into others)'), 630)).toMatchObject({ completed: 1, rejected: 0, merged: 48, lost: 15 });
+    expect(lineRunCheck(quiet('1 / 0 (63 packed into others)'), 630).lost).toBeUndefined();
+  });
+
   it('does not call a finished line stalled', () => {
     let status = { state: 'RUNNING', step: 'Pushing car into bin' };
     const root = new THREE.Group();

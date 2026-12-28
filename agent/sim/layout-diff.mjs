@@ -20,7 +20,8 @@
  */
 import * as THREE from 'three';
 import { lineLayout } from '../line-builder/line-files.mjs';
-import { bufferAfter, fitsOn } from '../../src/spec/validateLineSpec.js';
+import { joinAt } from '../../src/spec/lineJoins.js';
+import { packing } from './params.mjs';
 
 /** Metres and degrees within which two numbers of the pictures are the same. */
 const NEAR = { m: 0.01, deg: 0.5 };
@@ -43,7 +44,7 @@ export function sceneOf(line) {
     stations,
     runSize: line.runSize,
     // Which stations a belt joins is read from where it lies, not from the list it came from.
-    belts: line.belts.map((belt) => ({ from: near(belt.path.pointAt(0), 'output'), to: near(belt.path.pointAt(belt.length), 'input'), length: round(belt.length), capacity: belt.capacity })),
+    belts: line.belts.map((belt) => ({ from: near(belt.path.pointAt(0), 'output'), to: near(belt.path.pointAt(belt.length), 'input'), length: round(belt.length), capacity: belt.capacity, ...(belt.kind === 'belt' ? {} : { kind: belt.kind }) })),
   };
 }
 
@@ -62,7 +63,12 @@ export function seenIn(log) {
   const open = new Map();
   const [here, most, onBelt, mostOn, ride] = [{}, {}, {}, {}, {}];
   let [released, out] = [0, 0];
-  log.events.forEach(({ kind, t, unit, station, belt, source, phase }) => {
+  const sizes = new Map(); // a pack counts as the released units in it
+  log.events.forEach(({ kind, t, unit, into, station, belt, source, phase }) => {
+    if (kind === 'pack') {
+      sizes.set(into, (sizes.get(into) ?? 1) + (sizes.get(unit) ?? 1));
+      here[station] -= 1;
+    }
     if (kind === 'release') released += 1;
     if (kind === 'arrive') {
       if (!route.includes(station)) route.push(station);
@@ -80,7 +86,7 @@ export function seenIn(log) {
       mostOn[belt] = Math.max(mostOn[belt] ?? 0, onBelt[belt]);
     }
     if (['leave', 'exit', 'reject'].includes(kind)) here[station] -= 1;
-    if (kind === 'exit' || kind === 'reject') out += 1;
+    if (kind === 'exit' || kind === 'reject') out += sizes.get(unit) ?? 1;
   });
   // The middle time of each phase: one odd unit (the last, which nothing follows) doesn't move it.
   const middle = (times) => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)];
@@ -136,19 +142,19 @@ export function layoutDiff({ lineSpec, stationSpecs, params, line = null, scene 
   group = 'Capacities';
   const within = (limit, held) => (held === undefined || held <= limit ? limit : held);
   layout.joins.forEach((join, i) => {
-    const fits = fitsOn(join.travel.length, lineSpec.belt.pitch);
-    const places = Math.min(fits, bufferAfter(lineSpec, lineSpec.stations[i].id)?.capacity ?? fits);
+    const { kind, places } = joinAt(lineSpec, i, join.travel.length);
     const belt = params.belts[i];
     // A run says it kept to the limit by never holding more; it shows what it held when it did.
+    if (kind !== 'belt') row(`${joinNames[i]}: what joins them`, { document: kind, params: belt?.kind ?? 'belt', scene: scene && (scene.belts[i]?.kind ?? 'belt') });
     row(`${joinNames[i]}: places`, { document: places, params: belt?.capacity, simpy: ran && within(places, ran.mostOn[belt?.id]), scene: scene?.belts[i]?.capacity });
   });
-  lineSpec.stations.forEach(({ id, code: name }) => {
+  lineSpec.stations.forEach(({ id, code: name, packs = 1 }) => {
     const first = (phases) => PHASES.map((phase) => phases(phase)).find(Boolean);
     const { resources = [], phases = [] } = stationSpecs[id].simulation ?? {};
     const mine = first((phase) => phases.find((entry) => entry.phase === phase));
     const machines = resources.find((resource) => resource.id === mine?.resource)?.capacity;
     const told = paramsOf[id];
-    row(`${name}: units at a time`, { document: machines, params: told?.resources[first((phase) => told.phases[phase])?.resource]?.capacity, simpy: ran && within(machines, ran.most[id]) });
+    row(`${name}: units at a time`, { document: machines, params: told?.resources[first((phase) => told.phases[phase])?.resource]?.capacity, simpy: ran && (ran.most[id] <= machines * packs ? machines : ran.most[id]) });
   });
 
   group = 'Units';
@@ -157,13 +163,14 @@ export function layoutDiff({ lineSpec, stationSpecs, params, line = null, scene 
   layout.joins.forEach((join, i) => {
     const belt = params.belts[i];
     row(`${joinNames[i]}: length (m)`, { document: round(join.travel.length), params: belt?.length, scene: scene?.belts[i]?.length }, NEAR.m);
-    const ride = round(join.travel.length / lineSpec.belt.speed);
+    const ride = round(joinAt(lineSpec, i, join.travel.length).travelSeconds);
     row(`${joinNames[i]}: ride (s)`, { document: ride, params: belt?.travelSeconds, simpy: ran && round(ran.ride[belt?.id] ?? 0), ...(played ? { scene: round(played.ride[belt?.id] ?? 0) } : {}) }, { ...timeNear(ride), params: NEAR.m / lineSpec.belt.speed, simpy: NEAR.m / lineSpec.belt.speed });
   });
-  lineSpec.stations.forEach(({ id, code: name }) => {
+  lineSpec.stations.forEach(({ id, code: name, packs = 1 }) => {
     const { phases = [], breakdowns = [], scrapRate = 0 } = stationSpecs[id].simulation ?? {};
     const told = paramsOf[id];
-    phases.forEach(({ phase, typical }) => row(`${name}: ${phase} (s)`, { document: typical, params: told?.phases[phase]?.typical, simpy: ran && ran.phases[id]?.[phase], ...(played ? { scene: played.phases[id]?.[phase] } : {}) }, timeNear(typical)));
+    // A station that packs waits for its units: the wait is the line's, not a time in its document.
+    phases.map((entry) => (packs > 1 && entry.phase === 'intake' ? packing(stationSpecs[id], entry).intake : entry)).forEach(({ phase, typical }) => row(`${name}: ${phase} (s)`, { document: typical, params: told?.phases[phase]?.typical, simpy: ran && ran.phases[id]?.[phase], ...(played ? { scene: played.phases[id]?.[phase] } : {}) }, timeNear(typical)));
     breakdowns.forEach((stop, b) => row(`${name}: ${stop.name}, every and for (s)`, { document: [stop.mtbf, stop.mttr], params: [told?.breakdowns[b]?.mtbf, told?.breakdowns[b]?.mttr] }));
     row(`${name}: scrapped (share)`, { document: scrapRate, params: told?.scrapRate });
   });

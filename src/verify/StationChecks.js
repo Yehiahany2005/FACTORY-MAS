@@ -38,19 +38,20 @@ export function lineRunCheck(fields, seconds) {
   const read = Object.fromEntries(fields ?? []);
   if (!('Line State' in read)) return null;
   const [released, runSize] = String(read['Units Released'] ?? '').split('/').map((value) => Number(value.trim()));
-  const [completed, rejected] = String(read['Completed / Rejected'] ?? '').split('/').map((value) => Number(value.trim()));
+  // '5 / 0 (315 packed into others)': the last number only when a station packs units together.
+  const [completed, rejected, merged = 0] = (String(read['Completed / Rejected'] ?? '').match(/\d+/g) ?? []).map(Number);
   const finished = read['Line State'] === 'FINISHED';
-  const result = { finished, state: read['Line State'], released, runSize, completed, rejected, seconds };
+  const result = { finished, state: read['Line State'], released, runSize, completed, rejected, ...(merged ? { merged } : {}), seconds };
   if (finished) return { ...result, problem: null };
   const stations = fields.filter(([label]) => !['Line State', 'Latest Step', 'Units Released', 'Belts (units / room)', 'In Process', 'Completed / Rejected', 'Timeline'].includes(label));
   const where = stations.map(([label, text]) => `${label}: ${text}`).join('; ');
   // Everything released, the belts empty and every station waiting: the missing units were not
   // slow, they left the line uncounted (a reject bin whose station doesn't count `rejects`).
-  const missing = released - completed - rejected;
+  const missing = released - completed - rejected - merged;
   const beltsEmpty = String(read['Belts (units / room)'] ?? '').split('·').every((belt) => Number(belt.split('/')[0]) === 0);
   const allWaiting = stations.length > 0 && stations.every(([, text]) => String(text).startsWith('WAITING'));
   if (released >= runSize && missing > 0 && beltsEmpty && allWaiting) {
-    return { ...result, lost: missing, problem: { check: 'lineRun', message: `${missing} of the ${runSize} units were lost: every unit was released, the belts are empty and every station is waiting, yet ${completed} completed and ${rejected} rejected. A station kept ${missing === 1 ? 'one' : 'them'} back (a reject bin?) without counting ${missing === 1 ? 'it' : 'them'} in status.rejects (handbook 14.1). (${where})`, time: seconds, count: 1 } };
+    return { ...result, lost: missing, problem: { check: 'lineRun', message: `${missing} of the ${runSize} units were lost: every unit was released, the belts are empty and every station is waiting, yet ${completed} completed and ${rejected} rejected. A station kept ${missing === 1 ? 'one' : 'them'} back (a reject bin?) without counting ${missing === 1 ? 'it' : 'them'} in status.rejects, or packed units together without counting them in status.merged (handbook 14.1). (${where})`, time: seconds, count: 1 } };
   }
   return { ...result, problem: { check: 'lineRun', message: `the run of ${runSize} didn't finish in ${seconds} s: ${completed} completed, ${rejected} rejected, ${released} released (${where})`, time: seconds, count: 1 } };
 }

@@ -4,6 +4,7 @@ import simpy
 
 from conftest import line, station
 from twinsim import Params, Recorder, RecorderError
+from twinsim.recorder import OpenPacks
 from twinsim.run import simulate
 
 
@@ -91,3 +92,38 @@ def test_the_run_ends_at_the_horizon_when_units_never_leave(tmp_path):
     model.write_text('from twinsim import Source\n\ndef build(env, params, rec):\n    Source(env, rec, params)\n', encoding='utf-8')
     log = simulate(model, Params(line([station('a')], horizon=50)))
     assert log['summary']['finished'] is False
+
+
+def packing_line(run_size=8, scrap=0.0):
+    """a makes a unit every 4 s; b packs 2 into 1 (1 s to get a carton ready), c packs 2 of those."""
+    a, b, c = station('a', scrap=scrap), station('b'), station('c')
+    b.update(packs=2, unitsEach=2, prepareSeconds=1.0)
+    c.update(packs=2, unitsEach=4)
+    return line([a, b, c], run_size=run_size)
+
+
+def test_a_station_packs_several_units_into_one_and_everything_counts_in_released_units(flow_model):
+    log = run(flow_model, packing_line())
+    summary = log['summary']
+    assert summary['finished'] and summary['exited'] == 8 and summary['inProcess'] == 0
+    assert [e for e in log['events'] if e['kind'] == 'exit'][0]['unit'] == 1
+    assert len([e for e in log['events'] if e['kind'] == 'exit']) == 2
+    assert [(e['station'], e['unit'], e['into']) for e in log['events'] if e['kind'] == 'pack'][:3] == [('b', 2, 1), ('b', 4, 3), ('c', 3, 1)]
+    # b takes unit 1 at 8 s and unit 2 at 12 s; its phases start once both are there.
+    assert [e['t'] for e in log['events'] if e['kind'] == 'start' and e['station'] == 'b'][0] == 12
+    assert summary['stations']['b']['units'] == 8 and summary['stations']['b']['busy'] == 16
+    assert [s.get('packs') for s in log['stations']] == [None, 2, 2]
+
+
+def test_a_run_ends_when_the_units_left_cannot_fill_a_pack(flow_model):
+    summary = run(flow_model, packing_line(run_size=7))['summary']
+    assert summary['finished'] and summary['exited'] == 4 and summary['inProcess'] == 3
+
+
+def test_a_run_that_blocks_is_still_not_finished():
+    packs = OpenPacks([{'id': 'b', 'packs': 4}, {'id': 'c'}])
+    for _ in range(3):
+        assert packs.take('b', 1)
+    assert packs.units == 3 and not packs.take('c', 1)
+    packs.take('b', 1)
+    assert packs.units == 0  # the pack is full: it must come out like any other unit

@@ -1,4 +1,4 @@
-import { Taps, sequencerOf } from './lineTaps.js';
+import { Taps, machinesOf } from './lineTaps.js';
 
 const PHASES = ['intake', 'work', 'output'];
 
@@ -47,7 +47,7 @@ export class TwinRecorder {
       if (running) {
         this.frameStart = this.time;
         this.time += delta * line.speed;
-        line.stations.forEach((station, i) => { this.seqStart[i] = station.cycle.sequencer.now; });
+        line.stations.forEach((station, i) => machinesOf(station).forEach((sequencer, machine) => { this.state[i].machines[machine].seqStart = sequencer.now; }));
       }
       update(delta);
     });
@@ -59,7 +59,6 @@ export class TwinRecorder {
     });
     line.stations.forEach((station, i) => {
       const { ports } = station.cycle;
-      const sequencer = sequencerOf(station);
       taps.wrap(ports.input, 'take', (take) => () => this.take(i, take()));
       taps.wrap(ports.output, 'ready', (ready) => () => {
         const open = ready();
@@ -67,13 +66,20 @@ export class TwinRecorder {
         return open;
       });
       taps.wrap(ports.output, 'put', (put) => (product) => {
-        this.handedOn(i);
+        this.handedOn(i, product);
         put(product);
       });
-      const onStepStart = sequencer.onStepStart;
-      taps.set(sequencer, 'onStepStart', (step) => {
-        this.stepStarted(i, step);
-        onStepStart?.(step);
+      machinesOf(station).forEach((sequencer, machine) => {
+        // Whose step is running: ports are asked, and steps begin, only while that machine's sequencer advances.
+        taps.wrap(sequencer, 'advance', (advance) => (time) => {
+          this.state[i].machine = machine;
+          advance(time);
+        });
+        const { onStepStart } = sequencer;
+        taps.set(sequencer, 'onStepStart', (step) => {
+          this.stepStarted(i, step);
+          onStepStart?.(step);
+        });
       });
     });
     return this;
@@ -87,14 +93,27 @@ export class TwinRecorder {
     this.events = [];
     this.time = 0;
     this.frameStart = 0;
-    this.seqStart = this.line.stations.map(() => 0);
-    this.state = this.line.stations.map(() => ({ unit: null, phase: null, waiting: false, blocked: false, rejecting: false }));
+    // Each of a station's machines works on a unit of its own; the station waits for one as a whole.
+    this.state = this.line.stations.map((station) => ({
+      waiting: false, machine: 0,
+      machines: machinesOf(station).map(() => ({ seqStart: 0, unit: null, phase: null, blocked: false, rejecting: false, count: 0, ridingIn: false })),
+    }));
+  }
+
+  /** What the machine whose step is running now is doing. */
+  mine(i) {
+    return this.state[i].machines[this.state[i].machine];
+  }
+
+  /** How many units station i packs into one. */
+  packsAt(i) {
+    return this.params.stations[i].packs ?? 1;
   }
 
   // ---- events --------------------------------------------------------------------------------
 
   now(i) {
-    const elapsed = this.line.stations[i].cycle.sequencer.now - this.seqStart[i];
+    const elapsed = machinesOf(this.line.stations[i])[this.state[i].machine].now - this.mine(i).seqStart;
     const t = Math.min(this.time, this.frameStart + Math.max(0, elapsed));
     return Math.round(t * 1e6) / 1e6;
   }
@@ -105,11 +124,13 @@ export class TwinRecorder {
   }
 
   take(i, product) {
-    const state = this.state[i];
+    const state = this.mine(i);
+    const station = this.state[i];
     if (state.rejecting) this.rejected(i);
+    const packs = this.packsAt(i);
     if (!product) {
-      if (!state.waiting && state.unit == null) {
-        state.waiting = true;
+      if (!station.waiting && (state.unit == null || state.count < packs)) {
+        station.waiting = true;
         this.add(i, 'wait', { reason: this.line.stations[i].cycle.ports.input.waiting ?? 'Waiting' });
       }
       return product;
@@ -118,10 +139,19 @@ export class TwinRecorder {
       product.data ??= {};
       product.data.reject = false;
     }
-    const unit = product.serial;
+    station.waiting = false;
+    // A pack goes by the number of the first unit in it, whatever the station calls it.
+    const unit = product.logUnit ?? product.serial;
     if (i === 0) this.add(i, 'release', { unit });
     this.add(i, 'arrive', { unit, source: i === 0 ? 'source' : this.params.belts[i - 1].id });
-    Object.assign(state, { unit, phase: null, waiting: false, blocked: false, rejecting: false });
+    if (packs > 1) {
+      if (state.count > 0) this.add(i, 'pack', { unit, into: state.unit });
+      else Object.assign(state, { unit, phase: null, blocked: false });
+      state.count += 1;
+      state.ridingIn = true;
+      return product;
+    }
+    Object.assign(state, { unit, phase: null, blocked: false, rejecting: false });
     // Disposed while the station still holds it: it went into the reject bin. The reject path
     // (paddle back, chute) still belongs to the unit, so the reject is logged when it ends.
     const dispose = product.dispose;
@@ -133,8 +163,13 @@ export class TwinRecorder {
   }
 
   stepStarted(i, step) {
-    const state = this.state[i];
+    const state = this.mine(i);
     if (state.unit == null) return;
+    // A station that packs starts its phases once the last unit it takes has ridden in.
+    if (state.count > 0 && (state.count < this.packsAt(i) || state.ridingIn)) {
+      state.ridingIn = false;
+      return;
+    }
     const phase = this.params.stations[i].stateToPhase?.[step.state] ?? null;
     if (state.rejecting && phase !== state.phase) {
       this.rejected(i);
@@ -152,30 +187,31 @@ export class TwinRecorder {
   }
 
   closePhase(i) {
-    const state = this.state[i];
+    const state = this.mine(i);
     if (state.phase) this.add(i, 'finish', { unit: state.unit, phase: state.phase });
     state.phase = null;
   }
 
   blocked(i) {
-    const state = this.state[i];
+    const state = this.mine(i);
     if (state.unit == null || state.blocked || i === this.line.stations.length - 1) return;
     this.closePhase(i);
     state.blocked = true;
     this.add(i, 'block', { unit: state.unit, belt: this.params.belts[i].id });
   }
 
-  handedOn(i) {
-    const state = this.state[i];
+  handedOn(i, product) {
+    const state = this.mine(i);
     if (state.unit == null) return;
     this.closePhase(i);
     const last = i === this.line.stations.length - 1;
     this.add(i, last ? 'exit' : 'leave', last ? { unit: state.unit } : { unit: state.unit, belt: this.params.belts[i].id });
-    Object.assign(state, { unit: null, blocked: false });
+    if (product && product.serial !== state.unit) product.logUnit = state.unit;
+    Object.assign(state, { unit: null, blocked: false, count: 0, ridingIn: false });
   }
 
   rejected(i) {
-    const state = this.state[i];
+    const state = this.mine(i);
     this.closePhase(i);
     this.add(i, 'reject', { unit: state.unit, reason: 'reject bin' });
     Object.assign(state, { unit: null, blocked: false, rejecting: false });
@@ -186,7 +222,10 @@ export class TwinRecorder {
   log() {
     const { params } = this;
     // A reject path still running when the line finished ends now.
-    this.state.forEach((state, i) => { if (state.rejecting) this.rejected(i); });
+    this.state.forEach((station, i) => station.machines.forEach((state, machine) => {
+      station.machine = machine;
+      if (state.rejecting) this.rejected(i);
+    }));
     const events = [...this.events].sort((a, b) => a.t - b.t);
     return {
       format: 'twinlog',
@@ -201,7 +240,9 @@ export class TwinRecorder {
       modelHash: null,
       runSize: params.runSize,
       horizon: params.horizon,
-      stations: params.stations.map(({ id, code, name, label, stateToPhase }) => ({ id, code, name, label, stateToPhase })),
+      stations: params.stations.map(({ id, code, name, label, packs, stateToPhase }, i) => ({
+        id, code, name, label, ...(packs > 1 ? { packs } : {}), ...(this.state[i].machines.length > 1 ? { machines: this.state[i].machines.length } : {}), stateToPhase,
+      })),
       belts: params.belts.map(({ id, from, to, capacity }) => ({ id, from, to, capacity })),
       events,
       summary: null,

@@ -151,6 +151,16 @@ describe('the line folder the program writes', () => {
     expect(data.belts).toEqual(line.buffers);
   });
 
+  it('expects fewer units after a station that packs, and the pace its 3D run is accepted at', () => {
+    const long = { ...LINE_SPEC, runSize: 320 };
+    const packed = { ...long, stations: long.stations.map((entry, i) => (i === 2 ? { ...entry, packs: 64 } : entry)) };
+    const slow = { ...STATION_SPECS, [LINE_SPEC.stations[2].id]: { ...STATION_SPECS[LINE_SPEC.stations[2].id], kpis: [{ id: 'unitInterval', target: 900 }] } };
+    expect(expectedRunSeconds(long, slow)).toBeGreaterThan(319 * 900 * 1.5);
+    expect(expectedRunSeconds(packed, slow)).toBeLessThan(20000);
+    const shown = { ...STATION_SPECS, [LINE_SPEC.stations[1].id]: { ...STATION_SPECS[LINE_SPEC.stations[1].id], acceptance: [{ check: { kind: 'unitInterval', target: 120 } }] } };
+    expect(expectedRunSeconds(long, shown)).toBeGreaterThan(319 * 120 * 1.5);
+  });
+
   it('builds the same line data from the line spec alone', () => {
     const again = lineData(LINE_SPEC, STATION_SPECS);
     expect(again.line).toBe('line-demo');

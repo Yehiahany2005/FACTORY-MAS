@@ -47,7 +47,8 @@
  * its review is over), the build models the line, live and on Mock alike, before it finishes:
  *   params   the program builds params.json from line.json and the approved specs (agent/sim/params.mjs)
  *   3D run   npm run sim -- <line> --record-3d: the 3D line, headless, records its own run, the
- *            run the Sim validator compares the model's nominal run with
+ *            run the Sim validator compares the model's nominal run with. A saved run uses the
+ *            recording kept beside the line while nothing it was made from changed (agent/sim/twin-key.mjs)
  *   model    the Sim modeller writes model.py; the Sim validator (plain code) lints it and runs it
  *            five times, one a shift; the Sim fixer corrects it from the problems, at most 2 rounds
  *            (agent/sim/modeller.mjs). A model the agents wrote runs in the no-network sandbox; a
@@ -62,7 +63,8 @@
  * startedAt, finishedAt, run, costUsd, minutes, result, events, review }], now (the running step's
  * index), events and lines (the running step's, for the page's live view), costUsd (every step's
  * builds and reviews, earlier tries included), reviews (what the reviews run on, or why they are
- * skipped). A step's review, like a station build's: { status (running, accepted, handedOver,
+ * skipped), limit ({ resetsAt, why } once the Claude limit is reached: no agent is asked after
+ * that; Try again clears it). A step's review, like a station build's: { status (running, accepted, handedOver,
  * failed, stopped, skipped), why, runsOn, reviewer, fixer, their efforts, loop, rounds, end,
  * costUsd, earlierCostUsd, startedAt, finishedAt }.
  * record.sim: { status (waiting, running, accepted, needsAttention, failed, skipped, stopped), why,
@@ -78,8 +80,9 @@ import { writeStationReview, writeWholeLineReview } from '../line-builder/line-r
 import { modelAndValidate } from '../sim/modeller.mjs';
 import { buildParams, idealCycle, loadLine } from '../sim/params.mjs';
 import { fixerPrompt, modellerPrompt } from '../sim/prompt.mjs';
+import { keepTwinKey, keptTwin } from '../sim/twin-key.mjs';
 import { mockSet, mockSets, mockSimCalls, wait } from './mock.mjs';
-import { readSummary } from './records.mjs';
+import { firstProblem, readSummary, reviewEnding, runProblem, stoppedEarly } from './records.mjs';
 import { REPO, sandboxCall } from './sandbox.mjs';
 
 const GENERATED = path.join(REPO, 'src/station/generated');
@@ -100,7 +103,7 @@ const localStamp = (now = new Date()) => {
 const DOES = {
   product: 'The product once, for every station: its parts, its stages and how it changes between them',
   station: 'The station on the kit, taking the product in and handing it on through its ports',
-  line: 'The program joins the stations with belts, then the whole line runs one full run',
+  line: 'The program joins the stations, with belts or what the document says, then the whole line runs one full run',
 };
 
 /** The steps of a line build, before it starts: the product, each station of the line spec, the line. */
@@ -125,9 +128,9 @@ const reviewCost = (review) => (review?.costUsd ?? 0) + (review?.earlierCostUsd 
  * { on, why, runsOn, reviewer, reviewerEffort, fixer, fixerEffort }.
  */
 export function reviewSettings(builder, reviewer, fixer) {
-  const why = builder?.runsOn === 'mock' ? 'no visual reviewer or fixer was used in the saved build this Mock replays.'
+  const why = builder?.runsOn === 'mock' ? 'no review is saved with this run.'
     : !reviewer || !fixer ? 'no visual reviewer or fixer is chosen.'
-      : reviewer.runsOn === 'mock' || fixer.runsOn === 'mock' ? 'the visual reviewer or the fixer is on Mock, and there is no saved review of a line yet: put both on a model to review it.'
+      : reviewer.runsOn === 'mock' || fixer.runsOn === 'mock' ? 'the visual reviewer or the fixer is on Saved Runs, and there is no saved review of a line yet: put both on a model to review it.'
         : null;
   return { on: !why, why, runsOn: reviewer?.runsOn ?? null, reviewer: reviewer?.model ?? null, reviewerEffort: reviewer?.effort ?? null, fixer: fixer?.model ?? null, fixerEffort: fixer?.effort ?? null };
 }
@@ -140,7 +143,7 @@ export function reviewSettings(builder, reviewer, fixer) {
 export function simSettings(modeller, fixer) {
   const mock = modeller?.runsOn === 'mock';
   const why = !modeller || !fixer ? 'no Sim modeller or Sim fixer is chosen.'
-    : mock !== (fixer.runsOn === 'mock') ? 'the Sim modeller and the Sim fixer must both be on Mock, or both on a model.'
+    : mock !== (fixer.runsOn === 'mock') ? 'the Sim modeller and the Sim fixer must both be on Saved Runs, or both on a model.'
       : null;
   return { on: !why, why, runsOn: modeller?.runsOn ?? null, modeller: modeller?.model ?? null, modellerEffort: modeller?.effort ?? null, fixer: fixer?.model ?? null, fixerEffort: fixer?.effort ?? null, mock: mock ? modeller.mock ?? null : null };
 }
@@ -177,7 +180,7 @@ export class LineBuild {
     const record = build.build;
     if (build.spec?.kind !== 'line' || record?.kind !== 'line') return 'Only a line build has steps to try again.';
     if (record.status === 'running') return 'The build is still running.';
-    if (record.runsOn === 'mock') return 'A Mock build replays saved runs: there is nothing to try again.';
+    if (record.runsOn === 'mock') return 'This build is a saved run: there is nothing to try again.';
     const step = record.steps.find((item) => item.key === key);
     if (!step) return `This line has no step '${key}'.`;
     if (!['failed', 'stopped'].includes(step.status)) return `${step.code} ${step.status === 'passed' ? 'passed' : `is ${step.status}`}: only a failed or stopped step is tried again.`;
@@ -194,7 +197,7 @@ export class LineBuild {
     const record = build.build;
     if (build.spec?.kind !== 'line' || record?.kind !== 'line') return 'Only a line build has steps to review again.';
     if (record.status === 'running') return 'The build is still running.';
-    if (record.runsOn === 'mock') return 'A Mock build replays saved runs: there is nothing to review.';
+    if (record.runsOn === 'mock') return 'This build is a saved run: there is nothing to review.';
     const step = record.steps.find((item) => item.key === key);
     if (!step) return `This line has no step '${key}'.`;
     if (key === 'product') return 'The product is seen in every station\'s review, not on its own.';
@@ -219,6 +222,8 @@ export class LineBuild {
   static retryStart(build, key, { review = false, settings = build.build.reviews } = {}) {
     const record = build.build;
     record.reviews = settings ?? record.reviews;
+    record.limit = null;
+    record.steps.forEach((step) => { delete step.limited; });
     if (review) {
       // Review again: only that step's review; the step itself stays built.
       const index = record.steps.findIndex((step) => step.key === key);
@@ -328,6 +333,7 @@ export class LineBuild {
   /** Readies the record for Model again: the build runs again, the simulation alone. */
   static simStart(build, settings) {
     const record = build.build;
+    record.limit = null;
     Object.assign(record, { status: 'running', finishedAt: null, retry: { key: 'sim', plan: [], at: new Date().toISOString() } });
     record.sim = simWaiting(settings, record.sim);
   }
@@ -401,17 +407,41 @@ export class LineBuild {
     for (const i of indices) {
       const step = record.steps[i];
       if (step.status === 'skipped') continue;
+      if (record.limit && this.skipForLimit(i)) continue;
       this.begin(i);
       const kind = step.key === 'product' ? 'product' : step.key === 'line' ? 'line' : 'station';
       const go = await (kind === 'product' ? this.buildProduct(step) : kind === 'line' ? this.checkLine(step) : this.buildStation(step));
       if (!go) return; // stopped: halt() has finished the record
       if (kind === 'product' && step.status !== 'passed') this.skipFrom(i + 1, 'The product failed its check, and every station builds on it.');
       // A station or the line that passed is reviewed right away (a failed one goes to Try again).
-      if (kind !== 'product' && step.status === 'passed' && !(await this.reviewStep(step))) return;
+      if (kind !== 'product' && step.status === 'passed' && !(await (record.limit ? this.skipReview(step) : this.reviewStep(step)))) return;
     }
     // A line that passed is modelled before the build ends (a try that rebuilt it, again).
     if (indices.includes(record.steps.length - 1) && !(await this.simulate())) return;
     this.finish();
+  }
+
+  /**
+   * The Claude limit is reached: a step that needs an agent doesn't start. The first one is marked
+   * stopped, so "Try again" on it builds it and all the later ones. The line check needs no agent
+   * and still runs when every station is there. True when the step at `index` was passed over.
+   */
+  skipForLimit(index) {
+    const { steps, limit } = this.record;
+    const step = steps[index];
+    if (step.key === 'line' && steps.slice(0, index).every((item) => item.status === 'passed')) return false;
+    const first = !steps.some((item) => item.limited);
+    Object.assign(step, { status: first ? 'stopped' : 'skipped', limited: true, result: { why: `${limit.why} ${first ? 'Try again then: the later steps follow by themselves.' : 'It is built when the step before it is tried again.'}` } });
+    this.pipeline.publish(this.build);
+    return true;
+  }
+
+  /** A built step whose review can't run now: it stays built, and Review again is offered. */
+  skipReview(step) {
+    const { limit } = this.record;
+    step.review = { status: 'failed', why: `${limit.why} Not reviewed yet: press Review again then.`, limit, rounds: [], end: null, costUsd: 0, earlierCostUsd: reviewCost(step.review), tries: step.review?.tries ?? 0 };
+    this.pipeline.publish(this.build);
+    return true;
   }
 
   // ---- The visual review (step 1.6) -----------------------------------------------------------
@@ -456,6 +486,9 @@ export class LineBuild {
         env = {
           REVIEW_SPEC: path.join(REPO, document),
           // The whole run, as the line check: the panel and the report are the finished line's.
+          // More stations take longer to draw.
+          SHOTS_MINUTES: String(30 + 5 * data.stations.length),
+          VERIFY_OPEN_SECONDS: String(300 + 60 * data.stations.length),
           REVIEW_VERIFY_ARGS: `--review-criteria ${relative(path.join(REPO, document))} --review-views 2 --run ${data.expectedRunSeconds}`,
           MAX_FIX_ROUNDS: '1',
           FIX_FOLDER: record.line,
@@ -484,7 +517,9 @@ export class LineBuild {
       return false;
     }
     review.status = review.end ? (review.end.accepted ? 'accepted' : 'handedOver') : 'failed';
-    if (!review.end) review.why = `The review loop stopped early: ${record.lines.at(-1) ?? `run-loop.sh exited ${code}`}`;
+    if (!review.end) review.why ??= stoppedEarly(record.lines, code);
+    // The Claude limit ends every later agent run too: runSteps stops asking for them.
+    if (review.limit) record.limit = { ...review.limit, why: review.why };
     this.pipeline.publish(build);
     // The fixer changed stations of the line: check the whole line again (its review is kept).
     if (isLine && (review.end?.fixRounds ?? 0) > 0) {
@@ -564,7 +599,7 @@ export class LineBuild {
     const code = await this.pipeline.spawnScript(build, 'build', [
       '-c', 'exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-station.mjs "$@"', 'verify',
       record.line, '--run', String(seconds), '--t', times.join(','), '--cam', 'iso,top', '--out', out,
-    ], { ...process.env }, () => {});
+    ], { ...process.env, VERIFY_OPEN_SECONDS: String(300 + 60 * data.stations.length) }, () => {});
     if (this.stopped) {
       this.halt(lineStep);
       return false;
@@ -576,14 +611,40 @@ export class LineBuild {
         report: compact,
         data: { belts: data.belts, stations: data.stations, runSize: data.runSize, expectedRunSeconds: seconds, template: data.template },
         shots: report ? this.pipeline.reportShots(report, out, record.line, out) : [],
-        why: report ? null : `npm run verify exited ${code} without a report: ${record.lines.at(-1) ?? ''}`,
+        why: report ? null : `The line check ended without a report: ${firstProblem(record.lines) ?? `npm run verify exited ${code}`}`,
       },
     });
     return true;
   }
 
-  /** One run-pilot.sh run for a step: its record, transcript tail, summary and ledger entry. */
+  /**
+   * A step's Builder run, and once more when it broke off for a technical reason (Docker, the
+   * connection, a script): its folder goes aside first. The Claude limit and a refused sign-in are
+   * not tried again; a station that fails its checks isn't either (that is Try again's).
+   */
   async pilot(step, args, what) {
+    let run = await this.pilotOnce(step, args, what);
+    if (run.problem?.kind === 'broken' && !this.stopped) {
+      this.pipeline.progress(this.build, `${step.code}: ${run.problem.why} Trying once more.`);
+      step.earlierCostUsd = (step.earlierCostUsd ?? 0) + (step.costUsd ?? 0);
+      step.earlierRun = step.run ?? step.earlierRun ?? null;
+      Object.assign(step, { run: null, costUsd: 0, result: null });
+      this.moveAside(step);
+      run = await this.pilotOnce(step, args, what);
+    }
+    if (run.problem && !this.stopped) {
+      const { why, limit } = reviewEnding({ ...run.problem, reason: run.problem.kind });
+      step.result = { ...(step.result ?? {}), why };
+      if (limit) {
+        this.record.limit = { ...limit, why };
+        step.limited = true;
+      }
+    }
+    return run;
+  }
+
+  /** One run-pilot.sh run for a step: its record, transcript tail, summary and ledger entry. */
+  async pilotOnce(step, args, what) {
     const { record, build } = this;
     let tail = null;
     const env = { ...process.env, PILOT_EFFORT: record.effort ?? '' };
@@ -598,13 +659,12 @@ export class LineBuild {
     tail?.stop();
     const runDir = step.run ? path.join(REPO, step.run) : null;
     const summary = runDir ? readSummary(readText(path.join(runDir, 'summary.txt'))) : null;
-    if (!summary?.model && !this.stopped) {
-      step.result = { why: `The builder didn't start: ${record.lines.at(-1) ?? `run-pilot.sh exited ${code}`}` };
-    }
+    const problem = !summary?.model ? { kind: 'broken', why: `The builder didn't start: ${firstProblem(record.lines) ?? `run-pilot.sh exited ${code}`}` }
+      : runProblem(readText(path.join(runDir, 'transcript.jsonl')), summary.exitStatus);
     step.costUsd = summary?.costUsd ?? 0;
     step.minutes = summary?.minutes ?? null;
     this.pipeline.ledger(build, { role: 'builder', what: `build ${record.line} ${what}`, model: record.model, effort: record.effort, runsOn: record.runsOn, costUsd: step.costUsd, ms: (step.minutes ?? 0) * 60_000 });
-    return { summary, runDir, code };
+    return { summary, runDir, code, problem };
   }
 
   /** Stopped by the user: the running step and the rest stay as they are, marked. */
@@ -656,7 +716,7 @@ export class LineBuild {
         minutes: saved?.minutes ?? null,
         result: saved ? { ...structuredClone(saved.result), replayOf: entry.id, recordedCostUsd: saved.costUsd } : { why: `The saved run "${entry.id}" has no step for ${step.code}.` },
         // The saved build has no saved review yet.
-        ...(step.key === 'product' ? {} : { review: { status: 'skipped', why: record.reviews?.why ?? 'no visual reviewer or fixer was used in the saved build this Mock replays.', costUsd: 0 } }),
+        ...(step.key === 'product' ? {} : { review: { status: 'skipped', why: record.reviews?.why ?? 'no review is saved with this run.', costUsd: 0 } }),
       });
     }
     this.pipeline.ledger(this.build, { role: 'builder', what: 'line build (replay)', model: `mock:${entry.id}`, runsOn: 'mock', costUsd: 0 });
@@ -684,10 +744,11 @@ export class LineBuild {
       return true;
     };
     if (record.steps.at(-1).status !== 'passed') return skip('The line didn\'t pass its check, so there is no line to model yet.');
+    if (record.limit && sim.runsOn !== 'mock') return skip(`${record.limit.why} Press Model again then.`);
     if (!sim.on) return skip(`${sim.why[0].toUpperCase()}${sim.why.slice(1)}`);
     const onMock = sim.runsOn === 'mock';
     if (onMock && !(mockSets().simModeller ?? []).some((set) => set.line === record.line)) {
-      return skip(`There is no saved simulation of the line "${record.line}": the saved ones are of the toy car line. Put the Sim modeller and fixer on a model to model this line.`);
+      return skip(`There is no saved simulation of the line "${record.line}": put the Sim modeller and fixer on a model to model this line.`);
     }
     Object.assign(sim, { status: 'running', why: null, phase: 'params', tries: sim.tries + 1, startedAt: new Date().toISOString() });
     Object.assign(record, { now: null, events: [], lines: [], run: null });
@@ -710,19 +771,24 @@ export class LineBuild {
 
       // 2. The 3D line's own run, to compare the model's nominal run with.
       sim.phase = 'recording';
-      this.pipeline.progress(build, 'Simulation: the 3D line runs once headless and records what it did.');
+      // (A saved run whose line hasn't changed since it was recorded uses that recording.)
+      const kept = onMock ? keptTwin({ lineFolder, params }) : null;
+      this.pipeline.progress(build, kept
+        ? 'Simulation: using the 3D run recorded for this line, which has not changed since.'
+        : `Simulation: the 3D line runs all ${params.runSize} units once without drawing and records what it did. A long line takes several minutes.`);
       this.pipeline.publish(build);
       mkdirSync(folder, { recursive: true });
       const twinFile = path.join(folder, 'twin-nominal.log.json');
-      const code = await this.pipeline.spawnScript(build, 'build', [
+      const code = kept ? 0 : await this.pipeline.spawnScript(build, 'build', [
         '-c', 'exec node --no-warnings --import ./agent/spec-writer/register-json.mjs scripts/sim.mjs "$@"', 'sim',
         record.line, '--record-3d', '--twin-out', twinFile,
       ], { ...process.env }, () => {});
       if (this.stopped) return this.simStopped();
+      if (kept) copyFileSync(kept, twinFile);
       const twinLog = code === 0 ? readJson(twinFile) : null;
       sim.twin = twinLog
         ? { recorded: true, makespan: twinLog.summary?.makespan ?? null, exited: twinLog.summary?.exited ?? null, events: twinLog.events.length }
-        : { recorded: false, why: `The 3D line couldn't record its run: ${record.lines.at(-1) ?? `npm run sim exited ${code}`}` };
+        : { recorded: false, why: `The 3D line couldn't record its run: ${firstProblem(record.lines) ?? `npm run sim exited ${code}`}` };
 
       // 3. The modeller, the validator and the fixer.
       const calls = onMock ? mockSimCalls({ setId: sim.mock, line: record.line, pace: this.pace }) : null;
@@ -759,7 +825,10 @@ export class LineBuild {
       Object.assign(sim, { status: result.status, model: result.model, notes: result.notes, validation: result.validation, phase: null });
       if (result.status === 'needsAttention') sim.why = `The Sim validator still finds ${result.validation.problems.length} problem${result.validation.problems.length === 1 ? '' : 's'} after ${result.rounds.length - 1} fix round${result.rounds.length === 2 ? '' : 's'}.`;
       // 4. An accepted model the agents wrote goes beside the line (a Mock's saved one doesn't).
-      if (result.status === 'accepted' && !onMock) sim.saved = this.saveModel(folder, lineFolder);
+      if (result.status === 'accepted' && !onMock) {
+        sim.saved = this.saveModel(folder, lineFolder);
+        if (twinLog) keepTwinKey({ lineFolder, params });
+      }
     } catch (error) {
       Object.assign(sim, { status: 'failed', why: `The simulation stopped with an error: ${error.message}` });
     }

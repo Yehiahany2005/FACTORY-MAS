@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { applyOverrides, REPO } from './params.mjs';
-import { hasLocalPython } from './python.mjs';
+import { hasLocalPython, runModel } from './python.mjs';
 import { checkLog, throughputBound, validateModel } from './validator.mjs';
 
 const MODEL_DIR = path.join(REPO, 'sim/models/toy-car-line-sonnet');
@@ -47,6 +47,17 @@ describe('the Sim validator\'s log checks (no Python needed)', () => {
   it('catches a breakdown that is never repaired, and one params doesn\'t have', () => {
     expect(checks(broken((log) => { log.events = log.events.filter((event) => event.kind !== 'up'); }))).toContain('breakdowns');
     expect(broken((log) => { log.events.find((event) => event.kind === 'down').name = 'Gremlins'; }).map((p) => p.message).join()).toMatch(/Gremlins/);
+  });
+
+  it('lets a shift end in the middle of a repair, but not wait hours for one', () => {
+    const { mttr } = params.stations.flatMap((station) => station.breakdowns)[0];
+    const openUntil = (after) => broken((log) => {
+      const last = log.events.findLast((event) => event.kind === 'down');
+      log.events = log.events.filter((event) => !(event.kind === 'up' && event.station === last.station && event.t > last.t));
+      log.shift = { start: 0, end: last.t + after, plannedSeconds: last.t + after, breaks: [] };
+    }).filter((problem) => problem.check === 'breakdowns');
+    expect(openUntil(mttr / 2)).toEqual([]);
+    expect(openUntil(mttr * 200)).toHaveLength(1);
   });
 
   it('catches events out of time order and a log that is not twinlog', () => {
@@ -105,5 +116,27 @@ describe.skipIf(!hasLocalPython())('the Sim validator on real models (Python wit
     const result = await validateModel({ modelPath: path.join(PLANTED, `${name}.py`), params: withParams, twinLog });
     expect(result.ok).toBe(false);
     expect(checks(result.problems)).toEqual(expect.arrayContaining(expected));
+  }, 60_000);
+});
+
+describe.skipIf(!hasLocalPython())('a line that packs 5 cars into one at its last station', () => {
+  const packing = structuredClone(params);
+  Object.assign(packing.stations.at(-1), { packs: 5, unitsEach: 5 });
+  const modelPath = path.join(REPO, 'agent/sim/chain-model.py');
+
+  it('passes, also when scrap leaves too few cars for the last pack', async () => {
+    const result = await validateModel({ modelPath, params: packing });
+    expect(result.problems).toEqual([]);
+    expect(result.runs.nominal).toMatchObject({ finished: true, exited: 20, inProcess: 0 });
+  }, 60_000);
+
+  it('catches a pack handed on before it is full, and a car lost in the packing', async () => {
+    const { log } = await runModel({ modelPath, params: packing, seed: 7, options: { variability: false, breakdowns: false, scrap: false } });
+    expect(checkLog(log, packing)).toEqual([]);
+    const early = structuredClone(log);
+    early.events.splice(early.events.findIndex(({ kind }) => kind === 'pack'), 1);
+    expect(checkLog(early, packing).length).toBeGreaterThan(0);
+    // A model that packs where params says nothing of it.
+    expect(checks(checkLog(log, params))).toContain('packs');
   }, 60_000);
 });

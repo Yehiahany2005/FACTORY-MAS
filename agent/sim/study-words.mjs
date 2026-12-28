@@ -115,7 +115,7 @@ export async function readStudy({ text, bench, settings = null, call = null }) {
   };
   if (!call) {
     const { input, unread } = rulesStudy(text, bench, now);
-    if (unread) return { problem: 'On Mock I read plain sentences: name a goal (throughput, profit, lead time, electricity) and what may change, such as "Shortest lead time, only the belts" or "Highest profit, don\'t touch ST2".', calls: [] };
+    if (unread) return { problem: 'On Saved Runs I read plain sentences: name a goal (throughput, profit, lead time, electricity) and what may change, such as "Shortest lead time, only the belts" or "Highest profit, don\'t touch ST2".', calls: [] };
     return done(input, null, []);
   }
   const calls = [];

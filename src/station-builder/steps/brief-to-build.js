@@ -402,7 +402,7 @@ function mockNote(crew, role, what) {
   if (choice?.runsOn !== 'mock') return null;
   const set = (crew.mockSets[role] ?? []).find((s) => s.id === choice.mock) ?? crew.mockSets[role]?.[0];
   return h('div', { class: 'ag-banner' }, icon('triangle-alert', 16),
-    h('p', {}, h('strong', {}, `The ${what} is on Mock.`), ` It replays the saved run “${set?.name ?? 'saved run'}” whatever you write, for free. `, h('a', { class: 'ag-link', href: '#/crew' }, 'Choose what it runs on')));
+    h('p', {}, h('strong', {}, `The ${what} is on Saved Runs.`), ` It replays the saved run “${set?.name ?? 'saved run'}” whatever you write, for free. `, h('a', { class: 'ag-link', href: '#/crew' }, 'Choose what it runs on')));
 }
 
 /** The brief, once the Clarifier has it confirmed: your request, where every value came from, the board. */

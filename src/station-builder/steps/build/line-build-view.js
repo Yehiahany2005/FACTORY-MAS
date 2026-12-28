@@ -41,7 +41,7 @@ const SIM_TONE = { waiting: 'quiet', running: 'writing', accepted: 'ok', needsAt
 /** The simulation's phases, in order, as its live card lists them. */
 const SIM_PHASES = [
   ['params', 'file-text', 'params.json', 'Plain code: every number of the model, from line.json and the approved specs'],
-  ['recording', 'box', 'The 3D line\'s own run', 'The line runs once headless and records what it did, for the comparison'],
+  ['recording', 'box', 'The 3D line\'s own run', 'The line runs once without drawing and records what it did, for the comparison. A long line takes several minutes'],
   ['modelling', 'chart-network', 'The Sim modeller', 'Writes model.py on the twinsim library'],
   ['validating', 'shield-check', 'The Sim validator', 'Plain code: the lint, five runs (one a whole shift), every log checked, SimPy against 3D'],
   ['fixing', 'bandage', 'The Sim fixer', 'Corrects model.py from the problems, at most 2 rounds'],
@@ -64,7 +64,7 @@ function plannedSteps(b) {
   return [
     { key: 'product', code: 'Product', name: line.product.name, does: 'The product once, for every station: its parts, its stages and how it changes between them' },
     ...line.stations.map((entry) => ({ key: entry.id, code: entry.code, name: entry.name, does: entry.does })),
-    { key: 'line', code: 'Line', name: `${line.meta.name}, joined`, does: 'The program joins the stations with belts, then the whole line runs one full run' },
+    { key: 'line', code: 'Line', name: `${line.meta.name}, joined`, does: 'The program joins the stations, with belts or what the document says, then the whole line runs one full run' },
   ];
 }
 
@@ -85,9 +85,9 @@ function lineLaunch(state, actions) {
         h('div', { class: 'ag-launch-buttons' },
           h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reset, title: 'Keep this build on the server and start a new one' }, icon('plus', 16), 'New build'),
           h('button', { type: 'button', class: 'ag-btn is-primary is-large', disabled: state.busy || Boolean(problem), onclick: actions.buildStart }, icon('hammer', 16), 'Build the line')),
-        h('small', {}, builder?.mock ? 'Mock replays a saved build for free, in about a minute.' : `On the subscription: about ${Math.round((15 + 30 * stations) / 60 * 10) / 10} hours for ${stations} stations, one run at a time.`))),
+        h('small', {}, builder?.mock ? 'Replays a saved build for free, in about a minute.' : `On the subscription: about ${Math.round((15 + 30 * stations) / 60 * 10) / 10} hours for ${stations} stations, one run at a time.`))),
     problem && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('p', {}, h('strong', {}, `${problem}. `), 'The Builder runs in the sandbox: agent/pilot/README.md has the one-time setup.')),
-    builder?.mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The Builder is on Mock.'), ' It replays the saved live build of this line, step by step: the product, each station and the line check, as they really ran, at speed and for $0. Choose Subscription for the Builder on Meet the crew to build a line for real.')),
+    builder?.mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The Builder is on Saved Runs.'), ' It replays the saved live build of this line, step by step: the product, each station and the line check, as they really ran, at speed and for $0. Choose Subscription for the Builder on Meet the crew to build a line for real.')),
     h('div', { class: 'ag-launch-grid' },
       h('article', { class: 'ag-card ag-launch-plan' },
         h('header', { class: 'ag-launch-plan-head' },
@@ -106,7 +106,7 @@ function lineLaunch(state, actions) {
           h('div', { class: 'ag-launch-st' },
             h('div', { class: 'ag-launch-st-top' }, h('span', { class: 'ag-wstep-code' }, 'Sim'), h('strong', {}, 'The line\'s SimPy model')),
             h('small', {}, 'The simulation crew writes the line\'s simulation engine and proves it matches the specs and the 3D line'),
-            h('div', { class: 'ag-launch-tags' }, h('span', {}, sim?.mock ? 'under a minute on Mock' : 'a few minutes, after the line'))))])),
+            h('div', { class: 'ag-launch-tags' }, h('span', {}, sim?.mock ? 'under a minute on Saved Runs' : 'a few minutes, after the line'))))])),
       h('aside', { class: 'ag-launch-side' },
         h('article', { class: 'ag-card ag-launch-how' },
           h('h2', {}, 'How a line is built'),
@@ -123,7 +123,7 @@ function lineLaunch(state, actions) {
           h('a', { class: 'ag-link', href: '#/crew' }, 'Change', icon('arrow-right', 14))),
         sim && h('article', { class: 'ag-card ag-lb-who' },
           h('div', { class: 'ag-launch-bot' }, botHead('simulation')),
-          h('div', {}, h('strong', {}, 'Simulation crew'), h('small', {}, sim.mock ? 'Mock: a saved, team-made model of the toy car line, checked for real' : 'Sim modeller and Sim fixer in the sandbox; the model runs with no network')),
+          h('div', {}, h('strong', {}, 'Simulation crew'), h('small', {}, sim.mock ? 'A saved model of this line, checked for real' : 'Sim modeller and Sim fixer in the sandbox; the model runs with no network')),
           h('span', { class: `ag-chip ${sim.mock ? 'is-warn' : 'is-quiet'}` }, sim.text),
           h('a', { class: 'ag-link', href: '#/crew' }, 'Change', icon('arrow-right', 14))))));
 }
@@ -214,7 +214,7 @@ function fill(parts, state, actions) {
   parts.foot.replaceChildren(...[
     h('span', {}, icon('coins', 13), record.runsOn === 'mock' ? 'Replay: $0' : `${money(spent)} so far`),
     h('span', {}, icon('list-checks', 13), `${now.done} of ${now.total} steps done`),
-    h('span', {}, icon('cpu', 13), record.runsOn === 'mock' ? 'a saved build (Mock)' : `${MODEL_NAME[record.model] ?? record.model}, one sandbox run per step`),
+    h('span', {}, icon('cpu', 13), record.runsOn === 'mock' ? 'a saved build' : `${MODEL_NAME[record.model] ?? record.model}, one sandbox run per step`),
   ]);
 
   parts.main.replaceChildren(...(now.simulating ? [simActiveCard(record)]
@@ -321,7 +321,7 @@ function simCard(record) {
       h('div', {},
         h('h2', {}, ok ? 'The line has a SimPy model that matches it' : sim.status === 'needsAttention' ? 'The SimPy model needs attention' : 'The line wasn\'t modelled'),
         h('p', {}, outcome.text, outcome.rounds ? `. ${outcome.rounds} round${outcome.rounds === 1 ? '' : 's'}${sim.costUsd > 0 ? `, ${money(sim.costUsd)}` : ''}.` : '.'),
-        mock && h('p', { class: 'ag-muted' }, `Mock: the saved set "${sim.mock}" gives team-made answers (not a recorded Claude run); the Sim validator, the runs and the comparison with the 3D line are real.`))),
+        mock && h('p', { class: 'ag-muted' }, `The saved run "${sim.mock}" gives the model, no Claude; the Sim validator, the runs and the comparison with the 3D line are real.`))),
     facts.length > 0 && h('dl', { class: 'ag-facts ag-lb-simfacts' }, facts.flatMap(([term, value]) => [h('dt', {}, term), h('dd', {}, value)])),
     sim.status === 'needsAttention' && outcome.problems.length > 0 && h('ul', { class: 'ag-findings' }, outcome.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), `${p.check} · ${p.where}: ${p.message}`))),
     h('div', { class: 'ag-lb-simmore' },
@@ -339,7 +339,7 @@ function simCard(record) {
       sim.model && h('details', { class: 'ag-station-notes' },
         h('summary', {}, icon('code-xml', 14), ok ? 'model.py, the accepted model' : 'model.py, the last one tried: not accepted'),
         h('pre', { class: 'ag-json ag-notes-text' }, sim.model)),
-      (sim.folder || sim.saved) && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, sim.saved ?? sim.folder), sim.saved ? ' (npm run sim finds it here)' : mock ? ' (Mock writes nothing beside the line)' : '')));
+      (sim.folder || sim.saved) && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, sim.saved ?? sim.folder), sim.saved ? ' (npm run sim finds it here)' : mock ? ' (a saved run writes nothing beside the line)' : '')));
 }
 
 /** "Try again" on a failed step's row; a paid try (a Builder run) is asked about first. */
@@ -441,6 +441,12 @@ function reviewSection(row) {
     review.loop && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, review.loop)));
 }
 
+/** What was corrected by hand after a saved run was recorded. */
+const correctedNote = ({ fixedAfter }) => fixedAfter && h('p', { class: 'ag-muted' }, h('strong', {}, 'Corrected by hand after the run: '), fixedAfter);
+
+/** What stands between two stations, in the page's words (src/spec/lineJoins.js). */
+const JOIN_WORDS = { rollers: 'Rollers', overhead: 'Overhead rail with hooks', carried: 'Shuttle, one at a time', direct: 'Nothing: the next station takes it itself' };
+
 /** The line at the end: its run, its belts, its pictures. Before the line step: what is coming. */
 function lineCard(record, rows) {
   const step = rows.at(-1);
@@ -461,13 +467,14 @@ function lineCard(record, rows) {
       h('div', {},
         h('h2', {}, ok ? 'The line runs from the first unit to the last' : 'The line check found problems'),
         h('p', {}, `${step.outcome}. ${report.triangles?.toLocaleString() ?? '?'} triangles, ${report.meshes ?? '?'} meshes, ${report.consoleErrors ?? 0} console errors.`),
-        result.replayOf && h('p', { class: 'ag-muted' }, `A replay of the saved ${result.replayOf} build: its real line check.`))),
+        result.replayOf && h('p', { class: 'ag-muted' }, `A replay of the saved ${result.replayOf} build: its real line check.`),
+        correctedNote(result))),
     (report.problems ?? []).length > 0 && h('ul', { class: 'ag-findings' }, report.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), `${p.check}: ${p.message}`))),
     belts.length > 0 && h('div', { class: 'ag-lb-belts' },
-      h('h3', {}, icon('waypoints', 14), 'The belts between the stations', h('small', {}, 'the buffers in line.json, for the simulation model')),
+      h('h3', {}, icon('waypoints', 14), belts.some(({ kind }) => kind) ? 'What stands between the stations' : 'The belts between the stations', h('small', {}, 'the buffers in line.json, for the simulation model')),
       h('table', { class: 'ag-diff' },
-        h('thead', {}, h('tr', {}, h('th', {}, 'From'), h('th', {}, 'To'), h('th', {}, 'Length'), h('th', {}, 'Holds'), h('th', {}, 'Travel'))),
-        h('tbody', {}, belts.map((belt) => h('tr', {}, h('td', {}, name(belt.from)), h('td', {}, name(belt.to)), h('td', {}, `${belt.length} m`), h('td', {}, `${belt.capacity} unit${belt.capacity === 1 ? '' : 's'}`), h('td', {}, `${belt.travelSeconds} s`)))))),
+        h('thead', {}, h('tr', {}, h('th', {}, 'From'), h('th', {}, 'To'), belts.some(({ kind }) => kind) && h('th', {}, 'What'), h('th', {}, 'Length'), h('th', {}, 'Holds'), h('th', {}, 'Travel'))),
+        h('tbody', {}, belts.map((belt) => h('tr', {}, h('td', {}, name(belt.from)), h('td', {}, name(belt.to)), belts.some(({ kind }) => kind) && h('td', {}, JOIN_WORDS[belt.kind] ?? 'Belt'), h('td', {}, `${belt.length} m`), h('td', {}, `${belt.capacity} unit${belt.capacity === 1 ? '' : 's'}`), h('td', {}, `${belt.travelSeconds} s`)))))),
     (result.shots ?? []).length > 0 && shotStrip(result.shots.map((shot) => ({ src: fileUrl(shot.file), alt: `The line at ${shot.time} s, ${shot.cam} view`, caption: `${shot.time} s · ${shot.cam}` }))),
     reviewSection(step));
 }
@@ -487,6 +494,7 @@ function stepCard(row, open, record) {
       record.runsOn !== 'mock' && row.costUsd > 0 && h('small', {}, money(row.costUsd)),
       icon('chevron-down', 16)),
     result.replayOf && h('p', { class: 'ag-muted' }, `A replay of the saved ${result.replayOf} build${result.recordedCostUsd ? `, which cost ${money(result.recordedCostUsd)} live` : ''}.`),
+    correctedNote(result),
     row.key === 'product' && report && h('div', { class: 'ag-lb-product' },
       h('p', {}, h('strong', {}, 'Stages: '), report.stages.join(' → ')),
       report.problems.length > 0 && h('ul', { class: 'ag-findings' }, report.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), p))),

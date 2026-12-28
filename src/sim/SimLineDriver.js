@@ -1,5 +1,5 @@
 import { LogTimeline } from './LogTimeline.js';
-import { Taps, sequencerOf } from './lineTaps.js';
+import { Taps, machinesOf } from './lineTaps.js';
 
 const EPS = 1e-6;
 /** The shortest a wait or hold step may be cut to, so a station never spins inside one frame. */
@@ -14,6 +14,10 @@ const MIN_POLL = 0.02;
  *   driver.detach()     the line is self-timed again
  *   driver.time         the log's clock: line seconds since Start (frame time × speed)
  *   driver.lateness     { now, max }: how far the 3D line ran behind the log, in sim seconds
+ *
+ * A station with several machines side by side (`cycle.sequencers`) works on a unit in each: the
+ * driver keeps what each machine holds apart, and knows whose step asks for a unit or hands one on
+ * because that machine's sequencer is the one advancing.
  *
  * It changes no station code. It works through what every kit station already has:
  * - **Ports.** `input.take()` gives nothing until the log says the station takes its next unit,
@@ -63,7 +67,10 @@ export class SimLineDriver {
     this.time = 0;
     this.frameStart = 0;
     this.lateness = { now: 0, max: 0 };
-    this.state = (this.line.stations ?? []).map(() => ({ taken: 0, held: null, done: false, down: null, seqStart: 0 }));
+    this.state = (this.line.stations ?? []).map((_station) => ({
+      taken: 0, down: null, machine: 0,
+      machines: machinesOf(_station).map(() => ({ held: null, done: false, seqStart: 0, count: 0, ridingIn: false })),
+    }));
     if (this.attached) this.showTimeline();
   }
 
@@ -87,19 +94,22 @@ export class SimLineDriver {
 
     line.stations.forEach((station, i) => {
       const { ports } = station.cycle;
-      const sequencer = sequencerOf(station);
       taps.wrap(ports.input, 'take', (take) => () => this.take(i, take));
       taps.wrap(ports.output, 'ready', (ready) => () => this.ready(i, ready));
       taps.wrap(ports.output, 'put', (put) => (product) => {
-        this.state[i].held = null;
-        this.state[i].done = false;
+        const mine = this.mine(i);
+        if (mine.held != null && product.serial !== mine.held) product.logUnit = mine.held;
+        Object.assign(mine, { held: null, done: false, count: 0, ridingIn: false });
         put(product);
       });
-      taps.wrap(sequencer, 'advance', (advance) => (time) => {
-        const { down } = this.state[i];
-        if (!down || down.ending) advance(time);
+      machinesOf(station).forEach((sequencer, machine) => {
+        taps.wrap(sequencer, 'advance', (advance) => (time) => {
+          const { down } = this.state[i];
+          this.state[i].machine = machine;
+          if (!down || down.ending) advance(time);
+        });
+        taps.set(sequencer, 'stretch', (step, queued) => this.stretch(i, step, queued));
       });
-      taps.set(sequencer, 'stretch', (step, queued) => this.stretch(i, step, queued));
       taps.wrap(station.cycle, 'update', (update) => (delta) => {
         update(delta);
         this.showDown(i, station);
@@ -115,6 +125,11 @@ export class SimLineDriver {
     this.line.timeline = 'Self-timed';
   }
 
+  /** What the machine whose step is running now holds (a station's only machine, mostly). */
+  mine(i) {
+    return this.state[i].machines[this.state[i].machine];
+  }
+
   // ---- the clock -------------------------------------------------------------------------------
 
   beginFrame(seconds) {
@@ -122,7 +137,7 @@ export class SimLineDriver {
     this.time += seconds;
     this.line.stations.forEach((station, i) => {
       const state = this.state[i];
-      state.seqStart = station.cycle.sequencer.now;
+      machinesOf(station).forEach((sequencer, machine) => { state.machines[machine].seqStart = sequencer.now; });
       const down = this.timeline.downAt(i, this.frameStart);
       if (down && !state.down) state.down = { ...down, before: null };
       else if (!down && state.down) state.down = { ...state.down, ending: true };
@@ -136,10 +151,9 @@ export class SimLineDriver {
     this.showTimeline();
   }
 
-  /** The exact log time at station i inside the frame: its sequencer runs at the line's speed. */
+  /** The exact log time at station i inside the frame: its running machine's sequencer goes at the line's speed. */
   at(i) {
-    const station = this.line.stations[i];
-    const elapsed = station.cycle.sequencer.now - this.state[i].seqStart;
+    const elapsed = machinesOf(this.line.stations[i])[this.state[i].machine].now - this.mine(i).seqStart;
     return Math.min(this.time, this.frameStart + Math.max(0, elapsed));
   }
 
@@ -152,20 +166,27 @@ export class SimLineDriver {
   // ---- ports -----------------------------------------------------------------------------------
 
   take(i, take) {
-    const state = this.state[i];
-    const next = this.timeline.takes[i][state.taken];
+    const state = this.mine(i);
+    const next = this.timeline.takes[i][this.state[i].taken];
     if (!next || this.at(i) + EPS < next.t) return null;
     const product = take();
     if (!product) return null;
-    state.taken += 1;
-    if (product.serial !== next.unit) {
-      this.problems.push(`${this.label(i)} took unit ${product.serial} where the log has unit ${next.unit}`);
+    this.state[i].taken += 1;
+    if ((product.logUnit ?? product.serial) !== next.unit) {
+      this.problems.push(`${this.label(i)} took unit ${product.logUnit ?? product.serial} where the log has unit ${next.unit}`);
     }
     product.data ??= {};
     product.data.reject = this.timeline.rejectedAt(next.unit) === i;
+    this.late(i, next.t);
+    if (this.timeline.packsAt(i) > 1) {
+      // The pack goes by its first unit; the station disposes the others as it packs them.
+      if (state.count === 0) Object.assign(state, { held: next.unit, done: false });
+      state.count += 1;
+      state.ridingIn = true;
+      return product;
+    }
     state.held = next.unit;
     state.done = false;
-    this.late(i, next.t);
     // A unit the station disposes while it still holds it went into its reject bin.
     const dispose = product.dispose;
     product.dispose = () => {
@@ -179,7 +200,7 @@ export class SimLineDriver {
   }
 
   ready(i, ready) {
-    const state = this.state[i];
+    const state = this.mine(i);
     if (state.held != null) {
       state.done = true;
       const leave = this.timeline.leaveTime(i, state.held);
@@ -196,14 +217,23 @@ export class SimLineDriver {
   // ---- steps -----------------------------------------------------------------------------------
 
   stretch(i, step, queued) {
-    const state = this.state[i];
+    const state = this.mine(i);
+    const { taken } = this.state[i];
     const now = this.at(i);
     const phase = this.timeline.phaseOf(i, step.state);
+    const packs = this.timeline.packsAt(i);
+    if (packs > 1 && state.count > 0 && (state.count < packs || state.ridingIn)) {
+      // Units riding in: in time for the next one, and for the last, within half of the intake phase.
+      state.ridingIn = false;
+      const intake = this.timeline.phaseEnd(i, state.held, 'intake');
+      const room = state.count < packs ? this.timeline.takes[i][taken]?.t - now : (intake - now) / 2;
+      return step.duration > 0 && Number.isFinite(room) ? Math.min(step.duration, Math.max(MIN_POLL, room)) : step.duration;
+    }
     if (!phase || state.held == null) {
       if (!(step.duration > 0)) return step.duration;
       // A wait or hold step: end it when the log's next take or leave is due (never later than planned).
       const due = state.held == null
-        ? this.timeline.takes[i][state.taken]?.t
+        ? this.timeline.takes[i][taken]?.t
         : state.done ? this.timeline.leaveTime(i, state.held) : null;
       if (due == null) return step.duration;
       return Math.min(step.duration, Math.max(MIN_POLL, due - now));
@@ -233,7 +263,7 @@ export class SimLineDriver {
       status.step = `Breakdown: ${state.down.name}`;
       station.parts?.stackLight?.set('alarm');
     } else if (state.down?.before && status.state === 'DOWN') {
-      const active = station.cycle.sequencer.active;
+      const { active } = machinesOf(station)[state.machine];
       status.state = active?.state ?? state.down.before.state;
       status.step = active?.label ?? state.down.before.step;
     }

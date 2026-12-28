@@ -1,0 +1,1577 @@
+{
+  "model": "sonnet",
+  "recorded": "20261228",
+  "station": "BMX Bike Production Line",
+  "log": [
+    {
+      "user": "Bike Production Line\n\nThe Bike Production Line makes BMX bikes. Each bike goes through tube cutting, frame welding, painting, parts assembly and brake testing, in that order.\n\nFinal product: The bike is a small, low BMX, 150 cm long, 72 cm wide at the handlebars and 95 cm high. It has a glossy bright red steel frame and fork, with no writing on it. It has two 20-inch wheels with black tires and black rims, high black handlebars with red grips, a slim black seat set low, black pedals and a silver chain.\n\n1. Tube cutting: One machine cuts tube sets for 40 bikes per hour. Long silver steel tubes become a set of short frame and fork tubes with angled ends. Each set is placed flat in a tray.\n\n2. Frame welding: Three identical robot arms each weld 8 bikes per hour. They join the tubes into one bare silver frame and fork, with blue-white light and sparks. Each finished frame is hung on an overhead hook.\n\n3. Painting: One booth handles 20 bikes per hour. It sprays the frame and fork glossy red while they hang from the hook.\n\n4. Parts assembly: Four identical workbenches each handle 6 bikes per hour. The painted frame is lowered onto a bench stand, where the wheels, handlebars, seat, pedals, chain and brakes are added. The complete bike is then hung back on a hook.\n\n5. Brake testing: One test stand handles 30 bikes per hour. The bike is lowered onto the stand, which spins the wheels, applies the brakes and shows a green light. Every bike passes.\n\nMovement between stations: From cutting to welding, the tube trays move on a flat belt conveyor. From welding to testing, frames and bikes hang from hooks on one overhead conveyor and never stand on a belt. Movement time is included in the station rates, so moving adds no extra time.\n\nStorage: After testing, a worker rolls each bike on its own wheels to one storage area. The bikes stand upright in floor racks that hold their wheels, in neat rows. There is space for 160 bikes, and none leave during the shift.\n\nUp to 5 bikes can wait between each pair of stations: as tube trays on the belt before welding, and hanging on the overhead conveyor after it. Raw material is always available. The factory runs one 8-hour shift and starts empty.",
+      "turn": {
+        "kind": "questions",
+        "reply": "Thanks, that's a clear description. I've set up 5 stations in order: ST1 Tube cutting, ST2 Frame welding (3 robot arms), ST3 Painting, ST4 Parts assembly (4 benches), ST5 Brake testing. I treated the storage area as outside the line. A worker rolls the bikes there, and it holds 160.\n\nYour rates give a line speed of about 20 bikes an hour, because painting is the slowest station. Welding and assembly each reach 24 an hour (3×8 and 4×6). An 8-hour shift starting empty makes at most about 160 bikes, which just fits the storage. Because the line starts empty, the real count will be a little lower.\n\nI assumed the rest and listed it in the brief: belt heights, panels and lights, station footprints, and tools. Spray, sparks and the weld glow will be shown as colour and light changes, not fluid. I need three answers:\n\n1. Layout: should the line be straight, an L or a U? My default is straight, left to right.\n2. Floor space: is there a limit for the whole line (length × depth in metres)? My default is no limit.\n3. Stops and scrap: how often does something stop each station, and how many units are scrapped? You said every bike passes the brake test. My default is a 2-minute stop about every 4 hours at each station, a cleaning or tool change once a shift (planned, e.g. a paint-booth clean), and 0 % scrap.",
+        "questions": [
+          {
+            "topic": "layout",
+            "station": "",
+            "question": "Should the line be straight, an L or a U?",
+            "default": "Straight, left to right, ST1 to ST5"
+          },
+          {
+            "topic": "floor",
+            "station": "",
+            "question": "Is there a floor-area limit for the whole line (length × depth in metres)?",
+            "default": "No limit"
+          },
+          {
+            "topic": "variation",
+            "station": "tube-cutting",
+            "question": "How often does something stop the line, and how many units are scrapped?",
+            "default": "2-minute stop about every 4 hours at each station, a planned cleaning or tool change once a shift, 0% scrap (every bike passes)"
+          }
+        ],
+        "brief": {
+          "station": "BMX Bike Production Line",
+          "stations": [
+            {
+              "id": "tube-cutting",
+              "code": "ST1",
+              "name": "Tube cutting"
+            },
+            {
+              "id": "frame-welding",
+              "code": "ST2",
+              "name": "Frame welding"
+            },
+            {
+              "id": "painting",
+              "code": "ST3",
+              "name": "Painting"
+            },
+            {
+              "id": "parts-assembly",
+              "code": "ST4",
+              "name": "Parts assembly"
+            },
+            {
+              "id": "brake-testing",
+              "code": "ST5",
+              "name": "Brake testing"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Tube cutting (1 machine), ST2 Frame welding (3 identical robot arms), ST3 Painting (1 booth), ST4 Parts assembly (4 identical workbenches), ST5 Brake testing (1 test stand), in that order"
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Small low BMX bike, 150 cm long, 72 cm wide at handlebars, 95 cm high, 20-inch wheels. Travels as tube set in a tray (ST1 to ST2), then hanging from an overhead hook (ST2 to ST5); after testing, rolled on its own wheels."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "user",
+              "value": "Start: long silver steel tubes. After ST1: set of short frame and fork tubes with angled ends, flat in a tray. After ST2: one bare silver welded frame and fork on an overhead hook. After ST3: glossy red frame and fork on hook. After ST4: complete bike hung on hook. After ST5: tested bike (always passes), rolled to storage."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Glossy bright red steel frame and fork, no writing. Black tires and black rims, high black handlebars with red grips, slim low black seat, black pedals, silver chain. Raw tubes silver steel. Weld shows blue-white light and sparks; test stand shows a green light."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "user",
+              "value": "ST1 to ST2: flat belt conveyor carrying tube trays, buffer up to 5 trays. ST2 to ST5: one overhead hook conveyor (bikes never on a belt), buffer up to 5 hanging bikes between each pair of stations. Movement time is included in station rates, so it adds no time. Belt height assumed 0.9 m, belt speed assumed 0.3 m/s. After ST5 a worker rolls bikes to storage."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "user",
+              "value": "One 8-hour shift, starts empty, raw material always available. Bottleneck is painting at 20 bikes/h, so about 160 bikes at most (less after the empty start). No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Tube cutting: one machine cuts long silver steel tubes into a set of short frame and fork tubes with angled ends, placed flat in a tray"
+            },
+            {
+              "id": "parts",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Long silver steel tubes in; one set of short angled frame and fork tubes per bike out, in one tray (tube count per set assumed about 10)"
+            },
+            {
+              "id": "supply",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Long tubes from a rack beside the machine, always available; empty trays fed to the machine"
+            },
+            {
+              "id": "operations",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Feed long tube, cut to length with angled ends, collect the set, place flat in a tray, release tray onto belt"
+            },
+            {
+              "id": "handling",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "One dedicated cutting machine written for the station, with a simple pick arm to place the set in the tray"
+            },
+            {
+              "id": "tooling",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Saw or cutter head with angled cut, parallel gripper for the tray placement"
+            },
+            {
+              "id": "transport",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Flat belt conveyor out to ST2, trays exit on the right"
+            },
+            {
+              "id": "controls",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign, side card with state, step and tray count"
+            },
+            {
+              "id": "space",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 3.5 m deep, operator walkway at the front, 2 m fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "40 bikes/h, 90 s per set"
+            },
+            {
+              "id": "outcomes",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Every set is the same"
+            },
+            {
+              "id": "kpis",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, tray count"
+            },
+            {
+              "id": "mustShow",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Tubes visibly short with angled ends, lying flat in the tray"
+            },
+            {
+              "id": "variation",
+              "station": "tube-cutting",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Frame welding: three identical robot arms each join the tubes into one bare silver frame and fork"
+            },
+            {
+              "id": "parts",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "One tray tube set in; one bare silver welded frame and fork out per bike"
+            },
+            {
+              "id": "supply",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Trays arrive on the belt; one tray per robot is picked up at the cell"
+            },
+            {
+              "id": "operations",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Receive tray, load the tubes into the welding position, weld the joints (blue-white light and sparks), hang the finished frame on an overhead hook"
+            },
+            {
+              "id": "handling",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Three identical six-axis robot arms, each with its own weld position, each 8 bikes/h"
+            },
+            {
+              "id": "tooling",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Welding torch plus a gripper to hold tubes on each arm"
+            },
+            {
+              "id": "transport",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "In: belt conveyor from ST1 (left). Out: overhead hook conveyor to ST3 (right)"
+            },
+            {
+              "id": "controls",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card shows state, step and frame count per robot"
+            },
+            {
+              "id": "space",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "About 9 m wide × 4.5 m deep with three robot cells, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "8 bikes/h per robot (450 s each), 24 bikes/h together"
+            },
+            {
+              "id": "outcomes",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Every frame takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Output per hour, utilisation of each robot, frame count"
+            },
+            {
+              "id": "mustShow",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Blue-white light and sparks while welding; finished frame silver and hung on a hook"
+            },
+            {
+              "id": "variation",
+              "station": "frame-welding",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "painting",
+              "source": "user",
+              "value": "Painting: one booth sprays the frame and fork glossy red while they hang from the hook"
+            },
+            {
+              "id": "parts",
+              "station": "painting",
+              "source": "user",
+              "value": "One bare silver frame and fork in, painted glossy red out; red paint is the material"
+            },
+            {
+              "id": "supply",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Paint supply from a tank beside the booth, always available"
+            },
+            {
+              "id": "operations",
+              "station": "painting",
+              "source": "user",
+              "value": "Frame arrives hanging, enters booth, spray frame and fork glossy red (shown as the colour changing from silver to red), release on the hook"
+            },
+            {
+              "id": "handling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "One dedicated spray booth written for the station, with a moving spray head"
+            },
+            {
+              "id": "tooling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Spray nozzle"
+            },
+            {
+              "id": "transport",
+              "station": "painting",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left and out to the right; frame stays on the hook"
+            },
+            {
+              "id": "controls",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card with state, step and counters"
+            },
+            {
+              "id": "space",
+              "station": "painting",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 4.0 m deep, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "painting",
+              "source": "user",
+              "value": "20 bikes/h, 180 s per frame (line bottleneck)"
+            },
+            {
+              "id": "outcomes",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Every frame takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Frame and fork end fully glossy bright red while hanging"
+            },
+            {
+              "id": "variation",
+              "station": "painting",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Parts assembly: four identical workbenches add wheels, handlebars, seat, pedals, chain and brakes to the painted frame"
+            },
+            {
+              "id": "parts",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Per bike: 1 painted frame and fork, 2 wheels (20 in, black tires and rims), 1 handlebar with red grips, 1 seat, 2 pedals, 1 silver chain, brakes (assumed 2)"
+            },
+            {
+              "id": "supply",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Parts in racks and bins beside each bench"
+            },
+            {
+              "id": "operations",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Lower the painted frame from the hook onto the bench stand, fit wheels, handlebars, seat, pedals, chain and brakes, hang the complete bike back on a hook"
+            },
+            {
+              "id": "handling",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Four identical benches, each served by one six-axis arm (assumed, since no people are built)"
+            },
+            {
+              "id": "tooling",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Parallel gripper and screwdriver on each arm"
+            },
+            {
+              "id": "transport",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left and out to the right; frame lowered onto the stand and bike hung back"
+            },
+            {
+              "id": "controls",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card shows state, step and count per bench"
+            },
+            {
+              "id": "space",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "About 10 m wide × 4.5 m deep with four benches, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "6 bikes/h per bench (600 s each), 24 bikes/h together"
+            },
+            {
+              "id": "outcomes",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Every bike takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Output per hour, utilisation of each bench, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "All parts fitted in the right colours; complete bike hangs on the hook"
+            },
+            {
+              "id": "variation",
+              "station": "parts-assembly",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Brake testing: one test stand spins the wheels, applies the brakes and shows a green light"
+            },
+            {
+              "id": "parts",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "One complete bike in and out; nothing added"
+            },
+            {
+              "id": "supply",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "No parts needed"
+            },
+            {
+              "id": "operations",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Lower the bike from the hook onto the stand, spin the wheels, apply the brakes, show green light, release the bike (a worker rolls it to storage)"
+            },
+            {
+              "id": "handling",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "One dedicated test stand written for the station, with a hoist to lower and lift the bike"
+            },
+            {
+              "id": "tooling",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Wheel-spinning rollers, brake actuator, green status light"
+            },
+            {
+              "id": "transport",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left; worker rolls the bike out on its wheels to storage"
+            },
+            {
+              "id": "controls",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light with green light, station sign; side card with state, step and tested count"
+            },
+            {
+              "id": "space",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 3.5 m deep, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "30 bikes/h, 120 s per bike"
+            },
+            {
+              "id": "outcomes",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Every bike passes"
+            },
+            {
+              "id": "kpis",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, tested count, first-pass yield 100%"
+            },
+            {
+              "id": "mustShow",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Wheels visibly spin, brakes applied, green light on"
+            },
+            {
+              "id": "variation",
+              "station": "brake-testing",
+              "source": "open",
+              "value": ""
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Storage after testing: a worker rolls each bike on its own wheels to one storage area with floor racks holding the wheels in neat rows, 160 bikes, none leave during the shift. Assumed to be outside the five stations (a marked operator position and rack area).",
+            "Raw material is always available; the factory starts empty.",
+            "Painting at 20 bikes/h is the bottleneck; welding and assembly are 24/h, cutting 40/h, testing 30/h.",
+            "The builder has no people, so the worker is a marked position at most."
+          ]
+        }
+      },
+      "costUsd": 0.1041,
+      "ms": 42657
+    },
+    {
+      "user": "- Layout: your default is fine (Straight, left to right, ST1 to ST5).\n- Floor space for the line: your default is fine (No limit).\n- ST1 Tube cutting · Variation, breakdowns, scrap: your default is fine (2-minute stop about every 4 hours at each station, a planned cleaning or tool change once a shift, 0% scrap (every bike passes)).",
+      "turn": {
+        "kind": "summary",
+        "reply": "Everything is settled. Here is the line.\n\n**Stations, in order (straight, left to right, no floor limit):**\n1. ST1 Tube cutting: one machine cuts long silver tubes into a set of angled frame and fork tubes and places it flat in a tray. 40 bikes/h (90 s).\n2. ST2 Frame welding: three identical robot arms, each 8 bikes/h, weld the tubes into one bare silver frame and fork (blue-white light and sparks). Each frame is hung on an overhead hook.\n3. ST3 Painting: one booth sprays the hanging frame and fork glossy red. 20 bikes/h (180 s). This is the bottleneck.\n4. ST4 Parts assembly: four identical benches, each 6 bikes/h. The frame is lowered onto a stand, the parts are added, and the bike is hung back on a hook.\n5. ST5 Brake testing: one stand spins the wheels, applies the brakes and shows a green light. 30 bikes/h. Every bike passes.\n\nA flat belt carries the tube trays from ST1 to ST2. One overhead hook conveyor carries frames and bikes from ST2 to ST5. Up to 5 bikes can wait between each pair of stations. A worker rolls each tested bike to storage, which has 160 floor-rack places. The line runs one 8-hour shift and starts empty. That gives at most about 160 bikes.\n\n**Things I assumed, please check:**\n- Storage is outside the five stations, shown as a rack area with a marked worker position.\n- A set of tubes is about 10 pieces, and a bike has 2 brakes.\n- Belt height is 0.9 m and belt speed is 0.3 m/s.\n- ST1 uses a dedicated cutter with a pick arm. ST2 uses three six-axis arms with welding torches. ST3 uses a dedicated spray booth. ST4 uses one six-axis arm per bench, with a gripper and screwdriver. ST5 uses a dedicated test stand with a hoist.\n- Station footprints are about 4.7×3.5 m (ST1), 9×4.5 m (ST2), 4.7×4 m (ST3), 10×4.5 m (ST4) and 4.7×3.5 m (ST5). Each has a front walkway, a back fence and a panel at 1.4 m, a stack light and a sign.\n- Stops follow your default: a 2-minute stop about every 4 hours at each station, and a planned cleaning or tool change once a shift. Scrap is 0%.\n- I used no money figures.\n\nDo you want to confirm this or change anything?",
+        "questions": [],
+        "brief": {
+          "station": "BMX Bike Production Line",
+          "stations": [
+            {
+              "id": "tube-cutting",
+              "code": "ST1",
+              "name": "Tube cutting"
+            },
+            {
+              "id": "frame-welding",
+              "code": "ST2",
+              "name": "Frame welding"
+            },
+            {
+              "id": "painting",
+              "code": "ST3",
+              "name": "Painting"
+            },
+            {
+              "id": "parts-assembly",
+              "code": "ST4",
+              "name": "Parts assembly"
+            },
+            {
+              "id": "brake-testing",
+              "code": "ST5",
+              "name": "Brake testing"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Tube cutting (1 machine), ST2 Frame welding (3 identical robot arms), ST3 Painting (1 booth), ST4 Parts assembly (4 identical workbenches), ST5 Brake testing (1 test stand), in that order"
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Small low BMX bike, 150 cm long, 72 cm wide at handlebars, 95 cm high, 20-inch wheels. Travels as tube set in a tray (ST1 to ST2), then hanging from an overhead hook (ST2 to ST5); after testing, rolled on its own wheels."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "user",
+              "value": "Start: long silver steel tubes. After ST1: set of short frame and fork tubes with angled ends, flat in a tray. After ST2: one bare silver welded frame and fork on an overhead hook. After ST3: glossy red frame and fork on hook. After ST4: complete bike hung on hook. After ST5: tested bike (always passes), rolled to storage."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Glossy bright red steel frame and fork, no writing. Black tires and black rims, high black handlebars with red grips, slim low black seat, black pedals, silver chain. Raw tubes silver steel. Weld shows blue-white light and sparks; test stand shows a green light."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "accepted",
+              "value": "Straight, left to right, ST1 to ST5"
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No floor-area limit"
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "user",
+              "value": "ST1 to ST2: flat belt conveyor carrying tube trays, buffer up to 5 trays. ST2 to ST5: one overhead hook conveyor (bikes never on a belt), buffer up to 5 hanging bikes between each pair of stations. Movement time is included in station rates, so it adds no time. Belt height assumed 0.9 m, belt speed assumed 0.3 m/s. After ST5 a worker rolls bikes to storage."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "user",
+              "value": "One 8-hour shift, starts empty, raw material always available. Bottleneck is painting at 20 bikes/h, so about 160 bikes at most (less after the empty start). No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Tube cutting: one machine cuts long silver steel tubes into a set of short frame and fork tubes with angled ends, placed flat in a tray"
+            },
+            {
+              "id": "parts",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Long silver steel tubes in; one set of short angled frame and fork tubes per bike out, in one tray (tube count per set assumed about 10)"
+            },
+            {
+              "id": "supply",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Long tubes from a rack beside the machine, always available; empty trays fed to the machine"
+            },
+            {
+              "id": "operations",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Feed long tube, cut to length with angled ends, collect the set, place flat in a tray, release tray onto belt"
+            },
+            {
+              "id": "handling",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "One dedicated cutting machine written for the station, with a simple pick arm to place the set in the tray"
+            },
+            {
+              "id": "tooling",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Saw or cutter head with angled cut, parallel gripper for the tray placement"
+            },
+            {
+              "id": "transport",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Flat belt conveyor out to ST2, trays exit on the right"
+            },
+            {
+              "id": "controls",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign, side card with state, step and tray count"
+            },
+            {
+              "id": "space",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 3.5 m deep, operator walkway at the front, 2 m fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "40 bikes/h, 90 s per set"
+            },
+            {
+              "id": "outcomes",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Every set is the same"
+            },
+            {
+              "id": "kpis",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, tray count"
+            },
+            {
+              "id": "mustShow",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Tubes visibly short with angled ends, lying flat in the tray"
+            },
+            {
+              "id": "variation",
+              "station": "tube-cutting",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift, 0% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Frame welding: three identical robot arms each join the tubes into one bare silver frame and fork"
+            },
+            {
+              "id": "parts",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "One tray tube set in; one bare silver welded frame and fork out per bike"
+            },
+            {
+              "id": "supply",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Trays arrive on the belt; one tray per robot is picked up at the cell"
+            },
+            {
+              "id": "operations",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Receive tray, load the tubes into the welding position, weld the joints (blue-white light and sparks), hang the finished frame on an overhead hook"
+            },
+            {
+              "id": "handling",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Three identical six-axis robot arms, each with its own weld position, each 8 bikes/h"
+            },
+            {
+              "id": "tooling",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Welding torch plus a gripper to hold tubes on each arm"
+            },
+            {
+              "id": "transport",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "In: belt conveyor from ST1 (left). Out: overhead hook conveyor to ST3 (right)"
+            },
+            {
+              "id": "controls",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card shows state, step and frame count per robot"
+            },
+            {
+              "id": "space",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "About 9 m wide × 4.5 m deep with three robot cells, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "8 bikes/h per robot (450 s each), 24 bikes/h together"
+            },
+            {
+              "id": "outcomes",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Every frame takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Output per hour, utilisation of each robot, frame count"
+            },
+            {
+              "id": "mustShow",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Blue-white light and sparks while welding; finished frame silver and hung on a hook"
+            },
+            {
+              "id": "variation",
+              "station": "frame-welding",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift, 0% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "painting",
+              "source": "user",
+              "value": "Painting: one booth sprays the frame and fork glossy red while they hang from the hook"
+            },
+            {
+              "id": "parts",
+              "station": "painting",
+              "source": "user",
+              "value": "One bare silver frame and fork in, painted glossy red out; red paint is the material"
+            },
+            {
+              "id": "supply",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Paint supply from a tank beside the booth, always available"
+            },
+            {
+              "id": "operations",
+              "station": "painting",
+              "source": "user",
+              "value": "Frame arrives hanging, enters booth, spray frame and fork glossy red (shown as the colour changing from silver to red), release on the hook"
+            },
+            {
+              "id": "handling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "One dedicated spray booth written for the station, with a moving spray head"
+            },
+            {
+              "id": "tooling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Spray nozzle"
+            },
+            {
+              "id": "transport",
+              "station": "painting",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left and out to the right; frame stays on the hook"
+            },
+            {
+              "id": "controls",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card with state, step and counters"
+            },
+            {
+              "id": "space",
+              "station": "painting",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 4.0 m deep, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "painting",
+              "source": "user",
+              "value": "20 bikes/h, 180 s per frame (line bottleneck)"
+            },
+            {
+              "id": "outcomes",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Every frame takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Frame and fork end fully glossy bright red while hanging"
+            },
+            {
+              "id": "variation",
+              "station": "painting",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift (e.g. booth clean), 0% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Parts assembly: four identical workbenches add wheels, handlebars, seat, pedals, chain and brakes to the painted frame"
+            },
+            {
+              "id": "parts",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Per bike: 1 painted frame and fork, 2 wheels (20 in, black tires and rims), 1 handlebar with red grips, 1 seat, 2 pedals, 1 silver chain, brakes (assumed 2)"
+            },
+            {
+              "id": "supply",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Parts in racks and bins beside each bench"
+            },
+            {
+              "id": "operations",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Lower the painted frame from the hook onto the bench stand, fit wheels, handlebars, seat, pedals, chain and brakes, hang the complete bike back on a hook"
+            },
+            {
+              "id": "handling",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Four identical benches, each served by one six-axis arm (assumed, since no people are built)"
+            },
+            {
+              "id": "tooling",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Parallel gripper and screwdriver on each arm"
+            },
+            {
+              "id": "transport",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left and out to the right; frame lowered onto the stand and bike hung back"
+            },
+            {
+              "id": "controls",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card shows state, step and count per bench"
+            },
+            {
+              "id": "space",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "About 10 m wide × 4.5 m deep with four benches, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "6 bikes/h per bench (600 s each), 24 bikes/h together"
+            },
+            {
+              "id": "outcomes",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Every bike takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Output per hour, utilisation of each bench, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "All parts fitted in the right colours; complete bike hangs on the hook"
+            },
+            {
+              "id": "variation",
+              "station": "parts-assembly",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift, 0% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Brake testing: one test stand spins the wheels, applies the brakes and shows a green light"
+            },
+            {
+              "id": "parts",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "One complete bike in and out; nothing added"
+            },
+            {
+              "id": "supply",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "No parts needed"
+            },
+            {
+              "id": "operations",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Lower the bike from the hook onto the stand, spin the wheels, apply the brakes, show green light, release the bike (a worker rolls it to storage)"
+            },
+            {
+              "id": "handling",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "One dedicated test stand written for the station, with a hoist to lower and lift the bike"
+            },
+            {
+              "id": "tooling",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Wheel-spinning rollers, brake actuator, green status light"
+            },
+            {
+              "id": "transport",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left; worker rolls the bike out on its wheels to storage"
+            },
+            {
+              "id": "controls",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light with green light, station sign; side card with state, step and tested count"
+            },
+            {
+              "id": "space",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 3.5 m deep, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "30 bikes/h, 120 s per bike"
+            },
+            {
+              "id": "outcomes",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Every bike passes"
+            },
+            {
+              "id": "kpis",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, tested count, first-pass yield 100%"
+            },
+            {
+              "id": "mustShow",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Wheels visibly spin, brakes applied, green light on"
+            },
+            {
+              "id": "variation",
+              "station": "brake-testing",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift, 0% scrap"
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Storage after testing: a worker rolls each bike on its own wheels to one storage area with floor racks holding the wheels in neat rows, 160 bikes, none leave during the shift. Assumed to be outside the five stations (a marked operator position and rack area).",
+            "Raw material is always available; the factory starts empty.",
+            "Painting at 20 bikes/h is the bottleneck; welding and assembly are 24/h, cutting 40/h, testing 30/h.",
+            "The builder has no people, so the worker is a marked position at most."
+          ]
+        }
+      },
+      "costUsd": 0.0956,
+      "ms": 29772
+    },
+    {
+      "user": "Yes, that is right. Go ahead.",
+      "turn": {
+        "kind": "done",
+        "reply": "Thanks, the spec writer takes it from here.",
+        "questions": [],
+        "brief": {
+          "station": "BMX Bike Production Line",
+          "stations": [
+            {
+              "id": "tube-cutting",
+              "code": "ST1",
+              "name": "Tube cutting"
+            },
+            {
+              "id": "frame-welding",
+              "code": "ST2",
+              "name": "Frame welding"
+            },
+            {
+              "id": "painting",
+              "code": "ST3",
+              "name": "Painting"
+            },
+            {
+              "id": "parts-assembly",
+              "code": "ST4",
+              "name": "Parts assembly"
+            },
+            {
+              "id": "brake-testing",
+              "code": "ST5",
+              "name": "Brake testing"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Tube cutting (1 machine), ST2 Frame welding (3 identical robot arms), ST3 Painting (1 booth), ST4 Parts assembly (4 identical workbenches), ST5 Brake testing (1 test stand), in that order"
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Small low BMX bike, 150 cm long, 72 cm wide at handlebars, 95 cm high, 20-inch wheels. Travels as tube set in a tray (ST1 to ST2), then hanging from an overhead hook (ST2 to ST5); after testing, rolled on its own wheels."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "user",
+              "value": "Start: long silver steel tubes. After ST1: set of short frame and fork tubes with angled ends, flat in a tray. After ST2: one bare silver welded frame and fork on an overhead hook. After ST3: glossy red frame and fork on hook. After ST4: complete bike hung on hook. After ST5: tested bike (always passes), rolled to storage."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Glossy bright red steel frame and fork, no writing. Black tires and black rims, high black handlebars with red grips, slim low black seat, black pedals, silver chain. Raw tubes silver steel. Weld shows blue-white light and sparks; test stand shows a green light."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "accepted",
+              "value": "Straight, left to right, ST1 to ST5"
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No floor-area limit"
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "user",
+              "value": "ST1 to ST2: flat belt conveyor carrying tube trays, buffer up to 5 trays. ST2 to ST5: one overhead hook conveyor (bikes never on a belt), buffer up to 5 hanging bikes between each pair of stations. Movement time is included in station rates, so it adds no time. Belt height assumed 0.9 m, belt speed assumed 0.3 m/s. After ST5 a worker rolls bikes to storage."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "user",
+              "value": "One 8-hour shift, starts empty, raw material always available. Bottleneck is painting at 20 bikes/h, so about 160 bikes at most (less after the empty start). No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Tube cutting: one machine cuts long silver steel tubes into a set of short frame and fork tubes with angled ends, placed flat in a tray"
+            },
+            {
+              "id": "parts",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Long silver steel tubes in; one set of short angled frame and fork tubes per bike out, in one tray (tube count per set assumed about 10)"
+            },
+            {
+              "id": "supply",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Long tubes from a rack beside the machine, always available; empty trays fed to the machine"
+            },
+            {
+              "id": "operations",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Feed long tube, cut to length with angled ends, collect the set, place flat in a tray, release tray onto belt"
+            },
+            {
+              "id": "handling",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "One dedicated cutting machine written for the station, with a simple pick arm to place the set in the tray"
+            },
+            {
+              "id": "tooling",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Saw or cutter head with angled cut, parallel gripper for the tray placement"
+            },
+            {
+              "id": "transport",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "Flat belt conveyor out to ST2, trays exit on the right"
+            },
+            {
+              "id": "controls",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign, side card with state, step and tray count"
+            },
+            {
+              "id": "space",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 3.5 m deep, operator walkway at the front, 2 m fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "tube-cutting",
+              "source": "user",
+              "value": "40 bikes/h, 90 s per set"
+            },
+            {
+              "id": "outcomes",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Every set is the same"
+            },
+            {
+              "id": "kpis",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, tray count"
+            },
+            {
+              "id": "mustShow",
+              "station": "tube-cutting",
+              "source": "assumed",
+              "value": "Tubes visibly short with angled ends, lying flat in the tray"
+            },
+            {
+              "id": "variation",
+              "station": "tube-cutting",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift, 0% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Frame welding: three identical robot arms each join the tubes into one bare silver frame and fork"
+            },
+            {
+              "id": "parts",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "One tray tube set in; one bare silver welded frame and fork out per bike"
+            },
+            {
+              "id": "supply",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Trays arrive on the belt; one tray per robot is picked up at the cell"
+            },
+            {
+              "id": "operations",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Receive tray, load the tubes into the welding position, weld the joints (blue-white light and sparks), hang the finished frame on an overhead hook"
+            },
+            {
+              "id": "handling",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Three identical six-axis robot arms, each with its own weld position, each 8 bikes/h"
+            },
+            {
+              "id": "tooling",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Welding torch plus a gripper to hold tubes on each arm"
+            },
+            {
+              "id": "transport",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "In: belt conveyor from ST1 (left). Out: overhead hook conveyor to ST3 (right)"
+            },
+            {
+              "id": "controls",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card shows state, step and frame count per robot"
+            },
+            {
+              "id": "space",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "About 9 m wide × 4.5 m deep with three robot cells, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "8 bikes/h per robot (450 s each), 24 bikes/h together"
+            },
+            {
+              "id": "outcomes",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Every frame takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "frame-welding",
+              "source": "assumed",
+              "value": "Output per hour, utilisation of each robot, frame count"
+            },
+            {
+              "id": "mustShow",
+              "station": "frame-welding",
+              "source": "user",
+              "value": "Blue-white light and sparks while welding; finished frame silver and hung on a hook"
+            },
+            {
+              "id": "variation",
+              "station": "frame-welding",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift, 0% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "painting",
+              "source": "user",
+              "value": "Painting: one booth sprays the frame and fork glossy red while they hang from the hook"
+            },
+            {
+              "id": "parts",
+              "station": "painting",
+              "source": "user",
+              "value": "One bare silver frame and fork in, painted glossy red out; red paint is the material"
+            },
+            {
+              "id": "supply",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Paint supply from a tank beside the booth, always available"
+            },
+            {
+              "id": "operations",
+              "station": "painting",
+              "source": "user",
+              "value": "Frame arrives hanging, enters booth, spray frame and fork glossy red (shown as the colour changing from silver to red), release on the hook"
+            },
+            {
+              "id": "handling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "One dedicated spray booth written for the station, with a moving spray head"
+            },
+            {
+              "id": "tooling",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Spray nozzle"
+            },
+            {
+              "id": "transport",
+              "station": "painting",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left and out to the right; frame stays on the hook"
+            },
+            {
+              "id": "controls",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card with state, step and counters"
+            },
+            {
+              "id": "space",
+              "station": "painting",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 4.0 m deep, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "painting",
+              "source": "user",
+              "value": "20 bikes/h, 180 s per frame (line bottleneck)"
+            },
+            {
+              "id": "outcomes",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Every frame takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "painting",
+              "source": "assumed",
+              "value": "Frame and fork end fully glossy bright red while hanging"
+            },
+            {
+              "id": "variation",
+              "station": "painting",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift (e.g. booth clean), 0% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Parts assembly: four identical workbenches add wheels, handlebars, seat, pedals, chain and brakes to the painted frame"
+            },
+            {
+              "id": "parts",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Per bike: 1 painted frame and fork, 2 wheels (20 in, black tires and rims), 1 handlebar with red grips, 1 seat, 2 pedals, 1 silver chain, brakes (assumed 2)"
+            },
+            {
+              "id": "supply",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Parts in racks and bins beside each bench"
+            },
+            {
+              "id": "operations",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Lower the painted frame from the hook onto the bench stand, fit wheels, handlebars, seat, pedals, chain and brakes, hang the complete bike back on a hook"
+            },
+            {
+              "id": "handling",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Four identical benches, each served by one six-axis arm (assumed, since no people are built)"
+            },
+            {
+              "id": "tooling",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Parallel gripper and screwdriver on each arm"
+            },
+            {
+              "id": "transport",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left and out to the right; frame lowered onto the stand and bike hung back"
+            },
+            {
+              "id": "controls",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light, station sign; side card shows state, step and count per bench"
+            },
+            {
+              "id": "space",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "About 10 m wide × 4.5 m deep with four benches, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "parts-assembly",
+              "source": "user",
+              "value": "6 bikes/h per bench (600 s each), 24 bikes/h together"
+            },
+            {
+              "id": "outcomes",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Every bike takes the same path"
+            },
+            {
+              "id": "kpis",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "Output per hour, utilisation of each bench, count"
+            },
+            {
+              "id": "mustShow",
+              "station": "parts-assembly",
+              "source": "assumed",
+              "value": "All parts fitted in the right colours; complete bike hangs on the hook"
+            },
+            {
+              "id": "variation",
+              "station": "parts-assembly",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift, 0% scrap"
+            },
+            {
+              "id": "purpose",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Brake testing: one test stand spins the wheels, applies the brakes and shows a green light"
+            },
+            {
+              "id": "parts",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "One complete bike in and out; nothing added"
+            },
+            {
+              "id": "supply",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "No parts needed"
+            },
+            {
+              "id": "operations",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Lower the bike from the hook onto the stand, spin the wheels, apply the brakes, show green light, release the bike (a worker rolls it to storage)"
+            },
+            {
+              "id": "handling",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "One dedicated test stand written for the station, with a hoist to lower and lift the bike"
+            },
+            {
+              "id": "tooling",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Wheel-spinning rollers, brake actuator, green status light"
+            },
+            {
+              "id": "transport",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Overhead hook conveyor in from the left; worker rolls the bike out on its wheels to storage"
+            },
+            {
+              "id": "controls",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m, stack light with green light, station sign; side card with state, step and tested count"
+            },
+            {
+              "id": "space",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "About 4.7 m wide × 3.5 m deep, walkway at the front, fence at the back"
+            },
+            {
+              "id": "cycleTime",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "30 bikes/h, 120 s per bike"
+            },
+            {
+              "id": "outcomes",
+              "station": "brake-testing",
+              "source": "user",
+              "value": "Every bike passes"
+            },
+            {
+              "id": "kpis",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Output per hour, utilisation, tested count, first-pass yield 100%"
+            },
+            {
+              "id": "mustShow",
+              "station": "brake-testing",
+              "source": "assumed",
+              "value": "Wheels visibly spin, brakes applied, green light on"
+            },
+            {
+              "id": "variation",
+              "station": "brake-testing",
+              "source": "accepted",
+              "value": "2-minute stop about every 4 hours, planned cleaning or tool change once a shift, 0% scrap"
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Storage after testing: a worker rolls each bike on its own wheels to one storage area with floor racks holding the wheels in neat rows, 160 bikes, none leave during the shift. Assumed to be outside the five stations (a marked operator position and rack area).",
+            "Raw material is always available; the factory starts empty.",
+            "Painting at 20 bikes/h is the bottleneck; welding and assembly are 24/h, cutting 40/h, testing 30/h.",
+            "The builder has no people, so the worker is a marked position at most."
+          ]
+        }
+      },
+      "costUsd": 0.0836,
+      "ms": 24527
+    }
+  ]
+}

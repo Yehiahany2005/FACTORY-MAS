@@ -12,10 +12,13 @@ analyst can't read. Times are the SimPy clock (env.now), rounded to the microsec
     rec.block(station, unit, belt)        done, but the next belt has no room (blocked)
     rec.leave(station, unit, belt)        the unit goes onto the belt to the next station
     rec.reject(station, unit, reason)     the unit leaves the line at this station (scrap)
+    rec.pack(station, unit, into)         the unit becomes part of another one there (a car in a
+                                          carton): `into` goes on for both, and counts for both
     rec.exit(station, unit)               the unit leaves the line finished, after the last station
     rec.down(station, name, resource)     a breakdown starts
     rec.up(station, name, resource)       ...and is repaired
-    rec.done                              a SimPy event: every unit of the run has left the line
+    rec.done                              a SimPy event: every unit of the run has left the line, or
+                                          only packs that can't be filled any more are left in it
                                           (never in shift mode: a shift ends by the clock)
 
 In shift mode the log's header also carries `shift` (the measured shift and its breaks).
@@ -26,18 +29,20 @@ from .params import PHASES, canonical, sha256
 
 FORMAT = 'twinlog'
 FORMAT_VERSION = 1
-KINDS = ('release', 'wait', 'arrive', 'start', 'finish', 'block', 'leave', 'reject', 'exit', 'down', 'up')
+KINDS = ('release', 'wait', 'arrive', 'start', 'finish', 'block', 'leave', 'pack', 'reject', 'exit', 'down', 'up')
 
 
 class Unit:
     """One product moving through the line: its serial (1, 2, 3... as in the 3D line) and what
-    stations note about it (data['reject'] is decided when a station takes it)."""
+    stations note about it (data['reject'] is decided when a station takes it). `size`: how many
+    released units it stands for, more than 1 once others were packed into it."""
 
-    __slots__ = ('serial', 'data')
+    __slots__ = ('serial', 'data', 'size')
 
     def __init__(self, serial):
         self.serial = int(serial)
         self.data = {}
+        self.size = 1
 
     def __repr__(self):
         return f'Unit({self.serial})'
@@ -61,6 +66,7 @@ class Recorder:
         self.exited = 0
         self.rejected = 0
         self.done = env.event()
+        self.open_packs = OpenPacks(params.stations)
 
     # ---- checks --------------------------------------------------------------------------------
 
@@ -86,7 +92,7 @@ class Recorder:
     def _left(self):
         if self.params.shift:
             return
-        if self.exited + self.rejected >= self.params.run_size and not self.done.triggered:
+        if self.exited + self.rejected + self.open_packs.units >= self.params.run_size and not self.done.triggered:
             self.done.succeed()
 
     # ---- events --------------------------------------------------------------------------------
@@ -102,6 +108,8 @@ class Recorder:
         if source != 'source':
             self._belt(source)
         self._add('arrive', station=self._station(station), unit=self._unit(unit), source=source)
+        if self.open_packs.take(station, getattr(unit, 'size', 1)):
+            self._left()
 
     def start(self, station, unit, phase):
         if phase not in PHASES:
@@ -119,13 +127,17 @@ class Recorder:
     def leave(self, station, unit, belt):
         self._add('leave', station=self._station(station), unit=self._unit(unit), belt=self._belt(belt))
 
+    def pack(self, station, unit, into):
+        self._add('pack', station=self._station(station), unit=self._unit(unit), into=self._unit(into))
+        into.size += unit.size
+
     def reject(self, station, unit, reason='scrap'):
-        self.rejected += 1
+        self.rejected += getattr(unit, 'size', 1)
         self._add('reject', station=self._station(station), unit=self._unit(unit), reason=str(reason))
         self._left()
 
     def exit(self, station, unit):
-        self.exited += 1
+        self.exited += getattr(unit, 'size', 1)
         self._add('exit', station=self._station(station), unit=self._unit(unit))
         self._left()
 
@@ -167,14 +179,78 @@ class Recorder:
         return sha256(canonical(self.events))
 
 
+def machines_of(station):
+    """The machines a station has side by side: the capacity of the resource its first phase holds."""
+    phases = [station['phases'][name] for name in PHASES if name in station.get('phases', {})]
+    return max(1, int(station['resources'][phases[0]['resource']]['capacity'])) if phases else 1
+
+
+def machine_waits(waits, held, machines):
+    """When the machines of a station had nothing to take, one interval for each idle machine: `waits` are
+    the station's (start, stop) waits, `held` those of the units on its machines. With one machine, the
+    waits themselves."""
+    if machines <= 1:
+        return waits
+    idle = []
+    for start, stop in waits:
+        points = sorted({start, stop} | {t for span in held for t in span if start < t < stop})
+        for a, b in zip(points, points[1:]):
+            taken = sum(1 for begin, end in held if begin <= a and end >= b)
+            idle += [[a, b]] * max(0, machines - taken)
+    return idle
+
+
 def _station_entry(station):
     """A station in the log's header: what the 3D player needs to find it and read its steps."""
     entry = {'id': station['id'], 'code': station.get('code'), 'name': station.get('name')}
     if station.get('label'):
         entry['label'] = station['label']
+    if station.get('packs', 1) > 1:
+        entry['packs'] = int(station['packs'])
+    if machines_of(station) > 1:
+        entry['machines'] = machines_of(station)
     if station.get('stateToPhase'):
         entry['stateToPhase'] = dict(station['stateToPhase'])
     return entry
+
+
+class Packs:
+    """How many released units each unit in a log stands for, followed event by event."""
+
+    def __init__(self):
+        self.of = {}
+
+    def feed(self, event):
+        """Reads one event; gives the number of released units its unit stands for."""
+        unit = event.get('unit')
+        if event['kind'] == 'pack':
+            self.of[event['into']] = self.members(event['into']) + self.of.pop(unit, [unit])
+        return len(self.of.get(unit, (unit,)))
+
+    def members(self, unit):
+        return self.of.get(unit, [unit])
+
+
+class OpenPacks:
+    """The released units standing in packs that are not full yet. After scrap the last units of a run
+    may be too few to fill a carton or a pallet: once these are all that is left in the line, nothing
+    more can happen, and the run is over."""
+
+    def __init__(self, stations):
+        self.packs = {station['id']: station.get('packs', 1) for station in stations if station.get('packs', 1) > 1}
+        self.taken = {station: [0, 0] for station in self.packs}  # units taken, released units in them
+
+    def take(self, station, size):
+        """A station takes a unit; True when that station packs."""
+        if station not in self.packs:
+            return False
+        count, units = self.taken[station]
+        self.taken[station] = [0, 0] if count + 1 == self.packs[station] else [count + 1, units + size]
+        return True
+
+    @property
+    def units(self):
+        return sum(units for _, units in self.taken.values())
 
 
 def write_log(log, path):

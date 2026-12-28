@@ -8,10 +8,11 @@ import { describe, expect, it } from 'vitest';
 import { stationBrief } from '../clarifier/brief.mjs';
 import { Conversation } from '../clarifier/conversation.mjs';
 import { existingStations } from '../spec-writer/prompt.mjs';
-import st2Loop from '../mock/review/st2-loop.json';
-import pizzaClarifier from '../mock/clarifier/pizza-topping.json';
+import st2Loop from './test-data/recordings/review/st2-loop.json';
+import pizzaClarifier from './test-data/recordings/clarifier/pizza-topping.json';
 import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, validateCrew } from './crew.mjs';
-import { MockSpecWriter, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls } from './mock.mjs';
+import recordings from './test-data/recordings/manifest.json';
+import { MockSpecWriter, addRecordings, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls, offeredSets, onOfferedSets } from './mock.mjs';
 import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
 import { LineBuild, lineSteps, reviewSettings, simSettings } from './line-build.mjs';
 import { modelAndValidate } from '../sim/modeller.mjs';
@@ -19,15 +20,18 @@ import { loadLine } from '../sim/params.mjs';
 import { hasLocalPython } from '../sim/python.mjs';
 import { rerunTrial } from '../sim/trials.mjs';
 import { LineSpecWriter } from '../spec-writer/line-writer.mjs';
-import toyCarClarifier from '../mock/clarifier/toy-car-line.json';
+import toyCarClarifier from './test-data/recordings/clarifier/toy-car-line.json';
 import diningClarifier from '../mock/clarifier/dining-table-line.json';
-import toyCarSpecs from '../mock/spec-writer/toy-car-line.json';
+import toyCarSpecs from './test-data/recordings/spec-writer/toy-car-line.json';
 import { Pipeline, stageOf, summary, view } from './pipeline.mjs';
 import { readLoop, readLoopLine, readSummary, stampOf } from './records.mjs';
 import { spentByRole } from './spent.mjs';
 import { newBuild } from './store.mjs';
 import { REPO as REPO_ROOT } from './sandbox.mjs';
 import { describeTool, readLine } from './transcript.mjs';
+
+// Older recordings (a station of its own, a review loop, models with planted errors): the paths the saved runs don't take.
+addRecordings(recordings);
 
 describe('the crew (D17)', () => {
   it('starts on the balanced preset: Sonnet everywhere, Opus for the visual reviewer', () => {
@@ -57,7 +61,8 @@ describe('the crew (D17)', () => {
 
   it("gives each of the Clarifier's saved runs its opening description, for the Brief step on Mock", () => {
     const sets = mockSets().clarifier;
-    expect(sets.map((set) => set.id)).toEqual(['pizza-topping', 'car-paint-line', 'toy-car-line', 'dining-table-line']);
+    expect(sets.map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'pizza-topping', 'car-paint-line', 'toy-car-line']);
+    expect(sets.find((set) => set.id === 'dining-table-line').opening).toMatch(/wooden dining table/);
     expect(sets.find((set) => set.id === 'toy-car-line').opening).toMatch(/^I want a small line for wooden toy cars, with three stations/);
     expect(sets.find((set) => set.id === 'pizza-topping').opening).toMatch(/pizza topping station/);
     expect(sets.find((set) => set.id === 'car-paint-line').opening).toMatch(/paint/i);
@@ -86,7 +91,7 @@ describe('the crew (D17)', () => {
       expect(sim.find((role) => role.id === id)).toMatchObject({ provisional: true, default: 'sonnet', tested: { sonnet: { result: expect.stringMatching(/not benchmarked yet/) } } });
       for (const preset of PRESETS) expect(preset.models[id]).toBe('sonnet');
     }
-    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['toy-car-reference', 'toy-car-one-fix', 'toy-car-needs-attention', 'dining-table-line']);
+    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'toy-car-reference', 'toy-car-one-fix', 'toy-car-needs-attention']);
     expect(validateCrew({ roles: { simFixer: { runsOn: 'mock', mock: 'toy-car-one-fix' } } }, { mockSets: mockSets() }).problems).toEqual([]);
     expect(mockSets().analyst.map((set) => set.id)).toEqual(['toy-car-second-st3']);
     expect(validateCrew({ roles: { analyst: { runsOn: 'mock', mock: 'toy-car-second-st3' } } }, { mockSets: mockSets() }).problems).toEqual([]);
@@ -249,6 +254,28 @@ describe('the brief the spec writer gets', () => {
     expect(writer.approvable).toBe(true);
   });
 
+  it('offers the sports car line and the dining table line, and writes the 8 stations of the first through the real checks', async () => {
+    const sets = offeredSets();
+    for (const role of ['clarifier', 'specWriter', 'builder', 'simModeller', 'simFixer']) expect(sets[role].map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line']);
+    // No saved review of these lines, and nothing of another line in its place.
+    expect(sets.reviewer).toEqual([]);
+    // A choice of a run that is gone moves to the first; one that is there stays, and so does what runs live.
+    const older = defaultCrew();
+    older.roles.builder = { ...older.roles.builder, runsOn: 'mock', mock: 'pizza-topping' };
+    older.roles.specWriter = { ...older.roles.specWriter, runsOn: 'mock', mock: 'dining-table-line' };
+    expect(onOfferedSets(older).roles.builder).toMatchObject({ runsOn: 'mock', mock: 'miu-01-line' });
+    expect(onOfferedSets(older).roles.specWriter).toMatchObject({ runsOn: 'mock', mock: 'dining-table-line' });
+    expect(onOfferedSets(older).roles.clarifier.runsOn).toBe('subscription');
+
+    const brief = JSON.parse(readFileSync(path.join(REPO_ROOT, 'agent/mock/clarifier/miu-01-line.json'), 'utf8')).log.at(-1).turn.brief;
+    const mock = mockLineCalls({ setId: 'miu-01-line', delayMs: 0 });
+    const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [] });
+    await writer.write();
+    expect(writer.documents()).toHaveLength(9);
+    expect(writer.problems).toEqual([]);
+    expect(writer.approvable).toBe(true);
+  });
+
   it('shows a line as its documents, approvable only when every station is written', () => {
     const build = newBuild('Pizza line');
     build.clarifier.state = { brief: pizza };
@@ -348,22 +375,6 @@ describe('a line build', () => {
     expect(build.build.steps.at(-1).result).toMatchObject({ replayOf: 'toy-car-line', report: { passed: true, line: { completed: 18, rejected: 2, runSize: 20 } } });
   });
 
-  it('replays the car paint line (D52): ST3 and the line check, fixed after the run, pass on the real line', async () => {
-    const saved = (await import('../mock/spec-writer/car-paint-line.json')).default;
-    const build = newBuild('Car paint shop line');
-    build.spec = {
-      kind: 'line',
-      current: { ...saved.line, meta: { ...saved.line.meta, status: 'approved' } },
-      stations: saved.stations.map((station) => ({ id: station.id, code: station.code, current: { ...station.spec, meta: { ...station.spec.meta, status: 'approved' } } })),
-    };
-    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'sonnet', effort: null, mock: 'car-paint-line' });
-    expect(build.build.station).toBe('car-paint-line-sonnet-3');
-    await new LineBuild({ progress() {}, publish() {}, pushEvent() {}, ledger() {} }, build, { pace: 0 }).replay();
-    expect(build.build.steps.map((step) => step.status)).toEqual(['passed', 'passed', 'passed', 'passed', 'passed']);
-    expect(build.build.steps[3].result.fixedAfter).toMatch(/cc8be57/);
-    expect(build.build.status).toBe('passed');
-  }, 120_000);
-
   it('replays the wooden dining table line: every step passes on the real line', async () => {
     const saved = (await import('../mock/spec-writer/dining-table-line.json')).default;
     const build = newBuild('Wooden dining table line');
@@ -377,6 +388,23 @@ describe('a line build', () => {
     await new LineBuild({ progress() {}, publish() {}, pushEvent() {}, ledger() {} }, build, { pace: 0 }).replay();
     expect(build.build.steps.map((step) => step.status)).toEqual(['passed', 'passed', 'passed', 'passed', 'passed']);
     expect(build.build.status).toBe('passed');
+  }, 120_000);
+
+  it('replays the sports car line: 8 stations, every step passes on the real line', async () => {
+    const saved = JSON.parse(readFileSync(path.join(REPO_ROOT, 'agent/mock/spec-writer/miu-01-line.json'), 'utf8'));
+    const build = newBuild('MIU 01 toy car line');
+    build.spec = {
+      kind: 'line',
+      current: { ...saved.line, meta: { ...saved.line.meta, status: 'approved' } },
+      stations: saved.stations.map((station) => ({ id: station.id, code: station.code, current: { ...station.spec, meta: { ...station.spec.meta, status: 'approved' } } })),
+    };
+    build.build = LineBuild.start(build, { runsOn: 'mock', model: 'opus', effort: null, mock: 'miu-01-line' });
+    await new LineBuild({ progress() {}, publish() {}, pushEvent() {}, ledger() {} }, build, { pace: 0 }).replay();
+    expect(build.build.steps).toHaveLength(10);
+    expect(build.build.steps.every((step) => step.status === 'passed')).toBe(true);
+    expect(build.build).toMatchObject({ status: 'passed', line: 'miu-01-line-opus' });
+    // What was corrected by hand after the run says so: four stations and the line.
+    expect(build.build.steps.filter((step) => step.result.fixedAfter).map((step) => step.code)).toEqual(['ST2', 'ST5', 'ST6', 'ST8', 'Line']);
   }, 120_000);
 
   it('stops where the user stopped it, and marks the rest', async () => {
@@ -418,7 +446,7 @@ describe('a line build', () => {
     it('runs on the Sim modeller and fixer: both on Mock, or both on a model', () => {
       expect(simSettings(onMock('toy-car-one-fix'), onMock('toy-car-one-fix'))).toMatchObject({ on: true, runsOn: 'mock', mock: 'toy-car-one-fix' });
       expect(simSettings(live, live)).toMatchObject({ on: true, runsOn: 'subscription', modeller: 'sonnet', fixer: 'sonnet', mock: null });
-      expect(simSettings(live, onMock(null))).toMatchObject({ on: false, why: expect.stringMatching(/both be on Mock, or both on a model/) });
+      expect(simSettings(live, onMock(null))).toMatchObject({ on: false, why: expect.stringMatching(/both be on Saved Runs, or both on a model/) });
       expect(simSettings(null, null)).toMatchObject({ on: false, why: expect.stringMatching(/no Sim modeller/) });
     });
 
@@ -482,7 +510,7 @@ describe('a line build', () => {
           expect(sim.validation.conformance.every((row) => row.ok)).toBe(true);
           expect(sim.model).toContain('Station(env, rec, params, check');
           expect(readJson(path.join(folder, 'sim/validation.json')).ok).toBe(true);
-          expect(seen).toContain('Simulation: the 3D line runs once headless and records what it did.');
+          expect(seen).toContainEqual(expect.stringMatching(/^Simulation: the 3D line runs all \d+ units once without drawing and records what it did/));
           expect(ledger.map((entry) => entry.role)).toEqual(['builder', 'simModeller', 'simFixer']);
           expect(ledger[1]).toMatchObject({ model: 'mock:toy-car-one-fix', runsOn: 'mock', costUsd: 0 });
           // Mock writes nothing beside the line.
@@ -573,7 +601,7 @@ describe('a line build', () => {
       const lineFailed = ['passed', 'passed', 'passed', 'passed', 'failed'];
       expect(LineBuild.retryRefusal(ended(lineFailed), 'line')).toBeNull();
       expect(LineBuild.retryRefusal(ended(lineFailed), 'toy-car-line-axle')).toMatch(/only a failed or stopped step/);
-      expect(LineBuild.retryRefusal(ended(lineFailed, { runsOn: 'mock' }), 'line')).toMatch(/Mock/);
+      expect(LineBuild.retryRefusal(ended(lineFailed, { runsOn: 'mock' }), 'line')).toMatch(/saved run/);
       expect(LineBuild.retryRefusal(ended(lineFailed, { status: 'running' }), 'line')).toMatch(/still running/);
       expect(LineBuild.retryRefusal(ended(lineFailed), 'nope')).toMatch(/no step/);
       const productFailed = ['failed', 'skipped', 'skipped', 'skipped', 'skipped'];
@@ -717,9 +745,116 @@ describe('a line build', () => {
         }
       });
 
+      const freshLine = (dirs) => {
+        const build = newBuild('Wooden toy car line');
+        build.spec = approvedLine();
+        build.build = LineBuild.start(build, { runsOn: 'local', model: 'sonnet', effort: null, mock: null }, crew);
+        build.build.line = 'toy-car-test';
+        return { build, dirs };
+      };
+      const LIMIT = { why: 'The Claude limit is reached, it resets at 03:40.', limit: { resetsAt: 1798422000 } };
+
+      it('asks no agent after the Claude limit, keeps what is built, and goes on from there with one Try again', async () => {
+        const { build, dirs } = freshLine(temp(false));
+        try {
+          const [, st1, st2, st3, lineStep] = build.build.steps;
+          const calls = [];
+          const pipeline = reviewingPipeline(calls, []);
+          const normal = pipeline.runReviewLoop;
+          // The limit comes during ST1's review.
+          pipeline.runReviewLoop = async (_, __, record, slug) => { calls.push(`review ${slug}`); Object.assign(record, LIMIT); return 75; };
+          await standIn(pipeline, build, dirs, calls).live();
+          expect(calls).toEqual(['Product', 'ST1', `review ${st1.id}`]);
+          expect(st1).toMatchObject({ status: 'passed', review: { status: 'failed', why: expect.stringMatching(/03:40/) } });
+          expect([st2.status, st3.status, lineStep.status]).toEqual(['stopped', 'skipped', 'skipped']);
+          expect(st2.result.why).toMatch(/Try again/);
+          expect(build.build.status).toBe('failed');
+          // After the reset: one Try again builds the rest.
+          expect(LineBuild.retryRefusal(build, st2.key)).toBeNull();
+          pipeline.runReviewLoop = normal;
+          calls.length = 0;
+          LineBuild.retryStart(build, st2.key);
+          await standIn(pipeline, build, dirs, calls).retry();
+          expect(calls).toEqual(['ST2', `review ${st2.id}`, 'ST3', `review ${st3.id}`, 'verify', 'review toy-car-test']);
+          expect(build.build).toMatchObject({ status: 'passed', limit: null });
+        } finally {
+          rmSync(dirs.root, { recursive: true, force: true });
+        }
+      });
+
+      it('still checks a line whose stations are all built when the limit comes at the last review', async () => {
+        const { build, dirs } = freshLine(temp(false));
+        try {
+          const [, , , st3, lineStep] = build.build.steps;
+          const calls = [];
+          const pipeline = reviewingPipeline(calls, []);
+          const normal = pipeline.runReviewLoop;
+          pipeline.runReviewLoop = async (...args) => {
+            const [, , record, slug] = args;
+            if (slug !== st3.id) return normal(...args);
+            calls.push(`review ${slug}`);
+            Object.assign(record, LIMIT);
+            return 75;
+          };
+          await standIn(pipeline, build, dirs, calls).live();
+          expect(calls.slice(-2)).toEqual([`review ${st3.id}`, 'verify']);
+          expect(lineStep).toMatchObject({ status: 'passed', review: { status: 'failed', why: expect.stringMatching(/Review again/) } });
+          expect(build.build.status).toBe('passed');
+        } finally {
+          rmSync(dirs.root, { recursive: true, force: true });
+        }
+      });
+
+      it('goes on to the next station when a review fails, and says the real reason', async () => {
+        const { build, dirs } = freshLine(temp(false));
+        try {
+          const [, st1] = build.build.steps;
+          const calls = [];
+          const pipeline = reviewingPipeline(calls, []);
+          const normal = pipeline.runReviewLoop;
+          pipeline.runReviewLoop = async (...args) => {
+            if (args[3] !== st1.id) return normal(...args);
+            build.build.lines.push('take-shots.sh: line 42: GPU_NOTE?: unbound variable', 'Node.js v25.5.0');
+            return 1;
+          };
+          await standIn(pipeline, build, dirs, calls).live();
+          expect(st1.review).toMatchObject({ status: 'failed', why: expect.stringMatching(/GPU_NOTE/) });
+          expect(build.build.steps.slice(2).map((step) => step.review.status)).toEqual(['accepted', 'accepted', 'accepted']);
+        } finally {
+          rmSync(dirs.root, { recursive: true, force: true });
+        }
+      });
+
+      it('runs the Builder once more when it broke off, never at the Claude limit', async () => {
+        const { build, dirs } = freshLine(temp());
+        try {
+          const st1 = build.build.steps[1];
+          const calls = [];
+          const line = new LineBuild(reviewingPipeline(calls, []), build, dirs);
+          const problems = [{ kind: 'broken', why: 'The connection to Claude broke off.' }, null];
+          line.pilotOnce = async (step) => {
+            calls.push(existsSync(path.join(dirs.generated, 'toy-car-test/st1')) ? 'folder there' : 'folder free');
+            step.costUsd = 1;
+            return { summary: {}, runDir: null, code: 0, problem: problems.shift() ?? null };
+          };
+          await line.pilot(st1, [], 'ST1');
+          // The first try's folder went aside: run-pilot.sh refuses one that exists.
+          expect(calls).toEqual(['folder there', 'folder free']);
+          expect(st1).toMatchObject({ costUsd: 1, earlierCostUsd: 1 });
+          calls.length = 0;
+          problems.push({ kind: 'limit', why: 'The Claude limit is reached.', resetsAt: 1798422000 });
+          await line.pilot(st1, [], 'ST1');
+          expect(calls).toHaveLength(1);
+          expect(build.build.limit).toMatchObject({ resetsAt: 1798422000 });
+          expect(st1.result.why).toMatch(/limit is reached, it resets/);
+        } finally {
+          rmSync(dirs.root, { recursive: true, force: true });
+        }
+      });
+
       it('skips the reviews when the reviewer or the fixer is on Mock, or the build is a replay', async () => {
-        expect(reviewSettings({ runsOn: 'local' }, { ...crew.reviewer, runsOn: 'mock' }, crew.fixer)).toMatchObject({ on: false, why: expect.stringMatching(/on Mock/) });
-        expect(reviewSettings({ runsOn: 'mock' }, crew.reviewer, crew.fixer)).toMatchObject({ on: false, why: expect.stringMatching(/replays/) });
+        expect(reviewSettings({ runsOn: 'local' }, { ...crew.reviewer, runsOn: 'mock' }, crew.fixer)).toMatchObject({ on: false, why: expect.stringMatching(/on Saved Runs/) });
+        expect(reviewSettings({ runsOn: 'mock' }, crew.reviewer, crew.fixer)).toMatchObject({ on: false, why: expect.stringMatching(/no review is saved/) });
         expect(reviewSettings({ runsOn: 'local' }, crew.reviewer, crew.fixer).on).toBe(true);
         const dirs = temp(false);
         try {
@@ -749,7 +884,7 @@ describe('a line build', () => {
           expect(LineBuild.reviewRefusal(build, st2.key, on)).toBeNull();
           expect(LineBuild.reviewRefusal(build, st1.key, on)).toMatch(/accepted/);
           expect(LineBuild.reviewRefusal(build, product.key, on)).toMatch(/every station/);
-          expect(LineBuild.reviewRefusal(build, st2.key, reviewSettings(build.build, { ...crew.reviewer, runsOn: 'mock' }, crew.fixer))).toMatch(/on Mock/);
+          expect(LineBuild.reviewRefusal(build, st2.key, reviewSettings(build.build, { ...crew.reviewer, runsOn: 'mock' }, crew.fixer))).toMatch(/on Saved Runs/);
           LineBuild.retryStart(build, st2.key, { review: true, settings: on });
           const calls = [];
           const loops = [];

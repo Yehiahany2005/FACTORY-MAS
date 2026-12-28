@@ -13,13 +13,18 @@ in short:
 - OEE               good units × the bottleneck's ideal cycle ÷ planned time
                     = availability × performance × quality, where availability is the
                     bottleneck's (planned − down) ÷ planned and quality good ÷ (good + scrap)
+- two machines      a station with several machines side by side waits and is blocked by the machine:
+                    one of two booths waiting for a minute is half a minute of the station
+- packed units      everything is counted in released units: a carton of 4 cars is 4 units, and
+                    the cycle of the station that packs it is shared by the 4
 - losses            the bottleneck's planned time in units, split into breakdowns, starved,
                     blocked, speed (slower cycles, a unit unfinished at the end), and after the
                     bottleneck (scrap, units still on their way out); they add up exactly to the
                     good output
 - bottleneck share  the share of working time each station was the bottleneck: at every moment
                     the station whose current active period (working or broken down, without a
-                    pause) is the longest (the active-period method)
+                    pause) is the longest (the active-period method); a station with several machines
+                    is working, for this, while all of them are
 - money             contribution = good × margin − scrap × scrap cost; downtime cost = every
                     station's downtime hours × the cost per hour (the units breakdowns cost come
                     from comparing with a run without breakdowns: twinsim/experiment.py);
@@ -32,6 +37,7 @@ in short:
                     power is known (powerKw); else none, never a guess
 """
 from .params import PHASES
+from .recorder import Packs, machine_waits, machines_of
 
 EPS = 1e-9
 
@@ -69,13 +75,33 @@ def _merge(intervals, gap=1e-6):
     return merged
 
 
+def all_busy(spans, machines):
+    """When every machine of a station was working: with a booth free, the station limits nothing. With one
+    machine, the spans themselves."""
+    if machines <= 1:
+        return list(spans)
+    points = sorted([(a, 1) for a, _ in spans] + [(b, -1) for _, b in spans])
+    found, working, since = [], 0, None
+    for t, change in points:
+        working += change
+        if working >= machines and since is None:
+            since = t
+        elif working < machines and since is not None:
+            if t > since:
+                found.append((since, t))
+            since = None
+    return found
+
+
 def ideal_cycle(station):
-    """A station's ideal seconds per unit: its typical phases ÷ the capacity of its machine."""
+    """A station's ideal seconds per released unit: its typical phases ÷ the capacity of its machine,
+    ÷ the units in one it hands on when units are packed together (`unitsEach`)."""
     phases = [station['phases'][name] for name in PHASES if name in station.get('phases', {})]
     if not phases:
         return 0.0
     capacity = int(station['resources'][phases[0]['resource']]['capacity'])
-    return round(sum(float(phase['typical']) for phase in phases) / max(capacity, 1), 6)
+    seconds = sum(float(phase['typical']) for phase in phases) + float(station.get('prepareSeconds', 0) or 0)
+    return round(seconds / max(capacity, 1) / station.get('unitsEach', 1), 6)
 
 
 def _bottleneck_share(active, windows, end):
@@ -108,22 +134,25 @@ def unit_balance(log, start=None, end=None):
     place = {}  # unit -> the station, belt or supply it is at; a unit that left the line has none
     count = {'before': 0, 'started': 0, 'good': 0, 'scrapped': 0}
     counting = start is None
+    packs = Packs()
+    in_line = lambda: sum(len(packs.members(unit)) for unit in place)
     ends = {'release': 'started', 'exit': 'good', 'reject': 'scrapped'}
     for event in log['events']:
         kind, t, unit = event['kind'], event['t'], event.get('unit')
         if not counting and t >= start - EPS:
-            counting, count['before'] = True, len(place)
+            counting, count['before'] = True, in_line()
         if end is not None and t > end + EPS:
             break
+        size = packs.feed(event)
         if counting and kind in ends:
-            count[ends[kind]] += 1
+            count[ends[kind]] += size
         if kind in ('release', 'arrive', 'leave'):
             place[unit] = event.get('belt') or event['station']
-        elif kind in ('exit', 'reject'):
+        elif kind in ('exit', 'reject', 'pack'):
             place.pop(unit, None)
     if not counting:
-        count['before'] = len(place)
-    count['inLine'] = len(place)
+        count['before'] = in_line()
+    count['inLine'] = in_line()
     count['ok'] = count['before'] + count['started'] == count['good'] + count['scrapped'] + count['inLine']
     return count
 
@@ -149,13 +178,16 @@ def kpis(log, params):
     downs = {s: [] for s in ids}          # [start, stop, name]
     waits = {s: [] for s in ids}
     blocks = {s: [] for s in ids}
+    held = {s: {} for s in ids}           # unit -> [taken, gone]
     handed = {s: 0 for s in ids}          # units handed on or rejected inside the shift
     scrapped = {s: 0 for s in ids}
     open_phase, released, exits, wip_changes = {}, {}, [], []
+    packs = Packs()
 
     for event in log['events']:
         kind, t, s = event['kind'], event['t'], event.get('station')
         in_shift = start - EPS <= t <= end + EPS
+        size = packs.feed(event)
         if kind == 'release':
             released[event['unit']] = t
             wip_changes.append((t, 1))
@@ -175,23 +207,27 @@ def kpis(log, params):
         elif kind == 'arrive':
             if waits[s] and waits[s][-1][1] is None:
                 waits[s][-1][1] = t
+            held[s][event['unit']] = [t, None]
         elif kind == 'block':
-            blocks[s].append([t, None])
+            blocks[s].append([t, None, event['unit']])
         elif kind in ('leave', 'exit', 'reject'):
-            if kind == 'leave' and blocks[s] and blocks[s][-1][1] is None:
-                blocks[s][-1][1] = t
+            if event['unit'] in held[s]:
+                held[s][event['unit']][1] = t
+            for span in blocks[s][-machines_of(params.station(s)):]:
+                if kind == 'leave' and span[1] is None and span[2] == event['unit']:
+                    span[1] = t
             if in_shift:
-                handed[s] += 1
+                handed[s] += size
                 if kind == 'reject':
-                    scrapped[s] += 1
+                    scrapped[s] += size
             if kind == 'exit':
-                exits.append((t, event['unit']))
+                exits += [(t, unit) for unit in packs.members(event['unit'])]
             if kind != 'leave':
-                wip_changes.append((t, -1))
+                wip_changes.append((t, -size))
     # Whatever is still open at the shift's end ends there.
     for (s, _, _), begun in open_phase.items():
         phases[s].append((begun, end))
-    for table in (downs, waits, blocks):
+    for table in (downs, waits, blocks, {s: held[s].values() for s in ids}):
         for spans in table.values():
             for span in spans:
                 if span[1] is None:
@@ -205,8 +241,9 @@ def kpis(log, params):
     for s in ids:
         busy = _overlap(phases[s], windows)
         down = _overlap([(a, b) for a, b, _ in downs[s]], windows)
-        starved = _overlap(waits[s], windows)
-        blocked = _overlap(blocks[s], windows)
+        machines = machines_of(params.station(s))
+        starved = _overlap(machine_waits(waits[s], list(held[s].values()), machines), windows) / machines
+        blocked = _overlap([(a, b) for a, b, _ in blocks[s]], windows) / machines
         units, good_here = handed[s], handed[s] - scrapped[s]
         causes = {}
         for a, b, name in downs[s]:
@@ -228,7 +265,7 @@ def kpis(log, params):
             'down': _r(down),
             'starved': _r(starved),
             'blocked': _r(blocked),
-            'utilisation': _r(_ratio(busy, planned * _capacity(params.station(s)))),
+            'utilisation': _r(_ratio(busy, planned * machines)),
             'stops': sum(entry['stops'] for entry in causes.values()),
             'downtime': {name: {'seconds': _r(entry['seconds']), 'stops': entry['stops']} for name, entry in causes.items()},
             'availability': _r(availability),
@@ -271,7 +308,7 @@ def kpis(log, params):
     lead = sorted(t - released[unit] for t, unit in exits if start - EPS <= t <= end + EPS and unit in released)
     p95 = lead[min(len(lead) - 1, int(0.95 * len(lead)))] if lead else None
 
-    active = {s: _merge(phases[s] + [(a, c) for a, c, _ in downs[s]]) for s in ids}
+    active = {s: _merge(all_busy(phases[s], machines_of(params.station(s))) + [(a, c) for a, c, _ in downs[s]]) for s in ids}
     share = _bottleneck_share(active, windows, end)
 
     economics = params.economics
@@ -315,11 +352,6 @@ def kpis(log, params):
         'energy': {'kwh': _r(kwh), 'perGoodUnit': _r(_ratio(kwh, good)) if kwh is not None else None},
         'stations': per_station,
     }
-
-
-def _capacity(station):
-    phases = [station['phases'][name] for name in PHASES if name in station.get('phases', {})]
-    return max(1, int(station['resources'][phases[0]['resource']]['capacity'])) if phases else 1
 
 
 def _pct(value):

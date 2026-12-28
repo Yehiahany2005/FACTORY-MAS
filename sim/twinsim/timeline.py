@@ -20,7 +20,8 @@ the same definitions as kpis.py (sim/KPIS.md), so the last minute is the shift's
 """
 import math
 
-from .kpis import EPS, _capacity, ideal_cycle, kpis
+from .kpis import EPS, ideal_cycle, kpis
+from .recorder import Packs, machine_waits, machines_of
 
 FORMAT = 'twinsim-timeline'
 VERSION = 1
@@ -84,9 +85,12 @@ def shift_timeline(log, params, step=60):
     downs = {s: [] for s in ids}
     waits = {s: [] for s in ids}
     blocks = {s: [] for s in ids}
+    held = {s: {} for s in ids}
     open_phase, exits, rejects = {}, [], []
     handed = {s: [] for s in ids}         # when each station handed a unit on (or scrapped it), in the shift
+    packs = Packs()
     for event in log['events']:
+        size = packs.feed(event)
         kind, t, s = event['kind'], event['t'], event.get('station')
         if kind == 'start':
             open_phase[(s, event['unit'], event['phase'])] = t
@@ -104,22 +108,30 @@ def shift_timeline(log, params, step=60):
         elif kind == 'arrive':
             if waits[s] and waits[s][-1][1] is None:
                 waits[s][-1][1] = t
+            held[s][event['unit']] = [t, None]
         elif kind == 'block':
-            blocks[s].append([t, None])
+            blocks[s].append([t, None, event['unit']])
         elif kind == 'leave':
-            if blocks[s] and blocks[s][-1][1] is None:
-                blocks[s][-1][1] = t
+            for span in blocks[s][-machines_of(params.station(s)):]:
+                if span[1] is None and span[2] == event['unit']:
+                    span[1] = t
+        if kind in ('leave', 'exit', 'reject') and s in held and event['unit'] in held[s]:
+            held[s][event['unit']][1] = t
         if kind in ('exit', 'reject') and start - EPS <= t <= end + EPS:
-            (exits if kind == 'exit' else rejects).append((t, s, event['unit']))
+            (exits if kind == 'exit' else rejects).extend([(t, s, event['unit'])] * size)
         if kind in ('leave', 'exit', 'reject') and start - EPS <= t <= end + EPS and s in handed:
-            handed[s].append(t)
+            handed[s] += [t] * size
     for (s, _, _), begun in open_phase.items():
         phases[s].append((begun, end))
-    for table in (downs, waits, blocks):
+    for table in (downs, waits, blocks, {s: held[s].values() for s in ids}):
         for spans in table.values():
             for span in spans:
                 if span[1] is None:
                     span[1] = end
+    # By the machine, as kpis.py counts them: shares are of the time of all a station's machines.
+    machine_count = {s: machines_of(params.station(s)) for s in ids}
+    waits = {s: machine_waits(waits[s], list(held[s].values()), machine_count[s]) for s in ids}
+    blocks = {s: [(a, b) for a, b, _ in blocks[s]] for s in ids}
 
     def counts(times):
         bins = [0] * count
@@ -167,7 +179,7 @@ def shift_timeline(log, params, step=60):
         down = _cumulative(_spread(_clip([(a, b) for a, b, _ in downs[s]], windows), start, step, count))
         starved = _cumulative(_spread(_clip(waits[s], windows), start, step, count))
         blocked = _cumulative(_spread(_clip(blocks[s], windows), start, step, count))
-        machines = _capacity(params.station(s))
+        machines = machine_count[s]
         share = lambda x, p: _r(x / p) if p > EPS else None
         station_series[s] = {
             'units': units,
@@ -175,8 +187,8 @@ def shift_timeline(log, params, step=60):
             'oee': [share((u - x) * ideal[s], p) for u, x, p in zip(units, scraps, planned)],
             'utilisation': [share(b, p * machines) for b, p in zip(busy, planned)],
             'downMinutes': [_r(d / 60, 3) for d in down],
-            'starvedShare': [share(w, p) for w, p in zip(starved, planned)],
-            'blockedShare': [share(b, p) for b, p in zip(blocked, planned)],
+            'starvedShare': [share(w, p * machines) for w, p in zip(starved, planned)],
+            'blockedShare': [share(b, p * machines) for b, p in zip(blocked, planned)],
         }
 
     sizes = [min(step, end - (start + k * step)) for k in range(count)]
@@ -192,12 +204,13 @@ def shift_timeline(log, params, step=60):
             'blocked': _spread(_clip(blocks[s], windows), start, step, count),
             'break': breaks,
         }
-        lanes[s] = {state: [_r(min(1.0, value / size), 3) if size > 0 else 0 for value, size in zip(values, sizes)] for state, values in lane.items()}
+        shared = {'busy', 'starved', 'blocked'} if machine_count[s] > 1 else set()
+        lanes[s] = {state: [_r(min(1.0, value / size / (machine_count[s] if state in shared else 1)), 3) if size > 0 else 0 for value, size in zip(values, sizes)] for state, values in lane.items()}
 
     events = [{'kind': 'break', 'name': b.get('name', 'Break'), 'start': b['start'], 'end': b['end']} for b in shift.get('breaks', [])]
     for s in ids:
         events += [{'kind': 'down', 'station': s, 'name': name, 'start': _r(a, 3), 'end': _r(b, 3)} for a, b, name in downs[s] if b > start and a < end]
-    events += [{'kind': 'scrap', 'station': s, 't': _r(t, 3), 'unit': unit} for t, s, unit in rejects]
+    events += [{'kind': 'scrap', 'station': s, 't': _r(t, 3), 'unit': unit} for t, s, unit in dict.fromkeys(rejects)]
     if target:
         reached = next((t for i, (t, _, _) in enumerate(sorted(exits)) if i + 1 >= target), None)
         if reached is not None:

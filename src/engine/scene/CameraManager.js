@@ -32,7 +32,7 @@ export class CameraManager {
     this.camera.updateProjectionMatrix();
     controls.target.copy(center);
     controls.maxDistance = distance * 8;
-    controls.minDistance = Math.max(distance * 0.08, this.camera.near * 2);
+    controls.minDistance = Math.min(distance * 0.08, 0.1); // how near a zoom gets: CameraNavigation.js
     controls.update();
     return { bounds, size, center };
   }

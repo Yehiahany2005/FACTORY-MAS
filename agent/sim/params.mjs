@@ -90,12 +90,15 @@ export const DEFAULT_RATES = Object.freeze({ currency: 'EUR', marginPerUnit: 5, 
 /** The default target: world-class OEE (85 %) of what the bottleneck could make in the planned time. */
 export const TARGET_SHARE = 0.85;
 
-/** A station's ideal seconds per unit: its typical phases ÷ the capacity of its machine (sim/KPIS.md). */
+/**
+ * A station's ideal seconds per released unit: its typical phases ÷ the capacity of its machine, and
+ * ÷ the units in one it hands on when units are packed together (sim/KPIS.md).
+ */
 export function idealCycle(station) {
   const phases = PHASES.map((phase) => station.phases[phase]).filter(Boolean);
   if (!phases.length) return 0;
   const capacity = station.resources[phases[0].resource]?.capacity ?? 1;
-  return round(phases.reduce((sum, phase) => sum + phase.typical, 0) / Math.max(1, capacity));
+  return round((phases.reduce((sum, phase) => sum + phase.typical, 0) + (station.prepareSeconds ?? 0)) / Math.max(1, capacity) / (station.unitsEach ?? 1));
 }
 
 /** Planned production seconds of a shift: its length without its breaks. */
@@ -168,8 +171,23 @@ export function withDocuments(params, said) {
   return { ...params, operations: operationsFor(params.stations, said), economics: economicsFor(params.stations, said) };
 }
 
+/**
+ * A station that packs several units into one: its document's intake holds what it gets ready first
+ * (a carton), the wait for the units, then the rest. The model works the wait out by itself, so only
+ * the first and the last are its times: { intake, prepareSeconds }.
+ */
+export function packing(spec, intake) {
+  const steps = (spec.process?.steps ?? []).filter((step) => step.phase === 'intake' && !step.standAloneOnly);
+  const at = steps.findIndex((step) => step.action === 'wait');
+  if (at < 0 || !intake) return { intake, prepareSeconds: 0 };
+  const prepareSeconds = round(steps.slice(0, at).reduce((sum, step) => sum + step.duration, 0));
+  const typical = round(Math.max(0, intake.typical - prepareSeconds - steps[at].duration));
+  const share = intake.typical > 0 ? typical / intake.typical : 0;
+  return { intake: { ...intake, min: round(intake.min * share), typical, max: round(intake.max * share) }, prepareSeconds };
+}
+
 /** One station of params.json, from its line.json entry and its approved spec. */
-function stationParams(entry, spec) {
+function stationParams(entry, spec, { packs = 1, unitsEach = 1 } = {}) {
   const simulation = spec?.simulation;
   if (!simulation) throw new Error(`${entry.id}: its spec has no simulation section`);
   const resources = Object.fromEntries(simulation.resources.map((resource) => [resource.id, { capacity: resource.capacity, equipment: resource.equipment }]));
@@ -178,6 +196,8 @@ function stationParams(entry, spec) {
     const found = simulation.phases.find((item) => item.phase === phase);
     if (found) phases[phase] = { resource: found.resource, distribution: found.distribution, min: found.min, typical: found.typical, max: found.max };
   });
+  const packed = packs > 1 ? packing(spec, phases.intake) : null;
+  if (packed?.intake) phases.intake = packed.intake;
   return {
     id: entry.id,
     code: entry.code,
@@ -190,6 +210,11 @@ function stationParams(entry, spec) {
     phases,
     breakdowns: simulation.breakdowns.map(({ resource, name, mtbf, mttr, planned, inBreak }) => ({ resource, name, mtbf, mttr, ...(planned === undefined ? {} : { planned }), ...(inBreak === undefined ? {} : { inBreak }) })),
     scrapRate: simulation.scrapRate ?? 0,
+    // Units packed together: how many it takes for each one it hands on, the released units in that
+    // one, and the time to get a carton or pallet ready before it takes the first.
+    ...(packs > 1 ? { packs } : {}),
+    ...(unitsEach > 1 ? { unitsEach } : {}),
+    ...(packed?.prepareSeconds ? { prepareSeconds: packed.prepareSeconds } : {}),
     ...(simulation.powerKw === undefined ? {} : { powerKw: simulation.powerKw }),
     stateToPhase: stateToPhase(spec),
   };
@@ -201,7 +226,12 @@ export function buildParams({ lineJson, lineSpec = null, stationSpecs }) {
   const { belt } = lineJson;
   const broken = linkProblems({ stations: lineJson.stations, links: lineJson.belts ?? [] });
   if (broken.length) throw new Error(`The stations of ${lineJson.line} are not joined into one line: ${broken.map(({ message }) => message).join('; ')}.`);
-  const stations = lineJson.stations.map((entry) => stationParams(entry, stationSpecs[entry.id]));
+  let unitsEach = 1;
+  const stations = lineJson.stations.map((entry) => {
+    const packs = lineSpec?.stations?.find((station) => station.id === entry.id)?.packs ?? 1;
+    unitsEach *= packs;
+    return stationParams(entry, stationSpecs[entry.id], { packs, unitsEach });
+  });
   const label = Object.fromEntries(stations.map((station) => [station.id, station.label]));
   const expected = Number(lineJson.expectedRunSeconds) || 0;
   return {
@@ -223,8 +253,9 @@ export function buildParams({ lineJson, lineSpec = null, stationSpecs }) {
       to: item.to,
       length: item.length,
       capacity: item.capacity,
-      travelSeconds: round(item.length / belt.speed, 4),
-      spacingSeconds: round(belt.pitch / belt.speed, 4),
+      travelSeconds: item.rideSeconds ?? round(item.length / belt.speed, 4),
+      spacingSeconds: item.spacingSeconds ?? round(belt.pitch / belt.speed, 4),
+      ...(item.kind ? { kind: item.kind } : {}),
       // The text the next station shows while it waits for this belt, as in the 3D line.
       waiting: `Waiting for ${label[item.from]}`,
     })),

@@ -50,6 +50,33 @@ describe('acceptance checks on a recording', () => {
     ), run)).toEqual(['pass', 'fail', 'pass', 'fail']);
   });
 
+  it('judge each machine by itself when a station has several side by side', () => {
+    // Two machines, 20 s each, the second 10 s behind the first: a unit comes out every 10 s.
+    const samples = [];
+    const at = (time, shift) => {
+      const done = Math.max(0, Math.floor((time - shift) / 20));
+      const inUnit = (((time - shift) % 20) + 20) % 20;
+      return { state: time >= shift && inUnit < 16 ? 'WORK' : 'OUTFEED', step: inUnit < 16 ? 'Painting' : 'Out', completed: done };
+    };
+    for (let time = 0; time <= 120; time += 1) {
+      const machines = [at(time, 0), at(time, 10)];
+      const status = { state: 'WORK', step: 'both', completed: machines[0].completed + machines[1].completed };
+      machines.forEach((machine, n) => Object.entries(machine).forEach(([key, value]) => { status[`machine${n + 1}_${key}`] = value; }));
+      samples.push({ time, status });
+    }
+    const run = { samples, report: { problems: [], triangles: 10, meshes: 2 } };
+    const judged = evaluateAcceptance(spec(
+      { kind: 'unitInterval', counter: 'completed', target: 10, tolerance: 0.05 },
+      { kind: 'stateTime', states: ['WORK'], counter: 'completed', target: 16, tolerance: 0.1 },
+      { kind: 'stepOrder', contains: ['Painting', 'Out'] },
+    ), run);
+    expect(judged.map(({ result }) => result)).toEqual(['pass', 'pass', 'pass']);
+    expect(judged[1].detail).toMatch(/^machine 1: .*; machine 2: /);
+    // A machine that never works fails, and is named.
+    samples.forEach(({ status }) => { status.machine2_state = 'OUTFEED'; });
+    expect(evaluateAcceptance(spec({ kind: 'stateTime', states: ['WORK'], counter: 'completed', target: 16, tolerance: 0.1 }), run)[0]).toMatchObject({ result: 'fail', detail: expect.stringMatching(/^machine 2: /) });
+  });
+
   it('check the order of steps within each unit', () => {
     const run = recording(pattern, 3);
     expect(results(spec(

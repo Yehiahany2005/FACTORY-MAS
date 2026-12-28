@@ -1,0 +1,15 @@
+{
+  "line": "bmx-bike-line-sonnet",
+  "answers": [
+    {
+      "role": "simModeller",
+      "modelFile": "src/station/generated/bmx-bike-line-sonnet/sim/model.py",
+      "notes": [
+        "The specs describe five stations in a straight line joined by belts/hook conveyors, so I used the plain flow-line wiring from the reference model.",
+        "ST2 and ST4 have multi-capacity resources (3 arms, 4 benches); I assumed `Station` handles this capacity from `params` by itself, so nothing extra is written.",
+        "The hook conveyors (belts 2–4) are modelled with the same `Belt` block, using their capacity, travel and spacing from params."
+      ],
+      "ms": 2000
+    }
+  ]
+}

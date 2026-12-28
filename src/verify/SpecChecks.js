@@ -18,10 +18,35 @@ import { StationRun, plainStatus } from './StationChecks.js';
  * it doesn't matter where the carrier is. Names are looked up once, at the first such moment.
  * A "unit" is the time between two increments of the criterion's counter (e.g. `completed`), so
  * per-unit checks only judge full units, never the start-up.
+ *
+ * A station with N machines side by side works on N units at once, so between two units leaving no
+ * single unit can be followed. Such a station also shows each machine's own status
+ * (`machine1_state`, `machine1_step`, `machine1_completed`…, handbook section 14.3): the interval is
+ * the station's, and the checks that follow one unit are judged for each machine on its own.
  */
 
 /** Units that must leave before per-unit checks can judge two full units. */
 const UNITS_NEEDED = 3;
+
+/** What each machine shows, as if it were a station: one list of samples a machine, or null for one machine. */
+export function machineSamples(samples) {
+  const count = machineCount(samples.at(-1)?.status);
+  if (count < 2) return null;
+  return Array.from({ length: count }, (_, n) => {
+    const prefix = `machine${n + 1}_`;
+    return samples.map(({ time, status }) => ({
+      time,
+      status: { ...status, ...Object.fromEntries(Object.entries(status).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), value])) },
+    }));
+  });
+}
+
+/** How many machines a status shows one by one (1 when it doesn't). */
+const machineCount = (status) => {
+  let count = 0;
+  while (status && `machine${count + 1}_state` in status) count += 1;
+  return Math.max(1, count);
+};
 
 export function runAcceptance(runtime, spec, { readStatus, step, maxSeconds } = {}) {
   const run = new StationRun(runtime, { readStatus, ...(step ? { step } : {}) });
@@ -40,7 +65,7 @@ export function runAcceptance(runtime, spec, { readStatus, step, maxSeconds } = 
   let previousState = samples[0].status.state;
   let increments = 0;
   let last = samples[0].status[counter];
-  while (run.time < limit - 1e-9 && (counter === null || increments < UNITS_NEEDED)) {
+  while (run.time < limit - 1e-9 && (counter === null || increments < UNITS_NEEDED * machineCount(samples.at(-1).status))) {
     run.advance(run.step);
     const status = plainStatus(readStatus());
     const time = Number(run.time.toFixed(4));
@@ -51,15 +76,17 @@ export function runAcceptance(runtime, spec, { readStatus, step, maxSeconds } = 
       if (counted) increments += 1;
       last = status[counter];
     }
-    if (!missingAtStart && !workStates.has(previousState) && workStates.has(status.state)) missingAtStart = missingNames(runtime.root, spec);
-    const workDone = workStates.has(previousState) && !workStates.has(status.state);
-    if (workDone || (counted && !measured)) {
+    // With several machines the first one is watched: the spec's work position is its own.
+    const state = status.machine1_state ?? status.state;
+    if (!missingAtStart && !workStates.has(previousState) && workStates.has(state)) missingAtStart = missingNames(runtime.root, spec);
+    const workDone = workStates.has(previousState) && !workStates.has(state);
+    if (workDone || (counted && !measured && !('machine1_state' in status))) {
       placements?.push({ time, parts: measurePlacement(runtime.root, spec, parts) });
       names ??= { time, missing: missingNames(runtime.root, spec).filter((id) => !missingAtStart || missingAtStart.includes(id)) };
       measured = true;
     }
     if (counted) measured = false;
-    previousState = status.state;
+    previousState = state;
   }
   names ??= { time: Number(run.time.toFixed(4)), missing: missingNames(runtime.root, spec) };
   return evaluateAcceptance(spec, { samples, report: run.report(), placements, names });
@@ -244,7 +271,19 @@ function judgePlacement(check, placements) {
   };
 }
 
-function judge(check, { samples, report, placements, names }, counter) {
+/** The checks that follow one unit from start to end. */
+const PER_UNIT = ['stateTime', 'stepOrder', 'statusReaches'];
+
+function judge(check, recording, counter) {
+  const machines = PER_UNIT.includes(check.kind) ? machineSamples(recording.samples) : null;
+  if (!machines) return judgeOne(check, recording, counter);
+  const results = machines.map((samples) => judgeOne(check, { ...recording, samples }, counter));
+  const failed = results.findIndex(({ result }) => result !== 'pass');
+  if (failed >= 0) return { ...results[failed], detail: `machine ${failed + 1}: ${results[failed].detail}` };
+  return { ...results[0], detail: results.map(({ detail }, n) => `machine ${n + 1}: ${detail}`).join('; ') };
+}
+
+function judgeOne(check, { samples, report, placements, names }, counter) {
   switch (check.kind) {
     case 'unitInterval': {
       const times = counterTimes(samples, check.counter);

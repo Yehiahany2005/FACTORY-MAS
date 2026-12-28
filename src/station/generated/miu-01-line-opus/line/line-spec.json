@@ -1,0 +1,262 @@
+{
+  "meta": {
+    "id": "miu-01-line",
+    "name": "MIU 01 toy car line",
+    "summary": "Gray car bodies are molded, painted, assembled, boxed, packed in cartons, stacked on pallets, wrapped and taken to storage.",
+    "status": "approved",
+    "revision": 2,
+    "units": {
+      "length": "m",
+      "time": "s"
+    }
+  },
+  "product": {
+    "id": "MiuCar",
+    "name": "MIU 01 toy sports car",
+    "description": "A low, wide red two-door toy coupe, 12×5×3.5 cm, with two white stripes and white MIU 01 lettering on the roof. It rides loose on the belt and leaves the line in a clear box, in a carton, on a wrapped pallet.",
+    "size": [
+      0.12,
+      0.05,
+      0.035
+    ],
+    "carrier": null,
+    "stages": [
+      {
+        "stage": "raw",
+        "description": "Raw plastic granulate, always available."
+      },
+      {
+        "stage": "body",
+        "description": "Plain matte gray body, no wheels, windows or writing."
+      },
+      {
+        "stage": "painted",
+        "description": "Glossy red body with two white stripes from hood to rear and white MIU 01 on the roof."
+      },
+      {
+        "stage": "assembled",
+        "description": "Finished car with wheels, tinted windows, lights and spoiler."
+      },
+      {
+        "stage": "boxed",
+        "description": "Car in a clear box (15×8×7 cm) with a thin black base."
+      },
+      {
+        "stage": "cartoned",
+        "description": "Sealed brown carton (17×18×16 cm) with 4 boxed cars, 2 wide by 2 high."
+      },
+      {
+        "stage": "palletized",
+        "description": "Wooden pallet with 16 cartons (64 cars) in one 4×4 layer, stretch-wrapped."
+      },
+      {
+        "stage": "moved",
+        "description": "The same wrapped pallet, carried to the storage area."
+      },
+      {
+        "stage": "stored",
+        "description": "Wrapped pallet standing in a marked storage place."
+      }
+    ],
+    "looks": [
+      "Car: glossy bright red, two white racing stripes, bold white capital letters MIU 01 on the roof, dark tinted windows, black tyres on silver five-spoke rims, white headlights, red taillights, small black rear spoiler.",
+      "Unpainted body: plain matte gray.",
+      "Box: fully transparent with a thin black base.",
+      "Carton: brown cardboard, large black MIU on its sides, light-brown tape.",
+      "Pallet: plain light wood, clear stretch film with the MIU letters visible through it."
+    ]
+  },
+  "stations": [
+    {
+      "id": "molding",
+      "code": "ST1",
+      "name": "Molding",
+      "does": "Molds a plain matte gray car body and sets it on the outfeed belt.",
+      "takes": "raw",
+      "gives": "body"
+    },
+    {
+      "id": "painting",
+      "code": "ST2",
+      "name": "Painting",
+      "does": "Paints the body red in one of two booths and adds the white stripes and the white MIU 01 roof writing.",
+      "takes": "body",
+      "gives": "painted"
+    },
+    {
+      "id": "assembly",
+      "code": "ST3",
+      "name": "Assembly",
+      "does": "Fits the wheels, windows, lights and spoiler to the painted body.",
+      "takes": "painted",
+      "gives": "assembled"
+    },
+    {
+      "id": "boxing",
+      "code": "ST4",
+      "name": "Boxing",
+      "does": "Puts each car into its own clear box on a black base.",
+      "takes": "assembled",
+      "gives": "boxed"
+    },
+    {
+      "id": "carton-packing",
+      "code": "ST5",
+      "name": "Carton packing",
+      "does": "Packs 4 boxed cars into a carton and seals it with tape.",
+      "takes": "boxed",
+      "gives": "cartoned",
+      "packs": 4
+    },
+    {
+      "id": "palletizing",
+      "code": "ST6",
+      "name": "Palletizing",
+      "does": "Stacks 16 cartons on a wooden pallet and stretch-wraps the load.",
+      "takes": "cartoned",
+      "gives": "palletized",
+      "packs": 16
+    },
+    {
+      "id": "pallet-transport",
+      "code": "ST7",
+      "name": "Pallet transport",
+      "does": "A worker takes each wrapped pallet to storage with a pallet jack.",
+      "takes": "palletized",
+      "gives": "moved"
+    },
+    {
+      "id": "storage",
+      "code": "ST8",
+      "name": "Storage area",
+      "does": "Keeps the finished pallets in 8 marked floor places.",
+      "takes": "moved",
+      "gives": "stored"
+    }
+  ],
+  "layout": {
+    "template": "straight",
+    "gap": 1,
+    "radius": 0.8,
+    "aisle": 1.2,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.22,
+    "speed": 0.2,
+    "pitch": 0.2
+  },
+  "buffers": [
+    {
+      "after": "molding",
+      "capacity": 5,
+      "gap": 1
+    },
+    {
+      "after": "painting",
+      "capacity": 5,
+      "gap": 1
+    },
+    {
+      "after": "assembly",
+      "capacity": 5,
+      "gap": 1
+    },
+    {
+      "after": "boxing",
+      "capacity": 8,
+      "gap": 1.6
+    },
+    {
+      "after": "carton-packing",
+      "capacity": 32,
+      "gap": 6.4
+    },
+    {
+      "after": "palletizing",
+      "gap": 2.4
+    },
+    {
+      "after": "pallet-transport",
+      "gap": 0.2
+    }
+  ],
+  "joins": [
+    {
+      "after": "palletizing",
+      "kind": "carried",
+      "height": 0.06,
+      "width": 1.5,
+      "speed": 0.2
+    },
+    {
+      "after": "pallet-transport",
+      "kind": "direct"
+    }
+  ],
+  "runSize": 320,
+  "production": {
+    "lengthHours": 8
+  },
+  "assumptions": [
+    {
+      "id": "stagesGuess",
+      "text": "The product goes through 9 stages, from raw material to a stored pallet. Pallet transport and storage each count as a stage of their own, although the pallet itself does not change.",
+      "refs": [
+        "/product/stages",
+        "/stations/6/gives",
+        "/stations/7/gives"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "beltSize",
+      "text": "One belt size serves cars, boxes and cartons: 0.22 m wide, 0.2 m per product, 0.9 m high, 0.2 m/s.",
+      "refs": [
+        "/belt/width",
+        "/belt/pitch",
+        "/belt/height",
+        "/belt/speed"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "bufferBelts",
+      "text": "The belt lengths are chosen to hold your buffers at 0.2 m per product: 5 cars on 1.0 m, 8 boxed cars on 1.6 m, 32 cartons on 6.4 m. No belt carries a pallet.",
+      "refs": [
+        "/buffers",
+        "/layout/gap"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "runGuess",
+      "text": "The run releases 320 bodies at the first station: exactly 5 full pallets of 64 cars (4 cars a carton, 16 cartons a pallet). It was 340, which left a pallet half full.",
+      "refs": [
+        "/runSize",
+        "/production/lengthHours"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "floorGuess",
+      "text": "No floor limit was set; the 8 stations stand in one straight row, about 45 m long.",
+      "refs": [
+        "/layout/floor",
+        "/layout/template"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "palletJoins",
+      "text": "A pallet is too big and stands too low for the belt. A low shuttle takes it from palletizing to the pallet transport, and the storage area's own jack fetches it from where the transport sets it down.",
+      "refs": [
+        "/joins"
+      ],
+      "confirmed": true
+    }
+  ],
+  "format": "twingen-line-spec",
+  "formatVersion": 1
+}

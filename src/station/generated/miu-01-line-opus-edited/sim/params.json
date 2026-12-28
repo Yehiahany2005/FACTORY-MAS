@@ -1,0 +1,633 @@
+{
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "miu-01-line-opus-edited",
+  "name": "MIU 01 toy car line",
+  "runSize": 320,
+  "horizon": 409900,
+  "options": {
+    "variability": true,
+    "breakdowns": true,
+    "scrap": true
+  },
+  "operations": {
+    "shift": {
+      "lengthHours": 8,
+      "breaks": [
+        {
+          "name": "Break",
+          "afterHours": 4,
+          "minutes": 30
+        }
+      ]
+    },
+    "shiftsPerWeek": 10,
+    "start": "empty",
+    "warmupHours": 1,
+    "target": {
+      "perShift": 286,
+      "assumed": true
+    },
+    "assumed": true,
+    "sources": {
+      "shift": "the line document"
+    }
+  },
+  "economics": {
+    "currency": "EUR",
+    "marginPerUnit": 5,
+    "scrapCostPerUnit": 2,
+    "downtimeCostPerHour": 200,
+    "investments": [
+      {
+        "id": "second-st3",
+        "name": "Second ST3 Assembly machine",
+        "price": 20000,
+        "set": {
+          "/stations/2/resources/cell/capacity": 2
+        }
+      }
+    ],
+    "assumed": true
+  },
+  "product": {
+    "id": "MiuCar",
+    "stages": [
+      "raw",
+      "body",
+      "painted",
+      "assembled",
+      "boxed",
+      "cartoned",
+      "palletized",
+      "moved",
+      "stored"
+    ]
+  },
+  "belt": {
+    "speed": 0.2,
+    "pitch": 0.2,
+    "width": 0.22,
+    "height": 0.9
+  },
+  "stations": [
+    {
+      "id": "molding",
+      "code": "ST1",
+      "name": "Molding",
+      "label": "ST1 Molding",
+      "takes": "raw",
+      "gives": "body",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "MoldingMachine",
+            "TakeOutRobot",
+            "OutfeedBelt"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 3,
+          "typical": 3,
+          "max": 3.3
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 27.9,
+          "typical": 27.9,
+          "max": 30.69
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 9.1,
+          "typical": 9.1,
+          "max": 10.01
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Unplanned machine stop",
+          "mtbf": 14400,
+          "mttr": 120
+        },
+        {
+          "resource": "cell",
+          "name": "Cleaning and nozzle change",
+          "mtbf": 28800,
+          "mttr": 600,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "CLOSING": "intake",
+        "MOLDING": "work",
+        "TAKE_OUT": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "painting",
+      "code": "ST2",
+      "name": "Painting",
+      "label": "ST2 Painting",
+      "takes": "body",
+      "gives": "painted",
+      "resources": {
+        "belts": {
+          "capacity": 2,
+          "equipment": [
+            "InfeedBelt",
+            "Diverter",
+            "Merger",
+            "OutfeedBelt"
+          ]
+        },
+        "booths": {
+          "capacity": 2,
+          "equipment": [
+            "PaintBooth1",
+            "PaintBooth2",
+            "PaintTanks1",
+            "PaintTanks2"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "belts",
+          "distribution": "triangular",
+          "min": 15.2,
+          "typical": 15.2,
+          "max": 16.7
+        },
+        "work": {
+          "resource": "booths",
+          "distribution": "triangular",
+          "min": 89.6,
+          "typical": 89.6,
+          "max": 98.6
+        },
+        "output": {
+          "resource": "belts",
+          "distribution": "triangular",
+          "min": 15.2,
+          "typical": 15.2,
+          "max": 16.7
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "booths",
+          "name": "Booth unplanned stop",
+          "mtbf": 14400,
+          "mttr": 120
+        },
+        {
+          "resource": "booths",
+          "name": "Booth cleaning and nozzle change",
+          "mtbf": 28800,
+          "mttr": 600,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0.02,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "PAINTING": "work",
+        "DRYING": "work",
+        "STRIPING": "work",
+        "PRINTING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "assembly",
+      "code": "ST3",
+      "name": "Assembly",
+      "label": "ST3 Assembly",
+      "takes": "painted",
+      "gives": "assembled",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "MainBelt",
+            "CarFixture",
+            "AssemblyRobot"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 6.9,
+          "typical": 6.9,
+          "max": 7.6
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 66.5,
+          "typical": 66.5,
+          "max": 73.2
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 6.6,
+          "typical": 6.6,
+          "max": 7.3
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Unplanned stop",
+          "mtbf": 14400,
+          "mttr": 120
+        }
+      ],
+      "scrapRate": 0.01,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "CHECKING": "work",
+        "ASSEMBLING": "work",
+        "PRESSING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "boxing",
+      "code": "ST4",
+      "name": "Boxing",
+      "label": "ST4 Boxing",
+      "takes": "assembled",
+      "gives": "boxed",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "BoxingBelt",
+            "BoxingRobot",
+            "BaseMagazine",
+            "CoverMagazine"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 6.3,
+          "typical": 6.3,
+          "max": 6.9
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 20.6,
+          "typical": 20.6,
+          "max": 22.7
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 9.1,
+          "typical": 9.1,
+          "max": 10
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Unplanned stop",
+          "mtbf": 14400,
+          "mttr": 120
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "BOXING": "work",
+        "CLOSING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "carton-packing",
+      "code": "ST5",
+      "name": "Carton packing",
+      "label": "ST5 Carton packing",
+      "takes": "boxed",
+      "gives": "cartoned",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "InfeedBelt",
+            "CartonErector",
+            "PackGantry",
+            "FlapFolder",
+            "CartonSealer",
+            "CartonBelt"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 6.3,
+          "typical": 6.3,
+          "max": 6.930901
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 37.9,
+          "typical": 37.9,
+          "max": 41.7
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 2.3,
+          "typical": 2.3,
+          "max": 2.5
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Unplanned stop",
+          "mtbf": 14400,
+          "mttr": 120
+        }
+      ],
+      "scrapRate": 0,
+      "packs": 4,
+      "unitsEach": 4,
+      "prepareSeconds": 20,
+      "stateToPhase": {
+        "ERECTING": "intake",
+        "WAITING_BOXES": "intake",
+        "INFEED": "intake",
+        "PACKING": "work",
+        "FOLDING": "work",
+        "SEALING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "palletizing",
+      "code": "ST6",
+      "name": "Palletizing",
+      "label": "ST6 Palletizing",
+      "takes": "cartoned",
+      "gives": "palletized",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "PalletArm",
+            "StretchWrapper",
+            "PalletConveyor"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 12,
+          "typical": 12,
+          "max": 13.199648
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 203.8,
+          "typical": 203.8,
+          "max": 224.2
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 14,
+          "typical": 14,
+          "max": 15.4
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Unplanned stop",
+          "mtbf": 14400,
+          "mttr": 120
+        }
+      ],
+      "scrapRate": 0,
+      "packs": 16,
+      "unitsEach": 64,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "PALLETIZING": "work",
+        "WRAPPING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "pallet-transport",
+      "code": "ST7",
+      "name": "Pallet transport",
+      "label": "ST7 Pallet transport",
+      "takes": "palletized",
+      "gives": "moved",
+      "resources": {
+        "worker": {
+          "capacity": 1,
+          "equipment": [
+            "PalletJack"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "worker",
+          "distribution": "triangular",
+          "min": 20,
+          "typical": 20,
+          "max": 22
+        },
+        "work": {
+          "resource": "worker",
+          "distribution": "triangular",
+          "min": 150,
+          "typical": 150,
+          "max": 165
+        },
+        "output": {
+          "resource": "worker",
+          "distribution": "triangular",
+          "min": 130,
+          "typical": 130,
+          "max": 143
+        }
+      },
+      "breakdowns": [],
+      "scrapRate": 0,
+      "unitsEach": 64,
+      "stateToPhase": {
+        "PICKUP": "intake",
+        "LOADED": "work",
+        "SET_DOWN": "output",
+        "EMPTY": "output"
+      }
+    },
+    {
+      "id": "storage",
+      "code": "ST8",
+      "name": "Storage area",
+      "label": "ST8 Storage area",
+      "takes": "moved",
+      "gives": "stored",
+      "resources": {
+        "storage": {
+          "capacity": 1,
+          "equipment": [
+            "StoragePlaces",
+            "PalletJack"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "storage",
+          "distribution": "fixed",
+          "min": 30,
+          "typical": 30,
+          "max": 30
+        },
+        "work": {
+          "resource": "storage",
+          "distribution": "fixed",
+          "min": 6,
+          "typical": 6,
+          "max": 6
+        },
+        "output": {
+          "resource": "storage",
+          "distribution": "fixed",
+          "min": 12,
+          "typical": 12,
+          "max": 12
+        }
+      },
+      "breakdowns": [],
+      "scrapRate": 0,
+      "unitsEach": 64,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "STORING": "work",
+        "OUTPUT": "output"
+      }
+    }
+  ],
+  "belts": [
+    {
+      "id": "belt-1",
+      "from": "molding",
+      "to": "painting",
+      "length": 1.6,
+      "capacity": 5,
+      "travelSeconds": 8,
+      "spacingSeconds": 1,
+      "waiting": "Waiting for ST1 Molding"
+    },
+    {
+      "id": "belt-2",
+      "from": "painting",
+      "to": "assembly",
+      "length": 2.6,
+      "capacity": 5,
+      "travelSeconds": 13,
+      "spacingSeconds": 1,
+      "waiting": "Waiting for ST2 Painting"
+    },
+    {
+      "id": "belt-3",
+      "from": "assembly",
+      "to": "boxing",
+      "length": 2.8,
+      "capacity": 5,
+      "travelSeconds": 14,
+      "spacingSeconds": 1,
+      "waiting": "Waiting for ST3 Assembly"
+    },
+    {
+      "id": "belt-4",
+      "from": "boxing",
+      "to": "carton-packing",
+      "length": 2.32,
+      "capacity": 8,
+      "travelSeconds": 11.6,
+      "spacingSeconds": 1,
+      "waiting": "Waiting for ST4 Boxing"
+    },
+    {
+      "id": "belt-5",
+      "from": "carton-packing",
+      "to": "palletizing",
+      "length": 7.8,
+      "capacity": 32,
+      "travelSeconds": 39,
+      "spacingSeconds": 1,
+      "waiting": "Waiting for ST5 Carton packing"
+    },
+    {
+      "id": "belt-6",
+      "from": "palletizing",
+      "to": "pallet-transport",
+      "length": 4.95,
+      "capacity": 1,
+      "travelSeconds": 49.5,
+      "spacingSeconds": 0,
+      "kind": "carried",
+      "waiting": "Waiting for ST6 Palletizing"
+    },
+    {
+      "id": "belt-7",
+      "from": "pallet-transport",
+      "to": "storage",
+      "length": 3.2,
+      "capacity": 1,
+      "travelSeconds": 0,
+      "spacingSeconds": 0,
+      "kind": "direct",
+      "waiting": "Waiting for ST7 Pallet transport"
+    }
+  ],
+  "sources": {
+    "lineJson": "src/station/generated/miu-01-line-opus-edited/line/line.json",
+    "stationSpecs": [
+      "src/station/generated/miu-01-line-opus-edited/line/stations/st1.json",
+      "src/station/generated/miu-01-line-opus-edited/line/stations/st2.json",
+      "src/station/generated/miu-01-line-opus-edited/line/stations/st3.json",
+      "src/station/generated/miu-01-line-opus-edited/line/stations/st4.json",
+      "src/station/generated/miu-01-line-opus-edited/line/stations/st5.json",
+      "src/station/generated/miu-01-line-opus-edited/line/stations/st6.json",
+      "src/station/generated/miu-01-line-opus-edited/line/stations/st7.json",
+      "src/station/generated/miu-01-line-opus-edited/line/stations/st8.json"
+    ]
+  }
+}

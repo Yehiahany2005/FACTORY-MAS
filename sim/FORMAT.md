@@ -80,7 +80,7 @@ Three JSON documents connect the simulation to the rest of Factory MAS:
 | `stations[].powerKw` | the user | power while the station works, for the energy KPIs; left out or null: not known |
 | `stations[].scrapRate` | `spec.simulation.scrapRate` | the share of units the station rejects |
 | `stations[].stateToPhase` | `spec.process.steps` (`stateToPhase()` in `params.mjs`) | which phase each of the 3D station's states belongs to: how the 3D side turns a state into a phase (the recorder's `start`/`finish`, the player's stretch). A state used in two phases is left out, so it is never guessed |
-| `belts[]` | `line.json` `belts` + `belt` | `capacity` units at once; `travelSeconds` = `length / belt.speed`; `spacingSeconds` = `belt.pitch / belt.speed`; `waiting` is the text the next station shows while starved |
+| `belts[]` | `line.json` `belts` + `belt` | what stands between two stations. `capacity` units at once; `travelSeconds` = `length / belt.speed`; `spacingSeconds` = `belt.pitch / belt.speed`; a join that isn't the line's belt has its `kind` (`src/spec/lineJoins.js`) and times of its own: `rollers` by their speed and pitch, `carried` one at a time with the way twice (the shuttle fetches it first), `direct` 0 s and one place; `waiting` is the text the next station shows while starved |
 | `sources` | | the files it was built from |
 
 **Where the numbers come from.** For the shift and the money, in this order:
@@ -103,6 +103,14 @@ as its own assumption shows as assumed, with the document's words.
 **Why `travelSeconds` is not `line.json`'s.** `line.json` times a belt with the kit's trapezoid
 (0.3 s ramp), but the 3D line's belt (`ProductionLine.advanceBelt`) moves products at a constant
 speed. The simulation follows what the 3D line actually does: 3.7 m at 0.1 m/s is 37 s, not 37.3 s.
+
+**Units packed together.** The line's document can say that a station packs N units into each one it
+hands on (`packs` in `line-spec.json`: 4 cars into a carton, 16 cartons onto a pallet). Three keys
+appear in params.json only for such a line: `packs`, `unitsEach` (the released units in one unit the
+station hands on: 4, then 64) and `prepareSeconds` (what the station gets ready before it takes the
+first one). Its intake phase is then the document's intake without the wait for the units, which the
+simulation works out by itself. **Everything is counted in released units** (cars): output, scrap,
+work in progress, targets and money.
 
 **What-ifs.** A scenario is params.json with some values changed, named by JSON pointer:
 `--set /belts/1/capacity=1`, `--set /stations/1/breakdowns/0/mtbf=60`. `Params.from_data(data,
@@ -143,7 +151,7 @@ same. A pointer must name something that exists.
 | `paramsHash` | SHA-256 of the params as run (keys sorted), so a log can be matched to its params |
 | `modelHash` | SHA-256 of `model.py` |
 | `shift` | only in shift mode: `start`, `end` (run seconds; a warm-up comes before `start`), `plannedSeconds`, `breaks[]` (`name`, `start`, `end`). The KPIs are measured over it (KPIS.md) |
-| `stations`, `belts` | the line, in order. Each station also carries `label` (what the 3D line shows, `ST1 Drill axle holes`) and `stateToPhase` (from params), so the 3D player needs nothing but the log |
+| `stations`, `belts` | the line, in order. Each station also carries `label` (what the 3D line shows, `ST1 Drill axle holes`) and `stateToPhase` (from params), so the 3D player needs nothing but the log. A station that packs also has `packs` |
 
 ### Events
 
@@ -155,6 +163,7 @@ are serials 1…runSize, in release order: the same numbers the 3D products carr
 | `release` | `station`, `unit` | the unit enters the line at the first station |
 | `wait` | `station`, `reason` | the station is free but has nothing to take (starved), until its next `arrive`. `reason` is the 3D text: `Waiting for ST1 Drill axle holes`, or `Run complete: every unit released` |
 | `arrive` | `station`, `unit`, `source` | the station takes the unit; `source` is `source` (the supply) or the belt's id |
+| `pack` | `station`, `unit`, `into` | the unit becomes part of `into` at this station (a car in a carton) and is not seen again; `into` goes on for both. The first unit a station takes for a pack stands for the pack |
 | `start` / `finish` | `station`, `unit`, `phase` | a phase (`intake`, `work`, `output`) begins / ends |
 | `block` | `station`, `unit`, `belt` | the unit is done but the belt has no room (blocked, HOLDING in 3D), until `leave` |
 | `leave` | `station`, `unit`, `belt` | the unit goes onto the belt to the next station |
@@ -180,7 +189,7 @@ summary and every number can be traced to events.
 
 | Field | Meaning |
 |---|---|
-| `finished` | every unit left the line (exited or rejected) before the horizon |
+| `finished` | every unit left the line (exited or rejected) before the horizon. Units standing in a carton or on a pallet that the units left could not fill end the run too: they stay in `inProcess` |
 | `makespan` | seconds until the last unit left (the last event, if not finished) |
 | `released`, `exited`, `rejected`, `inProcess` | units; `released = exited + rejected + inProcess` |
 | `throughputPerHour` | exited units per hour over the whole run (includes filling the empty line, so it is low for a short run) |

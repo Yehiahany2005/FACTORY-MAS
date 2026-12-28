@@ -1,0 +1,1542 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "miu-01-line-opus-st5",
+    "code": "ST5",
+    "name": "Carton packing",
+    "summary": "An erector builds a carton, an overhead gantry packs 4 boxed cars into it, 2 wide by 2 high, and a tape sealer closes it.",
+    "status": "approved",
+    "revision": 2,
+    "line": {
+      "id": "miu-01-line",
+      "name": "MIU 01 toy car line",
+      "order": 5
+    },
+    "color": "#8a6a45",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Line build copy: meta.id set to miu-01-line-opus-st5."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.15
+      ],
+      "size": [
+        4.7,
+        3.5
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.9,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -2.28,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where the infeed belt takes each boxed car from the line's belt. It carries the box to the ones already gathered there; the first of a carton later stops against the stop bar at x = −1.05. Boxed cars lie with their long side along the belt."
+        ]
+      },
+      "output": {
+        "at": [
+          2,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where the sealed carton stops on the outfeed end of the carton belt, ready for the belt towards ST6."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.3,
+          1.9
+        ]
+      },
+      {
+        "id": "BehindLine",
+        "name": "Equipment area behind the belt",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          -1.6,
+          -0.75
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along z = 0 at 0.9 m from the left edge to the right edge. Boxed cars arrive from the left; the carton is built at x = 0, folded at x = 1.0, taped at x = 1.6 and leaves at x = 2.0.",
+      "The carton erector stands behind the belt at x = 0 and pushes each carton forward onto the belt.",
+      "The control panel stands at the front left, the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "MiuCar",
+      "name": "MIU 01 toy sports car",
+      "description": "A low, wide red toy coupe, 12×5×3.5 cm. At this station it arrives in a clear box (15×8×7 cm) and leaves as 4 boxed cars in a sealed brown carton (17×18×16 cm). The object of this name is the carton unit being packed.",
+      "size": [
+        0.12,
+        0.05,
+        0.035
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "boxed",
+        "description": "Car in a clear box (15×8×7 cm) with a thin black base."
+      },
+      "leaves": {
+        "stage": "cartoned",
+        "description": "Sealed brown carton (17×18×16 cm) with 4 boxed cars, 2 wide by 2 high."
+      },
+      "frame": {
+        "description": "Carton space: origin at the bottom centre of the carton, standing on the belt. X along the belt, Y up, Z towards the operator. The carton never turns.",
+        "originAtWork": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "Carton",
+          "name": "Carton",
+          "partNumber": "MIU-C1",
+          "size": [
+            0.17,
+            0.16,
+            0.18
+          ],
+          "looks": "Brown corrugated cardboard, 2 mm walls, large black capital MIU printed on all four sides. The bottom flaps are folded and locked. The top flaps stand splayed outward until the folder closes them.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonErector",
+            "at": [
+              0,
+              0.9,
+              -1.04
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.08,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the erected carton. Its box runs from [-0.085, -0.08, -0.09] to [0.085, 0.08, 0.09].",
+            "In the magazine it is a flat folded sleeve (0.36 × 0.17); the erector opens it into the carton.",
+            "Top flaps: two long ones (along x) and two short ones (along z); splayed about 60° out until folded, then closed flat on top."
+          ]
+        },
+        {
+          "id": "BoxedCar_1",
+          "name": "Boxed car 1",
+          "partNumber": "MIU-B1",
+          "size": [
+            0.08,
+            0.07,
+            0.15
+          ],
+          "looks": "Fully transparent clear box with a 4 mm black base. The red MIU 01 car inside lies lengthwise.",
+          "handledHere": true,
+          "start": {
+            "place": "InfeedBelt",
+            "at": [
+              -1.05,
+              0.935,
+              0
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.042,
+              0.038,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.15,
+          "travelHeight": 0.28,
+          "details": [
+            "Origin: the centre of the box (0.08 wide, 0.07 high, 0.15 long). Its long side is the part's z axis, so on the belt (yaw 90) it lies along the belt; in the carton it lies across the carton's width.",
+            "The gripper closes across the 0.15 m length. The boxes wait on the belt 0.2 m apart (pitch) and are picked front first.",
+            "Placed first: lower layer, left (x −0.042)."
+          ]
+        },
+        {
+          "id": "BoxedCar_2",
+          "name": "Boxed car 2",
+          "partNumber": "MIU-B2",
+          "size": [
+            0.08,
+            0.07,
+            0.15
+          ],
+          "looks": "Fully transparent clear box with a 4 mm black base. The red MIU 01 car inside lies lengthwise.",
+          "handledHere": true,
+          "start": {
+            "place": "InfeedBelt",
+            "at": [
+              -1.25,
+              0.935,
+              0
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.042,
+              0.038,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.15,
+          "travelHeight": 0.28,
+          "details": [
+            "Same box as car 1, second in the queue (0.2 m behind it). Placed lower layer, right (x +0.042)."
+          ]
+        },
+        {
+          "id": "BoxedCar_3",
+          "name": "Boxed car 3",
+          "partNumber": "MIU-B3",
+          "size": [
+            0.08,
+            0.07,
+            0.15
+          ],
+          "looks": "Fully transparent clear box with a 4 mm black base. The red MIU 01 car inside lies lengthwise.",
+          "handledHere": true,
+          "start": {
+            "place": "InfeedBelt",
+            "at": [
+              -1.45,
+              0.935,
+              0
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.042,
+              0.108,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.15,
+          "travelHeight": 0.28,
+          "details": [
+            "Third in the queue. Placed upper layer, left, on top of box 1."
+          ]
+        },
+        {
+          "id": "BoxedCar_4",
+          "name": "Boxed car 4",
+          "partNumber": "MIU-B4",
+          "size": [
+            0.08,
+            0.07,
+            0.15
+          ],
+          "looks": "Fully transparent clear box with a 4 mm black base. The red MIU 01 car inside lies lengthwise.",
+          "handledHere": true,
+          "start": {
+            "place": "InfeedBelt",
+            "at": [
+              -1.65,
+              0.935,
+              0
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.042,
+              0.108,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.15,
+          "travelHeight": 0.28,
+          "details": [
+            "Last in the queue. Placed upper layer, right, on top of box 2."
+          ]
+        },
+        {
+          "id": "Tape",
+          "name": "Carton tape",
+          "partNumber": "MIU-T1",
+          "size": [
+            0.17,
+            0.003,
+            0.048
+          ],
+          "looks": "Light-brown packing tape, 48 mm wide, glossy.",
+          "handledHere": true,
+          "start": {
+            "place": "CartonSealer",
+            "at": [
+              1.6,
+              1.15,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.1615,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the strip, lying on the top of the carton along the seam where the top flaps meet, running along x. It is 0.17 long (the carton's length) and 3 mm thick.",
+            "It appears on the carton as the tape head passes over it; on the roll in the head it is not shown as a separate piece."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.15
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.6,
+          "maxZ": 1.9
+        },
+        "walkwayZ": 1.3
+      },
+      "details": [
+        "Epoxy slab with a yellow walkway line and a 2 m wire-mesh fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "InfeedBelt",
+      "name": "Boxed-car infeed belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        -1.65,
+        0
+      ],
+      "size": [
+        1.4,
+        1,
+        0.3
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.22,
+        "path": {
+          "from": [
+            -2.35,
+            0
+          ],
+          "to": [
+            -0.95,
+            0
+          ]
+        }
+      },
+      "details": [
+        "Flat belt 0.22 m wide, top at 0.9 m, from the left edge to x = −0.95. Boxed cars ride on it with their long side along the belt.",
+        "A black plastic stop bar, 0.01 m thick and 0.04 m high, lies across the belt at x = −0.96. The front box stops against it at x = −1.05.",
+        "Four box places 0.2 m apart (pitch) at x = −1.05, −1.25, −1.45, −1.65. The belt runs only while it indexes the next boxes forward."
+      ]
+    },
+    {
+      "id": "CartonBelt",
+      "name": "Carton belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        0.8,
+        0
+      ],
+      "size": [
+        3.1,
+        1,
+        0.3
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.22,
+        "path": {
+          "from": [
+            -0.75,
+            0
+          ],
+          "to": [
+            2.35,
+            0
+          ]
+        }
+      },
+      "details": [
+        "Flat belt 0.22 m wide, top at 0.9 m, from x = −0.75 to the right edge, where it joins the belt to ST6.",
+        "The side rail on the operator-far (rear) side is cut away between x = −0.15 and 0.15 so the carton can be pushed on from behind."
+      ]
+    },
+    {
+      "id": "CartonErector",
+      "name": "Carton erector",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -1
+      ],
+      "size": [
+        0.7,
+        1.3,
+        0.5
+      ],
+      "details": [
+        "Stands behind the belt, x −0.35…0.35, z −1.25…−0.75. All positions below are in the station frame.",
+        "Base plate: dark grey 0.7 × 0.03 × 0.5, centre [0, 0.015, −1.0]. On it a blue cabinet 0.64 × 0.72 × 0.44, centre [0, 0.39, −1.0] (its top is at 0.75).",
+        "Magazine: a stack of flat brown folded blanks 0.36 × 0.30 × 0.18, centre [0, 0.9, −1.04], standing on the cabinet top. Two steel guide plates 0.01 × 0.34 × 0.2 at x = ±0.19, centre y 0.92.",
+        "Pick arm: a grey bar 0.3 × 0.03 × 0.03 at [0, 1.12, −0.95] with a round pivot (radius 0.03, height 0.06) at its end at x = 0.16, and two small black vacuum cups (radius 0.02) at its other end, pulling the front blank.",
+        "Forming frame: four aluminium bars 0.02 × 0.02 around an opening 0.19 wide (x) and 0.2 high (y), centre [0, 0.98, −0.77], fixed on the cabinet front. The carton is opened and its bottom flaps are folded and locked here.",
+        "A pusher plate 0.15 × 0.15 × 0.005 pushes the carton forward (+z) along the transfer plate onto the belt.",
+        "Control box: black 0.2 × 0.15 × 0.1 on the cabinet front at [0.25, 0.55, −0.73] with a green lamp.",
+        "Sequence (20 s): arm takes a blank (3 s), carries it to the frame (2 s), opens it (3 s), folds and locks the bottom (6 s), pushes the carton onto the belt (6 s). The top flaps stay splayed out."
+      ]
+    },
+    {
+      "id": "CartonTransfer",
+      "name": "Carton transfer plate",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -0.43
+      ],
+      "size": [
+        0.24,
+        0.9,
+        0.64
+      ],
+      "details": [
+        "Stainless plate 0.22 × 0.02 × 0.64, top at 0.9, centre [0, 0.89, −0.43], from the erector front (z −0.75) to the belt edge (z −0.11).",
+        "Two low grey guide rails 0.01 × 0.03 × 0.64 at x = ±0.1 along the plate.",
+        "Four legs 0.04 × 0.86 × 0.04 at x = ±0.08, z = −0.65 and z = −0.2, on the floor."
+      ]
+    },
+    {
+      "id": "PackGantry",
+      "name": "Packing gantry",
+      "kind": "cartesianGantry",
+      "kit": "createCartesianGantry",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        -0.65,
+        0
+      ],
+      "size": [
+        2.84,
+        2.5,
+        1.5
+      ],
+      "options": {
+        "x": [
+          -1.7,
+          0.4
+        ],
+        "z": [
+          -0.4,
+          0.4
+        ],
+        "beamY": 2.3,
+        "maxGap": 0.2
+      },
+      "workspace": {
+        "x": [
+          -1.7,
+          0.4
+        ],
+        "y": [
+          0.85,
+          2.2
+        ],
+        "z": [
+          -0.4,
+          0.4
+        ]
+      },
+      "home": {
+        "x": -0.65,
+        "y": 1.75,
+        "z": 0,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "Gripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.16,
+          "details": [
+            "Closes across the box's 0.15 m length, so in the carton the fingers are along the carton's z. Open it is 0.184 m wide across the fingers."
+          ]
+        }
+      ],
+      "details": [
+        "Posts at x = −2.0 and 0.7, z = ±0.72. The tool reaches the four box places on the infeed belt (x −1.65…−1.05) and the carton at x = 0.",
+        "One gantry takes all four boxes, one at a time."
+      ]
+    },
+    {
+      "id": "FlapFolder",
+      "name": "Flap folder",
+      "kind": "custom",
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "size": [
+        0.4,
+        1.3,
+        0.6
+      ],
+      "details": [
+        "Straddles the carton belt at x = 1.0 (x 0.8…1.2, z −0.3…0.3). All positions in the station frame.",
+        "Foot plates: two grey 0.36 × 0.03 × 0.12 at [1.0, 0.015, ±0.27]. On each a column 0.06 × 1.2 × 0.06 at [1.0, 0.63, ±0.27].",
+        "Top beam: 0.1 × 0.06 × 0.6, centre [1.0, 1.26, 0], joining the columns.",
+        "End paddles: two small plates 0.02 × 0.05 × 0.12 at x = 1.0 ± 0.14, y 1.08, that move inward along x to x = ±0.07 and fold the short flaps down.",
+        "Side arms: two bars 0.18 × 0.02 × 0.05 pivoting at the columns, at y 1.1, swinging inward over the top to z = ±0.09 and folding the long flaps down.",
+        "Sequence (6 s): paddles in (2 s), side arms in (2.5 s), all open again (1.5 s)."
+      ]
+    },
+    {
+      "id": "CartonSealer",
+      "name": "Tape sealer",
+      "kind": "custom",
+      "position": [
+        1.6,
+        0,
+        0
+      ],
+      "size": [
+        0.6,
+        1.3,
+        0.6
+      ],
+      "details": [
+        "Straddles the carton belt at x = 1.6 (x 1.3…1.9, z −0.3…0.3). All positions in the station frame.",
+        "Foot plates: two dark 0.5 × 0.03 × 0.12 at [1.6, 0.015, ±0.27]. On each a column 0.08 × 0.67 × 0.06 at [1.6, 0.365, ±0.25].",
+        "Side housings: two blue boxes 0.5 × 0.5 × 0.1 at [1.6, 0.95, ±0.25] (y 0.7…1.2), each with a black pressing roller (radius 0.02, axis y) on the inner face.",
+        "Top beam: 0.5 × 0.05 × 0.6, centre [1.6, 1.25, 0], on the housings.",
+        "Tape head: a carriage under the beam that runs along x; it holds a light-brown tape roll (radius 0.06, length 0.05, axis z) at [1.6, 1.15, 0] and a small steel applicator roller (radius 0.015, length 0.06, axis z) that presses the tape on the carton top (carton top at 1.06).",
+        "Sequence (9 s): head moves down (1.5 s), runs along the seam (4 s) laying tape, cutter snips (1 s), head goes up and back (2.5 s)."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.15
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST5",
+        "title": "Carton packing",
+        "color": "#8a6a45"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.4,
+        0,
+        1.05
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        2.05,
+        0,
+        -0.9
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A carton is erected and pushed onto the belt while four boxed cars gather on the infeed. The gantry places the 4 boxes 2 wide × 2 high, the carton moves through the flap folder and the tape sealer, and leaves on the belt towards ST6.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.12,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Placing <part>', 'Releasing <part>' (3.2 s in all)."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.2,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "erect",
+        "phase": "intake",
+        "state": "ERECTING",
+        "name": "Erecting carton from magazine",
+        "action": "custom",
+        "duration": 20,
+        "equipment": [
+          "CartonErector",
+          "CartonTransfer"
+        ],
+        "status": {
+          "boxes": 0,
+          "sealed": 0,
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "The carton is opened, its bottom flaps locked, and it is pushed onto the belt at the work position."
+        ]
+      },
+      {
+        "id": "wait-boxes",
+        "phase": "intake",
+        "state": "WAITING_BOXES",
+        "name": "Waiting for 4 boxed cars",
+        "action": "wait",
+        "duration": 113.5,
+        "equipment": [
+          "InfeedBelt"
+        ],
+        "details": [
+          "Boxed cars arrive from ST4 one by one; this is the time the station waits for the fourth one, so a whole cycle is 180 s."
+        ]
+      },
+      {
+        "id": "index",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Infeed belt indexing boxed cars",
+        "action": "conveyorTravel",
+        "distance": 0.8,
+        "duration": 4.3,
+        "equipment": [
+          "InfeedBelt"
+        ],
+        "details": [
+          "The four boxes are brought forward to the four pick places against the stop bar."
+        ]
+      },
+      {
+        "id": "hold",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Carton settled at work position",
+        "action": "custom",
+        "duration": 2,
+        "equipment": [
+          "CartonBelt"
+        ]
+      },
+      {
+        "id": "pack-1",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Pack boxed car 1",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PackGantry",
+        "tool": "Gripper",
+        "part": "BoxedCar_1"
+      },
+      {
+        "id": "pack-2",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Pack boxed car 2",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PackGantry",
+        "tool": "Gripper",
+        "part": "BoxedCar_2"
+      },
+      {
+        "id": "pack-3",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Pack boxed car 3",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PackGantry",
+        "tool": "Gripper",
+        "part": "BoxedCar_3"
+      },
+      {
+        "id": "pack-4",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Pack boxed car 4",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PackGantry",
+        "tool": "Gripper",
+        "part": "BoxedCar_4"
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "PACKING",
+        "name": "Gantry returning home",
+        "action": "toolMove",
+        "duration": 1.5,
+        "robot": "PackGantry",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up first, then moves home."
+        ]
+      },
+      {
+        "id": "to-folder",
+        "phase": "work",
+        "state": "FOLDING",
+        "name": "Carton moving to flap folder",
+        "action": "conveyorTravel",
+        "distance": 1,
+        "duration": 5.3,
+        "equipment": [
+          "CartonBelt"
+        ]
+      },
+      {
+        "id": "fold",
+        "phase": "work",
+        "state": "FOLDING",
+        "name": "Folding carton flaps closed",
+        "action": "custom",
+        "duration": 6,
+        "equipment": [
+          "FlapFolder"
+        ]
+      },
+      {
+        "id": "to-sealer",
+        "phase": "work",
+        "state": "SEALING",
+        "name": "Carton moving into sealer",
+        "action": "conveyorTravel",
+        "distance": 0.6,
+        "duration": 3.3,
+        "equipment": [
+          "CartonBelt"
+        ]
+      },
+      {
+        "id": "tape",
+        "phase": "work",
+        "state": "SEALING",
+        "name": "Taping carton shut",
+        "action": "custom",
+        "duration": 9,
+        "equipment": [
+          "CartonSealer"
+        ],
+        "part": "Tape",
+        "status": {
+          "sealed": 1
+        }
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Carton released to outfeed belt",
+        "action": "conveyorTravel",
+        "distance": 0.4,
+        "duration": 2.3,
+        "equipment": [
+          "CartonBelt"
+        ]
+      }
+    ],
+    "details": [
+      "The boxes counter goes up as each box is released into the carton; the sealed counter goes to 1 when the tape is on.",
+      "While carrying a box, the gripper travels 0.28 m above the belt, so it clears the splayed carton flaps."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "ERECTING",
+        "meaning": "The erector is building a carton and pushing it onto the belt.",
+        "color": "#8a6a45"
+      },
+      {
+        "id": "WAITING_BOXES",
+        "meaning": "Waiting for the four boxed cars of this carton to arrive.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "The boxes are being indexed to their pick places.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "PACKING",
+        "meaning": "The gantry is placing boxed cars into the carton.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "FOLDING",
+        "meaning": "The carton moves to the folder and its flaps are folded closed.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "SEALING",
+        "meaning": "The carton is taped shut.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The sealed carton is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the belt towards ST6 is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Number of the carton being packed, or — when empty."
+      },
+      {
+        "key": "robot",
+        "name": "Gantry",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "boxes",
+        "name": "Boxes in carton",
+        "type": "count"
+      },
+      {
+        "key": "boxTotal",
+        "name": "Boxes per carton",
+        "type": "count",
+        "meaning": "Always 4."
+      },
+      {
+        "key": "sealed",
+        "name": "Carton sealed",
+        "type": "count",
+        "meaning": "1 once the tape is on, else 0."
+      },
+      {
+        "key": "completed",
+        "name": "Cartons completed",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST5 · CARTON PACKING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Gantry",
+          "show": "{robot}"
+        },
+        {
+          "label": "Gripper",
+          "show": "{gripper}"
+        },
+        {
+          "label": "Boxes in carton",
+          "show": "{boxes} / {boxTotal}"
+        },
+        {
+          "label": "Cartons done",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "boxes",
+        "total": "boxTotal",
+        "label": "Carton {boxes}/{boxTotal} boxes   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Gantry",
+        "show": "{robot}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Boxes in Carton",
+        "show": "{boxes} / {boxTotal}"
+      },
+      {
+        "label": "Carton Sealed",
+        "show": "{sealed}"
+      },
+      {
+        "label": "Cartons Done",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "Waiting for boxed cars or HOLDING",
+      "alarm": "Unplanned stop"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "boxing",
+      "name": "ST4 · Boxing",
+      "stage": "boxed"
+    },
+    "downstream": {
+      "station": "palletizing",
+      "name": "ST6 · Palletizing",
+      "stage": "cartoned"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.22,
+        "speed": 0.2
+      },
+      "details": [
+        "Boxed cars come in on a 0.22 m belt at 0.9 m, up to 8 waiting on about 1.5 m of belt before the station. Cartons leave on the same kind of belt towards ST6, which may hold up to 32."
+      ]
+    },
+    "handshake": "Boxed cars come in one at a time; the station starts packing when four are ready (otherwise it shows WAITING_BOXES). A sealed carton leaves only when the belt towards ST6 has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours, four new boxed cars appear at the start of the infeed belt for each carton, and the sealed carton is removed at the right end of the belt. Cartons are numbered 1, 2, 3, …"
+  },
+  "kpis": [
+    {
+      "id": "cartonsPerHour",
+      "name": "Cartons per hour",
+      "unit": "1/h",
+      "target": 20,
+      "headline": true,
+      "how": "3600 ÷ the carton-to-carton time (80 cars per hour)."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Carton-to-carton time",
+      "unit": "s",
+      "target": 180,
+      "headline": true,
+      "how": "Time between two sealed cartons leaving."
+    },
+    {
+      "id": "workTime",
+      "name": "Packing time per carton",
+      "unit": "s",
+      "target": 37.9,
+      "headline": true,
+      "how": "Time per carton in PACKING, FOLDING and SEALING."
+    },
+    {
+      "id": "boxWait",
+      "name": "Time waiting for boxes",
+      "unit": "s",
+      "target": 113.5,
+      "how": "Time per carton in WAITING_BOXES."
+    },
+    {
+      "id": "busy",
+      "name": "Station busy",
+      "unit": "fraction",
+      "target": 0.37,
+      "how": "Cycle time without waiting for boxes ÷ carton-to-carton time."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A sealed carton leaves every 180 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 180,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Packing time per carton is 37.9 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "PACKING",
+          "FOLDING",
+          "SEALING"
+        ],
+        "counter": "completed",
+        "target": 37.9,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Each carton is erected, the four boxes are placed in order, then the flaps are folded and the carton is taped shut.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Erecting carton",
+          "Placing Boxed car 1",
+          "Placing Boxed car 2",
+          "Placing Boxed car 3",
+          "Placing Boxed car 4",
+          "Folding carton flaps",
+          "Taping carton shut"
+        ]
+      }
+    },
+    {
+      "id": "AC-boxes",
+      "text": "Exactly 4 boxes are packed in every carton.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "boxes",
+        "value": 4
+      }
+    },
+    {
+      "id": "AC-sealed",
+      "text": "Every carton is sealed before it leaves.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "sealed",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "ERECTING",
+          "WAITING_BOXES",
+          "INFEED",
+          "PACKING",
+          "FOLDING",
+          "SEALING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions, robots within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 80,000 triangles and 800 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 80000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The carton, the four boxes and the tape end within 1 cm of their finished positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "Carton",
+          "BoxedCar_1",
+          "BoxedCar_2",
+          "BoxedCar_3",
+          "BoxedCar_4",
+          "Tape"
+        ],
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "AC-look-erector",
+      "text": "The erector shows a stack of flat blanks, a forming frame and a pusher, and builds an open-topped brown carton that is pushed onto the belt.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:CartonErector"
+      ],
+      "times": [
+        8,
+        18
+      ]
+    },
+    {
+      "id": "AC-look-grid",
+      "text": "The carton holds exactly 4 clear boxes, 2 wide by 2 high, each on a black base with a red car inside.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "iso"
+      ],
+      "times": [
+        149,
+        153.5
+      ]
+    },
+    {
+      "id": "AC-look-gripper",
+      "text": "The gripper holds each box across its long side, carries it above the carton flaps, and its fingers do not cut through the carton or other boxes.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:Gripper",
+        "front",
+        "right"
+      ],
+      "times": [
+        142,
+        148.3,
+        149
+      ]
+    },
+    {
+      "id": "AC-look-sealed",
+      "text": "The finished carton is closed, taped shut with light-brown tape along the top seam, and the large black MIU is readable on its sides.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "front"
+      ],
+      "times": [
+        178,
+        179.5
+      ]
+    },
+    {
+      "id": "AC-look-sealer",
+      "text": "The sealer's tape head, with its tape roll and applicator roller, lays tape along the top of the carton.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CartonSealer",
+        "iso"
+      ],
+      "times": [
+        173.5,
+        175.5
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "InfeedBelt",
+          "CartonErector",
+          "PackGantry",
+          "FlapFolder",
+          "CartonSealer",
+          "CartonBelt"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 139.8,
+        "typical": 139.8,
+        "max": 153.8
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 37.9,
+        "typical": 37.9,
+        "max": 41.7
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 2.3,
+        "typical": 2.3,
+        "max": 2.5
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Unplanned stop",
+        "mtbf": 14400,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "The intake time includes 113.5 s of waiting for the four boxed cars."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-parts",
+      "text": "A carton is built from one flat blank, four boxed cars and one strip of tape. The bottom flaps are locked by folding and only the top is taped.",
+      "refs": [
+        "/products/0/parts"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "The flat blanks stand in a stack on the erector's top, and the tape roll sits inside the sealer's tape head.",
+      "refs": [
+        "/products/0/parts/0/start",
+        "/products/0/parts/5/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "The erector, flap folder and sealer are custom machines. I chose their sizes, so they fit behind and beside the belt without touching the gantry's posts.",
+      "refs": [
+        "/equipment/3",
+        "/equipment/6",
+        "/equipment/7"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The gantry has one parallel gripper that opens to 0.16 m. It closes across the 0.15 m length of each box, and the boxes wait 0.2 m apart on the belt.",
+      "refs": [
+        "/equipment/5/tools"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-grip-fit",
+      "text": "The open fingers are 0.184 m wide, about 4 mm wider than the carton's inside. I assumed the cardboard flexes enough to let them in. Please check this.",
+      "refs": [
+        "/products/0/parts/1/gripWidth",
+        "/equipment/5/tools/0/openGap"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "Boxes arrive on a belt from the left and stop against a bar at x = −1.05. The carton belt starts 0.2 m after the infeed belt and carries cartons out to the right at 0.2 m/s.",
+      "refs": [
+        "/layout/ports",
+        "/connections/interface"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "Panel, side card and stack light follow the standard layout. The side card shows state, step, boxes in the current carton and cartons done.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 4.7 × 3.5 m with the operator at the front, with the belt through the middle and the erector behind it.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every carton takes the same path, with four boxes each.",
+      "refs": [
+        "/process/steps"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "I judge the station by cartons per hour, carton-to-carton time, packing time, time waiting for boxes and the share of time busy.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The reviewer checks that the carton holds exactly 4 boxes in a 2×2 grid, that it is taped shut, and that MIU is readable on its sides.",
+      "refs": [
+        "/acceptance"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-pacing",
+      "text": "The brief asks for 180 s per carton. The machine needs about 66 s, so I show the other 113.5 s as waiting for the four boxed cars (the car supply upstream is the real bottleneck).",
+      "refs": [
+        "/process/steps/1",
+        "/kpis/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timings",
+      "text": "I estimated the custom machine times: erecting 20 s, flap folding 6 s, taping 9 s. The gantry and belt moves use the kit timings.",
+      "refs": [
+        "/process/steps/0",
+        "/process/steps/10",
+        "/process/steps/12"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tape",
+      "text": "The tape strip is drawn 3 mm thick and the box base 4 mm thick so that they show. Real ones are thinner.",
+      "refs": [
+        "/products/0/parts/5",
+        "/products/0/parts/1/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by up to 10% above the planned time, and an unplanned 2-minute stop happens about every 4 hours. No cartons are scrapped.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": true
+    }
+  ]
+}

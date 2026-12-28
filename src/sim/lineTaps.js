@@ -1,3 +1,5 @@
+import { sequencersOf } from '../station/kit/StepSequencer.js';
+
 /**
  * Wraps functions of a built ProductionLine and its stations, and puts every one back on
  * `restore()`. The log player and the recorder (src/sim/) both work this way, so neither changes
@@ -40,9 +42,12 @@ export class Taps {
   }
 }
 
-/** The kit sequencer of a station in a line (every generated cycle keeps it as `sequencer`). */
-export function sequencerOf(station) {
-  const sequencer = station.cycle?.sequencer;
-  if (!sequencer || typeof sequencer.advance !== 'function') throw new Error('this station has no kit StepSequencer (cycle.sequencer): the simulation can only drive kit stations');
-  return sequencer;
+/**
+ * The kit sequencers of a station in a line: one for each machine it has side by side (every generated
+ * cycle keeps its one as `sequencer`, or several as `sequencers`).
+ */
+export function machinesOf(station) {
+  const sequencers = sequencersOf(station.cycle);
+  if (!sequencers.length || sequencers.some((sequencer) => typeof sequencer?.advance !== 'function')) throw new Error('this station has no kit StepSequencer (cycle.sequencer): the simulation can only drive kit stations');
+  return sequencers;
 }

@@ -549,7 +549,7 @@ function analystSection(state, sim, results, actions) {
       side),
     analyst?.report && reportCard(state, sim, results, analyst, actions),
     h('footer', { class: 'ag-sim-agent-foot' },
-      onMock && h('span', {}, icon('flask-conical', 12), 'Mock: plain rules plan and write the report, no Claude; the checklist, the experiment and the number check are real.'),
+      onMock && h('span', {}, icon('flask-conical', 12), 'Saved run: plain rules plan and write the report, no Claude; the checklist, the experiment and the number check are real.'),
       analyst?.costUsd > 0 && h('span', {}, icon('coins', 12), `${money(analyst.costUsd)} so far in this conversation (at API prices)`)));
 }
 
@@ -559,7 +559,7 @@ function askPanel(state, sim, results, actions, { onMock, asked }) {
     .filter(([, text], i, all) => all.findIndex(([, other]) => other.toLowerCase() === text.toLowerCase()) === i).slice(0, 4);
   return h('aside', { class: 'ag-sim-ask' },
     h('h3', {}, icon('sparkles', 14), asked ? 'Ask a follow-up' : 'Start with a question'),
-    onMock && h('p', {}, 'On Mock the Analyst plans from plain rules: an upgrade, the bottleneck, breakdowns, the target, or one change ("What if ST2 were 20 % faster?").'),
+    onMock && h('p', {}, 'On Saved Runs the Analyst plans from plain rules: an upgrade, the bottleneck, breakdowns, the target, or one change ("What if ST2 were 20 % faster?").'),
     list.length > 0 && h('ul', { class: 'ag-sim-starters' }, list.map(([iconName, text]) => h('li', {},
       h('button', { type: 'button', disabled: state.busy, onclick: () => actions.simAsk(text) }, icon(iconName, 15), h('span', {}, text), icon('arrow-up-right', 14))))),
     h('div', { class: 'ag-sim-ask-kinds' },

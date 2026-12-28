@@ -52,9 +52,13 @@ reinstalls the packages and Chromium, which takes several minutes. The server ke
 meanwhile; a chat that arrives before the image is ready waits for the same build, and the page
 says "Preparing the sandbox" until it is done.
 
-## Mock mode (D18)
+## Saved Runs (Mock in the code, D18)
 
-Any role can be put on **Mock** in Crew: it replays a saved run from `agent/mock/` instead of
+There are three saved runs: the MIU 01 sports car line, the wooden dining table line and the BMX bike line (`OFFERED` in
+mock.mjs, the first is the default). Recordings of older runs, which only the tests use, are in
+`agent/server/test-data/recordings/`.
+
+Any role can be put on **Saved Runs** in Crew: it replays a saved run from `agent/mock/` instead of
 calling Claude, for free, and the real checks still run on what it replays. Mock needs no Docker
 and no token, so the whole flow can be tried (and demonstrated) on any machine. (The simulation
 crew on Mock needs `sim/.venv`, since its saved model is run and checked for real.) The saved runs are

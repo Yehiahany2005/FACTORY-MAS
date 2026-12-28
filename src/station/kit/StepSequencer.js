@@ -73,3 +73,10 @@ export class StepSequencer {
     return true;
   }
 }
+
+/**
+ * Every sequencer of a station's cycle. A station works on one unit at a time and has one
+ * (`cycle.sequencer`); a station with N machines side by side has one each, in
+ * `cycle.sequencers` (handbook section 14.3), so the machines work at the same time.
+ */
+export const sequencersOf = (cycle) => cycle?.sequencers ?? (cycle?.sequencer ? [cycle.sequencer] : []);

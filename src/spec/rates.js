@@ -17,12 +17,15 @@ export const scrapText = (good) => (good < 1 ? `, with ${Math.round((1 - good) *
 /** Typical seconds a unit takes in one machine of this station. */
 export const unitSeconds = (spec) => (spec.simulation?.phases ?? []).reduce((sum, phase) => sum + (phase.typical || 0), 0);
 
-/** The same shared by the machines it has: its ideal pace. */
-export function idealSeconds(spec) {
+/** How many machines this station has side by side, each working on a unit of its own. */
+export function machinesAt(spec) {
   const { phases = [], resources = [] } = spec.simulation ?? {};
   const first = PHASES.map((name) => phases.find((phase) => phase.phase === name)).find(Boolean);
-  return unitSeconds(spec) / Math.max(1, resources.find((resource) => resource.id === first?.resource)?.capacity ?? 1);
+  return Math.max(1, resources.find((resource) => resource.id === first?.resource)?.capacity ?? 1);
 }
+
+/** A unit's time shared by those machines: the station's ideal pace. */
+export const idealSeconds = (spec) => unitSeconds(spec) / machinesAt(spec);
 
 /**
  * The most good units a shift of this line could give, and the station that sets it; null when it can't
@@ -30,8 +33,9 @@ export function idealSeconds(spec) {
  * it or a later station scraps took its time all the same.
  */
 export function mostPerShift(line, stations) {
-  const paces = line.stations.map(({ id, code, name }, i) => ({
-    code, name, seconds: idealSeconds(stations[id]),
+  let each = 1; // released units in one unit, after the stations that pack so far
+  const paces = line.stations.map(({ id, code, name, packs = 1 }, i) => ({
+    code, name, seconds: idealSeconds(stations[id]) / (each *= packs),
     good: line.stations.slice(i).reduce((share, later) => share * (1 - (stations[later.id].simulation?.scrapRate ?? 0)), 1),
   }));
   if (!paces.length || paces.some(({ seconds }) => !(seconds > 0))) return null;

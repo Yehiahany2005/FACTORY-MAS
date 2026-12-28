@@ -26,6 +26,11 @@
       "type": "array",
       "items": { "$ref": "#/$defs/buffer" }
     },
+    "joins": {
+      "description": "Only for a place between two stations where no normal belt belongs: a pallet that is too big or stands too low for it, two stations that touch, a product a vehicle carries. Every join not listed is a belt.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/join" }
+    },
     "runSize": {
       "description": "Units released at the first station in one run (the demo and the simulation's run).",
       "type": "integer",
@@ -138,7 +143,8 @@
         "name": { "$ref": "#/$defs/shortText" },
         "does": { "description": "What the station does to the product, in one sentence.", "$ref": "#/$defs/text" },
         "takes": { "description": "The product stage it takes in.", "$ref": "#/$defs/stage" },
-        "gives": { "description": "The product stage it hands on (the same stage for a station that only checks).", "$ref": "#/$defs/stage" }
+        "gives": { "description": "The product stage it hands on (the same stage for a station that only checks).", "$ref": "#/$defs/stage" },
+        "packs": { "description": "How many units it takes for each one it hands on, for a station that packs units together (4 cars in a carton: 4). Left out: 1.", "type": "integer", "minimum": 1, "maximum": 500 }
       }
     },
     "layout": {
@@ -183,6 +189,19 @@
         "after": { "description": "The id of the station this belt leaves from.", "$ref": "#/$defs/manifestId" },
         "capacity": { "description": "The most products the belt holds at once; never more than fit on its length.", "type": "integer", "minimum": 1, "maximum": 1000 },
         "gap": { "description": "This belt's own length between the two stations, in place of layout.gap.", "type": "number", "minimum": 0.2, "maximum": 50 }
+      }
+    },
+    "join": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["after", "kind"],
+      "properties": {
+        "after": { "description": "The id of the station the product leaves here.", "$ref": "#/$defs/manifestId" },
+        "kind": { "description": "belt: the line's belt. rollers: a conveyor of its own height and width, for a big or low product such as a pallet. overhead: a rail overhead with one hook for each product, which hangs from it and never stands on anything (an overhead hook conveyor). direct: nothing stands between the stations; the product stays where the first one left it until the next one takes it from there with its own machine. carried: a low shuttle of the line takes it across, one at a time, and lowers or raises it to the next station's height.", "enum": ["belt", "rollers", "overhead", "direct", "carried"] },
+        "height": { "description": "rollers: their top above the floor. overhead: how high the point the hook holds travels; left out: 1.8. carried: how high the product's underside stands where the next station takes it.", "type": "number", "minimum": 0, "maximum": 2 },
+        "width": { "description": "rollers, overhead and carried: how wide it is, across the flow; at least the product's width.", "type": "number", "exclusiveMinimum": 0, "maximum": 4 },
+        "speed": { "description": "rollers, overhead and carried, metres per second. Left out: the belt's speed.", "type": "number", "exclusiveMinimum": 0, "maximum": 3 },
+        "pitch": { "description": "rollers and overhead: the length one product needs on them (its length plus a gap).", "type": "number", "exclusiveMinimum": 0, "maximum": 10 }
       }
     },
     "assumption": {

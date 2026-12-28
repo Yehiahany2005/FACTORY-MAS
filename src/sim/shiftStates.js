@@ -11,11 +11,15 @@
  *   firstSplit(a, b, from)         the first moment two shifts differ at any station, or null
  *   countUpTo(times, t)            how many sorted times are ≤ t (cars out so far, scrap so far)
  *
- * One state at a time, by priority: a breakdown beats everything, then the break, then blocked
- * (a finished unit with nowhere to go), working, starved (waiting for a unit), else idle.
+ * One state at a time, by priority: a breakdown beats everything, then the break, then working,
+ * blocked (a finished unit with nowhere to go), starved (waiting for a unit), else idle. So a station
+ * with two machines is working while one of them is.
+ *
+ * A station that packs is starved while it waits for the rest of its pack; collectedAt() says how much
+ * of it is there, for "Collecting 7 of 16".
  */
 export const STATES = ['working', 'starved', 'blocked', 'down', 'break', 'idle'];
-const ORDER = ['down', 'break', 'blocked', 'working', 'starved'];
+const ORDER = ['down', 'break', 'working', 'blocked', 'starved'];
 
 /** Sorted, merged [start, end] pairs as two flat arrays (fast to search). */
 function merged(intervals) {
@@ -46,12 +50,19 @@ export function stationStates(log) {
   const end = log.shift?.end ?? log.summary?.makespan ?? log.events.at(-1)?.t ?? 0;
   const index = new Map(log.stations.map((station, i) => [station.id, i]));
   const raw = log.stations.map(() => ({ down: [], blocked: [], working: [], starved: [] }));
-  const open = log.stations.map(() => ({ down: null, blocked: null, starved: null, phases: new Map() }));
+  const open = log.stations.map(() => ({ down: null, blocked: new Map(), starved: null, phases: new Map() }));
+  // Stations that pack: how many units make one, and when each came.
+  const packs = log.stations.map((station) => (station.packs > 1 ? station.packs : 0));
+  const collected = log.stations.map(() => []);
   const exits = [];
   const scraps = [];
+  // Counted in released units: a pallet of 64 cars that leaves is 64.
+  const sizes = new Map();
+  const sizeOf = (unit) => sizes.get(unit) ?? 1;
   log.events.forEach((event) => {
-    if (event.kind === 'exit') exits.push(event.t);
-    if (event.kind === 'reject') scraps.push(event.t);
+    if (event.kind === 'pack') sizes.set(event.into, sizeOf(event.into) + sizeOf(event.unit));
+    if (event.kind === 'exit') for (let n = sizeOf(event.unit); n > 0; n -= 1) exits.push(event.t);
+    if (event.kind === 'reject') for (let n = sizeOf(event.unit); n > 0; n -= 1) scraps.push(event.t);
     const i = index.get(event.station);
     if (i === undefined) return;
     const o = open[i];
@@ -60,9 +71,9 @@ export function stationStates(log) {
       case 'down': o.down = event.t; break;
       case 'up': if (o.down != null) { r.down.push([o.down, event.t]); o.down = null; } break;
       case 'wait': o.starved = event.t; break;
-      case 'arrive': if (o.starved != null) { r.starved.push([o.starved, event.t]); o.starved = null; } break;
-      case 'block': o.blocked = event.t; break;
-      case 'leave': if (o.blocked != null) { r.blocked.push([o.blocked, event.t]); o.blocked = null; } break;
+      case 'arrive': if (packs[i]) collected[i].push(event.t); if (o.starved != null) { r.starved.push([o.starved, event.t]); o.starved = null; } break;
+      case 'block': o.blocked.set(event.unit, event.t); break;
+      case 'leave': if (o.blocked.has(event.unit)) { r.blocked.push([o.blocked.get(event.unit), event.t]); o.blocked.delete(event.unit); } break;
       case 'start': o.phases.set(`${event.unit}:${event.phase}`, event.t); break;
       case 'finish': {
         const key = `${event.unit}:${event.phase}`;
@@ -74,7 +85,8 @@ export function stationStates(log) {
   });
   // Whatever is still open at the end lasts to the end.
   open.forEach((o, i) => {
-    ['down', 'blocked', 'starved'].forEach((kind) => { if (o[kind] != null) raw[i][kind].push([o[kind], end]); });
+    ['down', 'starved'].forEach((kind) => { if (o[kind] != null) raw[i][kind].push([o[kind], end]); });
+    o.blocked.forEach((t) => raw[i].blocked.push([t, end]));
     o.phases.forEach((t) => raw[i].working.push([t, end]));
   });
   const breaks = merged((log.shift?.breaks ?? []).map((b) => [b.start, b.end]));
@@ -84,6 +96,8 @@ export function stationStates(log) {
     stations: log.stations.map(({ id, code, label, name }) => ({ id, code: code ?? id, label: label ?? code ?? id, name: name ?? label ?? id })),
     breaks,
     lanes: raw.map((r) => ({ down: merged(r.down), blocked: merged(r.blocked), working: merged(r.working), starved: merged(r.starved), break: breaks })),
+    packs,
+    collected,
     exits,
     scraps,
   };
@@ -93,6 +107,14 @@ export function stateAt(states, i, t) {
   const lane = states.lanes[i];
   if (!lane) return 'idle';
   return ORDER.find((kind) => inside(lane[kind], t)) ?? 'idle';
+}
+
+/** How much of its next pack a waiting station that packs has: { have, of }; null when it isn't collecting. */
+export function collectedAt(states, i, t) {
+  const of = states.packs?.[i];
+  if (!of || stateAt(states, i, t) !== 'starved') return null;
+  const have = countUpTo(states.collected[i], t) % of;
+  return have ? { have, of } : null;
 }
 
 export const statesAt = (states, t) => states.lanes.map((_, i) => stateAt(states, i, t));

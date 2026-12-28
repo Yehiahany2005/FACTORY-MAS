@@ -37,7 +37,8 @@
  *   changesFromSet(params, set)       the other way round, for a what-if that becomes a version
  */
 import { resolvePointer, validateSpec } from '../../src/spec/validateSpec.js';
-import { bufferAfter, fitsOn, layoutOptions, layoutStations, validateLineSpec } from '../../src/spec/validateLineSpec.js';
+import { joinAt } from '../../src/spec/lineJoins.js';
+import { bufferAfter, layoutOptions, layoutStations, validateLineSpec } from '../../src/spec/validateLineSpec.js';
 import { layoutLine } from '../../src/station/kit/LineLayout.js';
 import { lineFields } from '../spec-writer/line-fields.mjs';
 import { describeChanges, diffSpecs } from '../spec-writer/patch.mjs';
@@ -206,6 +207,11 @@ function removeStation(docs, id, { rebuild = false } = {}) {
     keepIn(line, line, 'buffers', '/buffers', (buffer) => buffer.after !== id && buffer.after !== last);
     if (!line.buffers.length) delete line.buffers;
   }
+  if (line.joins) {
+    const last = line.stations.at(-1).id;
+    keepIn(line, line, 'joins', '/joins', (join) => join.after !== id && join.after !== last);
+    if (!line.joins.length) delete line.joins;
+  }
   if (layout.template !== 'straight') {
     if (count < 2) {
       layout.template = 'straight';
@@ -229,7 +235,7 @@ const belt = (target) => (target.startsWith('belt:') ? target.slice(5) : null);
 /** The belts of a line as laid out: [{ after, before, length, fits }]; the layout must work. */
 function beltsOf({ lineSpec, stationSpecs }) {
   const { joins } = layoutLine(layoutStations(lineSpec, stationSpecs), layoutOptions(lineSpec));
-  return joins.map((join, i) => ({ after: lineSpec.stations[i], before: lineSpec.stations[i + 1], length: join.travel.length, fits: fitsOn(join.travel.length, lineSpec.belt.pitch), own: bufferAfter(lineSpec, lineSpec.stations[i].id) }));
+  return joins.map((join, i) => ({ after: lineSpec.stations[i], before: lineSpec.stations[i + 1], length: join.travel.length, fits: joinAt(lineSpec, i, join.travel.length).most, own: bufferAfter(lineSpec, lineSpec.stations[i].id) }));
 }
 
 function setBuffer(lineSpec, after, values) {

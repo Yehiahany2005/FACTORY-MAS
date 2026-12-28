@@ -16,7 +16,7 @@
 # A line (step 1.6) sets FIX_LINE=<line> and FIX_FOLDER: <line>/<code> for a station of it, or
 # <line> for the whole line. The folder is writable; the line's product/ and line/ are mounted
 # read-only (the product is the line's, the program writes line/), and FIXER_LINE.md is added to
-# the prompt.
+# the prompt. TWINGEN_LINES_DIR: where the stations are, when not in src/station/generated/.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -29,7 +29,10 @@ IMAGE=twingen-pilot
 NAME=twingen-fix
 LIMIT_SECONDS=$((47 * 60))
 
-die() { echo "run-fix: $*" >&2; exit 1; }
+ME=run-fix
+die() { echo "$ME: error: $*" >&2; exit 1; }
+# shellcheck source=../pilot/sandbox-lib.sh
+source "$PILOT/sandbox-lib.sh"
 [ $# -ge 5 ] || die "usage: agent/review/run-fix.sh <slug> <packet folder> <reviewer model> sonnet|opus <round> [report.json]"
 SLUG="$1"; PACKET="$(cd "$2" && pwd)"; REVIEW="$PACKET/reviews/$3/review.json"; ROUND="$5"; CHECKS="${6:-}"
 case "$4" in
@@ -45,19 +48,20 @@ LINE="${FIX_LINE:-}"
 [ -z "$LINE" ] || [[ "$LINE" =~ ^[a-z0-9-]+$ && ( "$FOLDER" == "$LINE" || "$FOLDER" == "$LINE"/* ) ]] || die "the folder must be the line or one of its stations"
 # A line's product/ and line/ are read-only for the fixer (mounted over the writable folder when
 # the whole line is fixed).
+GENERATED="${TWINGEN_LINES_DIR:-$REPO/src/station/generated}"
 LINE_MOUNTS=()
 if [ -n "$LINE" ]; then
   for part in product line; do
-    [ -d "$REPO/src/station/generated/$LINE/$part" ] || die "the line has no $part/"
-    LINE_MOUNTS+=(-v "$REPO/src/station/generated/$LINE/$part:/work/src/station/generated/$LINE/$part:ro")
+    [ -d "$GENERATED/$LINE/$part" ] || die "the line has no $part/"
+    LINE_MOUNTS+=(-v "$GENERATED/$LINE/$part:/work/src/station/generated/$LINE/$part:ro")
   done
 fi
-STATION="$REPO/src/station/generated/$FOLDER"
+STATION="$GENERATED/$FOLDER"
 [ -d "$STATION" ] || die "no station at $STATION"
 [ -f "$REVIEW" ] || die "no review at $REVIEW"
 [ -z "$CHECKS" ] || [ -f "$CHECKS" ] || die "no check report at $CHECKS"
 [ -r "$TOKEN_FILE" ] || die "no token file at $TOKEN_FILE (see agent/pilot/README.md)"
-[ -z "$(docker ps -q --filter "ancestor=$IMAGE")" ] || die "another pilot or review container is running; one at a time"
+wait_for_sandbox
 # shellcheck source=../pilot/free-gb.sh
 source "$PILOT/free-gb.sh"
 [ "$FREE_GB" -ge 7 ] || die "only $FREE_GB GB of memory free; need 7 (stop other containers first)"
@@ -98,3 +102,4 @@ kill $(pgrep -P "$WATCHDOG") "$WATCHDOG" 2>/dev/null || true
 MINUTES=$(( ($(date +%s) - START + 30) / 60 ))
 rm -rf "$RUN/snapshot"
 node "$PILOT/summarize.cjs" "$RUN/transcript.jsonl" "$MODEL" "$MINUTES" "$STATUS" | grep -E '^(exit|minutes|cost)' | sed 's/^/run-fix: /'
+check_agent_run "$RUN/transcript.jsonl" "$STATUS"

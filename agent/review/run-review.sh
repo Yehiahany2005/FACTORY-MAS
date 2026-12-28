@@ -15,7 +15,11 @@ HERE="$REPO/agent/review"
 TOKEN_FILE="${TWINGEN_PILOT_TOKEN:-$HOME/.config/twingen-pilot/token.env}"
 IMAGE=twingen-pilot
 
-die() { echo "run-review: $*" >&2; exit 1; }
+PILOT="$REPO/agent/pilot"
+ME=run-review
+die() { echo "$ME: error: $*" >&2; exit 1; }
+# shellcheck source=../pilot/sandbox-lib.sh
+source "$PILOT/sandbox-lib.sh"
 [ $# -eq 2 ] || die "usage: agent/review/run-review.sh <packet folder> sonnet|opus"
 PACKET="$(cd "$1" && pwd)"
 case "$2" in
@@ -25,7 +29,7 @@ case "$2" in
 esac
 [ -f "$PACKET/REVIEW.md" ] && [ -f "$PACKET/spec.json" ] && [ -d "$PACKET/shots" ] || die "$PACKET is not a review packet"
 [ -r "$TOKEN_FILE" ] || die "no token file at $TOKEN_FILE (see agent/pilot/README.md)"
-[ -z "$(docker ps -q --filter "ancestor=$IMAGE")" ] || die "another pilot or review container is running; one at a time"
+wait_for_sandbox
 
 docker build -q -t "$IMAGE" -f "$REPO/agent/pilot/Dockerfile" "$REPO" >/dev/null
 
@@ -51,6 +55,7 @@ docker run --rm \
 MINUTES=$(( ($(date +%s) - START + 30) / 60 ))
 
 node "$REPO/agent/pilot/summarize.cjs" "$OUT/transcript.jsonl" "$MODEL" "$MINUTES" "$STATUS" >/dev/null
+check_agent_run "$OUT/transcript.jsonl" "$STATUS"
 node -e '
   const fs = require("fs");
   const [transcript, out] = process.argv.slice(1);
@@ -58,7 +63,7 @@ node -e '
   const result = lines.filter((line) => line.type === "result").pop();
   let review = result?.structured_output;
   if (!review && typeof result?.result === "string") { try { review = JSON.parse(result.result); } catch {} }
-  if (!review) { console.error("run-review: no structured answer in the transcript (see stderr.log)"); process.exit(1); }
+  if (!Array.isArray(review?.criteria) || !Array.isArray(review?.otherProblems)) { console.error("run-review: error: the reviewer gave no usable answer"); process.exit(1); }
   fs.writeFileSync(out, JSON.stringify(review, null, 2) + "\n");
   const count = (verdict) => review.criteria.filter((entry) => entry.verdict === verdict).length;
   console.log(`run-review: ${count("pass")} pass, ${count("fail")} fail, ${count("unsure")} unsure; ${review.otherProblems.length} other problems`);

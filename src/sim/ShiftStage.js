@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { DigitalTwinViewManager } from '../engine/scene/DigitalTwinViewManager.js';
+import { CameraNavigation } from '../engine/scene/CameraNavigation.js';
 import { EnvironmentManager } from '../engine/scene/EnvironmentManager.js';
 import { ViewportPicker } from '../engine/scene/RigHelpers.js';
+import { DrawBatcher } from './DrawBatcher.js';
 
 /**
  * The 3D view of the Simulation step (batch 8): the twin's own generated line (its manifest, the
@@ -19,6 +21,8 @@ import { ViewportPicker } from '../engine/scene/RigHelpers.js';
  *   stage.setHall(on)                the Factory Hall around the line (EnvironmentManager), or the dark stage
  *   stage.anchors()                  each station's label point on screen: [{ x, y, visible }]
  *   stage.onPick = (index) => …      a station clicked (null: the floor)
+ *   stage.labelAt = (x, y) => index  the station whose label is at this point of the page, if any: labels
+ *                                    let the pointer through, so a drag may start on one
  *   stage.render(seconds) · stage.dispose()
  */
 const LINES = import.meta.glob('../station/generated/*/line/manifest.js', { import: 'default' });
@@ -31,6 +35,13 @@ export const STATE_COLOURS = {
   break: '#8a93a3',
   idle: '#3a4049',
 };
+// Shadows are drawn again every third picture: 20 times a second is enough for a robot's arm.
+const SHADOW_EVERY = 3;
+// Pixels per screen pixel: sharp when the view rests; less while it moves, only on a computer that can't keep up.
+const SHARP = Math.min(globalThis.devicePixelRatio || 1, 2);
+const MOVING = Math.min(SHARP, 1.25);
+const SLOW_MS = 21;
+const REST_MS = 220;
 const FILL = [new THREE.Color('#00c1b6'), new THREE.Color('#f0b429'), new THREE.Color('#ff6b6b')];
 
 export function hasLine(slug) {
@@ -88,12 +99,14 @@ export class ShiftStage {
   constructor(container) {
     this.container = container;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(SHARP);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.pace = { last: 0, ms: 16, movedAt: 0, position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), frame: 0 };
     this.renderer.domElement.classList.add('ag-th-canvas');
     container.append(this.renderer.domElement);
 
@@ -101,9 +114,10 @@ export class ShiftStage {
     this.scene.background = new THREE.Color('#0b0d10');
     this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.05, 400);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.07;
     this.controls.maxPolarAngle = Math.PI * 0.47;
+    this.controls.minDistance = 0.1;
+    // Turning, sliding and zooming go by what is under the pointer, down to a hand's width from it.
+    this.navigation = new CameraNavigation({ camera: this.camera, controls: this.controls, domElement: this.renderer.domElement, pickables: () => (this.line ? [this.line.root] : []) });
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.25;
     this.onPick = null;
@@ -168,9 +182,9 @@ export class ShiftStage {
     this.grid = grid;
     scene.fog = new THREE.Fog('#0b0d10', span * 1.6, span * 4.2);
     this.stageFog = { near: scene.fog.near, far: scene.fog.far };
-    Object.assign(key.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.1, far: span * 6 });
-    key.target.position.copy(center);
+    this.keyDirection = key.position.clone().normalize();
     scene.add(key.target);
+    this.controls.maxDistance = span * 4;
 
     // A pad of light under each station, and a ring for "differs".
     const pad = padTexture();
@@ -230,6 +244,7 @@ export class ShiftStage {
     }
     this.environment.fit(this.line.root);
     this.restoreStage();
+    this.batcher = new DrawBatcher({ scene, root: this.line.root, groups: this.line.stations.map((station) => station.root).concat(this.line.belts.flatMap((belt) => (belt.conveyor ? [belt.conveyor.root] : []))) });
 
     this.resize();
     this.frame();
@@ -282,18 +297,72 @@ export class ShiftStage {
       ? { position: position.clone().sub(target).multiplyScalar(1.9).add(target).add(new THREE.Vector3(0, this.span * 0.8, 0)), target: target.clone() }
       : { position: this.camera.position.clone(), target: this.controls.target.clone() };
     this.flown = true;
+    this.navigation.stop();
     this.flight = { from, to: { position, target }, at: 0, seconds: fly ? 2.2 : 0.9 };
     this.camera.position.copy(from.position);
     this.controls.target.copy(from.target);
   }
 
-  /** Glides to look at one station. */
+  /** Glides to one station: near enough to fill the view, from the side the camera is on. */
   focus(index) {
     const station = this.line?.stations[index];
     if (!station) return;
-    const at = new THREE.Box3().setFromObject(station.root).getCenter(new THREE.Vector3());
-    const offset = this.camera.position.clone().sub(this.controls.target).setLength(this.span * 0.75);
-    this.flight = { from: { position: this.camera.position.clone(), target: this.controls.target.clone() }, to: { position: at.clone().add(offset), target: at }, at: 0, seconds: 0.9 };
+    const { center = [0, 0], size = [2, 2] } = this.line.specs[index].footprint ?? {};
+    const height = this.pads[index].top;
+    const target = station.root.localToWorld(new THREE.Vector3(center[0], 0, center[1])).setY(height * 0.4);
+    const { clientWidth: w, clientHeight: h } = this.container;
+    const { left = 0, right = 0 } = this.insets ?? {};
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const aspect = w && h ? Math.max(0.3, (w - left - right) / h) : 16 / 9;
+    const reach = Math.hypot(size[0], size[1]) / 2;
+    const distance = Math.max(reach / (half * aspect), (height / 2 + reach * 0.4) / half) * 1.1;
+    const direction = this.camera.position.clone().sub(this.controls.target).normalize();
+    this.navigation.stop();
+    // From above, never straight down or along the floor: the neighbours don't stand in the way.
+    direction.y = 0;
+    if (direction.lengthSq() < 1e-4) direction.set(0.3, 0, 1);
+    direction.normalize().setY(0.62).normalize();
+    this.flight = { from: { position: this.camera.position.clone(), target: this.controls.target.clone() }, to: { position: target.clone().addScaledVector(direction, distance), target }, at: 0, seconds: 0.9 };
+  }
+
+  /**
+   * Fits the shadows to what is in view: the whole line from afar, one machine up close, so they are
+   * sharp there too. In steps, on the shadow map's own grid, so their edges don't crawl.
+   */
+  fitShadows() {
+    const { key, controls, camera } = this;
+    const wanted = Math.max(3, camera.position.distanceTo(controls.target) * 1.1);
+    let reach = this.span;
+    while (reach / 1.5 > wanted) reach /= 1.5;
+    if (reach !== this.shadowReach) {
+      this.shadowReach = reach;
+      this.shadowBack = reach * 1.3 + 12;
+      Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: this.shadowBack * 2 });
+      key.shadow.camera.updateProjectionMatrix();
+    }
+    const step = Math.max(0.25, reach / 8);
+    const snap = (value) => Math.round(value / step) * step;
+    key.target.position.set(snap(controls.target.x), 0, snap(controls.target.z));
+    key.position.copy(key.target.position).addScaledVector(this.keyDirection, this.shadowBack);
+  }
+
+  /** Fewer pixels while the camera moves on a computer that can't keep up; all of them once it rests. */
+  adapt() {
+    const { pace, camera } = this;
+    const now = performance.now();
+    const took = now - pace.last;
+    pace.last = now;
+    if (took < 250) pace.ms += (took - pace.ms) * 0.12; // longer: the page was hidden
+    if (pace.position.distanceToSquared(camera.position) > 1e-8 || Math.abs(pace.quaternion.dot(camera.quaternion)) < 1 - 1e-9) pace.movedAt = now;
+    pace.position.copy(camera.position);
+    pace.quaternion.copy(camera.quaternion);
+    const moving = now - pace.movedAt < REST_MS;
+    const ratio = this.renderer.getPixelRatio();
+    if (moving && ratio > MOVING && pace.ms > SLOW_MS) this.renderer.setPixelRatio(MOVING);
+    else if (!moving && ratio !== SHARP) {
+      this.renderer.setPixelRatio(SHARP);
+      pace.ms = 16;
+    }
   }
 
   listen() {
@@ -304,8 +373,10 @@ export class ShiftStage {
     const hit = (event) => {
       const r = el.getBoundingClientRect();
       pointer.set(((event.clientX - r.left) / r.width) * 2 - 1, -((event.clientY - r.top) / r.height) * 2 + 1);
-      raycaster.setFromCamera(pointer, this.camera);
       if (!this.line) return null;
+      const label = this.labelAt?.(event.clientX, event.clientY) ?? null;
+      if (label != null) return label;
+      raycaster.setFromCamera(pointer, this.camera);
       const hits = raycaster.intersectObjects(this.line.stations.map((s) => s.root), true);
       for (const h of hits) {
         let node = h.object;
@@ -414,17 +485,30 @@ export class ShiftStage {
       this.camera.position.lerpVectors(f.from.position, f.to.position, k);
       this.controls.target.lerpVectors(f.from.target, f.to.target, k);
       if (f.at >= 1) this.flight = null;
-    } else this.controls.update();
+    } else {
+      this.navigation.update(seconds);
+      this.controls.update();
+    }
     this.camera.lookAt(this.controls.target);
     this.view?.update(seconds);
     // In the hall the camera stays inside the building (EnvironmentManager clamps it).
     this.environment?.update();
     if (this.grid) this.grid.visible = !this.hall && !this.twinView;
+    this.adapt();
+    this.pace.frame += 1;
+    if (this.pace.frame % SHADOW_EVERY === 1) {
+      if (this.key) this.fitShadows();
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.batcher?.begin();
     this.renderer.render(this.scene, this.camera);
+    this.batcher?.end();
   }
 
   dispose() {
     this.observer.disconnect();
+    this.batcher?.dispose();
+    this.navigation.dispose();
     this.controls.dispose();
     this.line?.hide();
     this.renderer.dispose();

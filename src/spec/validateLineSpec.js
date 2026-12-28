@@ -3,7 +3,8 @@ import schema from './line-spec.schema.json';
 import { linkProblems } from './lineLinks.js';
 import { LEAST_WORK, mostPerShift, scrapText, USUAL_SHIFT } from './rates.js';
 import { resolvePointer } from './validateSpec.js';
-import { fitsOn, layoutOptions, layoutStations } from './lineLayout.js';
+import { joinAt } from './lineJoins.js';
+import { layoutOptions, layoutStations } from './lineLayout.js';
 import { LINE_TEMPLATES, layoutLine } from '../station/kit/LineLayout.js';
 
 export { bufferAfter, fitsOn, footprintBox, layoutOptions, layoutStations } from './lineLayout.js';
@@ -55,7 +56,9 @@ export function validateLineSpec(line, { stations = null } = {}) {
   checkChain(line, report);
   checkTemplate(line, report);
   checkProduct(line, report);
+  checkPacks(line, report);
   checkBuffers(line, report);
+  checkJoins(line, report);
   checkAssumptions(line, report);
   if (stations) {
     checkStationSpecs(line, stations, report);
@@ -131,6 +134,18 @@ function checkTemplate(line, { error }) {
   else if (turnAfter !== undefined && turnAfter > count - 2) error('/layout/turnAfter', `the turn must come after one of stations 1 to ${count - 1} (0 to ${count - 2}); it is ${turnAfter}`);
 }
 
+/**
+ * A run must fill every pack: with 4 cars a carton and 16 cartons a pallet, a run that is not a
+ * multiple of 64 leaves a pallet half full, and the line waits for the rest for ever.
+ */
+function checkPacks(line, { error }) {
+  const whole = line.stations.reduce((product, station) => product * (station.packs ?? 1), 1);
+  if (whole === 1 || line.runSize % whole === 0) return;
+  const packers = line.stations.filter((station) => (station.packs ?? 1) > 1).map((station) => `${station.code} packs ${station.packs} into 1`);
+  const below = Math.floor(line.runSize / whole) * whole;
+  error('/runSize', `a run of ${line.runSize} can't finish: ${packers.join(', ')}, so one finished unit takes ${whole}, and ${line.runSize - below} would be left waiting`, `use a multiple of ${whole}, such as ${below || whole}`);
+}
+
 /** Each entry of `buffers` is about one belt of the line, and no belt has two. */
 function checkBuffers(line, { error }) {
   const seen = new Set();
@@ -140,6 +155,22 @@ function checkBuffers(line, { error }) {
     else if (index === line.stations.length - 1) error(`/buffers/${i}/after`, `${line.stations[index].code} is the last station: no belt leaves it for another`);
     if (seen.has(after)) error(`/buffers/${i}/after`, `the belt after '${after}' is already listed`);
     seen.add(after);
+  });
+}
+
+/** Each entry of `joins` is about one place between two stations, and says what its kind needs. */
+function checkJoins(line, { error }) {
+  const seen = new Set();
+  (line.joins ?? []).forEach(({ after, kind, height, width, pitch }, i) => {
+    const at = `/joins/${i}`;
+    const index = line.stations.findIndex((station) => station.id === after);
+    if (index < 0) error(`${at}/after`, `'${after}' is not a station of this line`);
+    else if (index === line.stations.length - 1) error(`${at}/after`, `${line.stations[index].code} is the last station: nothing joins it to another`);
+    if (seen.has(after)) error(`${at}/after`, `the join after '${after}' is already listed`);
+    seen.add(after);
+    const needs = { rollers: { height, width, pitch }, overhead: { width, pitch }, carried: { height, width } }[kind] ?? {};
+    Object.entries(needs).filter(([, value]) => value === undefined).forEach(([key]) => error(at, `a join of kind '${kind}' needs its ${key}`));
+    if (kind === 'direct' && (line.buffers ?? []).some((buffer) => buffer.after === after && buffer.capacity > 1)) error(at, 'nothing stands between these stations, so no more than 1 unit can wait there', 'make it rollers or a belt, or leave out its buffer');
   });
 }
 
@@ -260,8 +291,9 @@ function checkLayout(line, stations, { error }) {
     const index = line.stations.findIndex((station) => station.id === after);
     const join = result.joins[index];
     if (!join || capacity === undefined) return;
-    const most = fitsOn(join.travel.length, line.belt.pitch);
-    if (capacity > most) error(`/buffers/${i}/capacity`, `the belt after ${line.stations[index].code} is ${Math.round(join.travel.length * 100) / 100} m long and holds at most ${most}, not ${capacity}: make it longer (gap) or ask for fewer places`);
+    const { most, kind } = joinAt(line, index, join.travel.length);
+    if (capacity > most && kind === 'carried') error(`/buffers/${i}/capacity`, `the shuttle after ${line.stations[index].code} carries one unit at a time, not ${capacity}`, 'leave out its buffer, or make it rollers');
+    else if (capacity > most) error(`/buffers/${i}/capacity`, `the ${{ rollers: 'roller conveyor', overhead: 'overhead rail' }[kind] ?? 'belt'} after ${line.stations[index].code} is ${Math.round(join.travel.length * 100) / 100} m long and holds at most ${most}, not ${capacity}: make it longer (gap) or ask for fewer places`);
   });
   if (!result.bounds || !line.layout.floor) return;
   const size = [result.bounds.maxX - result.bounds.minX, result.bounds.maxZ - result.bounds.minZ].map((value) => Math.round(value * 100) / 100);

@@ -83,8 +83,9 @@ const base = ({ id, set, kind, name, valid, through }) => ({ id, set, kind, name
 
 /** Repairs in the saved live runs: every one of them ended with documents that pass. */
 function savedRuns() {
-  return ['toy-car-line', 'car-paint-line', 'dining-table-line'].map((id) => {
-    const { model, recorded, repairs, stations } = readJson(path.join(REPO, `agent/mock/spec-writer/${id}.json`));
+  const older = 'agent/server/test-data/recordings';
+  return [['toy-car-line', older], ['car-paint-line', older], ['dining-table-line', 'agent/mock']].map(([id, folder]) => {
+    const { model, recorded, repairs, stations } = readJson(path.join(REPO, folder, `spec-writer/${id}.json`));
     return { run: id, model, recorded, documents: Object.keys(stations).length + 1, repairs };
   });
 }

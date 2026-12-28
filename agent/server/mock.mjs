@@ -21,7 +21,7 @@ export function mockManifest() {
   return cache.get('manifest');
 }
 
-/** The Sim modeller's, Sim fixer's and Analyst's saved answers (agent/mock/sim/manifest.json, team-made). */
+/** The Sim modeller's and Sim fixer's saved answers (agent/mock/sim/manifest.json). */
 export function simManifest() {
   if (!cache.has('simManifest')) cache.set('simManifest', JSON.parse(readFileSync(path.join(MOCK_DIR, 'sim/manifest.json'), 'utf8')));
   return cache.get('simManifest');
@@ -44,6 +44,36 @@ export function mockSets() {
   }
   const sim = simManifest().sets;
   return { clarifier: cache.get('clarifierSets'), specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, partEditor: manifest.partEditor, simModeller: sim, simFixer: sim, analyst: simManifest().analyst ?? [] };
+}
+
+/**
+ * For the tests: recordings that are not saved runs, put beside them. `manifest` has mockSets()' lists:
+ * { clarifier, specWriter, builder, review, partEditor, sim, analyst }.
+ */
+export function addRecordings(manifest) {
+  const { sim, analyst, ...roles } = manifest;
+  const beside = (list, more = []) => [...list, ...more.filter((entry) => !list.some((other) => other.id === entry.id))];
+  const saved = mockManifest();
+  for (const role of ['clarifier', 'specWriter', 'builder', 'review', 'partEditor']) saved[role] = beside(saved[role], roles[role]);
+  const simulation = simManifest();
+  simulation.sets = beside(simulation.sets, sim);
+  simulation.analyst = beside(simulation.analyst, analyst);
+  cache.delete('clarifierSets');
+}
+
+/** The saved runs the page offers, the first one by default. */
+export const OFFERED = ['miu-01-line', 'dining-table-line', 'bmx-bike-line'];
+
+/** mockSets() as the page lists them: the offered runs', in that order. A role they have nothing for gets an empty list. */
+export function offeredSets() {
+  return Object.fromEntries(Object.entries(mockSets()).map(([role, sets]) => [role, OFFERED.flatMap((id) => sets.filter((set) => set.id === id || set.scenario === id))]));
+}
+
+/** The crew with every role's saved run one the page offers (a choice made before is moved to it). */
+export function onOfferedSets(crew) {
+  const sets = offeredSets();
+  const roles = Object.fromEntries(Object.entries(crew.roles).map(([id, role]) => [id, !sets[id] || sets[id].some((set) => set.id === role.mock) ? role : { ...role, mock: sets[id][0]?.id ?? null }]));
+  return { ...crew, roles };
 }
 
 /** A saved run of a role: the one with this id, else the first one `fits` (e.g. a line's, or a station's). */

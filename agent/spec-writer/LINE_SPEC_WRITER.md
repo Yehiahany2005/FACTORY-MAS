@@ -79,6 +79,25 @@ the line spec, some stations, or both.
    topic may give it), `width` fits the product or its carrier with a few centimetres each side,
    `speed` 0.1–0.5 m/s, `pitch` the belt length one product needs (its length plus a gap). Every
    station's ports sit at this height.
+   - **Where no belt belongs, say so in `joins`.** The belt carries one unit of the product. After a
+     station that packs units together the product is bigger, heavier and often lower: look at every
+     place between two stations and ask whether that belt could really carry what leaves the first
+     one. If not, add an entry (`after` is the first station's id): `rollers` for a big or low product
+     that still queues (a carton pallet on a roller conveyor: `height`, `width`, `pitch`, `speed`);
+     `overhead` when the brief says the product hangs (a hook or overhead conveyor, a paint line):
+     a rail with one hook for each product (`width` and `pitch` of the product, `speed`; `height` is
+     where the hook holds it, 1.8 when left out). Never draw a hanging product's way as raised
+     rollers or a belt, and give every join between the stations it hangs through the same `height`;
+     `carried` when one is moved at a time and the two stations differ in height (`height` the deck's,
+     `width`, `speed`); `direct` when the next station fetches the product itself (a forklift or pallet
+     jack) or the two touch: nothing stands there, so give it a small `gap` and no buffer over 1. Leave
+     every normal belt out of `joins`.
+   - **Packing.** A station that puts several units into one has `packs` (4 cars in a carton: 4). The
+     number is per unit it takes: 16 cartons on a pallet is 16, not 64. `runSize` must be a whole
+     number of finished units: with 4 and then 16, a multiple of 64.
+   - **Room before a station that collects.** If a station needs 16 to start, the belt before it must
+     hold at least 16: `gap` long enough for 16 × `pitch`, and more so the line doesn't stop while it
+     works.
 7. **Guesses.** Everything the brief doesn't settle, decide like an engineer and list the
    important guesses in `assumptions`: each a plain sentence the user can check, with `refs` (JSON
    Pointers into the line spec) and `confirmed: false`. Every line topic marked `assumed` needs at

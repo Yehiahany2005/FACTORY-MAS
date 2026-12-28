@@ -36,7 +36,11 @@ TOKEN_FILE="${TWINGEN_PILOT_TOKEN:-$HOME/.config/twingen-pilot/token.env}"
 NAME=twingen-pilot
 LIMIT_SECONDS=$((47 * 60))   # the container stops itself at 45 min; this is the backstop
 
-die() { echo "run-pilot: $*" >&2; exit 1; }
+ME=run-pilot
+IMAGE="$NAME"
+die() { echo "$ME: error: $*" >&2; exit 1; }
+# shellcheck source=sandbox-lib.sh
+source "$PILOT/sandbox-lib.sh"
 
 USAGE="usage: agent/pilot/run-pilot.sh sonnet|opus [run tag] [--spec <approved spec.json>]
        agent/pilot/run-pilot.sh sonnet|opus --line <line> --product
@@ -122,7 +126,7 @@ fi
 
 [ -r "$TOKEN_FILE" ] || die "no token file at $TOKEN_FILE (see agent/pilot/README.md)"
 grep -q '^CLAUDE_CODE_OAUTH_TOKEN=.' "$TOKEN_FILE" || die "$TOKEN_FILE has no CLAUDE_CODE_OAUTH_TOKEN= line"
-[ -z "$(docker ps -q --filter "name=^${NAME}$")" ] || die "a pilot is already running"
+wait_for_sandbox
 [ ! -e "$OUT" ] || die "$OUT already exists; move it away first"
 # shellcheck source=free-gb.sh
 source "$PILOT/free-gb.sh"

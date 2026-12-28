@@ -109,7 +109,7 @@ function fill(parts, state, actions) {
       row.status === 'done' && row.problems > 0 && h('span', { class: 'ag-wstep-now is-repairing' }, icon('triangle-alert', 12), `${row.problems} problem${row.problems === 1 ? '' : 's'} left for you to see`),
       row.found.length > 0 && row.status === 'repairing' && h('ul', { class: 'ag-wstep-found' }, row.found.map((text) => h('li', {}, text)))))));
 
-  const runsOn = b.spec?.runsOn === 'mock' ? 'a saved run (Mock)' : `${b.spec?.model ? b.spec.model[0].toUpperCase() + b.spec.model.slice(1) : 'Claude'}${b.spec?.runsOn === 'subscription' ? ', on your plan' : ''}`;
+  const runsOn = b.spec?.runsOn === 'mock' ? 'a saved run' : `${b.spec?.model ? b.spec.model[0].toUpperCase() + b.spec.model.slice(1) : 'Claude'}${b.spec?.runsOn === 'subscription' ? ', on your plan' : ''}`;
   parts.foot.replaceChildren(
     h('span', {}, icon('coins', 13), `$${(progress?.spentUsd ?? 0).toFixed(2)} so far`),
     h('span', {}, icon('send', 13), `${progress?.calls ?? 0} model call${progress?.calls === 1 ? '' : 's'}`),

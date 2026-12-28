@@ -239,7 +239,7 @@ export function mockProblems(payload) {
   if (clarifierMock && writerMock && mockSetOf(payload, 'clarifier') !== mockSetOf(payload, 'specWriter')) {
     problems.push({ roles: ['specWriter'], text: `The Clarifier replays “${name('clarifier', mockSetOf(payload, 'clarifier'))}” but the Spec writer replays “${name('specWriter', mockSetOf(payload, 'specWriter'))}”: the spec won’t match the brief, so its checks will fail and it can’t be approved.` });
   } else if (writerMock && !clarifierMock) {
-    problems.push({ roles: ['specWriter'], text: 'The Spec writer is on Mock but the Clarifier is live: the saved spec won’t match your brief, so its checks will fail and it can’t be approved.' });
+    problems.push({ roles: ['specWriter'], text: 'The Spec writer is on Saved Runs but the Clarifier is live: the saved spec won’t match your brief, so its checks will fail and it can’t be approved.' });
   }
   if (mode === 'mixed') {
     const live = buildRoles(payload).filter((role) => !onMock.includes(role.id)).map((role) => role.name);
@@ -324,7 +324,8 @@ export function writingNow(progress) {
 /** What one finished (or skipped) step of a line build came to, in a line. */
 function stepOutcome(step) {
   const result = step.result ?? {};
-  if (step.status === 'stopped') return 'Stopped';
+  if (step.status === 'stopped') return result.why ?? 'Stopped';
+  if (step.limited && result.why) return result.why; // the Claude limit, whatever the checks say
   if (step.status === 'skipped' || (result.why && !result.report)) return result.why ?? 'Not built';
   if (step.key === 'product') {
     const report = result.report;
@@ -344,18 +345,21 @@ function stepOutcome(step) {
   return `${c.passed} of ${c.code.length} code criteria pass${problems ? `, ${problems} check problem${problems === 1 ? '' : 's'}` : ''}`;
 }
 
+/** Reviews switched off for this line (agent/review/run-loop.sh, REVIEWS_OFF): the page shows no review. */
+const reviewsOff = (review) => review?.why === 'Reviews are off for this line.';
+
 /**
  * What a step's visual review came to (step 1.6), in the page's words, or null when it has none:
  * { status, text }. Each built station is reviewed after its build, the whole line after its check.
  */
 export function reviewOutcome(review) {
-  if (!review) return null;
+  if (!review || reviewsOff(review)) return null;
   const rounds = review.end?.fixRounds ?? Math.max(0, (review.rounds?.length ?? 1) - 1);
   const fixes = `${rounds} fix round${rounds === 1 ? '' : 's'}`;
   const text = {
     running: review.rounds?.length ? `Being reviewed: ${review.rounds.length} round${review.rounds.length === 1 ? '' : 's'} judged` : 'Being reviewed: taking the screenshots',
     accepted: rounds ? `Review accepted after ${fixes}` : 'Review accepted as built',
-    handedOver: `Review not accepted after ${fixes}: built, with the review's findings`,
+    handedOver: `Review not accepted after ${fixes}: built, with the review's findings${review.why ? `. ${review.why}` : ''}`,
     failed: review.why ?? 'The review stopped early',
     stopped: 'Review stopped',
     skipped: `Not reviewed: ${review.why ?? 'no reviewer'}`,
@@ -456,7 +460,7 @@ export function lineBuildNow(record) {
 export function lineReviewable(record, key) {
   if (record?.kind !== 'line' || record.status === 'running' || record.runsOn === 'mock' || key === 'product') return false;
   const step = record.steps?.find((item) => item.key === key);
-  return Boolean(step && step.status === 'passed' && step.review && step.review.status !== 'accepted');
+  return Boolean(step && step.status === 'passed' && step.review && !reviewsOff(step.review) && step.review.status !== 'accepted');
 }
 
 /**

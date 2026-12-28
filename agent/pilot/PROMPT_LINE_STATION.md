@@ -30,7 +30,9 @@ others of the line with the kit's belts.
 - **The ports are where the line joins you.** Build them exactly at the spec's
   `layout.ports.input.at`, `layout.ports.output.at` and their `edge`s: the belt runs along `z = 0`
   from the input edge to the output edge at the spec's belt height. Don't put anything on the
-  belt's line outside your footprint.
+  belt's line outside your footprint. Where the line spec's `joins` says `overhead`, there is no belt
+  on that side: the product hangs on the kit's hook (`Overhead.js`, handbook section 4) as it comes and
+  as it leaves. Show your own hook from the moment you take it and hide it as you hand it on.
 - **The station class:** `<Name>Station.js` with `export class <Name>Station extends
   StationController` (handbook 3.1), written exactly like that: the program finds your station by
   that line to put it into the line.

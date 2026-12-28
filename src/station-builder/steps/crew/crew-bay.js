@@ -154,7 +154,7 @@ function replayPanel(m, c, { setRole }) {
 /** Where the agent runs: Live on your subscription, or Replay a saved run; the later options are named in the tooltip. */
 function powerSwitch(m, c, { setRole }, problem) {
   const soon = c.runsOn.filter((r) => r.disabled).map((r) => r.label.replace(/ \(.*\)$/, ''));
-  const label = { subscription: ['zap', 'Live', 'Subscription'], mock: ['flask-conical', 'Replay', 'Mock'] };
+  const label = { subscription: ['zap', 'Live', 'Subscription'], mock: ['flask-conical', 'Replay', 'Saved run'] };
   return h('div', { class: 'ag-power' },
     h('span', { class: 'ag-power-label', title: soon.length ? `${soon.join(' and ')} arrive with step 12` : null }, 'Runs on'),
     h('div', { class: 'ag-power-switch', role: 'radiogroup', 'aria-label': `${m.name}: runs on` },

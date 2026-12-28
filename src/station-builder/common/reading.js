@@ -155,7 +155,7 @@ function whoIsWorking(who) {
   const mock = who?.runsOn === 'mock';
   return h('dl', { class: 'ag-who' },
     h('div', {}, h('dt', {}, 'Working'), h('dd', {}, icon('message-circle-question-mark', 14), 'Clarifier',
-      h('span', { class: `ag-chip ${mock ? 'is-warn' : 'is-quiet'}` }, mock ? `Mock: “${who.mockName ?? 'saved run'}”` : `${who?.modelName ?? 'Claude'}${who?.runsOn === 'subscription' ? ', on your plan' : ''}`))),
+      h('span', { class: `ag-chip ${mock ? 'is-warn' : 'is-quiet'}` }, mock ? `Saved run: “${who.mockName ?? 'saved run'}”` : `${who?.modelName ?? 'Claude'}${who?.runsOn === 'subscription' ? ', on your plan' : ''}`))),
     h('div', {}, h('dt', {}, 'Usually'), h('dd', {}, icon('clock', 14), mock ? 'A replay answers in a second or two' : 'The first reply takes 20 to 50 seconds')));
 }
 

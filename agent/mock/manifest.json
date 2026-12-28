@@ -1,36 +1,16 @@
 {
   "$comment": "Made by make-mock-set.mjs from recorded runs; replayed by agent/server/mock.mjs (D18).",
-  "made": "2026-12-20",
+  "made": "2026-12-28",
   "clarifier": [
     {
-      "id": "pizza-topping",
-      "name": "Pizza topping station (team-made conversation, real Opus build)",
-      "model": "team",
-      "madeBy": "team",
-      "station": "Pizza topping station",
-      "turns": 2,
-      "costUsd": 0,
-      "file": "agent/mock/clarifier/pizza-topping.json"
-    },
-    {
-      "id": "car-paint-line",
+      "id": "miu-01-line",
       "kind": "line",
-      "name": "Car paint shop line, 3 stations (live run of 2026-12-16)",
-      "model": "sonnet",
-      "station": "Car paint shop line",
-      "turns": 4,
-      "costUsd": 0.2566,
-      "file": "agent/mock/clarifier/car-paint-line.json"
-    },
-    {
-      "id": "toy-car-line",
-      "kind": "line",
-      "name": "Wooden toy car line, 3 stations (live run of 2026-12-15)",
-      "model": "haiku",
-      "station": "Wooden toy car line",
-      "turns": 5,
-      "costUsd": 0.0225,
-      "file": "agent/mock/clarifier/toy-car-line.json"
+      "name": "MIU 01 sports car line, 8 stations (live run of 2026-12-27)",
+      "model": "opus",
+      "station": "MIU 01 toy car line",
+      "turns": 3,
+      "costUsd": 0.9133,
+      "file": "agent/mock/clarifier/miu-01-line.json"
     },
     {
       "id": "dining-table-line",
@@ -41,37 +21,28 @@
       "turns": 3,
       "costUsd": 0.0217,
       "file": "agent/mock/clarifier/dining-table-line.json"
+    },
+    {
+      "id": "bmx-bike-line",
+      "kind": "line",
+      "name": "BMX bike line, 5 stations (live run of 2026-12-28)",
+      "model": "sonnet",
+      "station": "BMX Bike Production Line",
+      "turns": 3,
+      "costUsd": 0.2833,
+      "file": "agent/mock/clarifier/bmx-bike-line.json"
     }
   ],
   "specWriter": [
     {
-      "id": "pizza-topping",
-      "name": "Pizza topping spec (the approved one in the repository)",
-      "model": "team",
-      "madeBy": "team",
-      "station": "PZ1 Topping",
-      "changes": [],
-      "file": "agent/mock/spec-writer/pizza-topping.json"
-    },
-    {
-      "id": "car-paint-line",
+      "id": "miu-01-line",
       "kind": "line",
-      "name": "Car paint shop line, 3 stations (live run of 2026-12-16)",
+      "name": "MIU 01 sports car line, 8 stations (live run of 2026-12-27)",
       "model": "sonnet",
-      "station": "Car paint shop line",
-      "stations": 3,
+      "station": "MIU 01 toy car line",
+      "stations": 8,
       "changes": [],
-      "file": "agent/mock/spec-writer/car-paint-line.json"
-    },
-    {
-      "id": "toy-car-line",
-      "kind": "line",
-      "name": "Wooden toy car line, 3 stations (live run of 2026-12-15)",
-      "model": "sonnet",
-      "station": "Wooden toy car line",
-      "stations": 3,
-      "changes": [],
-      "file": "agent/mock/spec-writer/toy-car-line.json"
+      "file": "agent/mock/spec-writer/miu-01-line.json"
     },
     {
       "id": "dining-table-line",
@@ -82,37 +53,28 @@
       "stations": 3,
       "changes": [],
       "file": "agent/mock/spec-writer/dining-table-line.json"
+    },
+    {
+      "id": "bmx-bike-line",
+      "kind": "line",
+      "name": "BMX bike line, 5 stations (live run of 2026-12-28)",
+      "model": "sonnet",
+      "station": "BMX bike production line",
+      "stations": 5,
+      "changes": [],
+      "file": "agent/mock/spec-writer/bmx-bike-line.json"
     }
   ],
   "builder": [
     {
-      "id": "pizza-topping",
-      "name": "Pizza topping station built by Opus, 10 of 15 criteria",
-      "model": "claude-opus-5-5",
-      "station": "pizza-topping-opus",
-      "minutes": 11,
-      "costUsd": 2.6939197999999993,
-      "file": "agent/mock/builder/pizza-topping.json"
-    },
-    {
-      "id": "car-paint-line",
+      "id": "miu-01-line",
       "kind": "line",
-      "name": "Car paint shop line built by Sonnet: product, 3 stations; ST3 and the line check fixed by hand after the run",
-      "model": "sonnet",
-      "station": "car-paint-line-sonnet-3",
-      "minutes": 21,
-      "costUsd": 2.5975,
-      "file": "agent/mock/builder/car-paint-line.json"
-    },
-    {
-      "id": "toy-car-line",
-      "kind": "line",
-      "name": "Wooden toy car line built by Sonnet: product, 3 stations, the line runs to the end",
-      "model": "sonnet",
-      "station": "toy-car-line-sonnet",
-      "minutes": 40,
-      "costUsd": 2.6716,
-      "file": "agent/mock/builder/toy-car-line.json"
+      "name": "MIU 01 sports car line built by Opus: product, 8 stations, the line runs to the end",
+      "model": "opus",
+      "station": "miu-01-line-opus",
+      "minutes": 109,
+      "costUsd": 21.258,
+      "file": "agent/mock/builder/miu-01-line.json"
     },
     {
       "id": "dining-table-line",
@@ -123,56 +85,28 @@
       "minutes": 46,
       "costUsd": 4.1461,
       "file": "agent/mock/builder/dining-table-line.json"
-    }
-  ],
-  "review": [
-    {
-      "id": "st2-loop",
-      "name": "ST2 review loop: accepted after 2 fix rounds",
-      "station": "st2-loop-sonnet",
-      "reviewer": "opus",
-      "fixer": "sonnet",
-      "rounds": 3,
-      "accepted": true,
-      "costUsd": 3.2677,
-      "file": "agent/mock/review/st2-loop.json"
-    }
-  ],
-  "line": {
-    "toy-car-line": {
-      "made": "2026-12-16",
-      "from": "agent/builds/cb773a1b"
     },
-    "car-paint-line": {
-      "made": "2026-12-20",
-      "from": "agent/builds/77234184"
+    {
+      "id": "bmx-bike-line",
+      "kind": "line",
+      "name": "BMX bike line built by Sonnet: product, 5 stations, the line runs to the end",
+      "model": "sonnet",
+      "station": "bmx-bike-line-sonnet",
+      "minutes": 77,
+      "costUsd": 8.3095,
+      "file": "agent/mock/builder/bmx-bike-line.json"
+    }
+  ],
+  "review": [],
+  "line": {
+    "miu-01-line": {
+      "made": "2026-12-28",
+      "from": "agent/builds/e479a001"
+    },
+    "bmx-bike-line": {
+      "made": "2026-12-28",
+      "from": "agent/builds/e1bb2bc5"
     }
   },
-  "partEditor": [
-    {
-      "id": "toy-car-line",
-      "kind": "line",
-      "name": "Wooden toy car line: parts table, axle robot, ST1 stack light",
-      "model": "sonnet",
-      "station": "Wooden toy car line",
-      "edits": [
-        {
-          "station": "st2",
-          "machine": "AxleTable",
-          "request": "make it 15 cm taller"
-        },
-        {
-          "station": "st2",
-          "machine": "AxleRobot",
-          "request": "paint the arm orange but keep the gripper as it is"
-        },
-        {
-          "station": "st1",
-          "machine": "StackLight",
-          "request": "half as tall"
-        }
-      ],
-      "file": "agent/mock/part-editor/toy-car-line.json"
-    }
-  ]
+  "partEditor": []
 }

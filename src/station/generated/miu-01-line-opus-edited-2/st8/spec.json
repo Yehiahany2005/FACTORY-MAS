@@ -1,0 +1,960 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "miu-01-line-opus-edited-2-st8",
+    "code": "ST8",
+    "name": "Storage area",
+    "summary": "A marked floor area with eight pallet places where each finished, wrapped pallet is set down by pallet jack and stays until the end of the shift.",
+    "status": "approved",
+    "revision": 2,
+    "line": {
+      "id": "miu-01-line",
+      "name": "MIU 01 toy car line",
+      "order": 8
+    },
+    "color": "#8a7a5a",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "The worker is not modelled: the pallet jack moves by itself and stands for ST7's worker.",
+      "Pallets fill the back row first, then the front row, so the jack never has to push through a pallet already stored.",
+      "Line build copy: meta.id set to miu-01-line-opus-edited-2-st8."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0.1
+      ],
+      "size": [
+        7.8,
+        4.6
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      -2.25,
+      0,
+      -0.55
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -3.4,
+          0.9,
+          0
+        ],
+        "edge": [
+          -3.9,
+          0.9,
+          0
+        ],
+        "details": [
+          "No belt crosses this station: pallets come by pallet jack along the front aisle. The port is the notional entry point on the left edge."
+        ]
+      },
+      "output": {
+        "at": [
+          3.4,
+          0.9,
+          0
+        ],
+        "edge": [
+          3.9,
+          0.9,
+          0
+        ],
+        "details": [
+          "Nothing leaves during the shift. The port is only the notional right edge."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "StorageField",
+        "name": "Marked storage places",
+        "x": [
+          -2.9,
+          2.9
+        ],
+        "z": [
+          -1,
+          1
+        ]
+      },
+      {
+        "id": "JackAisle",
+        "name": "Pallet jack aisle",
+        "x": [
+          -3.9,
+          3.9
+        ],
+        "z": [
+          1.1,
+          2.2
+        ]
+      }
+    ],
+    "details": [
+      "Work position = place 1 (back row, left): a pallet set down there has its origin at [-2.25, 0, -0.55].",
+      "Places 1 to 4 are the back row (z = -0.55), left to right at x = -2.25, -0.75, 0.75, 2.25; places 5 to 8 are the front row (z = 0.55) at the same x.",
+      "The control monitor stands at the front right; the sign stands at the back, inside the guard fence."
+    ]
+  },
+  "products": [
+    {
+      "id": "MiuCar",
+      "name": "MIU 01 toy sports car",
+      "description": "A low, wide red two-door toy coupe, 12×5×3.5 cm, with two white stripes and white MIU 01 lettering on the roof. It rides loose on the belt and leaves the line in a clear box, in a carton, on a wrapped pallet.",
+      "size": [
+        0.12,
+        0.05,
+        0.035
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "moved",
+        "description": "The same wrapped pallet, carried to the storage area."
+      },
+      "leaves": {
+        "stage": "stored",
+        "description": "Wrapped pallet standing in a marked storage place."
+      },
+      "frame": {
+        "description": "At this station one unit is one wrapped pallet carrying 64 cars in 16 cartons. The product object is the pallet with its load; its origin is the bottom centre of the pallet, on the floor, at the middle of the place it stands in. Axes as the station's; the pallet's long side (1.2 m) runs along X.",
+        "originAtWork": [
+          -2.25,
+          0,
+          -0.55
+        ]
+      },
+      "parts": [
+        {
+          "id": "WoodPallet",
+          "name": "Wooden pallet",
+          "size": [
+            1.2,
+            0.144,
+            0.8
+          ],
+          "looks": "Plain light-wood euro pallet: three runners, three boards under the deck, a deck of boards on top.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.072,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.072,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the pallet's bounding box; it runs from [-0.6, -0.072, -0.4] to [0.6, 0.072, 0.4].",
+            "Forks enter from the long (front) side. The pallet's underside is on the floor once set down."
+          ]
+        },
+        {
+          "id": "CartonLayer",
+          "name": "Carton layer",
+          "size": [
+            0.68,
+            0.16,
+            0.72
+          ],
+          "looks": "One layer of 16 brown cardboard cartons in a 4×4 grid (each 0.17 × 0.16 × 0.18 m), a large black MIU on each side face and a light-brown tape strip along the top of each.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.224,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.224,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the layer; it stands on the pallet deck (0.144 m above the floor) and runs 0.16 m high.",
+            "Each carton is its own object named 'Carton 1' to 'Carton 16'; the 64 cars inside are not drawn."
+          ]
+        },
+        {
+          "id": "StretchFilm",
+          "name": "Stretch film",
+          "size": [
+            0.7,
+            0.18,
+            0.74
+          ],
+          "looks": "Clear, thin, slightly glossy stretch film wrapped round the load and over its top; the MIU letters on the cartons show through it.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.234,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.234,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the film's bounding box; it runs from 0.144 m to 0.324 m above the floor and is 1 cm larger than the layer on every side.",
+            "Transparent: it casts no shadow."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0.1
+      ],
+      "size": [
+        7.8,
+        0.02,
+        4.6
+      ],
+      "options": {
+        "bounds": {
+          "minX": -3.9,
+          "maxX": 3.9,
+          "minZ": -2.2,
+          "maxZ": 2.4
+        },
+        "walkwayZ": 2
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow edge and walkway line and a 2 m wire-mesh guard fence along the rear (the kit draws all of it)."
+      ]
+    },
+    {
+      "id": "StoragePlaces",
+      "name": "Marked storage places",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        5.8,
+        0.02,
+        2
+      ],
+      "details": [
+        "Eight yellow rectangular outlines on the floor, each 1.3 m (x) by 0.9 m (z) outside, drawn with strips 0.05 m wide and 0.004 m high.",
+        "Back row centres (x, z): [-2.25, -0.55], [-0.75, -0.55], [0.75, -0.55], [2.25, -0.55].",
+        "Front row centres (x, z): [-2.25, 0.55], [-0.75, 0.55], [0.75, 0.55], [2.25, 0.55].",
+        "The outlines are 0.2 m apart (0.2 m between neighbours in x and in z); a 1.2 × 0.8 m pallet stands inside each with 0.05 m to spare on each side.",
+        "Each place has a black number plate 0.15 × 0.15 m, 0.004 m high, with a white number 1 to 8, on the floor at the outline's front left corner, inside the outline.",
+        "Numbering: places 1 to 4 are the back row left to right, places 5 to 8 the front row left to right."
+      ]
+    },
+    {
+      "id": "PalletJack",
+      "name": "Pallet jack",
+      "kind": "custom",
+      "position": [
+        -3.1,
+        0,
+        1.54
+      ],
+      "envelopeCenter": [
+        -3.1,
+        1.675
+      ],
+      "size": [
+        0.52,
+        1.2,
+        1.05
+      ],
+      "details": [
+        "Manual low pallet truck, origin on the floor at the middle of the fork length, between the forks. Parked at x = -3.1, z = 1.54, forks pointing -Z (towards the storage places).",
+        "Two forks, steel grey, each 0.16 m wide (x), 0.085 m high and 0.78 m long (z), centred at x = ±0.18, from z = -0.39 to 0.39 relative to the origin, rounded tips.",
+        "A black rubber load wheel, radius 0.04 m and 0.05 m wide, under each fork tip at z = -0.34.",
+        "Blue chassis block 0.32 m wide, 0.18 m high, 0.2 m deep at z = 0.39 to 0.59, y = 0.085 to 0.265, joining the forks.",
+        "Two black rubber steering wheels, radius 0.08 m, 0.04 m wide, at x = ±0.19, z = 0.5, y = 0.08.",
+        "Handle: a steel rod of radius 0.012 m from the chassis top at [0, 0.265, 0.55] up to [0, 1.15, 0.62], with a black grip bar 0.3 m wide across its top.",
+        "The forks lift a pallet 0.1 m off the floor (the pallet's underside at y = 0.1) when carrying. A carried pallet sits centred on the forks: its centre at the jack's origin, its 1.2 m side across the forks (x).",
+        "Moving: alone, a new wrapped pallet (the product object) appears on the forks at the parked place, and the jack drives it along the aisle (z = 1.54) to the x of the next free place, then forward (-Z) until the pallet is centred on the place, lowers the forks, backs out to the aisle and drives to the parked place.",
+        "The jack travel speed is adjusted so each move takes the step's time (the next place may be nearer or further)."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.75
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST8",
+        "title": "Storage",
+        "color": "#8a7a5a"
+      },
+      "details": [
+        "Overhead sign at the back, inside the guard fence (z = -1.95); posts at x = ±0.9."
+      ]
+    },
+    {
+      "id": "StatusMonitor",
+      "name": "Status monitor",
+      "kind": "monitor",
+      "kit": "createStatusMonitor",
+      "position": [
+        3.2,
+        0,
+        1.9
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.85,
+        1.65,
+        0.45
+      ],
+      "options": {
+        "size": [
+          0.8,
+          0.48
+        ],
+        "height": 1.45
+      },
+      "details": [
+        "Pedestal monitor at the front right, turned slightly towards the walkway; it shows the panel rows of states.panel: pallets stored out of 8, cars stored, jack and unit."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A wrapped pallet is brought by pallet jack, set down in the next free marked place and left there; the jack leaves.",
+    "recipes": {
+      "conveyorTravel": {
+        "speed": 0.2,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "jack-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Pallet jack bringing pallet",
+        "action": "custom",
+        "duration": 30,
+        "equipment": [
+          "PalletJack"
+        ],
+        "status": {
+          "jack": "DRIVING",
+          "setDown": 0
+        },
+        "details": [
+          "The jack drives from its parked place to where ST7 set the pallet down, lifts it, and carries it along the aisle and forward to the next free place, 0.1 m above the floor."
+        ]
+      },
+      {
+        "id": "set-down",
+        "phase": "work",
+        "state": "STORING",
+        "name": "Setting pallet down in free place",
+        "action": "custom",
+        "duration": 6,
+        "equipment": [
+          "PalletJack",
+          "StoragePlaces"
+        ],
+        "part": "WoodPallet",
+        "status": {
+          "jack": "LOWERING"
+        },
+        "details": [
+          "The forks lower the pallet 0.1 m to the floor, centred in the marked place."
+        ]
+      },
+      {
+        "id": "jack-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Pallet jack leaving",
+        "action": "custom",
+        "duration": 12,
+        "equipment": [
+          "PalletJack"
+        ],
+        "status": {
+          "jack": "RETURNING",
+          "setDown": 1
+        },
+        "details": [
+          "The jack backs out and returns to its parked place. The pallets-stored counter goes up at the end of this step."
+        ]
+      }
+    ],
+    "details": [
+      "No cycle of its own: in a line the station follows ST7, and a pallet stays in its place until the end of the shift."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "The pallet jack is bringing a pallet to its place.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "STORING",
+        "meaning": "The pallet is being set down in the free place.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The jack is leaving; the pallet is stored.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "FULL",
+        "meaning": "All 8 places are taken.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No pallet brought by ST7 yet.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Which pallet is being stored (1 to 8), or — when none."
+      },
+      {
+        "key": "jack",
+        "name": "Pallet jack",
+        "type": "text",
+        "values": [
+          "PARKED",
+          "DRIVING",
+          "LOWERING",
+          "RETURNING"
+        ]
+      },
+      {
+        "key": "setDown",
+        "name": "Pallet set down",
+        "type": "count",
+        "meaning": "0 while the pallet is on its way, 1 once it stands in its place."
+      },
+      {
+        "key": "completed",
+        "name": "Pallets stored",
+        "type": "count"
+      },
+      {
+        "key": "places",
+        "name": "Places",
+        "type": "count",
+        "meaning": "Always 8."
+      },
+      {
+        "key": "free",
+        "name": "Free places",
+        "type": "count"
+      },
+      {
+        "key": "cars",
+        "name": "Cars stored",
+        "type": "count",
+        "meaning": "64 per pallet stored."
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST8 · STORAGE",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Jack",
+          "show": "{jack}"
+        },
+        {
+          "label": "Pallets stored",
+          "show": "{completed} / {places}"
+        },
+        {
+          "label": "Cars stored",
+          "show": "{cars}"
+        }
+      ],
+      "bar": {
+        "value": "completed",
+        "total": "places",
+        "label": "Places {completed}/{places}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Pallet Jack",
+        "show": "{jack}"
+      },
+      {
+        "label": "Pallets Stored",
+        "show": "{completed} / {places}"
+      },
+      {
+        "label": "Free Places",
+        "show": "{free}"
+      },
+      {
+        "label": "Cars Stored",
+        "show": "{cars}"
+      }
+    ],
+    "stackLight": {
+      "off": "Not built",
+      "run": "Not built",
+      "wait": "Not built",
+      "alarm": "Not built"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "pallet-transport",
+      "name": "ST7 · Pallet transport",
+      "stage": "moved"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "manual",
+      "height": 0.9,
+      "details": [
+        "No belt joins this station: its own pallet jack takes the pallet from where ST7 set it down."
+      ]
+    },
+    "handshake": "One pallet at a time. The station is ready as long as a place is free; when all 8 are taken it shows FULL. Nothing leaves.",
+    "standAlone": "Alone, a new wrapped pallet (stage 'moved') appears on the pallet jack every cycle at the input and is set down in the next free place; the 8th pallet fills the last place and the station shows FULL. Pallets are numbered 1 to 8."
+  },
+  "kpis": [
+    {
+      "id": "palletsStored",
+      "name": "Pallets stored",
+      "unit": "count",
+      "target": 8,
+      "headline": true,
+      "how": "Pallets standing in marked places at the end of the shift, at most 8."
+    },
+    {
+      "id": "carsStored",
+      "name": "Cars stored",
+      "unit": "count",
+      "target": 512,
+      "headline": true,
+      "how": "64 cars per stored pallet, 8 pallets."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Pallet-to-pallet time (alone)",
+      "unit": "s",
+      "target": 48,
+      "how": "Time between two pallets being stored when the station runs alone. In a line it follows ST7."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "Alone, a pallet is stored every 48 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 48,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-store-time",
+      "text": "Setting a pallet down takes 6 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "STORING"
+        ],
+        "counter": "completed",
+        "target": 6,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Each pallet is brought, set down, and the jack leaves, in that order.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Pallet jack bringing pallet",
+          "Setting pallet down",
+          "Pallet jack leaving"
+        ]
+      }
+    },
+    {
+      "id": "AC-set-down",
+      "text": "Every pallet ends the unit set down.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "setDown",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "STORING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 80,000 triangles and 800 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 80000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Pallet, carton layer and film each end within 1 cm of their place on the pallet.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "WoodPallet",
+          "CartonLayer",
+          "StretchFilm"
+        ],
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "AC-look-places",
+      "text": "Eight yellow outlines mark the places in two neat rows of four; stored pallets stand inside their outlines, squared to the rows.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "iso",
+        "focus:StoragePlaces"
+      ],
+      "times": [
+        60,
+        94
+      ]
+    },
+    {
+      "id": "AC-look-pallet",
+      "text": "A stored pallet shows light wood, a 4×4 layer of brown cartons with large black MIU letters, and clear film through which the letters can be seen.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "iso"
+      ],
+      "times": [
+        42,
+        60
+      ]
+    },
+    {
+      "id": "AC-look-jack",
+      "text": "The pallet jack carries the pallet on its forks 0.1 m above the floor, with the forks under the pallet and the handle upright, and lowers it into the place without clipping other pallets.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:PalletJack",
+        "top"
+      ],
+      "times": [
+        15,
+        33,
+        38
+      ]
+    },
+    {
+      "id": "AC-look-monitor",
+      "text": "The monitor shows the number of pallets stored out of 8 and the cars stored, and counts up as pallets are set down.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:StatusMonitor"
+      ],
+      "times": [
+        38,
+        86
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "storage",
+        "equipment": [
+          "StoragePlaces",
+          "PalletJack"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "storage",
+        "distribution": "fixed",
+        "min": 30,
+        "typical": 30,
+        "max": 30
+      },
+      {
+        "phase": "work",
+        "resource": "storage",
+        "distribution": "fixed",
+        "min": 6,
+        "typical": 6,
+        "max": 6
+      },
+      {
+        "phase": "output",
+        "resource": "storage",
+        "distribution": "fixed",
+        "min": 12,
+        "typical": 12,
+        "max": 12
+      }
+    ],
+    "breakdowns": [],
+    "scrapRate": 0
+  },
+  "assumptions": [
+    {
+      "id": "A-pallet-size",
+      "text": "Each pallet is a standard euro pallet, 1.2 × 0.8 × 0.144 m, carrying the 0.68 × 0.72 × 0.16 m layer of cartons; the film is 1 cm larger than the layer on every side.",
+      "refs": [
+        "/products/0/parts/0/size",
+        "/products/0/parts/1/size",
+        "/products/0/parts/2/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-parts",
+      "text": "The pallet, the carton layer and the film are only shown (they ride along); up to 8 pallets are kept, each carrying 64 cars that are not drawn one by one.",
+      "refs": [
+        "/products/0/parts"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Pallets arrive one at a time by pallet jack from ST7; alone, the jack brings a new one each cycle.",
+      "refs": [
+        "/products/0/parts/0/start",
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-wood-tape",
+      "text": "The pallet is plain light wood and the carton tape is light brown.",
+      "refs": [
+        "/products/0/parts/0/looks",
+        "/products/0/parts/1/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-jack",
+      "text": "The station has no machine of its own: the pallet jack stands for ST7's worker and moves by itself. Its sizes and the 0.1 m lift are my estimate.",
+      "refs": [
+        "/equipment/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "Pallets come in by pallet jack only and nothing leaves during the shift; the input and output ports are only notional points on the left and right edges.",
+      "refs": [
+        "/layout/ports/input",
+        "/layout/ports/output",
+        "/connections/interface"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "There is a sign 'ST8 Storage' and a status monitor showing pallets stored out of 8; no panel and no stack light.",
+      "refs": [
+        "/equipment/3",
+        "/equipment/4",
+        "/states/panel",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-footprint",
+      "text": "The 8 places take about 5.8 × 2 m (euro pallets, 0.3 m gaps, rows 1.1 m apart). The station is 7.8 × 4.6 m, because the jack needs an aisle at the front and the pallets are 1.2 m wide.",
+      "refs": [
+        "/layout/footprint",
+        "/equipment/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-pace",
+      "text": "You gave no cycle time. Alone, I made one pallet take 30 s (12 s bringing, 6 s setting down, 12 s leaving) so it can be watched; in a line it follows ST7's pace.",
+      "refs": [
+        "/process/steps/0",
+        "/process/steps/1",
+        "/process/steps/2",
+        "/kpis/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-fill-order",
+      "text": "Pallets fill the places in order, back row first (places 1 to 4, left to right), then the front row (places 5 to 8), so the jack never pushes through a stored pallet.",
+      "refs": [
+        "/process/steps/1",
+        "/products/0/frame"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The station is judged by pallets stored (up to 8) and cars stored (64 per pallet, 512 at most).",
+      "refs": [
+        "/kpis/0",
+        "/kpis/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-must-show",
+      "text": "What must be right: pallets in neat rows inside the yellow places, with film and MIU letters visible.",
+      "refs": [
+        "/acceptance/9",
+        "/acceptance/10"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-small-sizes",
+      "text": "The floor outlines are 4 mm high and 5 cm wide and the number plates 4 mm thick, so that they show; real floor paint is flat.",
+      "refs": [
+        "/equipment/1"
+      ],
+      "confirmed": true
+    }
+  ]
+}

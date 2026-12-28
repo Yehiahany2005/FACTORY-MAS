@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hasLocalPython, runModel } from '../../agent/sim/python.mjs';
 import { openLine } from './headless.js';
 import { ShiftPlayer } from './ShiftPlayer.js';
-import { countUpTo, differing, firstSplit, stateAt, stationStates, statesAt } from './shiftStates.js';
+import { collectedAt, countUpTo, differing, firstSplit, stateAt, stationStates, statesAt } from './shiftStates.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MODEL = path.join(REPO, 'sim/models/toy-car-line-sonnet');
@@ -42,6 +42,25 @@ describe.skipIf(!hasLocalPython())('a whole shift in the 3D line (batch 8)', () 
     expect(statesAt(states, 15000)).toEqual(['break', 'break', 'break']);
     expect(countUpTo(states.exits, log.shift.end)).toBe(log.events.filter((e) => e.kind === 'exit').length);
     expect(countUpTo(states.exits, 0)).toBe(0);
+  });
+
+  it('says how much of its pack a waiting station has', () => {
+    const at = (t, kind, unit, more = {}) => ({ t, kind, station: 's', ...(unit ? { unit } : {}), ...more });
+    const states = stationStates({
+      stations: [{ id: 's', packs: 2 }], belts: [], summary: { makespan: 20 },
+      events: [at(0, 'wait'), at(4, 'arrive', 1), at(4, 'wait'), at(9, 'arrive', 2), at(9, 'pack', 2, { into: 1 }), at(9, 'start', 1, { phase: 'work' }), at(15, 'finish', 1, { phase: 'work' })],
+    });
+    expect([2, 6, 12].map((t) => stateAt(states, 0, t))).toEqual(['starved', 'starved', 'working']);
+    expect([2, 6, 12].map((t) => collectedAt(states, 0, t))).toEqual([null, { have: 1, of: 2 }, null]);
+  });
+
+  it('shows a station of two machines as working while one of them is', () => {
+    const at = (t, kind, unit, more = {}) => ({ t, kind, station: 's', unit, ...more });
+    const states = stationStates({
+      stations: [{ id: 's', machines: 2 }], belts: [], summary: { makespan: 30 },
+      events: [at(0, 'start', 1, { phase: 'work' }), at(5, 'start', 2, { phase: 'work' }), at(10, 'finish', 1, { phase: 'work' }), at(10, 'block', 1), at(15, 'finish', 2, { phase: 'work' }), at(15, 'block', 2), at(20, 'leave', 1), at(25, 'leave', 2)],
+    });
+    expect([7, 12, 17, 22, 27].map((t) => stateAt(states, 0, t))).toEqual(['working', 'working', 'blocked', 'blocked', 'idle']);
   });
 
   it('finds where two shifts on the same seed first split', () => {

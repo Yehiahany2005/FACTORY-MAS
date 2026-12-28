@@ -14,7 +14,7 @@ the line will import, and the document the station builders will read instead of
 - **Your folder:** `src/station/generated/{{FOLDER}}/`. Write every file there. It is the only
   folder you can write to (besides `verify-out/`). The line spec folder is read-only.
 - **Your guide:** `src/station/kit/HANDBOOK.md`. Read sections 1 to 4 and all of section 14 ("A
-  station in a line"). Section 14.3 shows the example line's product
+  station in a line"). Section 14.4 shows the example line's product
   (`src/station/examples/line-demo/product/index.js` and its `PRODUCT.md`): follow its shape.
 
 ## What to write

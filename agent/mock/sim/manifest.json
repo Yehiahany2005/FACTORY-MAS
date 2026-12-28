@@ -1,36 +1,16 @@
 {
-  "$comment": "Saved answers of the Sim modeller, the Sim fixer and the Analyst, replayed by agent/server/mock.mjs (D18). Made by the team, not recorded from a Claude run: each answer is a model file of the repo, so the replay stays in step with it. Every check around them is the real code.",
-  "made": "2026-12-16",
+  "$comment": "Saved answers of the Sim modeller and the Sim fixer, replayed by agent/server/mock.mjs (D18): the model file each line was accepted with. Every check around them is the real code. The Analyst has none: on Saved Runs it answers by plain rules.",
+  "made": "2026-12-28",
   "sets": [
     {
-      "id": "toy-car-reference",
+      "id": "miu-01-line",
       "kind": "line",
-      "line": "toy-car-line-sonnet",
-      "scenario": "toy-car-line",
-      "name": "Toy car line: the reference model, accepted first time (team-made)",
-      "madeBy": "team",
+      "line": "miu-01-line-opus",
+      "scenario": "miu-01-line",
+      "name": "MIU 01 sports car line: the Sim modeller’s model, accepted first time (recorded)",
+      "madeBy": "recorded",
       "rounds": 1,
-      "file": "agent/mock/sim/toy-car-reference.json"
-    },
-    {
-      "id": "toy-car-one-fix",
-      "kind": "line",
-      "line": "toy-car-line-sonnet",
-      "scenario": "toy-car-line",
-      "name": "Toy car line: a model that ignores the breaks, fixed in one round (team-made)",
-      "madeBy": "team",
-      "rounds": 2,
-      "file": "agent/mock/sim/toy-car-one-fix.json"
-    },
-    {
-      "id": "toy-car-needs-attention",
-      "kind": "line",
-      "line": "toy-car-line-sonnet",
-      "scenario": "toy-car-line",
-      "name": "Toy car line: three wrong models, so a person has to look (team-made)",
-      "madeBy": "team",
-      "rounds": 3,
-      "file": "agent/mock/sim/toy-car-needs-attention.json"
+      "file": "agent/mock/sim/miu-01-line.json"
     },
     {
       "id": "dining-table-line",
@@ -41,17 +21,17 @@
       "madeBy": "recorded",
       "rounds": 1,
       "file": "agent/mock/sim/dining-table-line.json"
+    },
+    {
+      "id": "bmx-bike-line",
+      "kind": "line",
+      "line": "bmx-bike-line-sonnet",
+      "scenario": "bmx-bike-line",
+      "name": "BMX bike line: the Sim modeller’s model, accepted first time (recorded)",
+      "madeBy": "recorded",
+      "rounds": 1,
+      "file": "agent/mock/sim/bmx-bike-line.json"
     }
   ],
-  "analyst": [
-    {
-      "id": "toy-car-second-st3",
-      "kind": "line",
-      "line": "toy-car-line-sonnet",
-      "scenario": "toy-car-line",
-      "name": "Toy car line: \"Should we buy a second ST3 machine?\" (team-made)",
-      "madeBy": "team",
-      "file": "agent/mock/sim/analyst-second-st3.json"
-    }
-  ]
+  "analyst": []
 }

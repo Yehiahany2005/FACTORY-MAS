@@ -65,7 +65,8 @@ export function lineMoments(data) {
     t += station.cycleSeconds ?? 0;
     const belt = data.belts[i];
     if (!belt) return;
-    belts.push({ index: i, from: data.stations[i].code, to: data.stations[i + 1].code, name: `Belt ${i + 1}→${i + 2}`, middle: round1(t + belt.travelSeconds / 2), arrives: round1(t + belt.travelSeconds + 1) });
+    const kind = belt.kind ?? 'belt';
+    belts.push({ index: i, kind, from: data.stations[i].code, to: data.stations[i + 1].code, name: `${{ belt: 'Belt', rollers: 'Rollers', overhead: 'Overhead', carried: 'Shuttle', direct: 'Hand-over' }[kind]} ${i + 1}→${i + 2}`, middle: round1(t + belt.travelSeconds / 2), arrives: round1(t + belt.travelSeconds + 1) });
     t += belt.travelSeconds;
   });
   const busy = round1(Math.max(t + 2, (data.expectedRunSeconds ?? t * 2) * 0.45));
@@ -79,13 +80,13 @@ export function lineReviewDocument(lineSpec, data, stationSpecs = {}) {
   const bin = Object.values(stationSpecs).flatMap((spec) => spec?.equipment ?? []).find((item) => /bin|chute|scrap/i.test(`${item.id} ${item.name ?? ''}`));
   const criterion = (id, text, times, views) => ({ id, text, checkedBy: 'reviewer', times, views });
   const acceptance = [
-    criterion('LINE-layout', `The stations stand in line order (${codes}) as a ${data.template} line, each joined to the next by one belt; no station, belt or fence overlaps another, and nothing stands in the gaps between them.`, [busy], ['top']),
+    criterion('LINE-layout', `The stations stand in line order (${codes}) as a ${data.template} line, ${belts.every(({ kind }) => kind === 'belt') ? 'each joined to the next by one belt' : `each joined to the next: ${belts.map(({ name, kind }) => (kind === 'direct' ? `${name} has nothing between the two stations, on purpose` : name)).join(', ')}`}; no station, belt or fence overlaps another, and nothing stands in the gaps between them.`, [busy], ['top']),
     criterion('LINE-flow', `Products move through the line: several stations hold a product at once, and products ride on the belts between them, one behind the other, upright, at the stage the station before has given them (${lineSpec.product.stages.map((stage) => stage.stage).join(' → ')}).`, [busy], ['iso']),
     ...belts.map((belt) => criterion(
       `LINE-belt-${belt.index + 1}`,
-      `${belt.name} (${belt.from} → ${belt.to}): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ${belt.from}'s output and enters ${belt.to}'s input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.`,
+      belt.kind === 'overhead' ? `${belt.name} (${belt.from} → ${belt.to}): each product hangs on a hook of its own from the overhead rail: the hook goes round the product, its chain runs up to a trolley, and the trolley sits on the rail. Nothing stands under it. ${belt.from}'s rail, this one and ${belt.to}'s are one rail at one height; the product keeps its height and its hook as it is handed on, with no jump.` : belt.kind === 'direct' ? `${belt.name} (${belt.from} → ${belt.to}): nothing stands between the two stations. The product stays where ${belt.from} left it until ${belt.to}'s own machine takes it from there and carries it off, with no jump and never moving by itself.` : `${belt.name} (${belt.from} → ${belt.to}): the product rides on ${{ belt: "the belt's surface in its seat, neither sunk into the belt", rollers: 'top of the rollers, neither sunk into them', carried: "the shuttle's deck, neither sunk into it" }[belt.kind]} nor above it; it leaves ${belt.from}'s output and enters ${belt.to}'s input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.`,
       [belt.middle, belt.arrives],
-      [`focus:${belt.name}`],
+      [belt.kind === 'direct' ? 'iso' : `focus:${belt.name}`],
     )),
     criterion('LINE-contact', 'Nothing passes through anything and nothing floats, anywhere in the line: products sit on belts and in fixtures; a part goes into another only where a hole or seat is drawn (an axle through its hole, not through solid material); no part of one station reaches into the next station or into a belt.', [belts[0]?.arrives ?? busy, busy], ['front']),
     ...(bin ? [criterion('LINE-rejects', `A product a station rejects ends in its ${bin.name ?? bin.id} and stays there: it is not left on a belt, and doesn't vanish or hang in the air on the way.`, [busy], [`focus:${bin.id}`])] : []),

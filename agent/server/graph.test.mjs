@@ -3,12 +3,15 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import pizzaClarifier from '../mock/clarifier/pizza-topping.json';
+import pizzaClarifier from './test-data/recordings/clarifier/pizza-topping.json';
 import { defaultCrew } from './crew.mjs';
 import { DIRECT, GATES, GateError, NODE_OF, Orchestrator } from './graph.mjs';
+import { addRecordings } from './mock.mjs';
+import recordings from './test-data/recordings/manifest.json';
 import { BusyError, Pipeline } from './pipeline.mjs';
 import { Hub, Store, newBuild } from './store.mjs';
 
+addRecordings(recordings);
 const folders = [];
 const tempDir = () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'twingen-graph-'));
@@ -148,7 +151,7 @@ describe('the orchestrator on the real pipeline, on Mock', () => {
     const dir = tempDir();
     const store = new Store({ dir });
     const crew = defaultCrew();
-    for (const role of Object.values(crew.roles)) role.runsOn = 'mock';
+    for (const role of Object.values(crew.roles)) Object.assign(role, { runsOn: 'mock', mock: 'pizza-topping' });
     const pipeline = new Pipeline({ store, hub: new Hub(), pool: null, crew: () => crew });
     const actions = {
       'clarifier/send': (build, body) => pipeline.clarifierSend(build, body.text),

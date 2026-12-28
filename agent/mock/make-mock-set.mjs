@@ -1,30 +1,28 @@
 #!/usr/bin/env node
 /*
- * Makes the mock set (D18): small, committed copies of real recorded runs that the agent server
- * replays when a role runs on "Mock". The run records themselves are git-ignored and large
- * (screenshots, full transcripts); this keeps only what the screens show, so teammates without
- * a token or the records still get a working Build mode, and the tests stay repeatable.
+ * Makes the saved runs of the sports car and BMX bike lines (D18): small, committed copies of real recorded runs that
+ * the agent server replays when a role is on Saved Runs. The run records themselves are git-ignored
+ * and large (screenshots, full transcripts); this keeps only what the screens show, so teammates
+ * without a token or the records still get a working page, and the tests stay repeatable.
  *
- *   node agent/mock/make-mock-set.mjs          (run on the machine that has the run records)
- *   node agent/mock/make-mock-set.mjs --line   only the line set (step 1.4): added to the manifest,
- *                                              everything else left as it is
+ *   node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs [miu-01-line | bmx-bike-line]
  *
- * The line set (kind 'line'): one live line run made on the page (a build record in agent/builds/),
- * whole: the clarifier's conversation, the spec writer's documents and the line build, each step
- * (the product, every station, the line check) with its Builder transcript, result, notes and
- * screenshots. It also drops the saved runs listed in DROPPED. The whole-set mode below needs the
- * older run records (bearing press, ST2 review loop), which may no longer be on this machine.
+ * Each is one live run made on the page (a build record in agent/builds/), whole: the clarifier's
+ * conversation, the spec writer's documents and the line build, each step (the product, every
+ * station, the line check) with its Builder transcript, result, notes and screenshots, and the
+ * simulation model beside the line. It needs that build record (its `dir` below) on this machine.
+ * The dining table's saved run is made by scripts/save-dining-table-mock.mjs.
  *
- * Writes agent/mock/manifest.json and one folder per role. Screenshots are shrunk to 960 px
- * JPEGs with ffmpeg (or sips on a Mac without it). Re-run it when a better recording exists; the sources are listed below.
+ * Writes the manifests and one file per role; the other saved runs stay as they are. Screenshots are
+ * shrunk to 960 px JPEGs with ffmpeg (or sips on a Mac without it).
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { upgradeTurn } from '../clarifier/brief.mjs';
 import { readTranscript } from '../server/transcript.mjs';
-import { readLoop, readSummary } from '../server/records.mjs';
+import { compactReport } from '../server/records.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
@@ -50,48 +48,66 @@ function shot(source, name) {
   return path.relative(REPO, target);
 }
 
-const SOURCES = {
-  clarifier: [
-    // Sonnet, before the engine returned per-call cost: the log holds running totals (section 23).
-    { id: 'bearing-press', name: 'Bearing press, with two injection attempts', run: 'agent/clarifier/runs/tests-sonnet-20261211-0226', file: 'injection.json', cumulative: true },
-    { id: 'labelling', name: 'Carton labelling, everything given up front', run: 'agent/clarifier/runs/tests-sonnet-20261211-0226', file: 'detailed.json', cumulative: true },
-  ],
-  specWriter: [
-    { id: 'bearing-press', name: 'Bearing press spec (the one built end to end)', dir: 'agent/spec-writer/runs/tests-sonnet-e2e-fixes-20261212-2002/bearing-press' },
-    { id: 'labelling', name: 'Carton labelling spec, with three changes asked', dir: 'agent/spec-writer/runs/tests-sonnet-rerun-20261212-1811/labelling' },
-  ],
-  builder: [
-    {
-      id: 'bearing-press',
-      name: 'Bearing press built by Sonnet, 10 of 10 code criteria',
-      run: 'agent/pilot/runs/bearing-press-station-sonnet-20261212-2141',
-      station: 'bearing-press-station-sonnet',
-      shots: ['t5-iso', 't20-front', 'review-AC-look-press-t5-focus-HydraulicPress', 'review-AC-seated-t14-focus-ShaftAssembly', 'review-AC-look-gripper-t4_2-focus-BearingGripper', 'review-AC-press-zone-t11-top'],
-    },
-  ],
-  review: [
-    { id: 'st2-loop', name: 'ST2 review loop: accepted after 2 fix rounds', loop: 'agent/review/runs/loop/st2-loop-sonnet-20261210-1700', station: 'st2-loop-sonnet', reviewer: 'opus' },
-  ],
-};
+/** Removes the pictures of a step that were replaced by others. */
+function rmStale(folder, names) {
+  readdirSync(folder).filter((file) => !names.includes(path.basename(file, '.jpg'))).forEach((file) => rmSync(path.join(folder, file)));
+}
 
-// The line set (step 1.4). `build` is a page build of a 3-station line (git-ignored, on this
-// machine): its clarifier, spec writer and line build are all one live run, so every role of the
-// scenario replays the same line (the product, ST1, ST2, ST3 and the line check, each its own step).
-const LINE_SOURCES = {
-  build: { id: 'toy-car-line', name: 'Wooden toy car line, 3 stations (live run of 2026-12-15)', dir: 'agent/builds/cb773a1b' },
-  // How many of each station step's screenshots to keep (the first ones: iso, front…), and the line's.
-  stationShots: 4,
-  lineShots: 4,
-};
-// Saved runs of other kinds that are no longer kept (removed from the manifest and agent/mock/).
-const DROPPED = { clarifier: ['labelling'], specWriter: ['labelling'], builder: ['line-demo'] };
+/** What was corrected by hand after the run, put into a step's result: pictures, report, the line's numbers, the words. */
+function correct(source, step, result) {
+  const { id, fixed = {} } = source;
+  // Pictures and the report of the corrected step, from a check made after it (`source.shots`: its folder, and which).
+  const [folder, names] = source.shots?.[step.key] ?? [];
+  if (folder) {
+    const report = json(at(source.shotsFrom, folder, 'report.json'));
+    const taken = report.screenshots;
+    result.report = { ...result.report, ...compactReport(report), ...(report.line ? { line: report.line, error: null } : {}) };
+    result.shots = names.map((shotName) => {
+      const { time, cam } = taken.find((item) => path.basename(item.file, '.png') === shotName);
+      return { file: shot(at(source.shotsFrom, folder, `${shotName}.png`), `builder/${id}/${step.code.toLowerCase()}/${shotName}.jpg`), time, cam, criterion: null };
+    });
+    rmStale(path.join(HERE, `builder/${id}/${step.code.toLowerCase()}`), names);
+  }
+  if (step.key === 'line' && source.documents?.includes('/')) {
+    const { belts, stations, runSize, expectedRunSeconds, template } = json(at(source.documents, 'line.json'));
+    result.data = { belts, stations, runSize, expectedRunSeconds, template };
+  }
+  if (fixed[step.key]) {
+    // Team-made: the recording failed here; the repository's code was fixed by hand since.
+    delete result.why;
+    if (result.report) result.report = { ...result.report, passed: true, problems: [], criteria: (result.report.criteria ?? []).map((item) => (item.result === 'fail' ? { ...item, result: 'pass', detail: `Fixed after the run: ${fixed[step.key]}` } : item)) };
+    result.fixedAfter = fixed[step.key];
+  }
+}
+
+/**
+ * The same corrections on a saved run whose build record is gone (agent/builds/ is git-ignored and
+ * the page can delete a build): only what `source` corrects changes, the rest stays as recorded.
+ */
+function refreshLineSet(source) {
+  const { id } = source;
+  const documents = path.join(HERE, `spec-writer/${id}.json`);
+  const spec = json(documents);
+  spec.line = json(at(source.documents, 'line-spec.json'));
+  spec.stations = spec.stations.map((entry) => ({ ...entry, spec: json(at(source.documents, `stations/${entry.code.toLowerCase()}.json`)) }));
+  write(documents, spec);
+  const file = path.join(HERE, `builder/${id}.json`);
+  const build = json(file);
+  build.steps.forEach((step) => correct(source, step, step.result));
+  write(file, build);
+  console.log(`${source.dir} is gone: corrected the saved run "${id}" itself (${spec.stations.length} documents, ${build.steps.length} build steps)`);
+}
+
+// How many of each station step's screenshots to keep (the first ones: iso, front…), and the line's.
+const KEEP_SHOTS = 4;
 
 /**
  * A line set into agent/mock/, and into the manifest beside what is there (a set of the same id
  * is replaced). `source.fixed`: steps that failed in the recording and were fixed by hand in the
  * repository afterwards, { stepKey: 'what was fixed' }: they replay as passed, saying so.
  */
-async function makeLineSet(source = LINE_SOURCES.build, { manifest = json(path.join(HERE, 'manifest.json')), save = true } = {}) {
+async function makeLineSet(source) {
+  const manifest = json(path.join(HERE, 'manifest.json'));
   const record = json(at(source.dir, 'build.json'));
   const { id, name } = source;
   const recorded = (record.build?.startedAt ?? '').slice(0, 10).replace(/-/g, '') || '20261215';
@@ -103,7 +119,14 @@ async function makeLineSet(source = LINE_SOURCES.build, { manifest = json(path.j
   manifest.clarifier = [...keep(manifest.clarifier), { id, kind: 'line', name, model: record.clarifier.model, station: record.clarifier.state.brief.station, turns: log.length, costUsd: round(log.reduce((sum, entry) => sum + entry.costUsd, 0)), file: `agent/mock/clarifier/${id}.json` }];
 
   // The spec writer: the documents as first written (revision 1), the calls' cost and time.
-  const first = record.spec.history[0];
+  // (`documents: 'approved'`: as approved instead, when the first ones were corrected since.)
+  // (`documents: '<folder>'`: the line-spec.json and stations/ of that folder, corrected after the run.)
+  const beside = (name) => json(at(source.documents, name));
+  const first = source.documents?.includes('/')
+    ? { line: beside('line-spec.json'), stations: Object.fromEntries(record.spec.stations.map((entry) => [entry.id, beside(`stations/${entry.code.toLowerCase()}.json`)])) }
+    : source.documents === 'approved'
+    ? { line: record.spec.current, stations: Object.fromEntries(record.spec.stations.map((entry) => [entry.id, entry.current])) }
+    : record.spec.history[0];
   const calls = record.ledger.filter((entry) => entry.role === 'specWriter');
   const costUsd = round(calls.reduce((sum, entry) => sum + entry.costUsd, 0));
   write(path.join(HERE, `spec-writer/${id}.json`), {
@@ -132,15 +155,9 @@ async function makeLineSet(source = LINE_SOURCES.build, { manifest = json(path.j
     const transcript = runDir && existsSync(path.join(runDir, 'transcript.jsonl')) ? readTranscript(readFileSync(path.join(runDir, 'transcript.jsonl'), 'utf8')) : [];
     const start = Date.parse(transcript.find((event) => event.at)?.at);
     const events = transcript.map((event) => ({ t: event.at ? Math.round((Date.parse(event.at) - start) / 1000) : null, kind: event.kind, tool: event.tool ?? null, text: event.text, costUsd: event.costUsd ?? null }));
-    const keepShots = step.key === 'line' ? LINE_SOURCES.lineShots : LINE_SOURCES.stationShots;
-    const shots = (step.result?.shots ?? []).slice(0, keepShots).map((item) => ({ ...item, file: shot(at(item.file), `builder/${id}/${step.code.toLowerCase()}/${path.basename(item.file, '.png')}.jpg`) }));
+    const shots = (step.result?.shots ?? []).slice(0, KEEP_SHOTS).map((item) => ({ ...item, file: shot(at(item.file), `builder/${id}/${step.code.toLowerCase()}/${path.basename(item.file, '.png')}.jpg`) }));
     const result = { ...step.result, ...(step.result?.shots ? { shots } : {}) };
-    if (fixed[step.key]) {
-      // Team-made: the recording failed here; the repository's code was fixed by hand since.
-      delete result.why;
-      if (result.report) result.report = { ...result.report, passed: true, problems: [], criteria: (result.report.criteria ?? []).map((item) => (item.result === 'fail' ? { ...item, result: 'pass', detail: `Fixed after the run: ${fixed[step.key]}` } : item)) };
-      result.fixedAfter = fixed[step.key];
-    }
+    correct(source, step, result);
     return {
       key: step.key,
       code: step.code,
@@ -161,248 +178,82 @@ async function makeLineSet(source = LINE_SOURCES.build, { manifest = json(path.j
     steps,
   });
   const stepsMinutes = steps.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
-  manifest.builder = [...keep(manifest.builder), { id, kind: 'line', name: source.builderName ?? `Wooden toy car line built by ${build.model === 'sonnet' ? 'Sonnet' : build.model}: product, 3 stations, the line runs to the end`, model: build.model, station: build.line, minutes: stepsMinutes, costUsd: round(steps.reduce((sum, step) => sum + step.costUsd, 0)), file: `agent/mock/builder/${id}.json` }];
+  manifest.builder = [...keep(manifest.builder), { id, kind: 'line', name: source.builderName, model: build.model, station: build.line, minutes: stepsMinutes, costUsd: round(steps.reduce((sum, step) => sum + step.costUsd, 0)), file: `agent/mock/builder/${id}.json` }];
 
-  // What is no longer kept.
-  for (const [role, ids] of Object.entries(DROPPED)) {
-    manifest[role] = manifest[role].filter((entry) => !ids.includes(entry.id));
-    for (const dropped of ids) {
-      const folder = { clarifier: 'clarifier', specWriter: 'spec-writer', builder: 'builder' }[role];
-      rmSync(path.join(HERE, folder, `${dropped}.json`), { force: true });
-      rmSync(path.join(HERE, folder, dropped), { recursive: true, force: true });
-    }
-  }
-
-  // Before D52 this held the one line set's source: it names each set now.
-  if (manifest.line?.from) manifest.line = { 'toy-car-line': { made: manifest.line.made, from: manifest.line.from } };
   manifest.line = { ...(manifest.line ?? {}), [id]: { made: new Date().toISOString().slice(0, 10), from: source.dir } };
-  if (save) write(path.join(HERE, 'manifest.json'), manifest);
-  console.log(`line set written: clarifier, spec writer and builder "${id}" (${first.line.stations.length} stations, ${steps.length} build steps); dropped ${Object.values(DROPPED).flat().join(', ')}`);
+  write(path.join(HERE, 'manifest.json'), manifest);
+  console.log(`line set written: clarifier, spec writer and builder "${id}" (${first.line.stations.length} stations, ${steps.length} build steps)`);
 }
 
-if (process.argv.includes('--line')) {
-  await makeLineSet();
-  process.exit(0);
-}
-
-// ---- The sets of D52: the pizza station, the car paint line, the toy car line as it is ----------
-//
-// `--sets` makes them beside the toy car line (kept as it is) and drops the bearing press. They
-// are team-made where no recording exists, like the simulation sets:
-//   pizza-topping   a station of its own. Clarifier: a short conversation written by the team
-//                   (team/pizza-clarifier.json) that leads to the pizza spec. Spec writer: the
-//                   approved spec in src/station/generated/pizza-topping-opus/. Builder: the real
-//                   Opus run that built it (agent/pilot/runs/pizza-topping-opus-20261215-1601).
-//   car-paint-line  the live run of 2026-12-16 (agent/builds/77234184), whole. Its ST3 and its line
-//                   check failed in that run and were fixed by hand afterwards (commit cc8be57):
-//                   they replay as passed, and say so.
-const D52 = {
-  drop: ['bearing-press'],
-  pizza: {
-    id: 'pizza-topping',
-    name: 'Pizza topping station (team-made conversation, real Opus build)',
-    clarifier: 'agent/mock/team/pizza-clarifier.json',
-    spec: 'src/station/generated/pizza-topping-opus/spec.json',
-    run: 'agent/pilot/runs/pizza-topping-opus-20261215-1601',
-    station: 'pizza-topping-opus',
-    shots: ['review-AC-look-machines-t5-iso', 'review-AC-look-sauce-t5-focus-Pizza', 'review-AC-look-cheese-t7_6-focus-CheeseDispenser', 'review-AC-look-camera-t9-focus-CoverageCamera', 'review-AC-look-reject-t19_4-front', 't19_7-top'],
+// The sports car line: the live run of 27 December 2026, 8 stations, with its simulation.
+// Its documents are the approved ones, which say what ST5 and ST6 pack. Its simulation set is the model beside the line.
+const MIU = {
+  id: 'miu-01-line',
+  name: 'MIU 01 sports car line, 8 stations (live run of 2026-12-27)',
+  builderName: 'MIU 01 sports car line built by Opus: product, 8 stations, the line runs to the end',
+  simName: 'MIU 01 sports car line: the Sim modeller’s model, accepted first time (recorded)',
+  dir: 'agent/builds/e479a001',
+  // Corrected by hand on 28 December: the documents are the ones beside the line, and these steps
+  // say what was changed after the run and show the corrected stations.
+  documents: 'src/station/generated/miu-01-line-opus/line',
+  fixed: {
+    painting: 'Both paint booths now work at the same time, each on a car of its own: one car every 60 s instead of 120 s.',
+    'carton-packing': 'Each boxed car is now taken where the belt brings it; before, it jumped back 1.2 m.',
+    palletizing: 'All 16 cartons now stay in sight, standing on the belt until the arm picks them.',
+    storage: 'The pallet jack now fetches the pallet from where ST7 set it down.',
+    line: 'A shuttle now carries the pallet from ST6 to ST7, and nothing stands between ST7 and ST8: a belt can\'t carry a pallet.',
   },
-  carPaint: {
-    id: 'car-paint-line',
-    name: 'Car paint shop line, 3 stations (live run of 2026-12-16)',
-    builderName: 'Car paint shop line built by Sonnet: product, 3 stations; ST3 and the line check fixed by hand after the run',
-    dir: 'agent/builds/77234184',
-    fixed: {
-      'car-paint-line-oven-inspection': 'ST3\'s footprint reaches 2.5 m, so its skid and carrier stop fit (commit cc8be57).',
-      line: 'ST3\'s footprint reaches 2.5 m, so nothing reaches past it (commit cc8be57).',
-    },
+  shots: {
+    painting: ['st2', ['t5-iso', 't5-front', 't120-iso', 't120-front']],
+    'carton-packing': ['st5', ['t5-iso', 't5-front', 't120-iso', 't120-front']],
+    palletizing: ['st6', ['t5-iso', 't5-front', 't120-iso', 't120-front']],
+    storage: ['st8', ['t5-iso', 't5-front', 't120-iso', 't120-front']],
+    line: ['line', ['t5480-iso', 't5480-focus-Belt-5-6', 't5750-focus-Shuttle-6-7-car', 't6085-iso']],
   },
+  shotsFrom: 'agent/pilot/runs/miu-01-line-opus-corrected-20261228',
 };
 
-/** A station's Builder run: its transcript, summary, report, notes and a few screenshots. */
-function stationBuild(source) {
-  const summary = readSummary(readFileSync(at(source.run, 'summary.txt'), 'utf8'));
-  const events = readTranscript(readFileSync(at(source.run, 'transcript.jsonl'), 'utf8'));
-  const start = Date.parse(events.find((event) => event.at)?.at);
-  const report = json(at(source.run, 'verify-out', source.station, 'report.json'));
-  const notesFile = at('src/station/generated', source.station, 'NOTES.md');
-  const shots = source.shots.map((name) => {
-    const entry = [...report.screenshots, ...(report.review ?? []).flatMap((criterion) => criterion.screenshots.map((item) => ({ ...item, criterion: criterion.id })))].find((item) => item.file.endsWith(`/${name}.png`));
-    return { file: shot(at(source.run, 'verify-out', source.station, `${name}.png`), `builder/${source.id}/${name}.jpg`), time: entry?.time ?? null, cam: entry?.cam ?? null, criterion: entry?.criterion ?? null };
-  });
-  return {
-    summary,
-    data: {
-      model: summary.model,
-      station: source.station,
-      recorded: source.run.match(/(\d{8})/)[1],
-      summary,
-      events: events.map((event) => ({ t: event.at ? Math.round((Date.parse(event.at) - start) / 1000) : null, kind: event.kind, tool: event.tool ?? null, text: event.text, costUsd: event.costUsd ?? null })),
-      report: {
-        passed: report.passed, time: report.time, triangles: report.triangles, meshes: report.meshes, problems: report.problems, warnings: report.warnings,
-        consoleErrors: report.consoleErrors.length,
-        criteria: (report.spec?.results ?? []).map(({ id, text, checkedBy, result, detail }) => ({ id, text, checkedBy, result, detail: detail ?? null })),
-      },
-      notes: existsSync(notesFile) ? readFileSync(notesFile, 'utf8') : null,
-      shots,
-    },
-  };
-}
+// The BMX bike line: the live run of 28 December 2026, 5 stations, with its simulation. Its 3D
+// scene was corrected by hand the same day: the documents are the ones beside the line, and every
+// step says what was changed after the run.
+const BMX = {
+  id: 'bmx-bike-line',
+  name: 'BMX bike line, 5 stations (live run of 2026-12-28)',
+  builderName: 'BMX bike line built by Sonnet: product, 5 stations, the line runs to the end',
+  simName: 'BMX bike line: the Sim modeller’s model, accepted first time (recorded)',
+  dir: 'agent/builds/e1bb2bc5',
+  documents: 'src/station/generated/bmx-bike-line-sonnet/line',
+  fixed: {
+    product: 'The tubes that are cut are now the very tubes that are welded, and the pedals and brakes sit where they belong on the bike.',
+    'bmx-bike-line-cutting': 'The saw now cuts straight down at the right angle, and each cut tube slides down the ramp and lies on it; before, it floated.',
+    'bmx-bike-line-welding': 'Each cell now has a picking robot that only picks and a welding robot that only welds. Clamps hold every tube before it is welded.',
+    'bmx-bike-line-painting': 'The frame now hangs on the line\'s one overhead rail, and turns back while it dries instead of snapping round.',
+    'bmx-bike-line-assembly': 'Rebuilt: the hook lowers the frame into a stand, one arm places and holds each part while a second arm tightens it, and the hook lifts the finished bike out.',
+    'bmx-bike-line-testing': 'The bike now arrives on the line\'s own hook, which lowers it onto the rollers and runs on empty.',
+    line: 'From ST2 to ST5 the bikes now hang from hooks on one continuous overhead rail; before, they floated under raised roller belts.',
+  },
+  shots: {
+    'bmx-bike-line-cutting': ['st1', ['t11-iso', 't11-front', 't40-iso', 't40-front']],
+    'bmx-bike-line-welding': ['st2', ['t200-iso', 't200-front', 't440-iso', 't440-front']],
+    'bmx-bike-line-painting': ['st3', ['t60-iso', 't60-front', 't170-iso', 't170-front']],
+    'bmx-bike-line-assembly': ['st4', ['t700-iso', 't700-front', 't1000-iso', 't1000-front']],
+    'bmx-bike-line-testing': ['st5', ['t30-iso', 't30-front', 't80-iso', 't80-front']],
+    line: ['line', ['t2600-iso', 't2600-top', 't2660-iso', 't2660-top']],
+  },
+  shotsFrom: 'agent/pilot/runs/bmx-bike-line-sonnet-corrected-20261228',
+};
 
-async function makeD52Sets() {
-  const manifest = json(path.join(HERE, 'manifest.json'));
-  const { pizza } = D52;
-  const others = (list) => list.filter((entry) => entry.id !== pizza.id && !D52.drop.includes(entry.id));
-
-  // The pizza station: the team's conversation, the approved spec, the real build.
-  const talk = json(at(pizza.clarifier));
-  const log = talk.log.map((entry) => ({ user: entry.user, turn: upgradeTurn(entry.turn), costUsd: 0, ms: entry.ms ?? 1500 }));
-  write(path.join(HERE, `clarifier/${pizza.id}.json`), { model: 'team', recorded: talk.made, station: talk.station, madeBy: 'team', log });
-  manifest.clarifier = [...others(manifest.clarifier), { id: pizza.id, name: pizza.name, model: 'team', madeBy: 'team', station: talk.station, turns: log.length, costUsd: 0, file: `agent/mock/clarifier/${pizza.id}.json` }];
-
-  const spec = json(at(pizza.spec));
-  // As first written: an id of its own (the built station's folder, pizza-topping-opus, is taken), no pilot note.
-  spec.meta = { ...spec.meta, id: 'pizza-topping', notes: (spec.meta.notes ?? []).filter((note) => !note.startsWith('Pilot copy')) };
-  write(path.join(HERE, `spec-writer/${pizza.id}.json`), { model: 'team', recorded: talk.made, madeBy: 'team', message: talk.specMessage, repairs: 0, costUsd: 0, ms: 4000, spec, changes: [] });
-  manifest.specWriter = [...others(manifest.specWriter), { id: pizza.id, name: 'Pizza topping spec (the approved one in the repository)', model: 'team', madeBy: 'team', station: spec.meta.name, changes: [], file: `agent/mock/spec-writer/${pizza.id}.json` }];
-
-  rmSync(path.join(HERE, `builder/${pizza.id}`), { recursive: true, force: true });
-  const { summary, data } = stationBuild(pizza);
-  write(path.join(HERE, `builder/${pizza.id}.json`), data);
-  manifest.builder = [...others(manifest.builder), { id: pizza.id, name: `Pizza topping station built by Opus, ${data.report.criteria.filter((item) => item.result === 'pass').length} of ${data.report.criteria.length} criteria`, model: summary.model, station: pizza.station, minutes: summary.minutes, costUsd: summary.costUsd, file: `agent/mock/builder/${pizza.id}.json` }];
-
-  // The car paint line, from its live run.
-  await makeLineSet(D52.carPaint, { manifest, save: false });
-
-  // The bearing press is no longer offered.
-  for (const dropped of D52.drop) {
-    for (const folder of ['clarifier', 'spec-writer', 'builder']) {
-      rmSync(path.join(HERE, folder, `${dropped}.json`), { force: true });
-      rmSync(path.join(HERE, folder, dropped), { recursive: true, force: true });
-    }
-  }
-  const order = (list) => [...list].sort((a, b) => [pizza.id, D52.carPaint.id, 'toy-car-line'].indexOf(a.id) - [pizza.id, D52.carPaint.id, 'toy-car-line'].indexOf(b.id));
-  for (const role of ['clarifier', 'specWriter', 'builder']) manifest[role] = order(manifest[role]);
-  manifest.made = new Date().toISOString().slice(0, 10);
-  write(path.join(HERE, 'manifest.json'), manifest);
-  console.log(`D52 sets written: ${pizza.id} (station), ${D52.carPaint.id} (line), toy-car-line kept; dropped ${D52.drop.join(', ')}`);
-}
-
-if (process.argv.includes('--sets')) {
-  await makeD52Sets();
-  process.exit(0);
-}
-
-rmSync(path.join(HERE, 'clarifier'), { recursive: true, force: true });
-rmSync(path.join(HERE, 'spec-writer'), { recursive: true, force: true });
-rmSync(path.join(HERE, 'builder'), { recursive: true, force: true });
-rmSync(path.join(HERE, 'review'), { recursive: true, force: true });
-const manifest = { $comment: 'Made by make-mock-set.mjs from recorded runs; replayed by agent/server/mock.mjs (D18).', made: new Date().toISOString().slice(0, 10), clarifier: [], specWriter: [], builder: [], review: [], partEditor: json(path.join(HERE, 'manifest.json')).partEditor ?? [] };
-
-for (const source of SOURCES.clarifier) {
-  const record = json(at(source.run, source.file));
-  let previous = 0;
-  const log = record.log.map((entry) => {
-    const cost = source.cumulative ? entry.costUsd - previous : entry.costUsd;
-    previous = entry.costUsd;
-    // Recordings from before D40 hold a single-station brief: store it as a line of one.
-    return { user: entry.user, turn: upgradeTurn(entry.turn), costUsd: round(cost), ms: entry.ms };
-  });
-  const file = `clarifier/${source.id}.json`;
-  write(path.join(HERE, file), { model: record.model, recorded: source.run.match(/(\d{8})/)[1], station: record.brief?.station, log });
-  manifest.clarifier.push({ id: source.id, name: source.name, model: record.model, station: record.brief?.station, turns: log.length, costUsd: round(log.reduce((sum, entry) => sum + entry.costUsd, 0)), file: `agent/mock/${file}` });
-}
-
-for (const source of SOURCES.specWriter) {
-  const record = json(at(source.dir, 'record.json'));
-  const first = json(at(source.dir, 'spec.r1.json'));
-  const calls = record.calls ?? [];
-  const writeCalls = calls.filter((call) => call.purpose === 'write' || call.purpose === 'repair');
-  const changeCalls = calls.filter((call) => call.purpose.startsWith('change'));
-  // record.json keeps only a summary of the spec after a change: the whole revision is the
-  // run's spec.r<N>.json, one more for every change that was accepted.
-  let revision = 1;
-  const changes = (record.changes ?? []).map((change, index) => ({
-    request: change.change.request,
-    kind: change.result.kind,
-    message: change.result.message,
-    specAfter: change.result.kind === 'changes' && change.accepted ? json(at(source.dir, `spec.r${(revision += 1)}.json`)) : null,
-    costUsd: round(changeCalls[index]?.costUsd ?? 0),
-    ms: changeCalls[index]?.ms ?? 0,
-  }));
-  const file = `spec-writer/${source.id}.json`;
-  write(path.join(HERE, file), {
-    model: record.model,
-    recorded: source.dir.match(/(\d{8})/)[1],
-    message: record.write.message,
-    repairs: record.write.repairs?.length ?? 0,
-    costUsd: round(writeCalls.reduce((sum, call) => sum + (call.costUsd ?? 0), 0)),
-    ms: writeCalls.reduce((sum, call) => sum + (call.ms ?? 0), 0),
-    spec: first,
-    changes,
-  });
-  manifest.specWriter.push({ id: source.id, name: source.name, model: record.model, station: first.meta.name, changes: changes.map((change) => change.request), file: `agent/mock/${file}` });
-}
-
-for (const source of SOURCES.builder) {
-  const summary = readSummary(readFileSync(at(source.run, 'summary.txt'), 'utf8'));
-  const events = readTranscript(readFileSync(at(source.run, 'transcript.jsonl'), 'utf8'));
-  const start = Date.parse(events.find((event) => event.at)?.at);
-  const report = json(at(source.run, 'verify-out', source.station, 'report.json'));
-  const notesFile = at('src/station/generated', source.station, 'NOTES.md');
-  const shots = source.shots.map((name) => {
-    const entry = [...report.screenshots, ...report.review.flatMap((criterion) => criterion.screenshots.map((item) => ({ ...item, criterion: criterion.id })))].find((item) => item.file.endsWith(`/${name}.png`));
-    return { file: shot(at(source.run, 'verify-out', source.station, `${name}.png`), `builder/${source.id}/${name}.jpg`), time: entry?.time ?? null, cam: entry?.cam ?? null, criterion: entry?.criterion ?? null };
-  });
-  const file = `builder/${source.id}.json`;
-  write(path.join(HERE, file), {
-    model: summary.model,
-    station: source.station,
-    recorded: source.run.match(/(\d{8})/)[1],
-    summary,
-    events: events.map((event) => ({ t: event.at ? Math.round((Date.parse(event.at) - start) / 1000) : null, kind: event.kind, tool: event.tool ?? null, text: event.text, costUsd: event.costUsd ?? null })),
-    report: {
-      passed: report.passed,
-      time: report.time,
-      triangles: report.triangles,
-      meshes: report.meshes,
-      problems: report.problems,
-      warnings: report.warnings,
-      consoleErrors: report.consoleErrors.length,
-      criteria: (report.spec?.results ?? []).map(({ id, text, checkedBy, result, detail }) => ({ id, text, checkedBy, result, detail: detail ?? null })),
-    },
-    notes: existsSync(notesFile) ? readFileSync(notesFile, 'utf8') : null,
-    shots,
-  });
-  manifest.builder.push({ id: source.id, name: source.name, model: summary.model, station: source.station, minutes: summary.minutes, costUsd: summary.costUsd, file: `agent/mock/${file}` });
-}
-
-for (const source of SOURCES.review) {
-  const lines = readFileSync(at(source.loop, 'loop.txt'), 'utf8').split('\n').filter(Boolean);
-  const loop = readLoop(lines.join('\n'));
-  const rounds = [];
-  const keep = new Map();
-  for (const event of loop.filter((item) => item.kind === 'review')) {
-    const dir = at(source.loop, `round${event.round}`);
-    const review = json(path.join(dir, 'packet/reviews', source.reviewer, 'review.json'));
-    const problems = [...review.criteria.flatMap((criterion) => criterion.problems), ...review.otherProblems];
-    // The first two screenshots named by each major problem, then by any problem, up to four a round.
-    const named = [...problems.filter((problem) => problem.severity === 'major'), ...problems].flatMap((problem) => problem.screenshots.slice(0, 2));
-    const picked = [...new Set(named)].slice(0, 4);
-    for (const name of picked) {
-      const base = path.basename(name, '.png');
-      const from = path.join(dir, 'packet', name);
-      if (existsSync(from) && !keep.has(`${event.round}/${name}`)) keep.set(`${event.round}/${name}`, shot(from, `review/${source.id}/round${event.round}/${base}.jpg`));
-    }
-    const fix = loop.find((item) => item.kind === 'fix' && item.round === event.round + 1) ?? null;
-    rounds.push({ ...event, review, shots: Object.fromEntries(picked.filter((name) => keep.has(`${event.round}/${name}`)).map((name) => [name, keep.get(`${event.round}/${name}`)])), fix });
-  }
-  const end = loop.find((item) => item.kind === 'end');
-  const file = `review/${source.id}.json`;
-  write(path.join(HERE, file), { station: source.station, recorded: source.loop.match(/(\d{8})/)[1], lines, rounds, end, builder: loop[0]?.builder, reviewer: loop[0]?.reviewer });
-  const costUsd = round(rounds.reduce((sum, item) => sum + (item.costUsd ?? 0) + (item.fix?.costUsd ?? 0), 0));
-  manifest.review.push({ id: source.id, name: source.name, station: source.station, reviewer: loop[0]?.reviewer, fixer: loop[0]?.builder, rounds: rounds.length, accepted: end?.accepted ?? false, costUsd, file: `agent/mock/${file}` });
-}
-
-write(path.join(HERE, 'manifest.json'), manifest);
-console.log(`mock set written: ${['clarifier', 'specWriter', 'builder', 'review'].map((key) => `${manifest[key].length} ${key}`).join(', ')}`);
+const RUNS = [MIU, BMX];
+const source = RUNS.find((run) => run.id === (process.argv[2] ?? MIU.id));
+if (!source) throw new Error(`no such run; one of ${RUNS.map((run) => run.id).join(', ')}`);
+if (existsSync(at(source.dir, 'build.json'))) {
+  await makeLineSet(source);
+  const record = json(at(source.dir, 'build.json')).build;
+  const model = `src/station/generated/${record.line}/sim/model.py`;
+  const file = `sim/${source.id}.json`;
+  write(path.join(HERE, file), { line: record.line, answers: [{ role: 'simModeller', modelFile: model, notes: record.sim.notes, ms: 2000 }] });
+  const simFile = path.join(HERE, 'sim/manifest.json');
+  const sims = json(simFile);
+  sims.sets = [...sims.sets.filter((set) => set.id !== source.id), { id: source.id, kind: 'line', line: record.line, scenario: source.id, name: source.simName, madeBy: 'recorded', rounds: 1, file: `agent/mock/${file}` }];
+  write(simFile, sims);
+} else refreshLineSet(source);

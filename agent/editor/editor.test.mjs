@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { defaultCrew } from '../server/crew.mjs';
-import { mockSet } from '../server/mock.mjs';
+import { addRecordings, mockSet } from '../server/mock.mjs';
+import recordings from '../server/test-data/recordings/manifest.json';
 import { applyReply } from './apply.mjs';
 import { runSceneCheck } from './check-run.mjs';
 import { claudeEnv, findClaude } from './claude-command.mjs';
@@ -275,6 +276,7 @@ describe('an edit from request to saved line', () => {
 });
 
 describe('the saved edits (Mock)', () => {
+  addRecordings(recordings);
   it('still fit the line they were made on', () => {
     const { data } = mockSet('partEditor', null);
     expect(data.line).toBe(LINE);

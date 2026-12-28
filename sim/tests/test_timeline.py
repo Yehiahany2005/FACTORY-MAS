@@ -4,9 +4,10 @@ import json
 
 import pytest
 
-from conftest import TOY
+from conftest import TOY, line, station
 from twinsim import Params
-from twinsim.kpis import kpis
+from twinsim.kpis import all_busy, kpis
+from twinsim.recorder import machine_waits
 from twinsim.run import main, simulate
 from twinsim.timeline import shift_timeline
 
@@ -90,3 +91,60 @@ def test_the_cli_writes_the_timeline(tmp_path, capsys):
     assert json.loads(out.read_text())['format'] == 'twinsim-timeline'
     with pytest.raises(SystemExit):
         main([str(MODEL), str(TOY / 'params.json'), '--timeline', str(out)])
+
+
+@pytest.mark.parametrize('mode', ['deterministic', 'seeds'])
+def test_a_line_that_packs_counts_the_same_units_in_the_kpis_the_timeline_and_the_summary(flow_model, mode):
+    # Imported here: the packing line lives with the block tests.
+    from test_blocks import packing_line
+    params = Params.from_data(packing_line(scrap=0.05), seed=7, options={'shift': True, 'mode': mode})
+    log = simulate(flow_model, params)
+    shift, minutes = kpis(log, params), shift_timeline(log, params)
+    units, good = shift['units'], shift['output']['good']
+    assert good > 0 and good % 4 == 0 and good == log['summary']['exited']
+    assert units['ok'] and units['good'] == good and units['scrapped'] == log['summary']['rejected']
+    assert minutes['series']['good'][-1] == good and minutes['final'] == shift
+
+
+def two_booths():
+    """A quick station, one with two machines side by side (each takes 40 s), and a quick one."""
+    return line([station('a', 1, 14, 1), station('b', 5, 30, 5, capacity=2), station('c', 1, 14, 1)], run_size=400, horizon=60000)
+
+
+def test_two_machines_side_by_side_share_the_stations_time(flow_model):
+    params = Params.from_data(two_booths(), seed=7, options={'shift': True, 'mode': 'deterministic'})
+    log = simulate(flow_model, params)
+    shift, minutes = kpis(log, params), shift_timeline(log, params)
+    booths = shift['stations']['b']
+    # 40 s a unit on two machines: one unit every 20 s, against 16 s at the stations around it.
+    assert booths['idealCycle'] == 20
+    assert booths['utilisation'] > 0.95
+    assert booths['utilisation'] + (booths['starved'] + booths['blocked']) / shift['shift']['plannedSeconds'] <= 1.0001
+    assert shift['bottleneckShare']['b'] > 0.9 and shift['oee']['bottleneck'] == 'b'
+    assert minutes['final'] == shift
+    assert all(0 <= share <= 1 for lane in minutes['lanes']['b'].values() for share in lane)
+
+
+def test_the_summary_counts_a_station_of_two_machines_once(flow_model):
+    log = simulate(flow_model, Params.from_data(two_booths(), seed=7, options={'variability': False, 'breakdowns': False, 'scrap': False}))
+    assert [entry.get('machines') for entry in log['stations']] == [None, 2, None]
+    share = log['summary']['stations']['b']
+    assert 0.9 < share['utilisation'] <= 1
+    assert share['busy'] + share['starved'] + share['blocked'] <= log['summary']['makespan'] + 1
+
+
+def test_a_station_with_a_free_machine_is_not_the_bottleneck(flow_model):
+    # The two machines need 24 s a unit: one every 12 s. The station after them needs 16 s.
+    data = line([station('a', 1, 8, 1), station('b', 2, 20, 2, capacity=2), station('c', 1, 14, 1)], run_size=400, horizon=60000)
+    params = Params.from_data(data, seed=7, options={'shift': True, 'mode': 'deterministic'})
+    log = simulate(flow_model, params)
+    share = kpis(log, params)['bottleneckShare']
+    assert share['c'] > 0.9 and share['b'] < 0.1
+    assert log['summary']['bottleneck'] != 'b'
+
+
+def test_waits_are_counted_for_each_idle_machine():
+    # One of two machines holds a unit from 0 to 10; both are free after it.
+    assert machine_waits([(4, 14)], [(0, 10)], 2) == [[4, 10], [10, 14], [10, 14]]
+    assert machine_waits([(4, 14)], [(0, 10)], 1) == [(4, 14)]
+    assert all_busy([(0, 10), (4, 14)], 2) == [(4, 10)]

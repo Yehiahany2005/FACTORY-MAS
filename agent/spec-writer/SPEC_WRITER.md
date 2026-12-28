@@ -112,6 +112,13 @@ Only `add`, `remove` and `replace`.
    the variation), breakdowns as mean time between failures and to repair, in seconds, and
    `scrapRate` as a fraction (2% = 0.02). A stop the crew chooses the time of (cleaning, a bit
    change, a refill) has `planned: true`. Resources are the equipment that works on a unit.
+   **Several machines side by side** (two booths that each paint a car at the same time): the
+   resource of every phase has that `capacity`, the phase times are those of **one** unit on one
+   machine, and the time between units (`unitInterval`, the KPIs) is their sum ÷ the machines:
+   120 s in one of two booths is a unit every 60 s. The process steps are one unit's way through one
+   machine; say in `summary` that the machines work at the same time, and add a reviewer criterion
+   that shows them all working. What they share (the way in, a diverter) must be free again within
+   the time between units.
 10. **Neighbours:** `connections.upstream` / `downstream` name a station only if the brief names
     one of the existing stations listed below (use its id and the product stage it passes);
     otherwise `null`. `standAlone` says how units appear and leave when the station runs alone.
@@ -147,6 +154,20 @@ writer, and the user approves the line and all its stations at once.
   height, z = 0), `input.edge` and `output.edge` where the belt crosses the footprint's -X and +X
   edges. The interface `kind` is `beltConveyor` for a product that rides loose, `palletConveyor`
   for one on a carrier.
+- **`input.at` is where your station takes the product over**, not where it is worked on: the line
+  carries it exactly there and the first step moves it from there. If products gather or queue
+  inside the station, `input.at` lies before the last of them, so nothing passes through another or
+  jumps back. The same at the end: `output.at` is where the last step really leaves the product.
+- **A join that is not the belt.** The line spec's `joins` may say that a shuttle, rollers, an
+  overhead rail or nothing stands before or after this station. Then draw no belt towards that side, and let the first or last
+  step fit it: with `direct` before you, your own machine (a pallet jack) fetches the product where
+  the station before left it, and that fetching is part of your intake time.
+  With `overhead` the product hangs from start to end: your rail is the kit's (`Overhead.js`), at the
+  line's height and through your ports on `z = 0`; a machine that needs the product standing lowers
+  it with the hook's own hoist onto a stand that takes hold of it, and lifts it off the same way.
+- **A station that packs or stacks** (`packs` in the line spec) takes that many units for each one it
+  hands on. Every unit it has taken stays visible, standing in a row on its belt until the machine
+  picks it, and a counter shows how many are there (`cartons 7/16`). Its times are per full pack.
 - `standAlone` still says how units appear and leave when the station runs alone (made new at
   the input at the stage it takes, removed at the output).
 

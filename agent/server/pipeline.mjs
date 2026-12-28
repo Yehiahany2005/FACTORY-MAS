@@ -35,8 +35,8 @@ import { SpecWriter, ownFields } from '../spec-writer/writer.mjs';
 import { MODEL_IDS } from './crew.mjs';
 import { GENERATED } from '../sim/params.mjs';
 import { LineBuild, reviewSettings, simSettings } from './line-build.mjs';
-import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSpecSuggestion, wait } from './mock.mjs';
-import { readLoopLine, readSummary } from './records.mjs';
+import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineCalls, mockSet, mockSets, mockSpecSuggestion, wait } from './mock.mjs';
+import { compactReport, firstProblem, readLoopLine, readSummary, reviewEnding, runProblem, stoppedEarly } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
 import { activeVersion } from './active-version.mjs';
 import { Simulation, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
@@ -763,12 +763,15 @@ export class Pipeline {
     if (record.status === 'stopped') return;
     if (!summary?.model) {
       record.status = 'failed';
-      throw new Error(`The builder didn't start: ${record.lines.at(-1) ?? `run-pilot.sh exited ${code}`}`);
+      throw new Error(`The builder didn't start: ${firstProblem(record.lines) ?? `run-pilot.sh exited ${code}`}`);
     }
     record.costUsd = summary.costUsd ?? 0;
     record.result = { summary, report: report ? compactReport(report) : null, notes: readText(path.join(REPO, 'src/station/generated', slug, 'NOTES.md')), shots: report ? reportShots(report, runDir, slug) : [] };
     const criteria = record.result.report?.criteria ?? [];
     record.status = summary.exitStatus === 0 && report?.passed && criteria.every((criterion) => criterion.result !== 'fail') ? 'passed' : 'failed';
+    // The Claude limit, the sign-in or a broken connection, not the station: say so.
+    const problem = record.status === 'failed' ? runProblem(readText(path.join(runDir, 'transcript.jsonl')), summary.exitStatus) : null;
+    if (problem) record.result.why = reviewEnding({ ...problem, reason: problem.kind }).why;
     this.ledger(build, { role: 'builder', what: `build ${slug}`, model: record.model, effort: record.effort, runsOn: record.runsOn, costUsd: record.costUsd, ms: (summary.minutes ?? 0) * 60_000 });
   }
 
@@ -817,6 +820,7 @@ export class Pipeline {
     return new Promise((resolve) => {
       const child = spawn('bash', args, { cwd: REPO, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
       this.children.set(`${build.id}:${stage}`, child);
+      keepAwake(child);
       const take = (chunk) => String(chunk).split('\n').map((line) => line.trim()).filter(Boolean).forEach((line) => {
         record.lines.push(line);
         if (record.lines.length > 80) record.lines.splice(0, record.lines.length - 80);
@@ -855,7 +859,8 @@ export class Pipeline {
     const reviewer = this.config('reviewer');
     const fixer = this.config('fixer');
     const mock = reviewer.runsOn === 'mock' || fixer.runsOn === 'mock';
-    if (!mock && build.build.runsOn === 'mock') throw new Error('The build was a replay, so there is no station of this build to review. Put the reviewer on Mock, or build it for real.');
+    if (!mock && build.build.runsOn === 'mock') throw new Error('The build was a replay, so there is no station of this build to review. Build it for real first.');
+    if (mock && !mockSets().reviewer.length) throw new Error('There is no saved review of a station. Put the Visual reviewer and the Fixer on a model to review it.');
     if (!mock) {
       const busy = this.liveSandboxBusy();
       if (busy) throw new BusyError(busy);
@@ -930,7 +935,14 @@ export class Pipeline {
         record.costUsd += event.costUsd ?? 0;
         this.ledger(build, { role: 'fixer', what: `${label}fix ${event.round}`, model: record.fixer, effort: record.fixerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0, ms: (event.minutes ?? 0) * 60_000 });
       }
+      // A try that failed was paid too.
+      if (event.kind === 'lost') {
+        record.costUsd += event.costUsd ?? 0;
+        const reviewer = event.role === 'reviewer';
+        this.ledger(build, { role: event.role, what: `${label}${reviewer ? 'review' : 'fix'}, a failed try`, model: reviewer ? record.reviewer : record.fixer, effort: reviewer ? record.reviewerEffort : record.fixerEffort, runsOn: record.runsOn, costUsd: event.costUsd ?? 0 });
+      }
       if (event.kind === 'end') record.end = event;
+      if (event.kind === 'end' || event.kind === 'stopped') Object.assign(record, reviewEnding(event));
       this.publish(build);
     });
   }
@@ -943,32 +955,27 @@ export class Pipeline {
     record.finishedAt = new Date().toISOString();
     if (!record.end) {
       record.status = 'failed';
-      throw new Error(`The review loop stopped early: ${record.lines.at(-1) ?? `run-loop.sh exited ${code}`}`);
+      record.why ??= stoppedEarly(record.lines, code);
+      throw new Error(record.why);
     }
     record.status = record.end.accepted ? 'accepted' : 'handedOver';
   }
 }
 
-// ---- What the page gets ----------------------------------------------------------------------
-
-function compactReport(report) {
-  return {
-    passed: report.passed,
-    time: report.time,
-    triangles: report.triangles,
-    meshes: report.meshes,
-    problems: report.problems ?? [],
-    warnings: report.warnings ?? [],
-    consoleErrors: (report.consoleErrors ?? []).length,
-    criteria: (report.spec?.results ?? []).map(({ id, text, checkedBy, result, detail }) => ({ id, text, checkedBy, result, detail: detail ?? null })),
-  };
+/** Keeps a Mac from going to sleep while a script runs. Closing the lid still puts it to sleep. */
+function keepAwake(child) {
+  if (process.platform !== 'darwin' || !child.pid) return;
+  spawn('caffeinate', ['-i', '-w', String(child.pid)], { stdio: 'ignore' }).on('error', () => {}).unref();
 }
 
+// ---- What the page gets ----------------------------------------------------------------------
+
 /** The report's screenshots (the files in the run's verify-out), the plain views first. */
-function reportShots(report, runDir, slug, verifyDir = path.join(runDir, 'verify-out')) {
+export function reportShots(report, runDir, slug, verifyDir = path.join(runDir, 'verify-out')) {
   const items = [...(report.screenshots ?? []), ...(report.review ?? []).flatMap((criterion) => criterion.screenshots.map((shot) => ({ ...shot, criterion: criterion.id })))];
   const seen = new Set();
   return items.map((item) => {
+    if (!item.file) return null; // a view that couldn't be taken: its object wasn't there at that moment
     const file = path.join(verifyDir, slug, path.basename(item.file));
     if (seen.has(file) || !existsSync(file)) return null;
     seen.add(file);

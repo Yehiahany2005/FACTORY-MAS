@@ -13,6 +13,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import '../sim/address.js'; // reads ?simlog= before a line opens
 import { SceneManager } from '../engine/scene/SceneManager.js';
+import { CameraNavigation } from '../engine/scene/CameraNavigation.js';
 import { CameraManager } from '../engine/scene/CameraManager.js';
 import { LightingManager } from '../engine/scene/LightingManager.js';
 import { RendererManager } from '../engine/scene/RendererManager.js';
@@ -21,6 +22,7 @@ import { EnvironmentManager } from '../engine/scene/EnvironmentManager.js';
 import { fitEnvironment } from '../engine/scene/fitEnvironment.js';
 import { ModelTemplates } from '../engine/models/ModelTemplates.js';
 import { BuiltInScenes } from '../station/BuiltInScenes.js';
+import { DrawBatcher } from '../sim/DrawBatcher.js';
 import { builtInPlace, getBuiltInScene } from '../station/registry.js';
 import { readTestAddress, seedRandom, StationProbe } from '../verify/TestAddress.js';
 import { badge, lockup } from '../brand/mark.js';
@@ -55,9 +57,8 @@ const sceneManager = new SceneManager();
 const cameraManager = new CameraManager(container);
 const rendererManager = new RendererManager(container);
 const controls = new OrbitControls(cameraManager.camera, rendererManager.renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.screenSpacePanning = true;
+let lastRoot = null;
+const navigation = new CameraNavigation({ camera: cameraManager.camera, controls, domElement: rendererManager.renderer.domElement, pickables: () => (lastRoot ? [lastRoot] : []) });
 
 const lightingGroup = new LightingManager().createLights();
 sceneManager.add(lightingGroup);
@@ -80,7 +81,6 @@ const viewManager = new DigitalTwinViewManager({
   modeElement: $('[data-view-mode]'),
 });
 
-let lastRoot = null;
 const environment = new EnvironmentManager({
   scene: sceneManager.scene,
   renderer: rendererManager.renderer,
@@ -146,9 +146,22 @@ const builtIn = new BuiltInScenes({
     // The Holo tint follows the running scene: new products and swapped materials included.
     viewManager.replaceRobot(root, { force: true });
     fitTo(root);
+    drawTogether(root);
   },
   onError: (message) => showStatus(message, 'error'),
 });
+
+// A line has some 2,000 parts: drawn one by one they slow the view down (DrawBatcher.js). The checks'
+// screenshots (a test address) are drawn plainly.
+let batcher = null;
+function drawTogether(root) {
+  batcher?.dispose();
+  batcher = null;
+  if (testAddress) return;
+  const line = builtIn.active?.runtime?.line;
+  const groups = line ? [...line.stations.map((station) => station.root), ...line.belts.flatMap((belt) => (belt.conveyor ? [belt.conveyor.root] : []))] : [root];
+  batcher = new DrawBatcher({ scene: sceneManager.scene, root, groups });
+}
 
 function showEmpty(message) {
   document.body.classList.add('sv-is-empty');
@@ -186,6 +199,8 @@ window.addEventListener('resize', () => {
   rendererManager.resize(container);
 });
 
+rendererManager.renderer.shadowMap.autoUpdate = Boolean(testAddress);
+let frame = 0;
 const timer = new THREE.Timer();
 timer.connect(document); // pauses with the page, so a hidden tab doesn't come back with one huge step
 
@@ -194,9 +209,15 @@ function render(timestamp = 0) {
   const deltaTime = Math.min(timer.getDelta(), 0.1);
   builtIn.update(deltaTime);
   viewManager.update(deltaTime);
+  navigation.update(deltaTime);
   controls.update();
   environment.update();
+  // Shadows every other picture: a robot's arm needs no more.
+  frame += 1;
+  if (!testAddress) rendererManager.renderer.shadowMap.needsUpdate = frame % 2 === 0;
+  batcher?.begin();
   rendererManager.renderer.render(sceneManager.scene, cameraManager.camera);
+  batcher?.end();
   requestAnimationFrame(render);
 }
 render();

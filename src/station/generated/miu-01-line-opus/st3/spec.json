@@ -1,0 +1,1855 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "miu-01-line-opus-st3",
+    "code": "ST3",
+    "name": "Assembly",
+    "summary": "A SCARA robot fits the window insert, four wheels, four lights and the spoiler onto each painted MIU 01 car at a fixture on the belt, one car every 80 s.",
+    "status": "approved",
+    "revision": 2,
+    "line": {
+      "id": "miu-01-line",
+      "name": "MIU 01 toy car line",
+      "order": 3
+    },
+    "color": "#c0392b",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Line build copy: meta.id set to miu-01-line-opus-st3."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        3.5
+      ]
+    },
+    "maxHeight": 3.4,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.9,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.2,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a painted car stops on the belt when it arrives, before it is carried on to the fixture."
+        ]
+      },
+      "output": {
+        "at": [
+          1.2,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where the finished car stops on the belt after it leaves the fixture."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.2,
+          1.75
+        ]
+      },
+      {
+        "id": "PartsArea",
+        "name": "Parts table area",
+        "x": [
+          -0.9,
+          0.9
+        ],
+        "z": [
+          -1.2,
+          -0.7
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along the station's centre line (z = 0) at 0.9 m; the work position is at x = 0.",
+      "The robot stands between the belt and the parts table, so its reach covers both.",
+      "The control panel is at the front left; the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "MiuCar",
+      "name": "MIU 01 toy sports car",
+      "description": "A low, wide red two-door toy coupe, 12×5×3.5 cm, with two white stripes and white MIU 01 lettering on the roof. It rides loose on the belt.",
+      "size": [
+        0.12,
+        0.035,
+        0.05
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "painted",
+        "description": "Glossy red body with two white stripes from hood to rear and white MIU 01 on the roof."
+      },
+      "leaves": {
+        "stage": "assembled",
+        "description": "Finished car with wheels, tinted windows, lights and spoiler."
+      },
+      "frame": {
+        "description": "Car space: origin at the bottom centre of the body, on the belt. X is the car's length (nose towards +X), Y up, Z across. The car never turns.",
+        "originAtWork": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "CarBody",
+          "name": "Painted body",
+          "size": [
+            0.12,
+            0.035,
+            0.05
+          ],
+          "looks": "Glossy bright red body with two white racing stripes and bold white capital letters MIU 01 on the roof.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0175,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.0175,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the body; it runs from [-0.06, -0.0175, -0.025] to [0.06, 0.0175, 0.025] (part axes).",
+            "Lower body 0.022 high; a cabin core 0.06 × 0.03 stands on it up to 0.035, with the roof lettering on top.",
+            "Four wheel arches are cut into the sides: each 0.044 long, 0.02 high and 0.008 deep, centred at x = ±0.034, so the body is 0.034 wide inside each arch.",
+            "The nose and tail have a 0.004 deep recess for each lamp at x = ±0.06, z = ±0.016."
+          ]
+        },
+        {
+          "id": "WindowInsert",
+          "name": "Window insert",
+          "size": [
+            0.07,
+            0.012,
+            0.044
+          ],
+          "looks": "One piece of dark tinted glazing, shaped as a ring around the cabin, with a thin black frame.",
+          "handledHere": true,
+          "start": {
+            "place": "WindowTray",
+            "at": [
+              -0.28,
+              0.864,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.005,
+              0.028,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.044,
+          "travelHeight": 0.08,
+          "details": [
+            "Origin: the centre of the ring; its box is 0.07 long, 0.012 high, 0.044 wide. The opening is 0.062 × 0.032, so the roof lettering still shows.",
+            "It is pressed down over the cabin core until it sits on the body shoulder (y = 0.022)."
+          ]
+        },
+        {
+          "id": "WheelFrontNear",
+          "name": "Wheel front near",
+          "size": [
+            0.022,
+            0.022,
+            0.01
+          ],
+          "looks": "Black rubber tyre on a silver five-spoke rim.",
+          "handledHere": true,
+          "start": {
+            "place": "WheelTray",
+            "at": [
+              -0.59,
+              0.87,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.034,
+              0.011,
+              0.022
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.01,
+          "travelHeight": 0.08,
+          "details": [
+            "Origin: the centre of the wheel; the axle is along Z. It lies in the tray with its axle along Z.",
+            "Gripped across its width; the wheel sits in its arch, outside the body's inner wall."
+          ]
+        },
+        {
+          "id": "WheelFrontFar",
+          "name": "Wheel front far",
+          "size": [
+            0.022,
+            0.022,
+            0.01
+          ],
+          "looks": "Black rubber tyre on a silver five-spoke rim.",
+          "handledHere": true,
+          "start": {
+            "place": "WheelTray",
+            "at": [
+              -0.53,
+              0.87,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.034,
+              0.011,
+              -0.022
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.01,
+          "travelHeight": 0.08,
+          "details": [
+            "Same as the other wheels; on the far side of the car."
+          ]
+        },
+        {
+          "id": "WheelRearNear",
+          "name": "Wheel rear near",
+          "size": [
+            0.022,
+            0.022,
+            0.01
+          ],
+          "looks": "Black rubber tyre on a silver five-spoke rim.",
+          "handledHere": true,
+          "start": {
+            "place": "WheelTray",
+            "at": [
+              -0.47,
+              0.87,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.034,
+              0.011,
+              0.022
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.01,
+          "travelHeight": 0.08,
+          "details": [
+            "Same as the other wheels; rear axle, operator side."
+          ]
+        },
+        {
+          "id": "WheelRearFar",
+          "name": "Wheel rear far",
+          "size": [
+            0.022,
+            0.022,
+            0.01
+          ],
+          "looks": "Black rubber tyre on a silver five-spoke rim.",
+          "handledHere": true,
+          "start": {
+            "place": "WheelTray",
+            "at": [
+              -0.41,
+              0.87,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.034,
+              0.011,
+              -0.022
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.01,
+          "travelHeight": 0.08,
+          "details": [
+            "Same as the other wheels; rear axle, far side."
+          ]
+        },
+        {
+          "id": "HeadlightNear",
+          "name": "Headlight near",
+          "size": [
+            0.008,
+            0.01,
+            0.012
+          ],
+          "looks": "Small white glossy lens.",
+          "handledHere": true,
+          "start": {
+            "place": "HeadlightTray",
+            "at": [
+              -0.13,
+              0.863,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.058,
+              0.014,
+              0.016
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.012,
+          "travelHeight": 0.08,
+          "details": [
+            "Origin: the centre of the lens. It sits in the nose recess on the operator side, standing 2 mm proud of the nose."
+          ]
+        },
+        {
+          "id": "HeadlightFar",
+          "name": "Headlight far",
+          "size": [
+            0.008,
+            0.01,
+            0.012
+          ],
+          "looks": "Small white glossy lens.",
+          "handledHere": true,
+          "start": {
+            "place": "HeadlightTray",
+            "at": [
+              -0.07,
+              0.863,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.058,
+              0.014,
+              -0.016
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.012,
+          "travelHeight": 0.08,
+          "details": [
+            "Origin: the centre of the lens; the far-side nose recess."
+          ]
+        },
+        {
+          "id": "TaillightNear",
+          "name": "Taillight near",
+          "size": [
+            0.008,
+            0.01,
+            0.012
+          ],
+          "looks": "Small red glossy lens.",
+          "handledHere": true,
+          "start": {
+            "place": "TaillightTray",
+            "at": [
+              0.07,
+              0.863,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.058,
+              0.014,
+              0.016
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.012,
+          "travelHeight": 0.08,
+          "details": [
+            "Origin: the centre of the lens. It sits in the tail recess on the operator side."
+          ]
+        },
+        {
+          "id": "TaillightFar",
+          "name": "Taillight far",
+          "size": [
+            0.008,
+            0.01,
+            0.012
+          ],
+          "looks": "Small red glossy lens.",
+          "handledHere": true,
+          "start": {
+            "place": "TaillightTray",
+            "at": [
+              0.13,
+              0.863,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.058,
+              0.014,
+              -0.016
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.012,
+          "travelHeight": 0.08,
+          "details": [
+            "Origin: the centre of the lens; the far-side tail recess."
+          ]
+        },
+        {
+          "id": "Spoiler",
+          "name": "Spoiler",
+          "size": [
+            0.016,
+            0.012,
+            0.044
+          ],
+          "looks": "Small black plastic wing on two short posts.",
+          "handledHere": true,
+          "start": {
+            "place": "SpoilerTray",
+            "at": [
+              0.3,
+              0.864,
+              -0.95
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.05,
+              0.029,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.044,
+          "travelHeight": 0.08,
+          "details": [
+            "Origin: the centre of the wing; its box is 0.016 long, 0.012 high, 0.044 wide.",
+            "It stands on the rear deck (top at y = 0.022)."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.75,
+          "maxZ": 1.75
+        },
+        "walkwayZ": 1.2
+      },
+      "details": [
+        "Epoxy slab with the yellow edge marks, a walkway line and a wire-mesh guard fence along the rear."
+      ]
+    },
+    {
+      "id": "MainBelt",
+      "name": "Car belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.9,
+        0.3
+      ],
+      "options": {
+        "start": -2.35,
+        "end": 2.35,
+        "beltHeight": 0.9,
+        "width": 0.22
+      },
+      "details": [
+        "Flat belt 0.22 m wide with side rails and legs, belt top at 0.9 m, running at 0.2 m/s; cars ride on it loose."
+      ]
+    },
+    {
+      "id": "CarFixture",
+      "name": "Car locating fixture",
+      "kind": "custom",
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "size": [
+        0.22,
+        0.04,
+        0.17
+      ],
+      "details": [
+        "Stands on the belt top at the work position.",
+        "Stop pin: a steel cylinder 0.008 radius and 0.03 high at x = 0.07, z = 0; it rises to stop the car and sinks again to release it.",
+        "Two side guide bars, silver, 0.2 long (x -0.1 to 0.1), 0.01 wide and 0.015 high, standing on the belt at z = +0.075 and z = -0.075, to keep the car straight and clear of the open gripper.",
+        "A small yellow base plate under the stop pin, 0.05 × 0.004 × 0.05."
+      ]
+    },
+    {
+      "id": "WorkTable",
+      "name": "Parts table",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [
+        0,
+        0,
+        -0.95
+      ],
+      "size": [
+        1.7,
+        0.85,
+        0.5
+      ],
+      "options": {
+        "length": 1.7,
+        "width": 0.5,
+        "height": 0.85
+      },
+      "details": [
+        "Stainless work table behind the robot, top at 0.85 m, carrying the five part trays."
+      ]
+    },
+    {
+      "id": "WheelTray",
+      "name": "Wheel tray",
+      "kind": "custom",
+      "position": [
+        -0.5,
+        0.85,
+        -0.95
+      ],
+      "size": [
+        0.28,
+        0.03,
+        0.12
+      ],
+      "details": [
+        "Light grey tray 0.28 × 0.12, 0.03 high, floor 0.008 thick, rim 0.006 thick; its origin is the centre of its underside.",
+        "Four wheel slots in one row along X at x = -0.59, -0.53, -0.47, -0.41 (pitch 0.06), each wheel lying with its axle along Z.",
+        "The tray counts as always full."
+      ]
+    },
+    {
+      "id": "WindowTray",
+      "name": "Window tray",
+      "kind": "custom",
+      "position": [
+        -0.28,
+        0.85,
+        -0.95
+      ],
+      "size": [
+        0.12,
+        0.03,
+        0.12
+      ],
+      "details": [
+        "Light grey tray 0.12 × 0.12, 0.03 high, with one slot at x = -0.28 holding one window insert flat."
+      ]
+    },
+    {
+      "id": "HeadlightTray",
+      "name": "Headlight tray",
+      "kind": "custom",
+      "position": [
+        -0.1,
+        0.85,
+        -0.95
+      ],
+      "size": [
+        0.14,
+        0.03,
+        0.12
+      ],
+      "details": [
+        "Light grey tray 0.14 × 0.12, 0.03 high, with two slots at x = -0.13 and -0.07 (pitch 0.06), each holding one headlight lens."
+      ]
+    },
+    {
+      "id": "TaillightTray",
+      "name": "Taillight tray",
+      "kind": "custom",
+      "position": [
+        0.1,
+        0.85,
+        -0.95
+      ],
+      "size": [
+        0.14,
+        0.03,
+        0.12
+      ],
+      "details": [
+        "Light grey tray 0.14 × 0.12, 0.03 high, with two slots at x = 0.07 and 0.13 (pitch 0.06), each holding one taillight lens."
+      ]
+    },
+    {
+      "id": "SpoilerTray",
+      "name": "Spoiler tray",
+      "kind": "custom",
+      "position": [
+        0.3,
+        0.85,
+        -0.95
+      ],
+      "size": [
+        0.1,
+        0.03,
+        0.12
+      ],
+      "details": [
+        "Light grey tray 0.1 × 0.12, 0.03 high, with one slot at x = 0.3 holding one spoiler flat."
+      ]
+    },
+    {
+      "id": "AssemblyRobot",
+      "name": "Assembly SCARA",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        0,
+        0,
+        -0.4
+      ],
+      "size": [
+        0.4,
+        1.6,
+        0.4
+      ],
+      "options": {
+        "links": [
+          0.55,
+          0.5
+        ],
+        "armHeight": 1.45,
+        "maxGap": 0.26
+      },
+      "workspace": {
+        "x": [
+          -1.05,
+          1.05
+        ],
+        "y": [
+          0.73,
+          1.27
+        ],
+        "z": [
+          -1.45,
+          0.65
+        ],
+        "reach": 1.05
+      },
+      "home": {
+        "x": 0,
+        "y": 1.1,
+        "z": -0.75,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "AssemblyGripper",
+          "name": "Small parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.06,
+          "details": [
+            "Picks every part by its width across Z; open it is 0.084 m wide across the fingers."
+          ]
+        }
+      ],
+      "details": [
+        "Stands on the floor between the belt (z = 0) and the parts table (z = -0.95), 0.4 m behind the work position.",
+        "Every pick and place point is between 0.39 m and 0.81 m from its base."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.3
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST3",
+        "title": "Assembly",
+        "color": "#c0392b"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.8,
+        0,
+        0.85
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        1.9,
+        0,
+        -0.9
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A painted car comes in on the belt and stops at the fixture. After a vision check the robot places the window insert, the four wheels, the two headlights, the two taillights and the spoiler, pressing each home. A final check, then the car leaves on the belt.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.08,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Placing <part>', 'Releasing <part>' (3.2 s in all)."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.2,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "stop-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop pin raised",
+        "action": "stop",
+        "duration": 0.3,
+        "equipment": [
+          "CarFixture"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "placed": 0,
+          "wheels": 0,
+          "lights": 0
+        }
+      },
+      {
+        "id": "car-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Car transport to fixture",
+        "action": "conveyorTravel",
+        "distance": 1.2,
+        "duration": 6.3,
+        "equipment": [
+          "MainBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "locate",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Car located at stop pin",
+        "action": "locate",
+        "duration": 0.3,
+        "equipment": [
+          "CarFixture"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "vision",
+        "phase": "work",
+        "state": "CHECKING",
+        "name": "Vision check · painted body present",
+        "action": "inspect",
+        "duration": 4,
+        "status": {
+          "placed": 0,
+          "wheels": 0,
+          "lights": 0
+        }
+      },
+      {
+        "id": "install-window",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install window insert",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "WindowInsert"
+      },
+      {
+        "id": "press-window",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing window insert home",
+        "action": "adjust",
+        "duration": 3,
+        "part": "WindowInsert"
+      },
+      {
+        "id": "install-wheel-fn",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install front near wheel",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "WheelFrontNear"
+      },
+      {
+        "id": "press-wheel-fn",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing wheel onto axle",
+        "action": "adjust",
+        "duration": 3,
+        "part": "WheelFrontNear"
+      },
+      {
+        "id": "install-wheel-ff",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install front far wheel",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "WheelFrontFar"
+      },
+      {
+        "id": "press-wheel-ff",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing wheel onto axle",
+        "action": "adjust",
+        "duration": 3,
+        "part": "WheelFrontFar"
+      },
+      {
+        "id": "install-wheel-rn",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install rear near wheel",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "WheelRearNear"
+      },
+      {
+        "id": "press-wheel-rn",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing wheel onto axle",
+        "action": "adjust",
+        "duration": 3,
+        "part": "WheelRearNear"
+      },
+      {
+        "id": "install-wheel-rf",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install rear far wheel",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "WheelRearFar"
+      },
+      {
+        "id": "press-wheel-rf",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing wheel onto axle",
+        "action": "adjust",
+        "duration": 3,
+        "part": "WheelRearFar"
+      },
+      {
+        "id": "install-headlight-n",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install near headlight",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "HeadlightNear"
+      },
+      {
+        "id": "press-headlight-n",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing headlight into nose",
+        "action": "adjust",
+        "duration": 2,
+        "part": "HeadlightNear"
+      },
+      {
+        "id": "install-headlight-f",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install far headlight",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "HeadlightFar"
+      },
+      {
+        "id": "press-headlight-f",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing headlight into nose",
+        "action": "adjust",
+        "duration": 2,
+        "part": "HeadlightFar"
+      },
+      {
+        "id": "install-taillight-n",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install near taillight",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "TaillightNear"
+      },
+      {
+        "id": "press-taillight-n",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing taillight into tail",
+        "action": "adjust",
+        "duration": 2,
+        "part": "TaillightNear"
+      },
+      {
+        "id": "install-taillight-f",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install far taillight",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "TaillightFar"
+      },
+      {
+        "id": "press-taillight-f",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Pressing taillight into tail",
+        "action": "adjust",
+        "duration": 2,
+        "part": "TaillightFar"
+      },
+      {
+        "id": "install-spoiler",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Install spoiler",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "AssemblyRobot",
+        "tool": "AssemblyGripper",
+        "part": "Spoiler"
+      },
+      {
+        "id": "press-spoiler",
+        "phase": "work",
+        "state": "PRESSING",
+        "name": "Snapping spoiler on",
+        "action": "adjust",
+        "duration": 3,
+        "part": "Spoiler"
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "ASSEMBLING",
+        "name": "Robot returning home",
+        "action": "toolMove",
+        "duration": 1.5,
+        "robot": "AssemblyRobot",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        }
+      },
+      {
+        "id": "final-check",
+        "phase": "work",
+        "state": "CHECKING",
+        "name": "Final check · all 10 parts present",
+        "action": "inspect",
+        "duration": 3,
+        "status": {
+          "placed": 10
+        }
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Stop pin lowered · car released",
+        "action": "release",
+        "duration": 0.3,
+        "equipment": [
+          "CarFixture"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "car-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Car transport to output port",
+        "action": "conveyorTravel",
+        "distance": 1.2,
+        "duration": 6.3,
+        "equipment": [
+          "MainBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "Intake 6.9 s + work 66.5 s + output 6.6 s = 80 s per car.",
+      "While carrying a part the gripper travels 0.08 m above the car's origin and rises straight up before moving home.",
+      "The parts counter goes up when each part is released."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A car is coming in and being stopped at the fixture.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "ASSEMBLING",
+        "meaning": "The robot is placing a part, or returning home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "PRESSING",
+        "meaning": "A part is being pressed home.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "CHECKING",
+        "meaning": "Vision check or final check of the car.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The finished car is leaving.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No painted car offered by the station upstream.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the belt to the next station is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Car",
+        "type": "text",
+        "meaning": "Serial of the car at the station, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Robot",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "placed",
+        "name": "Parts placed",
+        "type": "count"
+      },
+      {
+        "key": "total",
+        "name": "Parts per car",
+        "type": "count",
+        "meaning": "Always 10."
+      },
+      {
+        "key": "wheels",
+        "name": "Wheels fitted",
+        "type": "count",
+        "meaning": "0 to 4."
+      },
+      {
+        "key": "lights",
+        "name": "Lights fitted",
+        "type": "count",
+        "meaning": "0 to 4."
+      },
+      {
+        "key": "completed",
+        "name": "Cars assembled",
+        "type": "count"
+      },
+      {
+        "key": "rejects",
+        "name": "Cars scrapped",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST3 · ASSEMBLY",
+      "rows": [
+        {
+          "label": "Car",
+          "show": "{unit}"
+        },
+        {
+          "label": "Robot",
+          "show": "{robot}"
+        },
+        {
+          "label": "Gripper",
+          "show": "{gripper}"
+        },
+        {
+          "label": "Parts placed",
+          "show": "{placed} / {total}"
+        },
+        {
+          "label": "Cars assembled",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "placed",
+        "total": "total",
+        "label": "Car {placed}/{total} parts   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Car",
+        "show": "{unit}"
+      },
+      {
+        "label": "Parts Placed",
+        "show": "{placed} / {total}"
+      },
+      {
+        "label": "Wheels Fitted",
+        "show": "{wheels} / 4"
+      },
+      {
+        "label": "Lights Fitted",
+        "show": "{lights} / 4"
+      },
+      {
+        "label": "Cars Assembled",
+        "show": "{completed}"
+      },
+      {
+        "label": "Cars Scrapped",
+        "show": "{rejects}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Breakdown stop"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "painting",
+      "name": "ST2 · Painting",
+      "stage": "painted"
+    },
+    "downstream": {
+      "station": "boxing",
+      "name": "ST4 · Boxing",
+      "stage": "assembled"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "details": [
+        "Cars ride loose on a flat belt at 0.9 m, 0.2 m/s; the belt between stations holds up to 5 cars."
+      ]
+    },
+    "handshake": "One car at a time. The station takes a car only when the belt upstream offers one (otherwise WAITING) and sends it on only when the belt downstream has room (otherwise HOLDING).",
+    "standAlone": "Without neighbours, a new painted car appears at the input port each cycle and the finished car is removed at the output port. Cars are numbered 1, 2, 3, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Cars per hour",
+      "unit": "1/h",
+      "target": 45,
+      "headline": true,
+      "how": "3600 ÷ the car-to-car time."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Car-to-car time",
+      "unit": "s",
+      "target": 80,
+      "headline": true,
+      "how": "Time between two finished cars leaving the station."
+    },
+    {
+      "id": "workTime",
+      "name": "Assembly time per car",
+      "unit": "s",
+      "target": 66.5,
+      "how": "Time per car in ASSEMBLING, PRESSING and CHECKING."
+    },
+    {
+      "id": "utilisation",
+      "name": "Station busy",
+      "unit": "fraction",
+      "target": 0.83,
+      "how": "Assembly time ÷ car-to-car time."
+    },
+    {
+      "id": "firstPassYield",
+      "name": "First-pass yield",
+      "unit": "fraction",
+      "target": 0.99,
+      "how": "Cars not scrapped ÷ cars started."
+    },
+    {
+      "id": "timeStarved",
+      "name": "Time starved",
+      "unit": "fraction",
+      "target": 0.05,
+      "how": "Time spent in WAITING ÷ total running time."
+    },
+    {
+      "id": "partsPerCar",
+      "name": "Parts per car",
+      "unit": "count",
+      "target": 10,
+      "how": "Parts placed per car."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A finished car leaves every 80 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 80,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Assembly time per car is 66.5 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "ASSEMBLING",
+          "PRESSING",
+          "CHECKING"
+        ],
+        "counter": "completed",
+        "target": 66.5,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-build-order",
+      "text": "Parts are placed in order: window insert, four wheels, two headlights, two taillights, spoiler.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Placing Window insert",
+          "Placing Wheel front near",
+          "Placing Wheel front far",
+          "Placing Wheel rear near",
+          "Placing Wheel rear far",
+          "Placing Headlight near",
+          "Placing Headlight far",
+          "Placing Taillight near",
+          "Placing Taillight far",
+          "Placing Spoiler"
+        ]
+      }
+    },
+    {
+      "id": "AC-parts",
+      "text": "All 10 parts are placed on every car.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "placed",
+        "value": 10
+      }
+    },
+    {
+      "id": "AC-wheels",
+      "text": "All 4 wheels are fitted on every car.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "wheels",
+        "value": 4
+      }
+    },
+    {
+      "id": "AC-lights",
+      "text": "All 4 lights are fitted on every car.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "lights",
+        "value": 4
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "ASSEMBLING",
+          "PRESSING",
+          "CHECKING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Every placed part ends within 5 mm of its assembled position.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "WindowInsert",
+          "WheelFrontNear",
+          "WheelFrontFar",
+          "WheelRearNear",
+          "WheelRearFar",
+          "HeadlightNear",
+          "HeadlightFar",
+          "TaillightNear",
+          "TaillightFar",
+          "Spoiler"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-final",
+      "text": "At the end of the work the car matches its final look: glossy red with two white stripes, white MIU 01 on the roof, dark tinted windows, black tyres on silver five-spoke rims, white headlights, red taillights, black spoiler.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "iso",
+        "top"
+      ],
+      "times": [
+        72.5,
+        73
+      ]
+    },
+    {
+      "id": "AC-look-parts",
+      "text": "The wheels sit in their arches on the axles, the lights sit in the nose and tail recesses, the window ring sits around the cabin and the spoiler stands on the rear deck.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:MiuCar",
+        "front"
+      ],
+      "times": [
+        16,
+        42,
+        58,
+        69
+      ]
+    },
+    {
+      "id": "AC-look-fixture",
+      "text": "The car stands against the stop pin between the two guide bars while the robot works.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CarFixture",
+        "iso"
+      ],
+      "times": [
+        9,
+        30
+      ]
+    },
+    {
+      "id": "AC-look-trays",
+      "text": "Five trays stand on the table behind the robot, one per part type, each holding its parts in a row.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:WheelTray"
+      ],
+      "times": [
+        5,
+        12
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "MainBelt",
+          "CarFixture",
+          "AssemblyRobot"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 6.9,
+        "typical": 6.9,
+        "max": 7.6
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 66.5,
+        "typical": 66.5,
+        "max": 73.2
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 6.6,
+        "typical": 6.6,
+        "max": 7.3
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Unplanned stop",
+        "mtbf": 14400,
+        "mttr": 120
+      }
+    ],
+    "scrapRate": 0.01,
+    "details": [
+      "Times are for the station in a line. The station holds one car at a time, so all three phases use the same resource."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-size",
+      "text": "I wrote the car size as length 0.12, height 0.035, width 0.05 m, so the height is the 3.5 cm you gave. The line spec lists it in another order.",
+      "refs": [
+        "/products/0/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-parts",
+      "text": "I chose the part sizes: wheels 22 mm across and 10 mm wide, window insert 70×44 mm, lights 8×10×12 mm, spoiler 16×44 mm. The lights are larger than a real toy's so they show, and I added wheel arches to the body so the gripper can reach the wheels.",
+      "refs": [
+        "/products/0/parts/1/size",
+        "/products/0/parts/2/size",
+        "/products/0/parts/6/size",
+        "/products/0/parts/10/size",
+        "/products/0/parts/0/details"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Parts wait in five trays on the table behind the robot, one per part type, and each tray always has parts in it.",
+      "refs": [
+        "/products/0/parts/1/start",
+        "/equipment/4",
+        "/equipment/5"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-robot",
+      "text": "The SCARA stands on the floor between the belt and the table, with the table behind it, rather than on the table itself.",
+      "refs": [
+        "/equipment/9",
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tool",
+      "text": "The small gripper opens to 60 mm, which lets it pick every part by its width.",
+      "refs": [
+        "/equipment/9/tools/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "The belt carries the car 1.2 m to the fixture and 1.2 m out again, stopping it against a pin between two guide bars. The guide bars are my addition.",
+      "refs": [
+        "/layout/ports/input",
+        "/layout/ports/output",
+        "/equipment/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timing",
+      "text": "The robot's moves add up to 32 s. To reach 80 s per car I set the vision check at 4 s, pressing 3 s per window, wheel and spoiler and 2 s per light, and the final check at 3 s.",
+      "refs": [
+        "/process/steps/3",
+        "/process/steps/5",
+        "/process/steps/7",
+        "/process/steps/15",
+        "/process/steps/25"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The panel shows the car, robot, gripper, parts placed and cars assembled. The stack light shows an alarm during a breakdown.",
+      "refs": [
+        "/states/panel",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 4.7 × 3.5 m with the operator at the front (+Z) and the belt through the middle.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-scrap",
+      "text": "Every car takes the same path. 1% are scrapped, shown only in the counters and the simulation.",
+      "refs": [
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "I set the starved-time target at 5% and utilisation at 0.83 (66.5 s of 80 s).",
+      "refs": [
+        "/kpis/3",
+        "/kpis/5"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "All 10 parts are checked within 5 mm of their places, and a reviewer judges the finished car against its final look.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/11"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by up to 10%, and an unplanned stop of about 2 minutes happens about every 4 hours.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0"
+      ],
+      "confirmed": true
+    }
+  ]
+}

@@ -11,6 +11,7 @@
  *   timeline.downAt(i, t)             the breakdown station i is in at time t ({ start, end, name }), or null
  *   timeline.downBetween(i, a, b)     seconds station i is broken down between times a and b
  *   timeline.phaseOf(i, state)        the phase of a step state at station i ('intake' | 'work' | 'output'), or null
+ *   timeline.packsAt(i)               how many units station i packs into one (1 when it doesn't pack)
  *   timeline.end                      when the run ends (the summary's makespan, else the last event)
  */
 export class LogTimeline {
@@ -75,6 +76,11 @@ export class LogTimeline {
 
   downBetween(i, from, to) {
     return (this.downs[i] ?? []).reduce((sum, down) => sum + Math.max(0, Math.min(to, down.end) - Math.max(from, down.start)), 0);
+  }
+
+  /** How many units station i packs into each one it hands on (1 when it doesn't pack). */
+  packsAt(i) {
+    return this.stations[i]?.packs ?? 1;
   }
 
   phaseOf(i, state) {

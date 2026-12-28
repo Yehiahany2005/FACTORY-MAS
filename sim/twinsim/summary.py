@@ -10,6 +10,8 @@ A shift log (header `shift`) is summarised over the whole run up to the shift's 
 industrial KPIs over the shift itself come from twinsim/kpis.py.
 """
 
+from .recorder import OpenPacks, Packs, machine_waits
+
 
 def _r(value, digits=4):
     return None if value is None else round(value, digits)
@@ -17,12 +19,13 @@ def _r(value, digits=4):
 
 def _closed(intervals, end):
     """Sum of [start, stop) intervals cut at `end`; one still open counts until `end`."""
-    return sum(max(0.0, min(stop if stop is not None else end, end) - start) for start, stop in intervals)
+    return sum(max(0.0, min(stop if stop is not None else end, end) - start) for start, stop, *_ in intervals)
 
 
 def summarize(log):
     events = log['events']
     station_ids = [station['id'] for station in log['stations']]
+    machines = {station['id']: station.get('machines', 1) for station in log['stations']}  # side by side in a station
     run_size = int(log['runSize'])
 
     released = {}
@@ -32,8 +35,10 @@ def summarize(log):
     starts = {}       # (station, unit, phase) -> t
     waits = {s: [] for s in station_ids}
     blocks = {s: [] for s in station_ids}
+    held = {s: {} for s in station_ids}  # unit -> [taken, gone]
     downs = {s: [] for s in station_ids}
     units_done = {s: 0 for s in station_ids}
+    last_size = 1  # released units in the last unit that left
     last_done = {s: 0.0 for s in station_ids}  # when the station last handed a unit on
     belt_now = {b['id']: 0 for b in log['belts']}
     belt_max = {b['id']: 0 for b in log['belts']}
@@ -41,15 +46,22 @@ def summarize(log):
     belt_full = {b['id']: [] for b in log['belts']}  # intervals the belt had no room
     wip_changes = []  # (t, +1 / -1)
 
+    open_packs = OpenPacks(log['stations'])
+    packs = Packs()  # everything is counted in released units: a carton of 4 cars is 4
     for event in events:
         kind, t = event['kind'], event['t']
+        size = packs.feed(event)
         station = event.get('station')
+        if kind in ('leave', 'exit', 'reject') and event['unit'] in held.get(station, {}):
+            held[station][event['unit']][1] = t
         if kind == 'release':
             released[event['unit']] = t
             wip_changes.append((t, 1))
         elif kind == 'wait':
             waits[station].append([t, None])
         elif kind == 'arrive':
+            open_packs.take(station, size)
+            held[station][event['unit']] = [t, None]
             if waits[station] and waits[station][-1][1] is None:
                 waits[station][-1][1] = t
             belt = event['source']
@@ -64,27 +76,29 @@ def summarize(log):
             if begun is not None:
                 busy[station] += t - begun
         elif kind == 'block':
-            blocks[station].append([t, None])
+            blocks[station].append([t, None, event['unit']])
         elif kind == 'leave':
-            if blocks[station] and blocks[station][-1][1] is None:
-                blocks[station][-1][1] = t
+            for span in blocks[station][-8:]:  # a station with two machines can have two units blocked
+                if span[1] is None and span[2] == event['unit']:
+                    span[1] = t
             belt = event['belt']
             belt_now[belt] += 1
             belt_max[belt] = max(belt_max[belt], belt_now[belt])
             if belt_now[belt] == belt_capacity[belt]:
                 belt_full[belt].append([t, None])
-            units_done[station] += 1
+            units_done[station] += size
             last_done[station] = t
         elif kind == 'reject':
-            rejects.append((t, event['unit'], station))
-            units_done[station] += 1
+            rejects += [(t, unit, station) for unit in packs.members(event['unit'])]
+            units_done[station] += size
             last_done[station] = t
-            wip_changes.append((t, -1))
+            wip_changes.append((t, -size))
         elif kind == 'exit':
-            exits.append((t, event['unit']))
-            units_done[station] += 1
+            exits += [(t, unit) for unit in packs.members(event['unit'])]
+            last_size = size
+            units_done[station] += size
             last_done[station] = t
-            wip_changes.append((t, -1))
+            wip_changes.append((t, -size))
         elif kind == 'down':
             downs[station].append([t, None])
         elif kind == 'up':
@@ -98,13 +112,15 @@ def summarize(log):
         finished = True
         makespan = float(log['shift']['end'])
     else:
-        finished = len(exits) + len(rejects) >= run_size
+        # Units in a pack that can't be filled any more end the run too (they stay in `inProcess`).
+        finished = len(exits) + len(rejects) + open_packs.units >= run_size
         makespan = max(leaving) if finished and leaving else last_event
 
     # Throughput: good units over the whole run, and once the line is full (takt between exits).
+    # A pack that leaves is many units at once: the time since the pack before it is shared by them.
     exit_times = sorted(t for t, _ in exits)
-    gaps = [b - a for a, b in zip(exit_times, exit_times[1:])]
-    takt = sum(gaps) / len(gaps) if gaps else None
+    later = [t for t in exit_times if t > exit_times[0]] if last_size > 1 else exit_times[1:]
+    takt = (exit_times[-1] - exit_times[0]) / len(later) if later else None
 
     # WIP: units in the line, time-weighted over the run.
     wip, area, peak, previous = 0, 0.0, 0, 0.0
@@ -118,11 +134,15 @@ def summarize(log):
 
     lead = [t - released[unit] for t, unit in exits if unit in released]
 
+    # Two machines working for a minute are one minute of the station's work.
+    busy = {s: busy[s] / machines[s] for s in station_ids}
     stations = {}
     for s in station_ids:
         # Starved: waiting for work before the station's last unit; after it the run is over for it.
-        starved = _closed(waits[s], last_done[s] or makespan)
-        blocked = _closed(blocks[s], makespan)
+        until = last_done[s] or makespan
+        ends = lambda spans: [(a, until if b is None else b) for a, b in spans]
+        starved = _closed(machine_waits(ends(waits[s]), ends(held[s].values()), machines[s]), until) / machines[s]
+        blocked = _closed(blocks[s], makespan) / machines[s]
         down = _closed(downs[s], makespan)
         stations[s] = {
             'units': units_done[s],

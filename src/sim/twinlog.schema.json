@@ -43,6 +43,8 @@
           "code": { "type": ["string", "null"] },
           "name": { "type": ["string", "null"] },
           "label": { "description": "What the 3D line shows for the station ('ST1 Drill axle holes').", "type": "string" },
+          "packs": { "description": "How many units it packs into each one it hands on. Left out: 1.", "type": "integer", "minimum": 2 },
+          "machines": { "description": "How many machines it has side by side, each working on a unit of its own. Left out: 1.", "type": "integer", "minimum": 2 },
           "stateToPhase": {
             "description": "Which phase each of the station's step states belongs to (from its spec's process steps), so the 3D player and recorder know a running step's phase.",
             "type": "object",
@@ -110,6 +112,7 @@
         { "$ref": "#/$defs/finish" },
         { "$ref": "#/$defs/block" },
         { "$ref": "#/$defs/leave" },
+        { "$ref": "#/$defs/pack" },
         { "$ref": "#/$defs/reject" },
         { "$ref": "#/$defs/exit" },
         { "$ref": "#/$defs/down" },
@@ -150,6 +153,11 @@
       "description": "The unit goes onto the belt to the next station.",
       "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "belt"],
       "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "leave" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "belt": { "type": "string" } }
+    },
+    "pack": {
+      "description": "The unit becomes part of another one at this station (a car in a carton). `into` goes on for both.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "into"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "pack" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "into": { "$ref": "#/$defs/unit" } }
     },
     "reject": {
       "description": "The unit leaves the line at this station (scrap, a reject bin).",

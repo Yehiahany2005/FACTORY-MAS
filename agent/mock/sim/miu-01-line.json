@@ -1,0 +1,16 @@
+{
+  "line": "miu-01-line-opus",
+  "answers": [
+    {
+      "role": "simModeller",
+      "modelFile": "src/station/generated/miu-01-line-opus/sim/model.py",
+      "notes": [
+        "The line is a plain flow line, so I used only the twinsim blocks wired in line order from `params.stations` and `params.belt_between`.",
+        "The last station (storage) has no outlet belt in params, so it feeds the Sink directly.",
+        "The 4-into-1 and 16-into-1 packing at ST5 and ST6 is left to the Station block through `packs` in params, so I wrote nothing for it.",
+        "Pallet transport (ST7) is a manual jack and has no belt in the spec. params still defines belt-7 between ST7 and ST8, so I used it as the buffer."
+      ],
+      "ms": 2000
+    }
+  ]
+}

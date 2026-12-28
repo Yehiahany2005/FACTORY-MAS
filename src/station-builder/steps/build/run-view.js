@@ -18,7 +18,7 @@ const elapsed = (from, to = null) => (Date.parse(to ?? new Date().toISOString())
 export function roleChip(crew, id) {
   const r = crew?.crew?.roles?.[id];
   if (!r) return null;
-  if (r.runsOn === 'mock') return { mock: true, text: 'Mock' };
+  if (r.runsOn === 'mock') return { mock: true, text: 'Saved run' };
   return { mock: false, text: `${MODEL_NAME[r.model] ?? r.model}${r.effort ? ` · ${r.effort}` : ''}` };
 }
 
@@ -46,7 +46,7 @@ export function buildLaunch(state, actions) {
         h('div', { class: 'ag-launch-buttons' },
           h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.reset, title: 'Keep this build on the server and start a new station' }, icon('plus', 16), 'New station'),
           h('button', { type: 'button', class: 'ag-btn is-primary is-large', disabled: state.busy || Boolean(problem), onclick: actions.buildStart }, icon('hammer', 16), 'Build with the crew')),
-        h('small', {}, builder?.mock ? 'Mock replays a saved build for free.' : 'On the subscription: about 35 minutes, 45 at most.'))),
+        h('small', {}, builder?.mock ? 'Replays a saved build for free.' : 'On the subscription: about 35 minutes, 45 at most.'))),
     (problem || lowMemory) && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16),
       h('p', {}, h('strong', {}, problem ? `${problem}. ` : 'Not enough free memory. '), problem ? 'The Builder runs in the sandbox: agent/pilot/README.md has the one-time setup.' : `The Builder needs ${state.health.needMemoryGb} GB free and ${state.health.freeMemoryGb} GB are. Close something first.`)),
     h('div', { class: 'ag-launch-grid' },
@@ -70,7 +70,7 @@ export function buildLaunch(state, actions) {
             member('shield-check', 'Automatic checks', 'npm run verify: scene checks and code criteria. No model, free', null),
             member('scan-eye', 'Visual reviewer', 'Sees only the screenshots and the spec', roleChip(state.crew, 'reviewer')),
             member('wrench', 'Fixer', 'Applies what the review finds, two rounds at most', roleChip(state.crew, 'fixer'))),
-          builder?.mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The Builder is on Mock.'), ' It replays a saved build (the pizza station, the car paint line or the toy car line), not this spec. Choose Subscription for it on Meet the crew to build this station.')),
+          builder?.mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The Builder is on Saved Runs.'), ' It replays a saved build, not this spec. Choose Subscription for it on Meet the crew to build this station.')),
           h('a', { class: 'ag-link', href: '#/crew' }, 'Change the models', icon('arrow-right', 14))),
         h('article', { class: 'ag-card ag-launch-how' },
           h('h2', {}, 'How the build goes'),
@@ -252,8 +252,8 @@ function reviewLaunch(state, actions) {
     h('header', {}, h('h2', {}, icon('scan-eye', 16), 'Visual review'), h('span', { class: 'ag-card-sub' }, 'The criteria code cannot judge, seen like a customer would')),
     h('p', {}, 'The Visual reviewer sees only the screenshots and the spec. When it finds problems, the Fixer changes the code and the station is shot and reviewed again: two fix rounds at most, then it is handed to you.'),
     b.review?.status === 'stopped' && h('p', { class: 'ag-muted' }, 'The last review was stopped.'),
-    mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The review is on Mock.'), ' It replays the saved ST2 review loop (accepted after two fixes), not this station.')),
-    !mock && replay && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('p', {}, 'This build was a replay, so there is no station of this build to review live. Put the reviewer on Mock, or build the station on the subscription.')),
+    mock && h('div', { class: 'ag-banner' }, icon('triangle-alert', 16), h('p', {}, h('strong', {}, 'The review is on Saved Runs.'), ' It replays the saved ST2 review loop (accepted after two fixes), not this station.')),
+    !mock && replay && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('p', {}, 'This build was a replay, so there is no station of this build to review live. Put the reviewer on Saved Runs, or build the station on the subscription.')),
     h('footer', {},
       h('span', { class: 'ag-muted' }, `Reviewer: ${reviewer?.text ?? '?'} · Fixer: ${fixer?.text ?? '?'}`),
       h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || (!mock && replay), onclick: actions.reviewStart }, icon('scan-eye', 16), 'Start the visual review')));
@@ -280,7 +280,7 @@ function reviewResult(b) {
     h('div', {},
       h('h2', {}, accepted ? `The review accepts it${review.end?.fixRounds ? ` after ${review.end.fixRounds} fix round${review.end.fixRounds === 1 ? '' : 's'}` : ''}` : review.status === 'failed' ? 'The review loop stopped early' : 'Handed to you: the review still has findings'),
       h('p', {}, accepted ? ['Every criterion is judged. ', (b.build?.station ?? review.station) && h('a', { class: 'ag-link', href: `/station.html?scene=${encodeURIComponent(b.build?.station ?? review.station)}`, target: '_blank', rel: 'noopener' }, 'Watch it run in the Station viewer →')] : 'The last round’s findings are below. Fix them by hand, or build again with a changed spec.'),
-      review.runsOn === 'mock' && h('p', { class: 'ag-muted' }, h('strong', {}, 'Not this station\'s review. '), `A replay of the saved review of another station, ${review.station}, as an example: no visual reviewer or fixer ever ran on the station you built on Mock.`)));
+      review.runsOn === 'mock' && h('p', { class: 'ag-muted' }, h('strong', {}, 'Not this station\'s review. '), `A replay of the saved review of another station, ${review.station}, as an example: no visual reviewer or fixer ever ran on the station you built on Saved Runs.`)));
 }
 
 /** One review round: its verdict, what failed or stayed unsure, the problems with their screenshots, the fix. */

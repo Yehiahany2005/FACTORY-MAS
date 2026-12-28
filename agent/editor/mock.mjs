@@ -26,8 +26,8 @@ const round = (value) => Math.round(value * 1000) / 1000;
 const words = (name) => name.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
 const same = (a, b) => a.trim().toLowerCase().replace(/[.!]+$/, '') === b.trim().toLowerCase().replace(/[.!]+$/, '');
 
-const LIMIT = 'This is a limit of Mock mode, not of the line.';
-const HELP = 'On Mock the editor changes how a part looks: a colour ("paint it blue", "#ff8800"), darker or lighter, shiny or matte, a size ("20 % bigger", "half as tall", "5 cm wider"), or hiding it.';
+const LIMIT = 'This is a limit of Saved Runs, not of the line.';
+const HELP = 'On Saved Runs the editor changes how a part looks: a colour ("paint it blue", "#ff8800"), darker or lighter, shiny or matte, a size ("20 % bigger", "half as tall", "5 cm wider"), or hiding it.';
 const LIVE = 'For anything else, put the part editor on Subscription on the Crew page.';
 
 /** The look change as code that runs on the station's root, right after it is built. */
@@ -109,7 +109,7 @@ function beltReply(line, looks, request) {
     spec.push({ doc: 'line', op: 'replace', path: '/belt/width', value: width });
     said.push(`the belts between the stations are ${width} m wide (they were ${belt.width} m)`);
   }
-  if (!spec.length) return refuse(`${LIMIT} The belts between the stations take a colour or a width on Mock: try "paint them dark blue" or "20 % wider". ${LIVE}`);
+  if (!spec.length) return refuse(`${LIMIT} The belts between the stations take a colour or a width on Saved Runs: try "paint them dark blue" or "20 % wider". ${LIVE}`);
   const message = said.join(', and ');
   return { output: { kind: 'change', message: `${message[0].toUpperCase()}${message.slice(1)}.`, advice: '', edits: [], spec, also: [] }, costUsd: 0 };
 }
@@ -125,7 +125,7 @@ export function mockEditEngine({ setId, delayMs = THINKING_MS }) {
         && saved.edits.find((edit) => edit.station === target.station && edit.machine === target.machine && same(edit.request, request));
       if (recorded) return { output: structuredClone(recorded.reply), costUsd: 0 };
 
-      if (targets.some((one) => one.product)) return refuse(`${LIMIT} On Mock the editor changes the machines and the belts, not the product the line makes. ${LIVE}`);
+      if (targets.some((one) => one.product)) return refuse(`${LIMIT} On Saved Runs the editor changes the machines and the belts, not the product the line makes. ${LIVE}`);
       const looks = readLooks(request, target.size);
       if (!looks) {
         const hint = saved && base === saved.line && saved.edits.find((edit) => edit.station === target.station && edit.machine === target.machine);
@@ -143,7 +143,7 @@ export function mockEditEngine({ setId, delayMs = THINKING_MS }) {
       for (const folder of stations) {
         const file = context.files.find((item) => item.name.startsWith(`${folder}/`) && !item.locked && STATION_BUILD.test(item.text));
         const made = file && stationEdit(file, parts.filter((one) => one.station === folder), looks);
-        if (!made) return refuse(`${LIMIT} This station's code isn't in the shape the Mock editor knows, so it can't change it. ${LIVE}`);
+        if (!made) return refuse(`${LIMIT} This station's code isn't in the shape the editor knows without Claude, so it can't change it. ${LIVE}`);
         edits.push(...made);
         const station = read.stations.find((item) => item.folder === folder);
         parts.filter((one) => one.station === folder).forEach((one) => spec.push(...sizePatches(one, station, looks)));

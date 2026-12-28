@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkTwinlog } from '../../src/sim/twinlog.js';
-import { REPO, TARGET_SHARE, applyOverrides, buildParams, idealCycle, lineParams, loadLine, plannedSeconds } from './params.mjs';
+import { GENERATED, REPO, TARGET_SHARE, applyOverrides, buildParams, idealCycle, lineParams, loadLine, plannedSeconds } from './params.mjs';
 
 const TOY = 'toy-car-line-sonnet';
 const MODEL_DIR = path.join(REPO, 'sim/models', TOY);
@@ -114,5 +114,33 @@ describe('the reference model\'s sample log', () => {
     bad.events[0] = { t: 0, kind: 'teleport', station: 'x', unit: 1 };
     bad.events[1].unit = 0;
     expect(checkTwinlog(bad).length).toBeGreaterThan(0);
+  });
+});
+
+describe('a line that packs units together', () => {
+  const { lineJson, lineSpec, stationSpecs } = loadLine(path.join(GENERATED, TOY));
+  const last = lineSpec.stations.at(-1).id;
+
+  it('says how many go into one, and leaves the wait for them out of the intake', () => {
+    const spec = structuredClone(stationSpecs[last]);
+    spec.process.steps = [
+      { phase: 'intake', action: 'pick', duration: 20 },
+      { phase: 'intake', action: 'wait', duration: 100 },
+      { phase: 'intake', action: 'belt', duration: 5 },
+    ];
+    Object.assign(spec.simulation.phases.find(({ phase }) => phase === 'intake'), { min: 125, typical: 125, max: 125 });
+    const packing = structuredClone(lineSpec);
+    packing.stations.at(-1).packs = 4;
+    const station = buildParams({ lineJson, lineSpec: packing, stationSpecs: { ...stationSpecs, [last]: spec } }).stations.at(-1);
+    expect(station).toMatchObject({ packs: 4, unitsEach: 4, prepareSeconds: 20, phases: { intake: { min: 5, typical: 5, max: 5 } } });
+    // One carton's time is shared by the 4 cars in it.
+    const { work, output } = station.phases;
+    expect(idealCycle(station)).toBeCloseTo((20 + 5 + work.typical + output.typical) / 4, 5);
+  });
+
+  it('adds nothing to a line that doesn\'t pack', () => {
+    buildParams({ lineJson, lineSpec, stationSpecs }).stations.forEach((station) => {
+      ['packs', 'unitsEach', 'prepareSeconds'].forEach((key) => expect(station).not.toHaveProperty(key));
+    });
   });
 });
