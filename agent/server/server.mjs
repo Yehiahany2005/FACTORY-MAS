@@ -43,8 +43,9 @@ import path from 'node:path';
 import { EFFORTS, MODEL_ROLES, PRESETS, ROLES, RUNS_ON, applyPreset, loadCrew, presetOf, saveCrew, validateCrew, CREW_FILE } from './crew.mjs';
 import { EditError, PartEditing } from '../editor/editor.mjs';
 import { mockSets, offeredSets, onOfferedSets } from './mock.mjs';
-import { BuildVersions, lookKey, lookView } from './build-look.mjs';
+import { BuildVersions, lookKey, lookView, said } from './build-look.mjs';
 import { SavedEdits } from './saved-edits.mjs';
+import { LineEdits } from './line-edits.mjs';
 import { GateError, Orchestrator } from './graph.mjs';
 import { BusyError, Pipeline, summary, view } from './pipeline.mjs';
 import { REPO, SandboxPool, imageBuilding, sandboxStatus, warmImage } from './sandbox.mjs';
@@ -61,7 +62,7 @@ const store = new Store({ dir: BUILDS_DIR });
 const hub = new Hub();
 const pool = new SandboxPool({ buildsDir: BUILDS_DIR });
 let crew = onOfferedSets(loadCrew(CREW_FILE, { mockSets: mockSets() }));
-const pipeline = new Pipeline({ store, hub, pool, crew: () => crew, savedEdits: new SavedEdits() });
+const pipeline = new Pipeline({ store, hub, pool, crew: () => crew, savedEdits: new SavedEdits(), liveChanges: true });
 // The Editor Agent, on a finished line and on one that is still being built.
 const partEditing = new PartEditing({
   crew: () => crew,
@@ -139,6 +140,7 @@ function crewPayload() {
     preset: presetOf(crew),
     crew,
     mockSets: offeredSets(),
+    savedRuns: pipeline.savedRuns(),
     prices: PRICES,
     spent: spentByRole(store.list()),
     savedTo: path.relative(REPO, CREW_FILE),
@@ -200,7 +202,6 @@ const ACTIONS = {
   'build/stop': (build) => pipeline.stop(build, 'build'),
   'build/retry': (build, body) => pipeline.stepRetry(build, body.step, { review: body.review === true }),
   'build/sim-again': (build) => pipeline.simAgain(build),
-  'build/edits': (build, body) => pipeline.useEdits(build, body),
   'review/start': (build) => pipeline.reviewStart(build),
   'review/stop': (build) => pipeline.stop(build, 'review'),
   'sim/settings': (build, body) => pipeline.simSettingsSave(build, body),
@@ -232,7 +233,25 @@ const ACTIONS = {
   'version/keep': (build, body) => pipeline.version(build).keep(body),
   'version/discard': (build) => pipeline.version(build).discard(),
   'version/default': (build, body) => pipeline.version(build).makeDefault(body),
+  'line/ask': (build, body) => lineEdits(build).ask(body),
+  'line/yes': (build, body) => lineEdits(build).yes(body),
+  'line/no': (build) => lineEdits(build).no(),
+  'line/approve': (build, body) => lineEdits(build).approve(body.accept === true),
+  'line/correct': (build, body) => lineEdits(build).correct(body.text),
+  'line/again': (build, body) => lineEdits(build).again(body),
+  'line/keep': (build, body) => lineEdits(build).keep(body.reason),
+  'line/discard': (build) => lineEdits(build).discard(),
+  'line/stop': (build) => lineEdits(build).stop(),
 };
+
+/** The conversation about a finished line. Looks kept in it are saved before a full change is made on top. */
+function lineEdits(build) {
+  const saveLooks = () => {
+    const line = lookKey(build);
+    if (partEditing.versions(line).state.current != null) LINE_ACTIONS.save(line, { build: build.id });
+  };
+  return new LineEdits(pipeline, build, { choice: partEditing.choice, saveLooks });
+}
 
 // The orchestrator (D22): a LangGraph graph decides which of these runs when, one build per thread.
 const orchestrator = new Orchestrator({ store, actions: ACTIONS, dir: BUILDS_DIR });
@@ -246,9 +265,12 @@ const LINE_ACTIONS = {
   // Saved from a build's Simulation step ({ build }): that build's twin shows the saved line at once,
   // before the dev server reloads the page for the new files.
   save: (line, body) => {
+    const versions = partEditing.versions(line);
+    const edits = [];
+    for (let n = versions.state.current; n != null; n = versions.entry(n).parent) edits.unshift(versions.entry(n));
     const result = partEditing.save(line);
     const build = body?.build ? store.get(body.build) : null;
-    if (build) pipeline.savedLooks(build, result.saved);
+    if (build) pipeline.savedLooks(build, result.saved, { from: line, ...said(edits) });
     return result;
   },
 };
@@ -265,12 +287,12 @@ async function lineRoute(method, [line, name, ...rest], request, response) {
 }
 
 /** Looking at a build's line, and editing it: in the line being built, or as a version of the finished one. */
-async function lookRoute(method, build, [name, ...rest], request, response) {
+async function lookRoute(method, build, [name, ...rest], request, response, version = null) {
   const action = LINE_ACTIONS[name];
   if (rest.length || (name && !action) || method !== (name ? 'POST' : 'GET')) throw new HttpError(404, 'Not found.');
   const body = action ? await readBody(request) : null;
   try {
-    if (!action) return send(response, 200, lookView(build, partEditing));
+    if (!action) return send(response, 200, lookView(build, partEditing, version));
     const key = lookKey(build);
     const building = key.startsWith('build:');
     const undone = name === 'undo' && building ? partEditing.versions(key).chain().at(-1) : null;
@@ -278,6 +300,10 @@ async function lookRoute(method, build, [name, ...rest], request, response) {
     if (name === 'save') return send(response, 200, result);
     const changed = undone ?? (name === 'keep' && building ? partEditing.versions(key).entry(body.n) : null);
     if (changed) pipeline.lookEdited(build, changed);
+    // What became of a look asked for in Line Edits, for the conversation.
+    const turn = build.lineEdits?.turn;
+    const became = { keep: 'Kept.', discard: 'Not kept.', undo: 'Undone.' }[name];
+    if (became && turn?.status === 'visual') { turn.message = became; pipeline.publish(build); }
     return send(response, 200, lookView(build, partEditing));
   } catch (error) {
     throw new HttpError(error instanceof EditError ? 409 : 400, error.message);
@@ -326,6 +352,17 @@ async function route(request, response) {
     }
   }
 
+  // The version a saved run plays with from now on ("Your changes"); 1 is the original.
+  if (parts[0] === 'saved-runs' && parts[2] === 'version' && parts.length === 3 && method === 'POST') {
+    const { n } = await readBody(request);
+    try {
+      pipeline.useVersion(parts[1], Number(n));
+    } catch (error) {
+      throw new HttpError(error instanceof BusyError ? 409 : 400, error.message);
+    }
+    return send(response, 200, crewPayload());
+  }
+
   if (parts[0] === 'builds') {
     if (parts.length === 1 && method === 'GET') return send(response, 200, { builds: store.list().map(summary) });
     if (parts.length === 1 && method === 'POST') {
@@ -337,7 +374,7 @@ async function route(request, response) {
     const build = store.get(parts[1]);
     if (!build) throw new HttpError(404, 'No such build.');
     if (parts.length === 2 && method === 'GET') return send(response, 200, view(build));
-    if (parts[2] === 'look') return lookRoute(method, build, parts.slice(3), request, response);
+    if (parts[2] === 'look') return lookRoute(method, build, parts.slice(3), request, response, Number(url.searchParams.get('version')) || null);
     if (parts[2] === 'graph' && parts.length === 3 && method === 'GET') return send(response, 200, await orchestrator.where(build));
     if (parts.slice(2).join('/') === 'sim/log' && method === 'GET') {
       try {

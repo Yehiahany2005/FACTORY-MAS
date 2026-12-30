@@ -138,7 +138,7 @@ export class PartEditing {
       current,
       // Where the page loads the version from; null is the line as it was built.
       folder: current == null && !versions.building ? null : path.basename(versions.folder()),
-      edits: kept.map((n) => list.find((entry) => entry.n === n)).map(({ n, request, message, at }) => ({ n, request, message, at })),
+      edits: kept.map((n) => list.find((entry) => entry.n === n)).map(({ n, request, message, part, at }) => ({ n, request, message, part, at })),
       ...readLine(versions.folder()),
       // A candidate brings its own specs: a replaced part has another name there.
       job: job ? { ...job, folder: job.n ? path.basename(versions.folder(job.n)) : null, stations: job.n ? readLine(versions.folder(job.n)).stations : null } : null,
@@ -158,7 +158,7 @@ export class PartEditing {
     const versions = this.versions(line);
     const folder = versions.folder();
     const read = readLine(folder);
-    const targets = readTargets(body, read);
+    const targets = readTargets(body, read, { mixed: !versions.building });
     const closed = versions.building && versions.closed(targets);
     if (closed) throw new EditError(closed);
     // A candidate that was not kept makes room for the next try.
@@ -220,13 +220,19 @@ export class PartEditing {
       job.costUsd += costUsd;
       alive();
       const reply = { ...REFUSED, ...output };
+      // More than looks: another product, or something of the line itself. One sentence, no tries.
+      if (reply.kind === 'line') {
+        Object.assign(job, versions.building ? versions.forLine(reply) : { status: 'refused', bigger: true, message: reply.message, advice: null });
+        return;
+      }
       if (versions.building && ['motion', 'replace'].includes(reply.kind)) {
         Object.assign(job, versions.forFixer(reply, targets, request));
         return;
       }
-      if (reply.kind === 'motion') reply.kind = 'refuse';
+      // On a finished line that is no look either: Line Edits plans it.
+      if (reply.kind === 'motion') { Object.assign(job, { status: 'refused', bigger: true, message: reply.message }); return; }
       if (reply.kind === 'replace' && (several || target.belt)) {
-        Object.assign(job, { status: 'refused', message: several ? 'Another kind of part is designed and tested for one place at a time. Choose one of them, keep the result, and then do the next.' : 'The belts between the stations can be wider, narrower or another colour, but not another kind of thing.' });
+        Object.assign(job, { status: 'refused', bigger: several, message: several ? 'Another kind of part is designed and tested for one place at a time. Choose one of them, keep the result, and then do the next.' : 'The belts between the stations can be wider, narrower or another colour, but not another kind of thing.' });
         return;
       }
       if (reply.kind === 'replace') {
@@ -259,7 +265,7 @@ export class PartEditing {
             target: targets,
             stations: read.stations.map((station) => ({ folder: station.folder, code: station.code, machines: station.spec.equipment.map((item) => item.id) })),
             products: productNames(read),
-            product: target.product ? { id: read.line.product.id, stages: read.line.product.stages.map(({ stage }) => stage) } : null,
+            product: targets.some((one) => one.product) ? { id: read.line.product.id, stages: read.line.product.stages.map(({ stage }) => stage) } : null,
             ...(versions.building ? this.partsToCheck(versions, read, targets) : {}),
           }, { onStart: (child) => { children.add(child); active.stop = () => children.forEach((one) => one.kill()); } });
           alive();
@@ -280,7 +286,7 @@ export class PartEditing {
         continue;
       }
       if (!problems.length) {
-        versions.describe(entry.n, { message: reply.message, ...(target.product ? { product: true, shape: Boolean(checked.shape) } : {}) });
+        versions.describe(entry.n, { message: reply.message, part: job.part, ...(targets.some((one) => one.product) ? { product: true, shape: Boolean(checked.shape) } : {}) });
         if (versions.building && target.product && read.stations.length) job.checkedOn = read.stations.map(({ code }) => code);
         job.checkSeconds = Math.round((checked.ms ?? 0) / 100) / 10;
         Object.assign(job, { status: 'ready', n: entry.n, message: reply.message, advice: reply.advice || null, lines, untouched: namesOf(untouched), also: [...new Set(checked.also.map((id) => read.stations.filter((item) => targets.some((one) => one.station === item.folder)).flatMap((item) => item.spec.equipment).find((item) => item.id === id)?.name ?? id))] });
@@ -339,7 +345,7 @@ export class PartEditing {
           // The version on the bench is the candidate; the bench keeps the design, to go on from.
           const { lines } = bench.write();
           const entry = bench.take();
-          versions.describe(entry.n, { message });
+          versions.describe(entry.n, { message, part: job.part });
           const named = (id) => bench.station.spec.equipment.find((item) => item.id === id)?.name ?? id;
           Object.assign(job, { status: 'ready', n: entry.n, message, advice: advice || null, times: facts && { station: facts.station, unit: facts.unitSeconds, line: facts.lineSeconds }, lines, also: also.map(named), checkSeconds: Math.round((ms ?? 0) / 100) / 10 });
           return;

@@ -33,7 +33,9 @@ class LiveRun {
 
   async begin() {
     await this.runtime.show();
-    this.root.add(this.runtime.root);
+    // A line is its own top: its stations hang right under it, where the Editor Agent looks for them.
+    if (this.whole) this.root = this.runtime.root;
+    else this.root.add(this.runtime.root);
     this.restart();
   }
 
@@ -77,7 +79,9 @@ export class RunView {
   // ---- What it is about -------------------------------------------------------------------------
 
   /** The stations in it, as the server knows them. */
-  stationsOf(list = this.room.view?.stations ?? []) {
+  stationsOf(list = null) {
+    if (!list && this.room.otherStations) return this.whole ? this.room.otherStations : this.room.otherStations.filter((station) => station.folder === this.at);
+    list ??= this.room.view?.stations ?? [];
     if (!this.whole) return list.filter((station) => station.folder === this.at);
     const joined = new Set(this.room.view.parts.filter((part) => part.joined).map((part) => part.folder));
     return list.filter((station) => joined.has(station.folder));
@@ -101,7 +105,8 @@ export class RunView {
   // ---- The page ---------------------------------------------------------------------------------
 
   build() {
-    const entry = this.whole ? null : this.line.stations.find((station) => station.id === this.step?.key);
+    // A version may have a station the build never had: then the room says who it is.
+    const entry = this.whole ? null : this.line.stations.find((station) => station.id === this.step?.key) ?? this.room.partFor(this.at);
     this.name = h('h1', {}, this.whole ? this.line.meta.name : entry?.name ?? this.at);
     this.facts = h('p', { class: 'lk-facts' });
     this.head = h('div', { class: 'lk-title' }, h('span', { class: 'lk-eyebrow' }, this.whole ? (this.room.view.building ? 'The line so far' : 'The line') : entry?.code ?? ''), this.name, this.facts, h('p', { class: 'lk-caption' }, this.whole ? this.line.meta.summary : entry?.does ?? ''));
@@ -184,7 +189,7 @@ export class RunView {
   // ---- The run ----------------------------------------------------------------------------------
 
   async load(address) {
-    const { default: manifest } = await import(/* @vite-ignore */ `${address}/${this.at}/manifest.js`);
+    const { default: manifest } = await import(/* @vite-ignore */ `${address}/${this.at}/manifest.js${this.room.stampOf?.(address) ?? ''}`);
     // A scene of its own: the room keeps its light. The camera stays where the user put it.
     const run = new LiveRun(await manifest.create({ scene: new THREE.Scene(), renderer: null, cameraManager: null, controls: null }), this.whole);
     await run.begin();
@@ -244,7 +249,7 @@ export class RunView {
   }
 
   /** To another moment: on from here, or again from the start when it is past. */
-  async seek(time, { until = null } = {}) {
+  async seek(time, { until = null, saying = until ? 'Running to the next step' : `Running to ${clock(time)}` } = {}) {
     const ticket = {};
     this.seeking = ticket;
     const { run } = this;
@@ -257,7 +262,7 @@ export class RunView {
       if (until?.() || (this.whole && run.latest.running === false)) break;
       if (performance.now() - since < PIECE_MS) continue;
       this.wait.hidden = false;
-      this.wait.lastChild.textContent = until ? 'Running to the next step' : `Running to ${clock(time)}`;
+      this.wait.lastChild.textContent = saying;
       this.wait.firstChild.style.setProperty('--at', `${Math.min(100, ((run.time - from) / (time - from)) * 100)}%`);
       await rest();
       if (this.seeking !== ticket || this.run !== run) return false;

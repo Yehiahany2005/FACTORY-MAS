@@ -91,6 +91,13 @@ describe('the versions of an edited line', () => {
     expect(versions.save()).toBe(`${LINE}-edited-2`);
     expect(read('generated', `${LINE}-edited`, FILE)).toBe('// saved\n');
     expect(read('generated', `${LINE}-edited-2`, 'line/manifest.js')).toContain('  name: "Wooden toy car line (edited 2)",');
-    expect(editedName(`${LINE}-edited`, () => true)).toBe(`${LINE}-edited`);
+    // Nor does an edit of the edited line: it is saved beside it, with ids of its own.
+    const again = new LineVersions(`${LINE}-edited`, options);
+    again.keep(again.propose({ files: { [FILE]: '// third\n' }, request: 'z' }).n);
+    expect(again.save()).toBe(`${LINE}-edited-3`);
+    expect(read('generated', `${LINE}-edited`, FILE)).toBe('// saved\n');
+    expect(read('generated', `${LINE}-edited-3`, 'line/manifest.js')).toContain('  name: "Wooden toy car line (edited 3)",');
+    expect(JSON.parse(read('generated', `${LINE}-edited-3`, 'st1/spec.json')).meta.id).toBe(`${LINE}-edited-3-st1`);
+    expect(editedName(`${LINE}-edited-2`, (name) => name === `${LINE}-edited`)).toBe(`${LINE}-edited-2`);
   });
 });

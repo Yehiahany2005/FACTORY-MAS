@@ -1,0 +1,44 @@
+/* "Your changes", the end of the Build step (your-changes.js). */
+.yc { margin-top: 44px; padding-top: 30px; border-top: 1px solid var(--border); }
+.yc-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; }
+.yc-head h2 { margin: 0; font-size: clamp(24px, 2.3vw, 32px); font-weight: 650; letter-spacing: -0.03em; }
+.yc-head p { max-width: 74ch; margin: 6px 0 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.yc-list { display: grid; margin: 22px 0 0; padding: 0; list-style: none; }
+.yc-row { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 18px; padding: 0 0 30px; }
+/* One thread through the versions, from the newest back to the original. */
+.yc-row:not(:last-child)::before { content: ""; position: absolute; left: 21px; top: 44px; bottom: 0; width: 2px; background: var(--border-strong); }
+.yc-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--panel); color: var(--muted); font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.yc-row.is-used .yc-mark { border-color: var(--accent); background: var(--accent); color: var(--on-accent); box-shadow: 0 0 28px rgba(0, 193, 182, 0.4); }
+.yc-body { display: grid; gap: 10px; min-width: 0; padding-top: 9px; }
+.yc-body header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.yc-body h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.yc-body time { color: var(--subtle); font-size: 13.5px; }
+.yc-used { color: var(--accent-hover); font-size: 13.5px; font-weight: 600; }
+.yc-body p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.yc-asked { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; }
+.yc-documents { display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
+.yc-documents strong { color: var(--text); font-weight: 600; }
+.yc-documents ul { margin: 0; padding: 0; list-style: none; line-height: 1.55; }
+.yc-result { width: min(560px, 100%); border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.yc-result caption { padding-bottom: 6px; color: var(--muted); font-size: 13.5px; text-align: left; }
+.yc-result th { padding: 5px 12px 5px 0; font-weight: 400; text-align: left; color: var(--muted); border-top: 1px solid var(--border-soft); }
+.yc-result td { padding: 5px 0 5px 12px; white-space: nowrap; text-align: right; border-top: 1px solid var(--border-soft); }
+.yc-result td:nth-child(2) { color: var(--subtle); }
+.yc-result .is-better { color: var(--accent-hover); }
+.yc-result .is-worse { color: var(--warn); }
+.yc-checks { font-size: 13.5px; color: var(--muted); }
+.yc-checks summary { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.yc-checks summary .ag-icon { color: var(--accent); }
+.yc-checks ul { display: grid; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+.yc-checks li { display: flex; gap: 8px; line-height: 1.45; }
+.yc-checks li .ag-icon { flex: none; margin-top: 3px; color: var(--accent); }
+.yc-checks li.is-bad .ag-icon { color: var(--danger); }
+.yc-checks small { display: block; color: var(--subtle); }
+.yc-actions { display: flex; flex-wrap: wrap; align-content: start; justify-content: flex-end; gap: 8px; padding-top: 6px; }
+@media (max-width: 720px) {
+  .yc-row { grid-template-columns: 36px minmax(0, 1fr); column-gap: 14px; }
+  .yc-mark { width: 36px; height: 36px; font-size: 15px; }
+  .yc-row:not(:last-child)::before { left: 17px; top: 36px; }
+  .yc-body { padding-top: 5px; }
+  .yc-actions { grid-column: 2; justify-content: flex-start; }
+}

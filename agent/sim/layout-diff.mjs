@@ -18,35 +18,17 @@
  * names), Capacities (places on a belt, units at a station), Units (seconds, metres: a value in
  * another unit shows as another number), Counts (stations, belts, products), Floor (3D only).
  */
-import * as THREE from 'three';
 import { lineLayout } from '../line-builder/line-files.mjs';
 import { joinAt } from '../../src/spec/lineJoins.js';
 import { packing } from './params.mjs';
+import { sceneOf } from './scene-of.mjs';
+
+export { sceneOf };
 
 /** Metres and degrees within which two numbers of the pictures are the same. */
 const NEAR = { m: 0.01, deg: 0.5 };
 const PHASES = ['intake', 'work', 'output'];
 const round = (value, digits = 3) => Number(value.toFixed(digits));
-
-function sceneOfStation(station, spec) {
-  station.root.updateWorldMatrix(true, false);
-  const at = new THREE.Vector3();
-  station.root.getWorldPosition(at);
-  const facing = new THREE.Vector3(1, 0, 0).transformDirection(station.root.matrixWorld);
-  const world = (point) => { const v = new THREE.Vector3(...point).applyMatrix4(station.root.matrixWorld); return [round(v.x), round(v.z)]; };
-  return { code: spec.id, takes: spec.takes, gives: spec.gives, position: [round(at.x), round(at.z)], height: round(at.y + spec.ports.input.at[1]), heading: round((Math.atan2(-facing.z, facing.x) * 180) / Math.PI, 1), input: world(spec.ports.input.at), output: world(spec.ports.output.at) };
-}
-
-export function sceneOf(line) {
-  const stations = line.stations.map((station, i) => sceneOfStation(station, line.specs[i]));
-  const near = (point, key) => stations.find((station) => Math.hypot(station[key][0] - point.x, station[key][1] - point.z) <= 0.05)?.code ?? null;
-  return {
-    stations,
-    runSize: line.runSize,
-    // Which stations a belt joins is read from where it lies, not from the list it came from.
-    belts: line.belts.map((belt) => ({ from: near(belt.path.pointAt(0), 'output'), to: near(belt.path.pointAt(belt.length), 'input'), length: round(belt.length), capacity: belt.capacity, ...(belt.kind === 'belt' ? {} : { kind: belt.kind }) })),
-  };
-}
 
 /** The pictures a row can hold, in the order a line is made. */
 const PICTURES = ['document', 'params', 'simpy', 'scene'];

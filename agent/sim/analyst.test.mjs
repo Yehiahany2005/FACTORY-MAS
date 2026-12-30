@@ -106,7 +106,7 @@ describe('what a plan may change and buy', () => {
     expect(check([{ id: 'x', why: 'A €7,500 camera would do.', upgrades: ['camera-st3'] }]).problems.join()).toMatch(/7500 is not an amount/);
     expect(check([{ id: 'x', why: 'You said €7,500; ours is €5,000.', upgrades: ['camera-st3'] }], {}, { said: [7500] }).problems).toEqual([]);
     expect(check([{ id: 'x', upgrades: ['camera-st3'] }]).problems).toEqual(['A reason for each experiment: no "why" for "x"']);
-    expect(check([{ id: 'x', why: 'w', changes: [{ target: 'toy-car-line-check', field: 'remove', to: 1 }] }]).problems.join()).toMatch(/do it in Edit line/);
+    expect(check([{ id: 'x', why: 'w', changes: [{ target: 'toy-car-line-check', field: 'remove', to: 1 }] }]).problems.join()).toMatch(/do it in Line Edits/);
   });
 
   it('tells the Analyst what can change, the upgrades with their labels, and never raw pointers', () => {

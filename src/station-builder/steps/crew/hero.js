@@ -1,4 +1,4 @@
-// View 1 of Meet the crew: the welcome. Factory MAS as a company: the mark is headquarters, in the
+// View 1 of the Crew step: the welcome. Factory MAS as a company: the mark is headquarters, in the
 // middle, where LangGraph orchestrates the work; around it sit the three crews as departments,
 // each a team of agents (its members as avatars, AI agents solid, plain-code checks dashed). The
 // work flows Spec → Scene → Simulation along the arcs between them; now and then headquarters
@@ -53,9 +53,9 @@ function teamLine(team) {
  * The welcome view.
  *   crews: the crews shown, [{ id, name, summary }] in working order
  *   members: every crew member (crewMembers), for the teams
- *   onCrew(id?): go on to Meet the crew (with that crew picked, when a department was clicked)
+ *   onStart(): go on to How to start; onCrew(id): to Meet the crew, with that crew picked
  */
-export function hero({ crews, members, onCrew }) {
+export function hero({ crews, members, onStart, onCrew }) {
   const lines = svg('svg', { class: 'cv-hq-lines', 'aria-hidden': 'true' });
   const defs = svg('defs');
   const head = svg('marker', { id: 'cv-arrow', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
@@ -110,9 +110,9 @@ export function hero({ crews, members, onCrew }) {
       h('ol', { class: 'cv-journey', 'aria-label': 'How a request travels' },
         h('span', { class: 'cv-journey-track', 'aria-hidden': 'true' }, h('i')),
         JOURNEY.map(([ic, label], i) => h('li', { style: { '--i': i } }, h('span', { class: 'cv-journey-dot' }, icon(ic, 15)), h('span', {}, label)))),
-      h('button', { type: 'button', class: 'cv-cue', onclick: () => onCrew() },
+      h('button', { type: 'button', class: 'cv-cue', onclick: () => onStart() },
         h('span', { class: 'cv-cue-mouse', 'aria-hidden': 'true' }, h('i')),
-        h('span', {}, 'Meet the crew'),
+        h('span', {}, 'Choose how to start'),
         icon('chevrons-down', 16))));
 
   // ---- The wiring, drawn from where the boxes really are (any layout, any size) ----
@@ -120,14 +120,16 @@ export function hero({ crews, members, onCrew }) {
   const draw = () => {
     const box = hq.getBoundingClientRect();
     if (!box.width) return;
+    const k = hq.offsetWidth / box.width; // back to its own pixels, when the view is zoomed to fit its screen (crew-view.js)
     const at = (el) => {
       const r = el.getBoundingClientRect();
-      return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, w: r.width, h: r.height, top: r.top - box.top, left: r.left - box.left };
+      const [left, top, w, h] = [(r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k];
+      return { x: left + w / 2, y: top + h / 2, w, h, top, left };
     };
     const c = at(core);
     const radius = c.w / 2;
     const cards = depts.map(at);
-    lines.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    lines.setAttribute('viewBox', `0 0 ${box.width * k} ${box.height * k}`);
     lines.querySelectorAll('.cv-spoke, .cv-flow').forEach((n) => n.remove());
     const stacked = cards.length > 1 && cards.every((p) => Math.abs(p.x - cards[0].x) < 4); // one column: no wiring
     if (stacked) { dispatches.forEach((a) => a.cancel()); dispatches = []; return; }

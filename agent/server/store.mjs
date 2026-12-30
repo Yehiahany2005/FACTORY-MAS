@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import path from 'node:path';
 import { REPO } from './sandbox.mjs';
 import { settleSimulation } from './simulation.mjs';
+import { settleLineEdits } from './line-edits.mjs';
 import { settleVersions } from './versions.mjs';
 
 export const BUILDS_DIR = process.env.TWINGEN_BUILDS_DIR ?? path.join(REPO, 'agent/builds');
@@ -48,6 +49,7 @@ export class Store {
         }
         settleSimulation(build, 'the agent server stopped while it ran.');
         settleVersions(build, 'The agent server stopped while this ran. Start it again.');
+        settleLineEdits(build, 'The agent server stopped while this ran. Nothing was changed.');
         for (const stage of ['build', 'review']) {
           if (build[stage]?.status === 'running') {
             build[stage].status = 'stopped';

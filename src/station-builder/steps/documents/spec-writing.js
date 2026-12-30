@@ -1,74 +1,50 @@
-// The Documents step while the Spec writer writes (D35; a line: step 1.3, D43). Everything on it is
-// real, from the server's progress record (pipeline.mjs writingProgress):
-//   The checklist   one row per document (for a line: the line spec, each station, the layout on the
-//                   floor) with what it is doing now: written by the model, checked by plain code,
-//                   or sent back with the problems the checks found; its time; the money spent so far
-//   The desk        the Spec writer bot writing a sheet, stamping it and filing it on a stack that
-//                   holds the documents really finished (a cartoon of the job, labelled with the
-//                   document really being written)
-//   The shelf       a line's documents as cards: the finished ones open read-only while the rest
-//                   are written; the one being written and the ones waiting are shown as such
-// Updates arrive several times a minute; they change the page in place (state.live), so the desk's
-// animation never restarts.
+// The Documents step while the Spec writer writes (D35; a line: step 1.3, D43). Everything on it is real,
+// from the server's progress record (pipeline.mjs writingProgress):
+//   The set      a line's documents (doc-set.js): the whole line's across the top, a page for each station
+//                hanging from it; which are written, which one is at work, which wait
+//   The board    the document at work: who has it now (the model, plain code, or the model again with the
+//                problems the checks found), since when, and its page
+//   Reading      a finished document chosen from the set is read under it while the rest are written
+// The set is the same one the finished documents have (line-docs.js), so nothing moves when they are done.
+// Updates arrive several times a minute; they change the page in place (state.live).
 import { h, icon } from '../../common/dom.js';
-import { agentOrb } from '../../common/reading.js';
-import { botHead } from '../../common/bots.js';
 import { preparingNote, writingNow, writingRows } from '../../common/model.js';
+import { mmss, slot, stepBoard } from '../build/build-floor.js';
+import { docFacts, docSet, livePage } from './doc-set.js';
 import { lineOverview } from './line-docs.js';
+import { lineDrawing } from './line-sketch.js';
 import { renderSpec } from './spec-cards.js';
 
-const STATUS = {
-  waiting: { label: 'Waiting', icon: null },
-  writing: { label: 'The model is writing it', icon: 'pencil-line' },
-  checking: { label: 'Plain code is checking it', icon: 'shield-check' },
-  repairing: { label: 'Fixing what the checks found', icon: 'wrench' },
-  done: { label: 'Done', icon: 'check' },
-};
-
-/** m:ss from milliseconds. */
-const mmss = (ms) => {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+const BUSY = ['writing', 'checking', 'repairing'];
+const DOING = { writing: 'Writing', checking: 'Checking', repairing: 'Fixing' };
+const NOTE = { waiting: 'Waiting', writing: 'Being written', checking: 'Being checked', repairing: 'Being fixed', done: 'Written and checked' };
+const STATION_SAYS = ['Machines', 'Steps and their times', 'What the checks will test'];
+const LINE_SAYS = ['The product and its stages', 'The stations in order', 'The layout', 'The belt'];
+const sinceOf = (iso) => Date.parse(iso ?? '') || Date.now();
+const capital = (text) => text.replace(/^./, (letter) => letter.toUpperCase());
 
 export function writingView(state, actions) {
   const b = state.build;
   const waiting = preparingNote(b);
-  const parts = {
-    status: h('p', { class: 'ag-work-status' }),
-    steps: h('ol', { class: 'ag-wsteps' }),
-    foot: h('footer', { class: 'ag-wsteps-foot' }),
-    sheetCode: h('b', {}, ''),
-    stack: h('div', { class: 'ag-wstack' }),
-    caption: h('p', { class: 'ag-desk-caption ag-wcaption' }),
-    shelf: h('div', { class: 'ag-shelf-cards' }),
-    shelfHead: h('span', {}),
-    preview: h('div', { class: 'ag-shelf-preview' }),
-  };
-  const scene = writingDesk(parts);
   const isLine = (b.spec?.progress?.items?.length ?? 1) > 1;
-  const shelf = isLine && h('section', { class: 'ag-shelf', 'aria-label': 'The documents so far' },
-    h('header', {}, h('h2', {}, icon('scroll-text', 16), 'The documents so far'), parts.shelfHead),
-    parts.shelf, parts.preview);
-
-  const view = h('section', { class: 'ag-work is-spec is-writing', 'aria-busy': 'true' },
-    h('header', { class: 'ag-work-head' },
-      agentOrb('spec', 'is-big'),
+  const board = stepBoard();
+  const parts = {
+    isLine, board,
+    status: h('p', { class: 'ag-work-status' }),
+    set: h('div', {}),
+    desk: h('div', { class: 'bf' }, board.el),
+    reading: h('div', {}),
+  };
+  parts.putSet = slot(parts.set);
+  parts.putReading = slot(parts.reading);
+  const view = h('section', { class: 'ag-work ag-lb is-spec', 'aria-busy': 'true' },
+    h('header', { class: 'ag-work-head ag-lb-head' },
       h('div', {},
-        h('h1', {}, waiting?.title ?? (isLine ? 'Writing the line\'s documents' : 'Writing the station spec')),
-        h('p', { class: 'ag-lede' }, waiting?.lede ?? (isLine
-          ? `The Spec writer writes the line spec first, then one spec per station, in order. Plain code checks each one as it arrives and sends back what is wrong. Finished documents appear below while the rest are written.`
-          : 'The Spec writer turns the brief into the station spec. Plain code checks it as it arrives and sends back what is wrong.')),
+        h('h1', {}, waiting?.title ?? (isLine ? 'Writing the line\'s documents' : 'Writing the station\'s document')),
+        waiting && h('p', { class: 'ag-lede' }, waiting.lede),
         parts.status)),
-    h('div', { class: 'ag-work-grid' },
-      h('div', { class: 'ag-work-side' }, h('article', { class: 'ag-work-plan ag-wplan' },
-        h('header', { class: 'ag-does-head' }, isLine ? 'The documents, in the order they are written' : 'Where it is'),
-        parts.steps, parts.foot)),
-      h('div', { class: 'ag-work-board ag-desk ag-wboard' },
-        h('header', {}, h('strong', {}, 'At work'), h('span', { class: 'ag-desk-live' }, h('i'), 'writing')),
-        scene, parts.caption)),
-    shelf,
-    h('div', { class: 'ag-work-bar', 'aria-hidden': 'true' }, h('span')));
+    h('article', { class: 'dw' }, parts.set, parts.desk),
+    parts.reading);
 
   const update = () => fill(parts, state, actions);
   update();
@@ -90,114 +66,97 @@ function fill(parts, state, actions) {
   const progress = b.spec?.progress;
   const rows = writingRows(progress);
   const now = writingNow(progress);
-  const since = (iso) => Date.parse(iso ?? '') || Date.now();
-
-  parts.status.replaceChildren(h('span', { class: 'ag-live-dot' }), h('span', {}, now.text),
-    h('span', { class: 'ag-clock', 'data-since': String(since(progress?.startedAt ?? b.busy?.startedAt)) }, mmss(Date.now() - since(progress?.startedAt ?? b.busy?.startedAt))));
-
-  parts.steps.replaceChildren(...rows.map((row, i) => h('li', { class: `is-${row.status}`, style: { '--i': i } },
-    h('span', { class: 'ag-wstep-mark' }, row.status === 'done' ? icon('check', 14) : ['writing', 'checking', 'repairing'].includes(row.status) ? h('i', { class: 'ag-wspin' }) : String(i + 1)),
-    h('div', { class: 'ag-wstep-body' },
-      h('div', { class: 'ag-wstep-top' },
-        h('span', { class: 'ag-wstep-code' }, row.code),
-        h('strong', {}, row.name),
-        row.status === 'done'
-          ? h('time', {}, row.took)
-          : row.startedAt ? h('time', { class: 'is-live', 'data-since': String(since(row.startedAt)) }, mmss(Date.now() - since(row.startedAt))) : null),
-      h('small', {}, row.does),
-      row.status !== 'waiting' && row.status !== 'done' && h('span', { class: `ag-wstep-now is-${row.status}` }, STATUS[row.status].icon && icon(STATUS[row.status].icon, 12), row.label),
-      row.status === 'done' && row.problems > 0 && h('span', { class: 'ag-wstep-now is-repairing' }, icon('triangle-alert', 12), `${row.problems} problem${row.problems === 1 ? '' : 's'} left for you to see`),
-      row.found.length > 0 && row.status === 'repairing' && h('ul', { class: 'ag-wstep-found' }, row.found.map((text) => h('li', {}, text)))))));
-
-  const runsOn = b.spec?.runsOn === 'mock' ? 'a saved run' : `${b.spec?.model ? b.spec.model[0].toUpperCase() + b.spec.model.slice(1) : 'Claude'}${b.spec?.runsOn === 'subscription' ? ', on your plan' : ''}`;
-  parts.foot.replaceChildren(
-    h('span', {}, icon('coins', 13), `$${(progress?.spentUsd ?? 0).toFixed(2)} so far`),
-    h('span', {}, icon('send', 13), `${progress?.calls ?? 0} model call${progress?.calls === 1 ? '' : 's'}`),
-    h('span', {}, icon('cpu', 13), runsOn),
-    now.typical && h('span', {}, icon('clock', 13), now.typical));
-
-  // The desk: the sheet says what is being written; the stack holds what is really finished.
-  const active = rows.find((row) => ['writing', 'checking', 'repairing'].includes(row.status));
-  parts.sheetCode.textContent = active?.code ?? '…';
-  const scene = parts.sheetCode.closest('.ag-wscene');
-  if (scene) scene.dataset.status = active?.status ?? 'writing';
-  const finished = rows.filter((row) => row.status === 'done' && row.key !== 'Layout');
-  const shown = [...parts.stack.children].map((el) => el.dataset.key);
-  finished.forEach((row, i) => {
-    if (shown.includes(row.key)) return;
-    parts.stack.append(h('span', { class: 'ag-wstack-sheet is-new', 'data-key': row.key, style: { '--i': i } }, h('b', {}, row.code), h('i'), h('i')));
-  });
-  parts.caption.replaceChildren(h('strong', {}, active ? `${active.code} · ${active.name}` : 'Finishing'), h('span', {}, ` ${STATUS[active?.status ?? 'checking'].label.toLowerCase()}. `),
-    h('span', {}, `${finished.length} of ${rows.filter((row) => row.key !== 'Layout').length} document${rows.length === 1 ? '' : 's'} on the stack.`));
-
-  // The shelf (a line): one card per document.
-  if (!parts.shelf.isConnected && !parts.shelf.parentNode) return;
   const docs = b.spec?.partial ?? [];
-  parts.shelfHead.replaceChildren(`${docs.length} of ${rows.filter((row) => row.key !== 'Layout').length} ready to read`);
-  parts.shelf.replaceChildren(...rows.filter((row) => row.key !== 'Layout').map((row, i) => shelfCard(row, docs.find((d) => d.code === row.code), i, state, parts, actions)));
-  showPreview(parts, state, actions);
-}
+  const docOf = (row) => docs.find(({ code }) => code === row?.code);
+  const started = sinceOf(progress?.startedAt ?? b.busy?.startedAt);
+  const runsOn = b.spec?.runsOn === 'mock' ? 'a saved run' : `${b.spec?.model ? capital(b.spec.model) : 'Claude'}${b.spec?.runsOn === 'subscription' ? ', on your plan' : ''}`;
 
-/** A document on the shelf: finished (open it), being written, or waiting. */
-function shelfCard(row, doc, i, state, parts, actions) {
-  if (doc) {
-    const n = docNumbers(doc);
-    const open = state.writingDoc === doc.code;
-    return h('article', { class: `ag-shelf-card is-done${open ? ' is-open' : ''}`, style: { '--i': i } },
-      h('header', {}, h('span', { class: 'ag-shelf-code' }, doc.code === 'Line' ? icon('route', 14) : doc.code), h('span', { class: 'ag-shelf-ok' }, icon('check', 12), 'Written and checked')),
-      h('strong', {}, doc.doc === 'line' ? doc.current.meta?.name : doc.current.meta?.name ?? row.name),
-      h('p', {}, doc.current.meta?.summary ?? ''),
-      h('dl', {}, n.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value)))),
-      h('button', { type: 'button', class: 'ag-btn is-small', onclick: () => { state.writingDoc = open ? null : doc.code; fill(parts, state, actions); if (!open) parts.preview.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
-        icon(open ? 'x' : 'book-open', 14), open ? 'Close' : 'Read it'));
+  parts.status.replaceChildren(...[h('span', { class: 'ag-live-dot' }), h('span', {}, now.text),
+    h('span', { class: 'ag-clock', 'data-since': String(started) }, mmss(Date.now() - started)),
+    h('span', { class: 'dw-money' }, `$${(progress?.spentUsd ?? 0).toFixed(2)} so far, ${runsOn}`)].filter(Boolean));
+
+  // What the board is about: the document at work, or a waiting one you chose; a finished one is read instead.
+  const active = now.active ?? rows.find(({ status }) => status !== 'done') ?? rows.at(-1);
+  const chosen = rows.find(({ key }) => key === state.writingDoc && key !== active?.key);
+  const read = docOf(chosen);
+  const row = chosen && !read ? chosen : active;
+  const pick = (key) => {
+    state.writingDoc = key === active?.key ? null : key;
+    state.lineDoc = docOf(rows.find((one) => one.key === key))?.doc ?? null; // still open when all are written
+    fill(parts, state, actions);
+  };
+
+  if (parts.isLine) {
+    const item = (one) => {
+      const doc = docOf(one);
+      const busy = BUSY.includes(one.status);
+      return { key: one.key, code: one.code, name: doc?.current.meta?.name ?? one.name, state: busy ? 'busy' : one.status, note: NOTE[one.status], since: busy ? sinceOf(one.startedAt) : null, problems: one.status === 'done' ? one.problems : 0, facts: doc ? docFacts(doc) : null };
+    };
+    const line = rows.find(({ key }) => key === 'Line');
+    const set = { line: item(line), stations: rows.filter(({ key }) => !['Line', 'Layout'].includes(key)).map(item), picked: read ? chosen.key : row?.key };
+    const focused = parts.set.contains(document.activeElement) ? document.activeElement.dataset.doc : null;
+    const scrolled = parts.set.firstElementChild?.scrollLeft ?? 0;
+    if (parts.putSet(JSON.stringify(set), () => docSet({ ...set, onPick: pick }))) {
+      const box = parts.set.firstElementChild;
+      box.scrollLeft = scrolled;
+      const page = parts.at !== set.picked && box.querySelector('.ds-page[aria-pressed="true"]');
+      if (page) box.scrollLeft += Math.max(0, page.getBoundingClientRect().right + 22 - box.getBoundingClientRect().right) + Math.min(0, page.getBoundingClientRect().left - 22 - box.getBoundingClientRect().left);
+      parts.at = set.picked;
+      if (focused) parts.set.querySelector(`[data-doc="${focused}"]`)?.focus({ preventScroll: true });
+    }
   }
-  const busy = ['writing', 'checking', 'repairing'].includes(row.status);
-  return h('article', { class: `ag-shelf-card ${busy ? 'is-busy' : 'is-waiting'}`, style: { '--i': i } },
-    h('header', {}, h('span', { class: 'ag-shelf-code' }, row.code === 'Line' ? icon('route', 14) : row.code), h('span', { class: 'ag-shelf-state' }, busy ? 'Being written' : 'Waiting its turn')),
-    h('strong', {}, row.name),
-    h('span', { class: 'ag-shelf-skel' }, h('i'), h('i'), h('i', { class: 'is-short' })),
-    busy && h('span', { class: 'ag-shelf-ink', 'aria-hidden': 'true' }));
+
+  parts.desk.hidden = Boolean(read);
+  if (row) parts.board.update(row.key, boardOf(row, { rows, docs, now, isLine: parts.isLine, pick }));
+  showReading(parts, read, state, actions, { docs, pick, back: () => pick(active.key) });
 }
 
-/** The few numbers a finished document is known by. */
-function docNumbers(doc) {
-  const spec = doc.current;
-  if (doc.doc === 'line') {
-    return [['Stations', String(spec.stations?.length ?? '–')], ['Layout', spec.layout?.template ?? '–'], ['Belt', `${spec.belt?.height ?? '–'} m`]];
-  }
-  const interval = (spec.acceptance ?? []).find((c) => c.check?.kind === 'unitInterval')?.check?.target;
-  return [['Cycle', interval ? `${interval} s` : '–'], ['Machines', String(spec.equipment?.length ?? '–')], ['Guesses', String(spec.assumptions?.length ?? 0)]];
+/** The board about one document: who has it now, its page, and what it still goes through. */
+function boardOf(row, { rows, docs, now, isLine, pick }) {
+  const { key, status, found } = row;
+  const line = docs.find(({ doc }) => doc === 'line')?.current;
+  const entry = line?.stations?.find(({ code }) => code === row.code);
+  const layout = key === 'Layout';
+  const name = key === 'Line' ? 'the line\'s document' : layout ? 'all stations on the floor' : row.name;
+  const busy = BUSY.includes(status);
+  const before = rows[rows.indexOf(row) - 1];
+  const at = { writing: 0, checking: 1, repairing: 2, done: 3 }[status] ?? -1;
+  const stages = [
+    ['pencil-line', 'Written', key === 'Line' ? 'By the Spec writer, from your brief' : isLine ? 'By the Spec writer, from your brief and the line\'s document' : 'By the Spec writer, from your brief'],
+    ['shield-check', 'Checked', 'By plain code: its numbers, its times and its names'],
+    ['wrench', 'Fixed', status === 'repairing' ? row.label : 'Only if the checks find something'],
+    ['book-open', 'Ready to read', isLine ? 'You approve all of them together at the end' : 'You approve it at the end'],
+  ];
+  return {
+    key: `${key}:${busy ? status : 'still'}`, tone: status === 'repairing' ? 'wrong' : null, bot: busy ? 'spec' : null,
+    title: busy ? `${DOING[status]} ${name}` : capital(name),
+    sub: entry?.does ?? (layout ? 'Each station where the line\'s document puts it: do they fit, and do any overlap?' : row.does),
+    text: busy ? { writing: 'The Spec writer is writing', checking: 'Plain code is checking', repairing: 'The Spec writer is correcting it' }[status] : status === 'done' ? 'Done' : before ? `Its turn comes after ${before.key === 'Line' ? 'the line\'s document' : before.code}` : 'It starts in a moment',
+    since: busy ? sinceOf(row.startedAt) : null, limit: busy && !layout ? now.typical : null,
+    picture: layout && line
+      ? { key: 'layout', make: () => h('div', { class: 'dw-drawing' }, lineDrawing(line, docs, (id) => pick(docs.find(({ doc }) => doc === id)?.code))) }
+      : { key: `${key}:${status}:${docs.length}:${Boolean(entry)}`, make: () => pageOf(row, { rows, docs, entry }) },
+    strip: layout ? [] : stages.map(([ic, title, text], i) => ({ icon: ic, title, text, state: i < at && !(i === 2 && !row.rounds) ? 'done' : i === at ? 'now' : 'next' })),
+    body: { key: JSON.stringify([key, status, found]), make: () => (status === 'repairing' && found.length ? [h('ul', { class: 'dw-found' }, found.map((text) => h('li', {}, icon('triangle-alert', 14), h('span', {}, text))))] : []) },
+  };
 }
 
-/** The finished document opened from the shelf, read only. */
-function showPreview(parts, state, actions) {
-  const docs = state.build.spec?.partial ?? [];
-  const doc = docs.find((d) => d.code === state.writingDoc);
-  if (!doc) return parts.preview.replaceChildren();
-  if (parts.preview.dataset.doc === `${doc.code}:${doc.current.meta?.revision}` && parts.preview.childElementCount) return undefined;
-  parts.preview.dataset.doc = `${doc.code}:${doc.current.meta?.revision}`;
-  const body = doc.doc === 'line'
-    ? lineOverview(doc, docs, (id) => { const next = docs.find((d) => d.doc === id); state.writingDoc = next?.code ?? null; fill(parts, state, actions); })
-    : renderSpec(state, { ...actions, repaint: () => { parts.preview.dataset.doc = ''; showPreview(parts, state, actions); } }, { doc: { ...doc, history: [], proposal: null }, embedded: true });
-  return parts.preview.replaceChildren(h('div', { class: 'ag-shelf-preview-head' }, icon('book-open', 14), h('span', {}, `Reading ${doc.code === 'Line' ? 'the line spec' : `${doc.code}'s spec`} while the rest are written. Changes and approval come when all are done.`)), body);
+function pageOf(row, { rows, docs, entry }) {
+  const line = row.key === 'Line';
+  const known = line ? LINE_SAYS.map((title) => [title, null]) : [...(entry ? [['Takes in, and hands on', `${entry.takes}, then ${entry.gives}`]] : []), ...STATION_SAYS.map((title) => [title, null])];
+  return livePage({ code: row.code, name: line ? 'The whole line' : row.name, known, behind: docs.length, state: row.status, line: line ? rows.filter(({ key }) => !['Line', 'Layout'].includes(key)).map(({ code }) => code) : null });
 }
 
-/**
- * The Spec writer at its desk: it writes a sheet line by line (the pen follows), a stamp lands,
- * and the sheet flies onto the stack of finished documents, again and again. The sheet's tab names
- * the document really being written; the stack holds the documents really finished. While the
- * checks send a document back, the stamp says so in amber.
- */
-function writingDesk(parts) {
-  return h('div', { class: 'ag-wscene', 'aria-hidden': 'true', 'data-status': 'writing' },
-    h('span', { class: 'ag-wscene-glow' }),
-    h('div', { class: 'ag-wbot' }, h('span', { class: 'ag-orb-ring' }), botHead('spec', 'is-large')),
-    h('span', { class: 'ag-wglyph is-1' }, '{ }'), h('span', { class: 'ag-wglyph is-2' }, '[ ]'), h('span', { class: 'ag-wglyph is-3' }, '</>'),
-    h('div', { class: 'ag-wsheet' },
-      h('span', { class: 'ag-wsheet-tab' }, parts.sheetCode),
-      [0, 1, 2, 3, 4, 5].map((i) => h('span', { class: `ag-wline is-${i + 1}` })),
-      h('span', { class: 'ag-wstamp' }, h('span', { class: 'is-ok' }, icon('check', 12), 'Checked'), h('span', { class: 'is-fix' }, icon('wrench', 12), 'Fixing'))),
-    h('span', { class: 'ag-wpen' }, h('i')),
-    parts.stack,
-    h('span', { class: 'ag-wdesk' }));
+/** A finished document, read only, while the others are written. */
+function showReading(parts, doc, state, actions, { docs, pick, back }) {
+  parts.putReading(JSON.stringify(doc ? [doc.code, doc.current.meta?.revision, state.specTab, docs.length] : null), () => {
+    if (!doc) return [];
+    const again = { ...actions, repaint: () => showReading(parts, doc, state, actions, { docs, pick, back }) };
+    return [
+      h('div', { class: 'dw-reading' }, h('span', {}, 'You can read it now. Changes and approval come when all are written.'), h('button', { type: 'button', class: 'ag-btn is-small', onclick: back }, icon('pencil-line', 14), 'Back to what is being written')),
+      doc.doc === 'line'
+        ? lineOverview(doc, docs, (id) => { const next = docs.find((one) => one.doc === id); if (next) pick(next.code); })
+        : renderSpec(state, again, { doc: { ...doc, history: [], proposal: null }, embedded: true }),
+    ];
+  });
 }

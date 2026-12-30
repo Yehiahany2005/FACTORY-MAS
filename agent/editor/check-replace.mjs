@@ -450,7 +450,8 @@ export async function measure({ folder, target: asked, moment, objects, pairs = 
       if (names.length < 220) names.push(`${'  '.repeat(depth)}${object.name}${isShown(object, root) ? '' : ' (hidden)'}`);
       object.children.forEach((child) => visit(child, depth + 1));
     };
-    root.traverse((object) => { if (object.name === target.machine && object.parent === root) visit(object, 0); });
+    // Without a machine: everything the station consists of.
+    root.children.forEach((object) => { if (!target.machine || object.name === target.machine) visit(object, 0); });
     return names;
   })();
   return {

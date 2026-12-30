@@ -14,21 +14,24 @@
  *                   are built with it. Undo puts the files back, unless a builder or a fixer has
  *                   changed them since
  *   a saved run     stays beside the saved line, which is never written; when the run is over, the line
- *                   with the edits is saved as one of its own (<line>-edited) and the twin opens that.
- *                   The saved run plays from it from then on (saved-edits.mjs)
+ *                   with the edits is saved as one of its own (<line>-edited…), a new version, and the
+ *                   saved run plays from it from then on (saved-edits.mjs)
  * Once the line itself is being joined, its edits are new versions of a finished line, as before.
  *
- *   lookView(build, editing)     what GET /builds/:id/look answers
- *   lookKey(build)               whom the Editor Agent asks: 'build:<id>', or the finished line's name
+ *   lookView(build, editing, n)  what GET /builds/:id/look answers; `n`: a version of the finished line
+ *   lookKey(build, n)            whom the Editor Agent asks: 'build:<id>', or the finished line's name
  */
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { readLine } from '../editor/context.mjs';
 import { EDITABLE_FILE, LINE_SPEC, editedName, renameLine } from '../editor/versions.mjs';
 import { stationFolder, writeLineFiles } from '../line-builder/line-files.mjs';
+import { activeVersion, versionOf } from './active-version.mjs';
 import { REPO } from './sandbox.mjs';
 
 const STATION = path.join(REPO, 'src/station');
+const DRAFTS = process.env.TWINGEN_DRAFTS ?? path.join(STATION, 'drafts');
 const KEPT_FOLDERS = 12;
 const asText = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
@@ -183,11 +186,16 @@ export class BuildVersions {
     return null;
   }
 
+  /** More than looks: one sentence, and where it can be asked for. */
+  forLine({ message = '' } = {}) {
+    return { status: 'refused', bigger: true, message: `${message || 'That changes what the line does, not how it looks.'} It belongs in Line Edits, in the simulation after the build.`, advice: null };
+  }
+
   /** A request about movement or another kind of part: a look edit can't do it, the station's fixer can. */
   forFixer(reply, targets, request) {
     const step = this.record.steps.find((item) => item.folder && item.folder === targets[0].station);
-    if (!step) return { status: 'refused', message: reply.message || 'The product has no movement of its own.', advice: null };
-    if (!this.live) return { status: 'refused', message: `${reply.message || 'That is more than a change of looks.'} In a line built on a model, this would go on the fixer's list for ${step.code}; behind a saved run there is no fixer.`, advice: null };
+    if (!step) return this.forLine();
+    if (!this.live) return this.forLine();
     this.tell({ step: step.key, do: 'add', text: `${targets.map(({ name }) => name).slice(0, 3).join(', ')}: ${request}` });
     return { status: 'refused', passedOn: step.code, message: `That is about what ${step.code} does, not how it looks, so it is now on ${step.code}'s list of problems. The fixer works on it before the line is joined, or at once with "Fix what is open".`, advice: null };
   }
@@ -276,35 +284,57 @@ export class BuildVersions {
     throw new Error('A line that is still being built keeps its edits by itself.');
   }
 
-  /** A saved run that was edited: the saved line with the edits, as a line of its own. Its name, or null. */
-  saveEdited() {
+  /** Whether the kept edits fit another line as they are: a version with the same files where they change something. */
+  fits(line) {
+    const first = {};
+    this.chain().forEach(({ files }) => Object.entries(files).forEach(([name, { before }]) => { first[name] ??= before; }));
+    return Object.entries(first).every(([name, before]) => read(path.join(this.generated, line, name)) === before);
+  }
+
+  /**
+   * A saved run that was edited: the line `on` with the edits, as a line of its own (never over one that
+   * is there). → { line, from, changes (what was asked), documents (what changed in them) }, or null
+   */
+  saveEdited({ on = this.line } = {}) {
     const overlay = this.overlay();
     if (this.live || !Object.keys(overlay).length) return null;
-    const name = editedName(this.line, (taken) => existsSync(path.join(this.generated, taken)));
+    const base = path.join(this.generated, on);
+    const name = editedName(on, (taken) => existsSync(path.join(this.generated, taken)));
     const fresh = path.join(this.drafts, `${name}-saving`);
     mkdirSync(this.drafts, { recursive: true });
     rmSync(fresh, { recursive: true, force: true });
-    cpSync(this.base, fresh, { recursive: true });
+    cpSync(base, fresh, { recursive: true });
     Object.entries(overlay).forEach(([file, text]) => writeFileSync(path.join(fresh, file), text));
     const lineSpec = JSON.parse(read(path.join(fresh, 'line/line-spec.json')));
-    writeLineFiles(fresh, { slug: this.line, lineSpec, stationSpecs: Object.fromEntries(lineSpec.stations.map((entry) => [entry.id, JSON.parse(read(path.join(fresh, `line/stations/${stationFolder(entry.code)}.json`)))])) });
-    if (name !== this.line) renameLine(fresh, this.line, name);
-    // An edited line keeps its name: the newer one takes its place.
-    rmSync(path.join(this.generated, name), { recursive: true, force: true });
+    writeLineFiles(fresh, { slug: on, lineSpec, stationSpecs: Object.fromEntries(lineSpec.stations.map((entry) => [entry.id, JSON.parse(read(path.join(fresh, `line/stations/${stationFolder(entry.code)}.json`)))])) });
+    renameLine(fresh, on, name);
     renameSync(fresh, path.join(this.generated, name));
-    return name;
+    return { line: name, from: on, ...said(this.chain()) };
   }
 }
 
-export function lookKey(build) {
+/** Kept edits in words, for the version they become. */
+export const said = (edits) => ({ changes: edits.filter(({ request }) => request).map(({ part, request }) => (part ? `${part}: ${request}` : request)), documents: [...new Set(edits.flatMap(({ lines }) => lines ?? []))] });
+
+export function lookKey(build, n = null) {
   const record = build.build;
   if (record?.kind !== 'line') throw new Error('Only a line can be looked at here.');
-  return isJoined(record) && lineStep(record).status === 'passed' ? record.twinLine ?? record.line : `build:${build.id}`;
+  if (!isJoined(record) || lineStep(record).status !== 'passed') return `build:${build.id}`;
+  const version = n === null ? activeVersion(build) : versionOf(build, n);
+  if (!version) throw new Error(`This line has no version ${n}.`);
+  return version.twinLine;
+}
+
+function draftView(build) {
+  const { draft } = build.versions ?? {};
+  const folder = draft && path.join(DRAFTS, draft.line);
+  if (!folder || !draft.test?.diff || !existsSync(path.join(folder, 'line/manifest.js'))) return null;
+  return { n: draft.n, folder: draft.line, at: draft.test.at, stations: readLine(folder).stations };
 }
 
 /** The line as it can be looked at now: where its files are, its parts, and what the Editor Agent knows. */
-export function lookView(build, editing) {
-  const key = lookKey(build);
+export function lookView(build, editing, n = null) {
+  const key = lookKey(build, n);
   const record = build.build;
   const building = key.startsWith('build:');
   const view = editing.view(key);
@@ -318,13 +348,18 @@ export function lookView(build, editing) {
       joined: joined.has(item.folder), why: !ready ? null : building ? versions.closed([target]) : null,
     };
   };
+  // A version may have stations the build never had, and not have others.
+  const items = building ? record.steps.slice(0, -1) : [record.steps[0], ...view.stations.map((station) => record.steps.find((item) => item.folder === station.folder) ?? { key: station.id, code: station.code, name: station.name, folder: station.folder, status: 'passed' })];
   return {
     ...view,
+    version: building ? null : n ?? activeVersion(build).n,
     // `folder` null: the finished line as it was built.
     line: building ? record.line : key,
     building,
     live: record.runsOn !== 'mock',
-    parts: record.steps.slice(0, -1).map((item) => step(item, item.key === 'product' ? { product: true } : { station: item.folder })),
+    parts: items.map((item) => step(item, item.key === 'product' ? { product: true } : { station: item.folder })),
     later: undefined,
+    // The version being made in Line Edits, once its files are there: to look at beside the line in use.
+    draft: building ? null : draftView(build),
   };
 }

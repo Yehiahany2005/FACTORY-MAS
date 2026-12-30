@@ -25,6 +25,7 @@
 #                        mounted read-only: the station imports the product, it can't change it.
 # Record: agent/pilot/runs/<line>-product-<time>/ or <line>-<code>-<time>/.
 # TWINGEN_PILOT_DRY_RUN=1 checks the arguments and prints what would run, without Docker.
+# PILOT_BUDGET=2.50 ends the builder when it has cost that many dollars (a change with a limit).
 # One run at a time; refuses to start with less than 7 GB of free memory.
 set -euo pipefail
 
@@ -172,7 +173,7 @@ STATUS=0
 docker run --rm --name "$NAME" \
   --cpus 4 --memory 6g --memory-swap 6g --pids-limit 512 \
   --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
-  --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_EFFORT="${PILOT_EFFORT:-}" -e PILOT_SLUG="$SLUG" -e PILOT_NAME="$STATION_NAME" \
+  --env-file "$TOKEN_FILE" -e PILOT_MODEL="$MODEL" -e PILOT_EFFORT="${PILOT_EFFORT:-}" -e PILOT_BUDGET="${PILOT_BUDGET:-}" -e PILOT_SLUG="$SLUG" -e PILOT_NAME="$STATION_NAME" \
   -e PILOT_FOLDER="$FOLDER" -e PILOT_LINE="$LINE" \
   ${GPU_ARGS[@]+"${GPU_ARGS[@]}"} \
   -v "$RUN/snapshot:/snapshot:ro" \

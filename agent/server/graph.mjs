@@ -69,13 +69,21 @@ export const NODE_OF = {
   'version/keep': 'approval',
   'version/discard': 'approval',
   'version/default': 'approval',
+  'line/ask': 'specWriter',
+  'line/yes': 'builder',
+  'line/no': 'approval',
+  'line/approve': 'builder',
+  'line/correct': 'builder',
+  'line/again': 'builder',
+  'line/keep': 'approval',
+  'line/discard': 'approval',
 };
 
 /** Signals to a running step, and the user's words about a finished one: they skip the graph. */
-export const DIRECT = new Set(['build/stop', 'build/problem', 'build/edits', 'review/stop', 'version/stop', 'sim/optimize/stop']);
+export const DIRECT = new Set(['build/stop', 'build/problem', 'review/stop', 'version/stop', 'line/stop', 'sim/optimize/stop']);
 
 const SIM = Object.keys(NODE_OF).filter((action) => action.startsWith('sim/'));
-const VERSION = Object.keys(NODE_OF).filter((action) => action.startsWith('version/'));
+const VERSION = Object.keys(NODE_OF).filter((action) => /^(version|line)\//.test(action));
 
 /** What each gate lets through. Each step's own checks still refuse what doesn't fit the build. */
 export const GATES = {

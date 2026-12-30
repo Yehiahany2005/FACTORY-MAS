@@ -107,8 +107,8 @@ export const ROLES = [
   {
     id: 'partEditor',
     group: 'build',
-    name: 'Part editor',
-    job: 'Changes one clicked part of a built line from a sentence, or designs another kind of part in its place (Edit line in the 3D view).',
+    name: 'Editor Agent',
+    job: 'Changes a built line from a sentence: how its parts look, their shapes and how they move, and plans the bigger changes (Visual Edits and Line Edits).',
     built: true,
     effort: true,
     default: 'sonnet',

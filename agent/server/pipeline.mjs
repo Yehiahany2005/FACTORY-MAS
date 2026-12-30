@@ -41,7 +41,7 @@ import { MockSpecWriter, mockClarifierEngine, mockClarifierSuggestion, mockLineC
 import { compactReport, firstProblem, readLoopLine, readSummary, reviewEnding, runProblem, stoppedEarly } from './records.mjs';
 import { REPO, sandboxCall, sandboxChatEngine } from './sandbox.mjs';
 import { activeVersion } from './active-version.mjs';
-import { canOpen, restore, snapshot, summaryOf } from './saved-edits.mjs';
+import { addLook, baseOf, merge, noVersions, restore, snapshot, summaryOf } from './saved-edits.mjs';
 import { Simulation, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
 import { readLine } from './transcript.mjs';
 import { Versions, settleVersions, versionsView } from './versions.mjs';
@@ -60,9 +60,13 @@ const MAX_ATTEMPTS = 80;
 export class BusyError extends Error {}
 
 export class Pipeline {
-  /** `savedEdits` (saved-edits.mjs): what was saved on the saved runs. The tests leave it out. */
-  constructor({ store, hub, pool, crew, savedEdits = null }) {
+  /**
+   * `savedEdits` (saved-edits.mjs): what was saved on the saved runs. `liveChanges`: a change to a line
+   * of a saved run is made by live agents (changeConfig). The tests leave both out.
+   */
+  constructor({ store, hub, pool, crew, savedEdits = null, liveChanges = false }) {
     this.savedEdits = savedEdits;
+    this.liveChanges = liveChanges;
     this.store = store;
     this.hub = hub;
     this.pool = pool;
@@ -514,68 +518,106 @@ export class Pipeline {
     this.publish(build);
   }
 
-  /** The changes a saved run plays with, or null. */
-  editsOf(id) {
-    const entry = this.savedEdits?.get(id) ?? null;
-    return entry?.off ? null : entry;
+  /** What was saved on the saved run this build plays, or null. */
+  editsOf(build) {
+    return (build.build?.mock && this.savedEdits?.get(build.build.mock)) || null;
   }
 
-  /** A saved run starts: from its line with the looks saved on it before. */
+  /** A saved run starts: from its line with the looks of the version saved or chosen last. */
   startEdits(build) {
     const record = build.build;
     if (record.edited !== undefined || !this.savedEdits) return;
     // What was kept in a run of it that never finished is saved now.
     this.store.list().filter((other) => other.id !== build.id && other.build?.mock === record.mock).forEach((other) => this.keepUnfinished(other));
-    const entry = this.editsOf(record.mock);
-    record.edited = entry?.line === record.line && canOpen(entry.look) ? entry.look : null;
-    record.savedEdits = summaryOf(this.savedEdits.get(record.mock));
+    const entry = this.editsOf(build);
+    record.edited = entry?.line === record.line ? baseOf(entry).line : null;
+    record.savedEdits = summaryOf(entry);
   }
 
   /**
-   * A saved run is over: what was saved on it before is there again, and the line with the edits made
-   * while it ran is saved, which the twin opens.
+   * A saved run is over: what was saved on it before is there again, the version in use too, and the
+   * edits made while it ran are a new version of it.
    */
   saveLook(build) {
     const record = build.build;
-    const entry = record.edited !== undefined && record.status === 'passed' ? this.editsOf(record.mock) : null;
-    const used = entry?.line === record.line ? restore(build, entry, this.store.folder(build.id)) : 1;
-    // A look kept in a run that never finished isn't in the list of versions yet.
-    if (entry && record.twinLine) new Versions(this, build).addLooks(record.twinLine);
-    const saved = new BuildVersions(build, { builds: this.store.dir }).saveEdited();
-    if (saved) this.savedLooks(build, saved);
-    if (build.versions) build.versions.default = used;
-    if (saved) this.rememberEdits(build);
+    if (record.status !== 'passed') return null;
+    const folder = this.store.folder(build.id);
+    const entry = this.editsOf(build);
+    const versions = new Versions(this, build);
+    if (entry?.line === record.line) versions.turnTo(restore(build, entry, folder));
+    const look = new BuildVersions(build, { builds: this.store.dir });
+    let saved = null;
+    if (look.state.current !== null && look.state.current !== record.keptEdit) {
+      const used = activeVersion(build);
+      // Edits made while the recorded stations played go on the version in use, when they fit it.
+      const on = used.line !== look.line && look.fits(used.line) ? used.line : look.line;
+      saved = look.saveEdited({ on });
+      if (saved && on !== used.line) saved.changes.push(`Made without the changes of ${used.name.toLowerCase()}, which has other files here`);
+    }
+    if (saved) this.savedLooks(build, saved.line, saved);
     this.publish(build);
-    return saved;
+    return saved?.line ?? null;
   }
 
   /** Something was saved on a finished saved run: it stays with that saved run (saved-edits.mjs). */
   rememberEdits(build) {
     const record = build.build;
     if (!this.savedEdits || record?.kind !== 'line' || record.runsOn !== 'mock' || record.status !== 'passed') return;
+    this.joinEdits(build);
     record.savedEdits = summaryOf(this.savedEdits.put(record.mock, snapshot(build, this.store.folder(build.id))));
   }
 
-  /** Edits kept in a saved run that is left before its end: saved too, once. */
+  /** What another build of this saved run saved meanwhile joins this one's versions. */
+  joinEdits(build) {
+    const entry = this.editsOf(build);
+    if (entry?.line === build.build?.line) merge(build, entry, this.store.folder(build.id));
+  }
+
+  /** Edits kept in a saved run that is left before its end: a version too, once. */
   keepUnfinished(build) {
     const record = build.build;
     if (!this.savedEdits || record?.kind !== 'line' || record.runsOn !== 'mock' || ['running', 'passed'].includes(record.status)) return;
-    const versions = new BuildVersions(build, { builds: this.store.dir });
-    const { current } = versions.state;
+    const look = new BuildVersions(build, { builds: this.store.dir });
+    const { current } = look.state;
     if (current == null || record.keptEdit === current) return;
-    const look = versions.saveEdited();
-    if (!look) return;
-    Object.assign(record, { edited: look, keptEdit: current });
-    const entry = this.savedEdits.get(record.mock) ?? { folder: path.relative(REPO, this.store.folder(build.id)), versions: null, simulation: null };
-    record.savedEdits = summaryOf(this.savedEdits.put(record.mock, { ...entry, at: new Date().toISOString(), off: false, line: record.line, look }));
+    const saved = look.saveEdited();
+    if (!saved) return;
+    record.keptEdit = current;
+    const entry = this.editsOf(build) ?? { folder: path.relative(REPO, this.store.folder(build.id)), line: record.line, versions: noVersions(), simulation: null };
+    addLook(entry.versions, { ...saved, parent: entry.versions.list.find(({ line }) => line === saved.from)?.n ?? 1 });
+    record.savedEdits = summaryOf(this.savedEdits.put(record.mock, entry));
     this.store.save(build);
   }
 
-  /** The page's switch: the next runs play the original, or the saved changes again. */
-  useEdits(build, { on = true } = {}) {
-    if (!this.savedEdits || build.build?.runsOn !== 'mock') throw new Error('Only a saved run keeps your changes this way.');
-    build.build.savedEdits = summaryOf(this.savedEdits.off(build.build.mock, !on));
-    this.publish(build);
+  /** The version of a saved run its next runs play with, and the finished builds of it show now. */
+  useVersion(id, n) {
+    if (!this.savedEdits) throw new Error('Nothing is saved on this saved run.');
+    const builds = this.store.list().filter(({ build }) => build?.mock === id && build.kind === 'line' && build.runsOn === 'mock');
+    const busy = builds.find((build) => build.busy);
+    if (busy) throw new BusyError(`${busy.busy.label}: wait for it to finish.`);
+    builds.forEach((build) => this.keepUnfinished(build));
+    const entry = this.savedEdits.choose(id, n);
+    builds.filter(({ build }) => build.status === 'passed').forEach((build) => {
+      this.joinEdits(build);
+      if (activeVersion(build).n !== n) new Versions(this, build).turnTo(n, 'Chosen in Your changes');
+    });
+    builds.forEach((build) => { build.build.savedEdits = summaryOf(entry); this.publish(build); });
+    return entry;
+  }
+
+  /** What is saved on each saved run, for the Crew step. */
+  savedRuns() {
+    return Object.fromEntries((this.savedEdits?.ids() ?? []).map((id) => [id, summaryOf(this.savedEdits.get(id))]));
+  }
+
+  /**
+   * The model a change is made on: the crew's. Behind a saved run every agent a change needs works
+   * live, whatever the crew replays, on the model chosen for it.
+   */
+  changeConfig(build, role) {
+    const config = this.config(role);
+    if (!this.liveChanges || config.runsOn !== 'mock' || build.build?.runsOn !== 'mock') return config;
+    return { ...config, runsOn: 'subscription', mock: null };
   }
 
   /** The crew's Sim modeller and Sim fixer, for LineBuild.start. */
@@ -616,9 +658,10 @@ export class Pipeline {
     if (build.versions?.draft) new Versions(this, build).drop();
   }
 
-  /** The Part editor saved a look of a build's line: the twin shows it, and it joins the versions. */
-  savedLooks(build, line) {
-    if (build.build?.status === 'passed') new Versions(this, build).addLooks(line);
+  /** The Editor Agent saved a look of a build's line: a new version of it, which is the one in use from now on. */
+  savedLooks(build, line, { from = null, changes = [], documents = [] } = {}) {
+    this.joinEdits(build);
+    if (build.build?.status === 'passed') new Versions(this, build).addLooks(line, { from, changes, documents });
     this.simTwinLine(build, { line });
   }
 
@@ -1181,6 +1224,7 @@ export function view(build) {
     updatedAt: build.updatedAt,
     stage: stageOf(build),
     busy: build.busy,
+    lineEdits: build.lineEdits ?? null,
     error: build.error,
     clarifier: {
       runsOn: clarifier.runsOn,

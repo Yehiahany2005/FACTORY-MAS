@@ -1,11 +1,13 @@
-// Meet the crew, step 1: three views, one screen each. On a desktop they page with a GSAP jump.
+// The Crew step: four views, one screen each. On a desktop they page with a GSAP jump.
 //   1 Welcome (hero.js)        the mark as headquarters (LangGraph), the three crews around it as
 //                              departments of agents, what Factory MAS does
-//   2 Meet the crew            set up the crew: one crew at a time (tabs), every agent with what it
-//                              does and its settings: preset, Advanced, saved runs, model, Runs on,
-//                              effort. Each crew is checked once opened; until all are, Next goes on
+//   2 How to start (start-view.js)  a saved run (free, a finished line replayed) or a new line
+//                              (every agent live): the one place that sets it for the whole crew
+//   3 Meet the crew            set up the crew: one crew at a time (tabs), every agent with what it
+//                              does and its settings: preset, Advanced, model, Runs on, effort.
+//                              Each crew is checked once opened; until all are, Next goes on
 //                              to the next crew, and Ready to build names the one still to check.
-//   3 Ready to build           how the crew works (approve or Autopilot), the machine's checks,
+//   4 Ready to build           how the crew works (approve or Autopilot), the machine's checks,
 //                              what was spent, and only then the way on to the Brief
 // The footer's Next follows the view on screen. Choices are saved through PUT /agent-api/crew
 // into agent/config/crew.json; Claude runs in the sandbox on the subscription (D28), with no key here.
@@ -14,10 +16,11 @@ import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { api, ApiUnavailable, money } from '../../common/api.js';
 import { botHead } from '../../common/bots.js';
 import { h, icon, notice, toast } from '../../common/dom.js';
-import { GROUPS, PRESET_ICONS, crewMembers, mockAllCrew, mockMode, mockProblems, mockScenarios, presetCrew, savedRunSections, withRole } from '../../common/model.js';
+import { GROUPS, PRESET_ICONS, crewMembers, liveCrew, mockAllCrew, mockMode, mockProblems, mockScenarios, withRole } from '../../common/model.js';
 import { approvalsMode, setApprovalsMode, setAutopilotHeld } from '../../common/autopilot.js';
 import { crewBench, crewLine, makeupLine } from './crew-bay.js';
 import { CREW_BLURB, hero } from './hero.js';
+import { linePicture, playsWith, runTitle, startView } from './start-view.js';
 import './crew.css';
 
 gsap.registerPlugin(ScrollToPlugin);
@@ -35,9 +38,12 @@ const HANDOFF = {
 
 const VIEWS = [
   { id: 'welcome', label: 'Welcome' },
+  { id: 'start', label: 'How to start' },
   { id: 'crew', label: 'Meet the crew' },
   { id: 'launch', label: 'Ready to build' },
 ];
+/** Where each view stands: AT.crew is 2. */
+const AT = Object.fromEntries(VIEWS.map(({ id }, i) => [id, i]));
 
 export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   root.append(skeleton());
@@ -54,15 +60,12 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     return;
   }
 
-  const state = { saving: Promise.resolve(), at: 0, runsOpen: false };
+  const state = { saving: Promise.resolve(), at: 0 };
   const members = crewMembers(data.roles);
   const presetTiles = [...data.presets,
-    { id: 'mock', name: 'Saved Runs', detail: 'The crew replays the same saved run for free; the Part editor and the Analyst still run live, on what you ask.' },
-    { id: 'custom', name: 'Custom', detail: 'Pick where each agent runs, its model and effort, on its card.' }];
-  /** The tile that is on: Mock when every agent replays, Custom when only some do. */
-  const currentTile = () => ({ mock: 'mock', mixed: 'custom' }[mockMode(data).mode] ?? data.preset);
+    { id: 'custom', name: 'Custom', detail: 'Pick the model and effort of each agent on its card.' }];
   /** A saved run's short name: "Bearing press, with two injection attempts" → "Bearing press". */
-  const scenarioName = (id) => (mockScenarios(data).find((x) => x.id === id)?.name ?? id ?? '').split(/[,(:]/)[0].trim();
+  const scenarioName = (id) => runTitle(mockScenarios(data).find((x) => x.id === id)).name || id;
 
   async function save(next, message = `Saved to ${data.savedTo}`) {
     data = { ...data, crew: next };
@@ -81,24 +84,30 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   }
 
   const setRole = (id, patch) => save(withRole(data.crew, id, patch));
-  /** Every agent on Mock, all replaying the saved run of one station. */
-  const useMock = (scenarioId) => save(mockAllCrew(data, scenarioId), `Saved run “${scenarioName(scenarioId)}”: the Part editor and the Analyst stay live`);
+  /** A saved run: every agent of a build replays it; the ones who make your changes stay live. */
+  const useSaved = (scenarioId) => scenarioId && save(mockAllCrew(data, scenarioId), `${scenarioName(scenarioId)}: replayed from start to finish`);
+  /** A new line: every agent live, on the model it was set to. */
+  const useNew = () => save(liveCrew(data), 'New line: every agent works live');
 
-  async function choosePreset(id) {
-    if (id === currentTile()) return;
-    if (id === 'custom') return toast('Custom: change any agent’s model or Runs on');
-    if (id === 'mock') return useMock(mockMode(data).scenario ?? mockScenarios(data).find((x) => x.complete)?.id ?? mockScenarios(data)[0]?.id);
-    // From Mock (all or some), a preset puts every agent back on the subscription with its models.
-    if (mockMode(data).mode !== 'live') return save(presetCrew(data, id), `${presetTiles.find((t) => t.id === id).name} applied: every agent runs live`);
+  /** One change of the crew the server makes itself: a preset, or the version a saved run plays with. */
+  function ask(path, options, message) {
     state.saving = state.saving.then(async () => {
       try {
-        data = await api('/crew', { method: 'PUT', body: { preset: id } });
-        toast(`${presetTiles.find((t) => t.id === id).name} applied`);
+        data = await api(path, options);
+        toast(message());
       } catch (error) {
         toast(error.message, 'error');
       }
       paint();
     });
+  }
+  const useVersion = (id, n) => ask(`/saved-runs/${id}/version`, { method: 'POST', body: { n } }, () => `${scenarioName(id)}: ${playsWith(data.savedRuns?.[id]).toLowerCase()}`);
+
+  /** A preset sets every agent's model; who replays and who works live stays as it is. */
+  function choosePreset(id) {
+    if (id === data.preset) return;
+    if (id === 'custom') { toast('Custom: change any agent’s model or Runs on'); return; }
+    ask('/crew', { method: 'PUT', body: { preset: id } }, () => `${presetTiles.find((t) => t.id === id).name} applied`);
   }
 
   // The crews: the three teams of agents. The Pipeline (group 'running') is not one: it is the
@@ -123,7 +132,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   /** The crew on screen is seen (while Meet the crew is up): its tab, the meter, Next and Ready to build follow. */
   function markSeen() {
     const id = crews[state.crew]?.id;
-    if (state.at !== 1 || !id || seen.has(id)) return;
+    if (state.at !== AT.crew || !id || seen.has(id)) return;
     seen.add(id);
     sessionStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
     showSeen();
@@ -142,22 +151,20 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   /** Go to a crew in Meet the crew, from anywhere on the page. */
   function openCrew(g) {
     pickCrew(crews.indexOf(g));
-    go(1);
+    go(AT.crew);
   }
 
-  // ---- The three views ----
+  // ---- The four views ----
   const welcome = hero({
     crews,
     members,
-    onCrew: (id) => {
-      const i = crews.findIndex((g) => g.id === id);
-      if (i >= 0) pickCrew(i);
-      go(1);
-    },
+    onStart: () => go(AT.start),
+    onCrew: (id) => openCrew(crews.find((g) => g.id === id)),
   });
+  const start = startView({ crews, members, onSaved: useSaved, onNew: useNew, onVersion: useVersion, onCrew: (id) => openCrew(crews.find((g) => g.id === id)) });
   const crewView = h('section', { class: 'cv-view cv-crew', 'aria-labelledby': 'cv-crew-title' });
   const launchView = h('section', { class: 'cv-view cv-launch', 'aria-labelledby': 'cv-launch-title' });
-  const views = [welcome, crewView, launchView];
+  const views = [welcome, start, crewView, launchView];
   // The layer the shared pieces fly in while the page glides from one view to the next (above the bars).
   // It hangs on <body> only during a move: inside the page an ancestor would carry it along with the scroll.
   const flyLayer = h('div', { class: 'cv-fly', 'aria-hidden': 'true' });
@@ -184,18 +191,45 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     html.style.setProperty('--cv-bar', `${barH()}px`);
     html.style.setProperty('--cv-foot', `${footH()}px`);
   };
-  requestAnimationFrame(fitBars);
-  window.addEventListener('resize', fitBars);
+
+  // One view, one screen, whatever it holds (a warning, the effort rows) and however low the window:
+  // what is still taller than its screen is drawn smaller until it fits (its width stays: --fit in
+  // crew.css). How to start has a height of its own and always fits.
+  const LEAST = 0.68; // smaller can't be read; past it the view scrolls to its end first
+  function fitViews() {
+    for (const view of [welcome, crewView, launchView]) {
+      const inner = view.firstElementChild;
+      if (!inner) continue;
+      const room = window.innerHeight - barH() - footH();
+      let fit = 1;
+      inner.style.removeProperty('--fit');
+      for (let k = 0; paged && k < 5; k++) {
+        const tall = inner.getBoundingClientRect().height;
+        if (tall <= room + 0.5 || fit === LEAST) break;
+        fit = Math.max(LEAST, Math.floor((fit * room / tall) * 1000) / 1000);
+        inner.style.setProperty('--fit', String(fit));
+      }
+    }
+  }
+  const onResize = () => {
+    fitBars();
+    fitViews();
+    if (paged && !busy) window.scrollTo({ top: yOf(state.at), behavior: 'instant' }); // the same view, whole
+  };
+  const refit = new ResizeObserver(() => { if (!busy) fitViews(); });
+  requestAnimationFrame(() => { fitBars(); fitViews(); });
+  window.addEventListener('resize', onResize);
 
   // ---- Moving between the views ----
   // On a desktop the views page: a turn of the wheel, a swipe on the trackpad, Page Down or the
   // footer moves to the next view in one continuous GSAP move, not a slide change. The window
   // glides, and what the two views share travels between them while it does: the three
-  // departments of the welcome fly and reshape into the three crew tabs, the big mark docks into
+  // departments of the welcome fly and reshape into the crews of How to start and on into the three
+  // crew tabs, the big mark docks into
   // the bar's medallion, and going on to Ready to build the crews' bots fly down and line up as
   // the crew that is ready. Everything else moves with depth: what you leave runs ahead of the
   // scroll, what comes rises in behind it, layer after layer. Nothing goes blank, and backwards
-  // it all runs the other way. A view taller than the window scrolls as usual until its end. On a
+  // it all runs the other way. Each view is one whole screen: fitViews sees to it. On a
   // phone, a short window or with reduced motion, the page just scrolls. Only transform and
   // opacity move.
   let paged = false;
@@ -203,7 +237,8 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   paging.add('(min-width: 901px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)', () => {
     paged = true;
     html.classList.add('cv-paged');
-    return () => { paged = false; html.classList.remove('cv-paged'); };
+    fitViews();
+    return () => { paged = false; html.classList.remove('cv-paged'); fitViews(); };
   });
   let busy = false; // a jump is under way: input waits until the window has arrived
   let jump = null; // the last jump's timeline (its entrance may still be finishing)
@@ -214,8 +249,8 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   /** Only the view on screen keeps its animations running (crew.css; the welcome's dispatches too). */
   function setActive(i) {
     views.forEach((v, k) => v.classList.toggle('is-active', k === i));
-    welcome.cvPause?.(i !== 0);
-    if (i === 1) queueMicrotask(markSeen); // once the move has measured what it moves
+    welcome.cvPause?.(i !== AT.welcome);
+    if (i === AT.crew) queueMicrotask(markSeen); // once the move has measured what it moves
   }
 
   /** How far the window scrolls to show view i: its top under the bar, or, coming up into a view
@@ -236,6 +271,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     copy.removeAttribute('id');
     copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
     copy.classList.add('cv-ghost-el');
+    copy.style.zoom = el.currentCSSZoom ?? 1; // as it is drawn in its view
     const lift = h('div', { class: 'cv-ghost-lift' }, copy);
     const box = h('div', { class: 'cv-ghost' }, lift);
     box.style.width = `${base.width}px`;
@@ -296,28 +332,30 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     const hide = [];
     const land = [];
     const ids = crews.map((g) => g.id);
-    const dept = (id) => welcome.querySelector(`.cv-dept.is-${id}`);
-    const tab = (id) => crewView.querySelector(`.cv-tab.is-${id}`);
+    // What stands for each crew in every view: its department, its line under How to start, its tab.
+    const piece = [
+      (id) => welcome.querySelector(`.cv-dept.is-${id}`),
+      (id) => start.querySelector(`.st-crew.is-${id}`),
+      (id) => crewView.querySelector(`.cv-tab.is-${id}`),
+    ];
     const tabBot = (id) => crewView.querySelector(`.cv-tab.is-${id} .cv-tab-bot`);
     const readyBot = (id) => launchView.querySelector(`.cv-ready-bot.is-${id}`);
     const core = welcome.querySelector('.cv-core');
     const disc = document.querySelector('.ag-hub-disc');
-    const pair = `${from}>${to}`;
-    if (pair === '0>1' || pair === '1>0') {
-      const down = pair === '0>1';
+    if (from < AT.launch && to < AT.launch) {
       ids.forEach((id, k) => {
-        const [src, dst] = down ? [dept(id), tab(id)] : [tab(id), dept(id)];
+        const [src, dst] = [piece[from](id), piece[to](id)];
         if (!src || !dst) return;
         morph(tl, src, dst, rectOf(src), rectOf(dst, shift), k * 0.05);
         hide.push(src, dst);
       });
-      if (core && disc) {
+      if (core && disc && (from === AT.welcome || to === AT.welcome)) {
         // The mark docks into the medallion (which stays put: the bar doesn't scroll), or grows out of it.
-        if (down) { travel(tl, core, rectOf(core), rectOf(disc), 0, { fadeOut: true }); hide.push(core); land.push(() => gsap.fromTo(disc, { scale: 1.14 }, { scale: 1, duration: 0.6, ease: 'back.out(3)', clearProps: 'transform' })); }
+        if (from === AT.welcome) { travel(tl, core, rectOf(core), rectOf(disc), 0, { fadeOut: true }); hide.push(core); land.push(() => gsap.fromTo(disc, { scale: 1.14 }, { scale: 1, duration: 0.6, ease: 'back.out(3)', clearProps: 'transform' })); }
         else { travel(tl, core, rectOf(disc), rectOf(core, shift), 0); hide.push(core); }
       }
-    } else if (pair === '1>2' || pair === '2>1') {
-      const down = pair === '1>2';
+    } else if (from >= AT.crew && to >= AT.crew) {
+      const down = to > from;
       ids.forEach((id, k) => {
         const [src, dst] = down ? [tabBot(id), readyBot(id)] : [readyBot(id), tabBot(id)];
         if (!src || !dst) return;
@@ -333,7 +371,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   function layers(view) {
     const inner = view.firstElementChild;
     const parts = [...inner.children];
-    const still = parts.filter((p) => p.matches('.cv-hq, .cv-tabs, .cv-go'));
+    const still = parts.filter((p) => p.matches('.cv-hq, .st-crews, .cv-tabs, .cv-go'));
     const go = inner.querySelector('.cv-go');
     const moving = parts.filter((p) => !still.includes(p));
     if (go) moving.push(...[...go.children].filter((c) => !c.matches('.cv-ready')));
@@ -468,12 +506,18 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     if (by && paged) {
       if (e.key === ' ' && e.target.closest?.('button, a, [role="radio"], [role="tab"]')) return;
       if (e.key.startsWith('Arrow') && e.target.closest?.('[role="radiogroup"], [role="tablist"], [role="listbox"]')) return;
-      if (!busy && viewGoesOn(by)) return;
       e.preventDefault();
+      if (!busy && viewGoesOn(by)) {
+        // The rest of a view taller than the window comes first, and no further than its end.
+        const r = views[state.at].getBoundingClientRect();
+        const rest = by > 0 ? r.bottom - (window.innerHeight - footH()) : barH() - r.top;
+        window.scrollBy({ top: by * Math.min(rest, e.key.startsWith('Arrow') ? 80 : window.innerHeight * 0.7), behavior: 'smooth' });
+        return;
+      }
       go(state.at + by);
       return;
     }
-    if (state.at !== 1) return;
+    if (state.at !== AT.crew) return;
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
@@ -494,7 +538,8 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     reveal.disconnect();
     html.classList.remove('cv-on', 'cv-paged', 'cv-jumping');
     window.removeEventListener('wheel', onWheel);
-    window.removeEventListener('resize', fitBars);
+    window.removeEventListener('resize', onResize);
+    refit.disconnect();
     window.removeEventListener('hashchange', leave);
     document.removeEventListener('keydown', onKey);
   };
@@ -504,6 +549,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
   window.addEventListener('twingen:control', onControl);
 
   function paint() {
+    start.paint(data, health);
     paintCrew();
     paintLaunch();
     paintNav();
@@ -514,8 +560,9 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     // In Meet the crew, Next walks through the crews still to check before it goes on.
     const todo = nextUnseen();
     const next = {
-      0: { label: 'Meet the crew', onClick: () => go(1) },
-      1: todo ? { label: `Next: ${crewName(todo)}`, onClick: () => openCrew(todo) } : { label: 'Ready to build', onClick: () => go(2) },
+      [AT.welcome]: { label: 'How to start', onClick: () => go(AT.start) },
+      [AT.start]: { label: 'Meet the crew', onClick: () => go(AT.crew) },
+      [AT.crew]: todo ? { label: `Next: ${crewName(todo)}`, onClick: () => openCrew(todo) } : { label: 'Ready to build', onClick: () => go(AT.launch) },
     }[state.at] ?? null;
     setNav({
       prev: state.at > 0 ? { label: VIEWS[state.at - 1].label, onClick: () => go(state.at - 1) } : null,
@@ -524,34 +571,37 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
     });
   }
 
-  // ---- View 2: Meet the crew ----
+  // ---- View 3: Meet the crew ----
   function paintCrew() {
-    const on = currentTile();
+    const on = data.preset;
     const chosen = presetTiles.find((t) => t.id === on) ?? presetTiles.at(-1);
     crewView.replaceChildren(h('div', { class: 'cv-in' },
       h('header', { class: 'cv-head' },
         h('div', { class: 'cv-head-text' },
           h('div', { class: 'cv-kick-row' },
-            h('p', { class: 'cv-kicker' }, h('b', {}, '02'), 'Meet the crew'),
+            h('p', { class: 'cv-kicker' }, h('b', {}, '03'), 'Meet the crew'),
             setupMeter()),
           h('h2', { id: 'cv-crew-title' }, 'Set up your crew'),
           h('p', {}, `Choose the model behind every agent: open each of the ${crews.length} crews and set how its ${crewCount} members run. LangGraph hands the work from crew to crew.`)),
         h('div', { class: 'cv-tools' },
           h('div', { class: 'cv-tools-row' },
             h('div', { class: 'ag-segment cv-presets', role: 'radiogroup', 'aria-label': 'Preset' },
-              presetTiles.map((t) => h('button', { type: 'button', role: 'radio', class: t.id === 'mock' ? 'is-mock' : null, 'aria-checked': String(t.id === on), title: t.detail, onclick: () => choosePreset(t.id) },
+              presetTiles.map((t) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(t.id === on), title: t.detail, onclick: () => choosePreset(t.id) },
                 icon(PRESET_ICONS[t.id] ?? 'settings-2', 15), t.name))),
             h('button', {
               type: 'button', class: 'ag-switch', 'aria-pressed': String(Boolean(data.crew.advanced)),
               title: 'Show the effort level of every agent',
               onclick: () => save({ ...data.crew, advanced: !data.crew.advanced }, data.crew.advanced ? 'Effort hidden' : 'Effort shown'),
             }, h('span', { class: 'ag-switch-track' }, h('span', { class: 'ag-switch-thumb' })), 'Advanced')),
-          mockMode(data).mode === 'live' ? h('small', { class: 'cv-preset-line' }, chosen.detail) : replayChip())),
-      mockPanel(),
+          chosenChip(chosen))),
+      mixedAlert(),
       tabs(),
       stage(crews[state.crew])));
     enter = '';
     showSeen();
+    fitViews();
+    refit.disconnect();
+    for (const view of [welcome, crewView, launchView]) if (view.firstElementChild) refit.observe(view.firstElementChild);
   }
 
   /** The crews as tabs along one wire: the work runs left to right, LangGraph carries it. */
@@ -631,62 +681,35 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
       crewLine(group, list, ctx));
   }
 
-  /** On Mock, in the header: the saved run every agent replays, and the way to change it. */
-  function replayChip() {
+  /** What was chosen in How to start, with its picture, and the way back to change it. */
+  function chosenChip(preset) {
     const { mode, scenario } = mockMode(data);
-    const open = state.runsOpen;
-    return h('button', {
-      type: 'button', class: `cv-replay${mockProblems(data).length ? ' has-problem' : ''}`, 'aria-expanded': String(open), 'aria-controls': 'cv-runs',
-      onclick: () => { state.runsOpen = !open; paintCrew(); },
-    },
-    h('span', { class: 'cv-replay-tape', 'aria-hidden': 'true' }, h('i'), h('i')),
-    h('span', { class: 'cv-replay-label' }, h('small', {}, 'Every agent replays'), h('strong', {}, mode === 'mock' && scenario ? scenarioName(scenario) : 'Mixed saved runs')),
-    h('span', { class: 'cv-replay-toggle' }, open ? 'Hide' : `${mockScenarios(data).length} saved run${mockScenarios(data).length === 1 ? '' : 's'}`, icon('chevron-down', 14)));
+    const live = mode === 'live';
+    return h('button', { type: 'button', class: 'cv-chosen', title: live ? preset.detail : 'The models chosen here make the changes you ask for afterwards', onclick: () => go(AT.start) },
+      h('img', { src: linePicture(live ? 'new-line-built' : scenario), alt: '' }),
+      h('span', { class: 'cv-chosen-text' },
+        h('strong', {}, live ? 'New line' : scenarioName(scenario)),
+        h('span', {}, live ? 'Every agent works live' : `Saved run${mode === 'mixed' ? ', partly live' : `, ${playsWith(data.savedRuns?.[scenario]).toLowerCase()}`}`)),
+      h('em', {}, 'Change'));
   }
 
-  /**
-   * On Mock, under the header: the saved runs to pick from (one click puts every agent on it), and a
-   * red alert when the saved runs no longer go together, as when one role is changed by hand.
-   */
-  function mockPanel() {
-    const { mode, scenario } = mockMode(data);
-    if (mode === 'live') return null;
-    const scenarios = mockScenarios(data);
+  /** Red, when the saved runs no longer go together, as when one role is changed by hand. */
+  function mixedAlert() {
     const problems = mockProblems(data);
-    if (!state.runsOpen && !problems.length) return null;
-    // One saved run: its name, what it is (a station or a line) and the stages it saved.
-    const stages = [['clarifier', 'Brief'], ['specWriter', 'Spec'], ['builder', 'Build'], ['simModeller', 'Sim']];
-    const runCard = (x) => {
-      const short = scenarioName(x.id);
-      const detail = x.name.slice(x.name.indexOf(short) + short.length).trim().replace(/^[,:]\s*/, '').replace(/^\((.*)\)$/, '$1');
-      return h('button', {
-        type: 'button', role: 'radio', class: 'ag-run', 'aria-checked': String(mode === 'mock' && x.id === scenario && !problems.length),
-        title: `${x.name}${x.other.length ? `. ${x.other.map((o) => `${o.name} replays “${o.set}”`).join('; ')}` : ''}`,
-        onclick: () => useMock(x.id),
-      },
-      h('span', { class: 'ag-run-top' }, icon(x.kind === 'line' ? 'workflow' : 'factory', 13), h('strong', {}, short)),
-      detail && h('small', { class: 'ag-run-detail' }, detail),
-      h('span', { class: 'ag-run-stages', 'aria-label': `Saved: ${stages.filter(([id]) => x.own.includes(id)).map(([, label]) => label).join(', ')}` },
-        stages.map(([id, label]) => h('i', { class: x.own.includes(id) ? 'is-on' : '' }, label))));
-    };
-    return h('div', { class: 'cv-runs', id: 'cv-runs' },
-      state.runsOpen && h('div', { class: 'ag-mockbar' },
-        h('div', { class: 'ag-mockbar-groups', role: 'radiogroup', 'aria-label': 'Saved Runs' },
-          savedRunSections(scenarios).map((section) => h('section', { class: `ag-mockbar-group is-${section.id}` },
-            h('header', { class: 'ag-mockbar-group-head' }, h('strong', {}, section.title), h('b', {}, section.runs.length), h('small', {}, section.note)),
-            h('div', { class: 'ag-runs' }, section.runs.map(runCard)))))),
-      problems.length > 0 && h('div', { class: 'ag-mock-alert', role: 'alert' },
-        icon('triangle-alert', 15),
-        h('div', {}, h('strong', {}, 'These saved runs don’t go together.'), problems.map((p) => h('p', {}, p.text))),
-        h('button', { type: 'button', class: 'ag-btn is-small', onclick: () => useMock(scenario ?? scenarios[0]?.id) }, icon('rotate-ccw', 14), `All on “${scenarioName(scenario ?? scenarios[0]?.id)}”`)));
+    if (!problems.length) return null;
+    const id = mockMode(data).scenario ?? mockScenarios(data)[0]?.id;
+    return h('div', { class: 'ag-mock-alert', role: 'alert' },
+      icon('triangle-alert', 15),
+      h('div', {}, h('strong', {}, 'These saved runs don’t go together.'), problems.map((p) => h('p', {}, p.text))),
+      h('button', { type: 'button', class: 'ag-btn is-small', onclick: () => useSaved(id) }, icon('rotate-ccw', 14), `All on “${scenarioName(id)}”`));
   }
 
-  // ---- View 3: Ready to build ----
+  // ---- View 4: Ready to build ----
   function paintLaunch() {
     launchView.replaceChildren(h('div', { class: 'cv-in' },
       h('header', { class: 'cv-head is-center' },
         h('div', { class: 'cv-head-text' },
-          h('p', { class: 'cv-kicker' }, h('b', {}, '03'), 'Ready to build'),
+          h('p', { class: 'cv-kicker' }, h('b', {}, '04'), 'Ready to build'),
           h('h2', { id: 'cv-launch-title' }, 'How should the crew work?'),
           h('p', {}, 'Approve each step yourself, or let the crew run from your description to a reviewed station.'))),
       approvals(),
@@ -728,7 +751,7 @@ export async function renderCrew(root, { refreshSpend, setNav = () => {} }) {
           ['Answer the Clarifier’s questions', 'Read the documents and approve the spec', 'Start the build and the visual review'], 'Nothing is built before you approve.'),
         option('auto', 'zap', 'Autopilot', 'Describe the station; the crew does the rest.',
           ['Takes the Clarifier’s suggested answers', 'Approves the spec once its checks pass', 'Builds and reviews the station by itself'],
-          live ? `Runs on your plan without asking: about ${money(perStation)} a station at API prices.` : 'On Saved Runs it is free: a whole saved run, start to finish.')));
+          live ? `Runs on your plan without asking: about ${money(perStation)} a station at API prices.` : 'Free on a saved run: the whole of it, start to finish.')));
   }
 
   /** What was spent, and whether the sandbox can run a live role right now. */

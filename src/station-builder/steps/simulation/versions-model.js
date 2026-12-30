@@ -1,4 +1,4 @@
-// What the "Edit line" tab shows, worked out from the build's `versions` (agent/server/versions.mjs
+// What the "Line Edits" tab shows, worked out from the build's `versions` (agent/server/versions.mjs
 // versionsView). Plain functions, no page: the view is edit-line.js.
 import { cash, num, pct, signed } from './sim-model.js';
 

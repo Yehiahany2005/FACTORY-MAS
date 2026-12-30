@@ -60,9 +60,11 @@ export class ProductScene {
 
   // ---- Versions and stages ----------------------------------------------------------------------
 
-  async open(address) {
-    if (!this.versions.has(address)) this.versions.set(address, versionOf(await import(/* @vite-ignore */ `${address}/product/index.js`)));
-    return this.versions.get(address);
+  /** `stamp`: added to the address when the files there may be newer than the ones the browser knows. */
+  async open(address, stamp = '') {
+    const key = `${address}${stamp}`;
+    if (!this.versions.has(key)) this.versions.set(key, versionOf(await import(/* @vite-ignore */ `${address}/product/index.js${stamp}`)));
+    return this.versions.get(key);
   }
 
   /** The stage the page opens on: the last one of the product's own size, with parts to spread if it has any. */

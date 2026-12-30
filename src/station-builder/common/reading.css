@@ -1,0 +1,38 @@
+/* The Brief step while the Clarifier reads (reading.js): one scene, everything on its middle line. The bot over
+ * a drawing floor, and your words lighting up as they are read. */
+.rd { position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center; min-height: clamp(540px, calc(100dvh - 282px), 760px); padding: 30px 36px 34px; border: 1px solid var(--border-strong); border-radius: 22px; background: radial-gradient(58% 62% at 50% 30%, #12302f, transparent), #0d1012; box-shadow: var(--shadow-panel); overflow: hidden; text-align: center; }
+/* The floor runs away under it. */
+.rd-floor { position: absolute; left: -30%; right: -30%; bottom: 0; z-index: -1; height: 46%; background: linear-gradient(rgba(127, 245, 236, 0.22) 1px, transparent 1px) 0 0 / 100% 44px, linear-gradient(90deg, rgba(127, 245, 236, 0.22) 1px, transparent 1px) 50% 0 / 64px 100%; transform: perspective(420px) rotateX(58deg); transform-origin: 50% 100%; -webkit-mask-image: linear-gradient(transparent 8%, #000 90%); mask-image: linear-gradient(transparent 8%, #000 90%); opacity: 0.8; animation: rd-floor 3.2s linear infinite; }
+@keyframes rd-floor { to { background-position: 0 44px, 50% 0; } }
+
+.rd-bot { position: relative; display: grid; place-items: center; width: 148px; height: 148px; }
+.rd-bot .bot { --s: 78px; animation: rd-look 5.2s ease-in-out infinite; }
+.rd-bot .bot-eyes { animation: rd-read 1.3s ease-in-out infinite alternate; }
+@keyframes rd-look { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: translateY(-4px) rotate(2.5deg); } }
+@keyframes rd-read { from { translate: -10% 0; } to { translate: 10% 0; } }
+.rd-bot > i { position: absolute; inset: 0; border: 1.5px solid transparent; border-top-color: var(--accent); border-right-color: rgba(0, 193, 182, 0.25); border-radius: 50%; animation: rd-turn 2.8s linear infinite; }
+.rd-bot > i + i { inset: 11px; border-color: transparent; border-bottom-color: rgba(127, 245, 236, 0.6); animation-duration: 4.4s; animation-direction: reverse; }
+@keyframes rd-turn { to { transform: rotate(360deg); } }
+
+.rd h1 { margin: 16px 0 0; font-size: clamp(30px, 3.4vw, 44px); font-weight: 620; line-height: 1.08; letter-spacing: -0.035em; }
+.rd-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; margin: 12px 0 0; color: var(--accent-text); font-size: 14px; }
+.rd-status small { color: var(--muted); font-size: 13.5px; }
+.rd-lede { max-width: 62ch; margin: 12px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+
+/* Your words. */
+.rd-words { position: relative; width: min(880px, 100%); margin-top: 34px; }
+.rd-words p { position: relative; margin: 0; color: #5d6b6c; font-size: clamp(19px, 1.9vw, 25px); line-height: 1.6; letter-spacing: -0.014em; white-space: pre-line; overflow-wrap: anywhere; text-wrap: balance; }
+.rd-words.is-long { height: 9.6em; overflow: hidden; font-size: 19px; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.rd-words.is-long p { font-size: 19px; transition: translate 0.7s var(--ease); }
+.rd-words span { transition: color 0.5s; }
+.rd-words mark { background: none; color: inherit; }
+.rd-words .is-read { color: #f0f4f4; }
+.rd-words mark .is-read { color: var(--accent-hover); }
+.rd-next { margin: 34px 0 0; color: var(--muted); font-size: 13.5px; }
+
+/* Without motion: all of it lit, and a long one scrolls by hand. */
+.rd.is-still .rd-words p { color: #f0f4f4; }
+.rd.is-still .rd-words mark { color: var(--accent-hover); }
+.rd.is-still .rd-words.is-long { overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
+@media (max-width: 640px) { .rd { padding: 26px 18px 28px; min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .rd-floor, .rd-bot .bot, .rd-bot .bot-eyes, .rd-bot > i { animation: none; } }

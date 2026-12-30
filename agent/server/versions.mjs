@@ -11,13 +11,15 @@
  *                (scripts/layout-diff.mjs), checks its model with the Sim validator and runs it
  *                beside its parent, in both modes, each mode on its own
  *   4. keep      the draft becomes a line of its own (src/station/generated/<line>-v<n>/), or discard
- *   5. default   with a reason; going back is the same step
+ *      The one kept last is the one in use
+ *   5. default   another version in use, with a reason; going back is the same step
  *
  * build.versions: { default, next, list [{ n, name, kind ('edit' or 'looks'), parent, line, sim,
  *   runsIn, stamp, at, reason, changes [text], label, test, revision, twinLine }], history [{ at, from, to,
  *   reason, dropped }], draft }. draft: { n, parent, line, at, status ('editing', 'writing',
  *   'building', 'testing'), spec (a LineSpecWriter record with its thread), steps [{ text, label,
- *   why, source, before, after, at }], waiting (the step its proposal becomes), built { station id:
+ *   why, source, before, after, at }], full (a change of the product and several stations together, made by
+ *   the Editor Agent instead of the builder: full-change.mjs), waiting (the step its proposal becomes), built { station id:
  *   { spec, by, run, at } }, test { status, phase, revision, checks, diff, compare, lostLooks },
  *   error }. build.versionBuild: the builder's run for a draft (lines, events, run), like build.build.
  *
@@ -31,6 +33,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import path from 'node:path';
 import { inspectionEntry, inspectionSpec, isInspection, writeInspection } from '../line-builder/inspection-station.mjs';
 import { stationFolder } from '../line-builder/line-files.mjs';
+import { plainLine } from '../editor/versions.mjs';
 import { modelFor, moveVersion, versionSlug, writeVersion } from '../line-builder/version-files.mjs';
 import { affects, applyChanges, changeOptions, changesFromSet, docProblems, needsBuild } from '../sim/changes.mjs';
 import { buildParams, GENERATED, loadLine } from '../sim/params.mjs';
@@ -40,12 +43,15 @@ import { readChange } from '../sim/read-change.mjs';
 import { sourceOf } from '../sim/source.mjs';
 import { validateModel } from '../sim/validator.mjs';
 import { activeVersion, versionOf } from './active-version.mjs';
+import { FullChange, TEAM, fullDocuments, lookAgain, openStations, readLimit } from './full-change.mjs';
 import { readSummary } from './records.mjs';
 import { REPO } from './sandbox.mjs';
+import { addLook } from './saved-edits.mjs';
 import { applySettings } from './simulation.mjs';
 
 const DRAFTS = process.env.TWINGEN_DRAFTS ?? path.join(REPO, 'src/station/drafts');
 const MODES = ['deterministic', 'seeds'];
+const EDITED_LINE = /-edited(-\d+)?$/;
 const RUNS = 30;
 /** The numbers a version is compared with its parent by. */
 export const COMPARED = [
@@ -72,6 +78,13 @@ function withStatus(docs, status) {
 /** The stations whose code doesn't do what their document says yet. */
 function toBuild(draft, parentDocs) {
   const docs = docsOf(draft);
+  if (draft.full) {
+    const made = draft.full.made && draft.spec.history.find(({ revision }) => revision === draft.full.made.revision);
+    if (made) return affects({ lineSpec: made.line, stationSpecs: made.stations }, docs).build;
+    // Its product alone may be all there is to change.
+    const open = openStations(draft.full.plan, parentDocs, docs);
+    return open.length ? open : ['product'];
+  }
   return affects(parentDocs, docs).build.filter((id) => {
     const made = draft.built[id];
     return !made || needsBuild(made.spec, docs.stationSpecs[id]);
@@ -81,16 +94,24 @@ function toBuild(draft, parentDocs) {
 // ---- What the page gets ------------------------------------------------------------------------------
 
 const viewCache = new Map();
+/** What going from one set of documents to the other takes, for this draft: a full change may change the product too. */
+function needsOf(draft, before, after) {
+  const needs = affects(before, after);
+  if (!draft.full) return needs;
+  const items = needs.items.map(({ why, ...item }) => (item.label === 'no' ? { ...item, label: 'build' } : { ...item, ...(why ? { why } : {}) }));
+  return { ...needs, items, label: 'build' };
+}
+
 /** What a draft's documents mean, worked out once per revision. */
 function about(build, draft) {
   const key = `${build.id}:${draft.n}`;
-  const at = `${draft.spec.current.meta.revision}:${Object.values(draft.built).map((item) => item.at).join()}`;
+  const at = `${draft.spec.current.meta.revision}:${Object.values(draft.built).map((item) => item.at).join()}:${draft.full?.made?.at ?? ''}`;
   const cached = viewCache.get(key);
   if (cached?.at === at) return cached.value;
   const docs = docsOf(draft);
   const parentDocs = documentsAt(draft.parentLine);
   const known = new Set(docProblems(parentDocs));
-  const needs = affects(parentDocs, docs);
+  const needs = needsOf(draft, parentDocs, docs);
   const waiting = toBuild(draft, parentDocs);
   const value = {
     affects: { label: needs.label, items: needs.items }, options: optionsOf(docs), waiting,
@@ -143,7 +164,7 @@ export function versionsView(build, lineDocuments = null) {
   if (draft) {
     const { spec, built, ...rest } = draft;
     shown = {
-      ...rest, revision: spec.current.meta.revision, runsOn: spec.runsOn, thread: spec.thread, stations: spec.current.stations.map(({ id, code, name }) => ({ id, code, name })),
+      ...rest, ...(rest.full ? { full: { ...rest.full, documentsUsd: spec.costUsd ?? 0 } } : {}), revision: spec.current.meta.revision, runsOn: spec.runsOn, thread: spec.thread, stations: spec.current.stations.map(({ id, code, name }) => ({ id, code, name })),
       proposal: spec.proposal && { request: spec.proposal.request, message: spec.proposal.message, lines: spec.proposal.lines, problems: spec.proposal.problems, warnings: spec.proposal.warnings, affects: proposalAffects(draft) },
       built: Object.fromEntries(Object.entries(built).map(([id, { by, run, at }]) => [id, { by, run, at }])),
       ...about(build, draft),
@@ -164,13 +185,15 @@ export function versionsView(build, lineDocuments = null) {
 
 function proposalAffects(draft) {
   const { proposal } = draft.spec;
-  const { label, items } = affects(docsOf(draft), { lineSpec: proposal.line, stationSpecs: proposal.stations });
+  const { label, items } = needsOf(draft, docsOf(draft), { lineSpec: proposal.line, stationSpecs: proposal.stations });
   return { label, items };
 }
 
 export function settleVersions(build, why) {
   const draft = build.versions?.draft;
   if (draft && draft.status !== 'editing') Object.assign(draft, { status: 'editing', error: why });
+  if (draft?.full) Object.assign(draft.full, { phase: null, doing: null });
+  if (draft?.full && draft.spec.proposal) lookAgain(draft.spec.proposal, docsOf(draft), draft.full.plan);
   if (draft?.test?.status === 'running') Object.assign(draft.test, { status: 'failed', phase: null, why });
   if (build.versionBuild?.status === 'running') Object.assign(build.versionBuild, { status: 'failed', finishedAt: now() });
 }
@@ -220,7 +243,8 @@ export function remapSettings({ settings = null, saved = [] }, from, to) {
 // ---- The steps -----------------------------------------------------------------------------------------
 
 export class Versions {
-  constructor(pipeline, build, { drafts = DRAFTS } = {}) {
+  constructor(pipeline, build, { drafts = DRAFTS, team = TEAM } = {}) {
+    this.team = team;
     this.pipeline = pipeline;
     this.build = build;
     this.drafts = drafts;
@@ -250,7 +274,7 @@ export class Versions {
     let { next } = versions;
     const taken = (n) => [GENERATED, this.drafts].some((folder) => existsSync(path.join(folder, versionSlug(this.build.build.line, n))));
     while (taken(next)) next += 1;
-    const config = this.pipeline.config('specWriter');
+    const config = this.pipeline.changeConfig(this.build, 'specWriter');
     versions.next = next + 1;
     // Its folder is taken now, empty: no other build of the line gets this number meanwhile.
     mkdirSync(path.join(this.drafts, versionSlug(this.build.build.line, next)), { recursive: true });
@@ -275,9 +299,18 @@ export class Versions {
     return path.join(this.pipeline.store.folder(this.build.id), 'versions', `v${draft.n}`);
   }
 
-  /** The document writer, going on from the draft. On Mock it can only add the team's inspection station. */
-  writer(draft) {
-    return this.pipeline.lineWriter(this.build, draft.spec, draft.spec.runsOn === 'mock' ? mockCalls(docsOf(draft).stationSpecs) : null);
+  /**
+   * The document writer, going on from the draft. Behind a saved run the team's inspection station is
+   * added without a model, for free; on Mock (the tests) it is the only thing the writer can do.
+   */
+  writer(draft, request = null) {
+    const free = draft.spec.runsOn === 'mock' || (this.replayed && request && isInspection(request) && /\badd\b/i.test(request));
+    return this.pipeline.lineWriter(this.build, draft.spec, free ? mockCalls(docsOf(draft).stationSpecs) : null);
+  }
+
+  /** The line comes from a saved run. */
+  get replayed() {
+    return this.build.build.runsOn === 'mock';
   }
 
   save(draft, writer) {
@@ -298,6 +331,16 @@ export class Versions {
     const codes = lines.flatMap((line) => { try { return documentsAt(line).lineSpec.stations.map((station) => station.code); } catch { return []; } });
     draft.spec.history.forEach((entry) => codes.push(...entry.line.stations.map((station) => station.code)));
     return `ST${Math.max(0, ...codes.map((code) => Number(code.match(/\d+/)?.[0] ?? 0))) + 1}`;
+  }
+
+  /** The documents of the version being made. */
+  documents() {
+    return docsOf(this.draft);
+  }
+
+  /** Its stations that must be built before it can be tested. */
+  waiting() {
+    return toBuild(this.draft, documentsAt(this.draft.parentLine));
   }
 
   // ---- 1. Edit -------------------------------------------------------------------------------------------
@@ -372,16 +415,16 @@ export class Versions {
     const waiting = { text, label, source: change.source ?? 'you' };
     return this.propose(draft, text, waiting, (writer) => (change.field === 'add'
       ? writer.addStation({ after: change.to.after ?? null, request: change.to.request, code: this.nextCode(draft) })
-      : writer.proposeDocs({ line: docs.lineSpec, stations: docs.stationSpecs, request: text, asked: parts })));
+      : writer.proposeDocs({ line: docs.lineSpec, stations: docs.stationSpecs, request: text, asked: parts })), change.field === 'add' ? `add ${change.to.request}` : null);
   }
 
-  propose(draft, request, waiting, ask) {
+  propose(draft, request, waiting, ask, asked = null) {
     const { build, pipeline } = this;
     return pipeline.job(build, 'specWriter', 'The document writer is working on your change', async () => {
       draft.status = 'writing';
       pipeline.publish(build);
       try {
-        const writer = this.writer(draft);
+        const writer = this.writer(draft, asked);
         const result = await ask(writer);
         this.save(draft, writer);
         pipeline.ledgerCalls(build, writer, 0, draft.spec);
@@ -401,11 +444,51 @@ export class Versions {
     this.ready();
     const base = this.draft ? docsOf(this.draft) : documentsAt(activeVersion(this.build).line);
     const read = readChange(words, base);
-    if (read.kind === 'looks') throw new Error('That is about how it looks: open the line in the Part editor and click the machine. What you save there becomes a version too.');
+    if (read.kind === 'looks') throw new Error('That is about how it looks: ask for it in Line Edits.');
     if (read.kind === 'change') return this.edit({ changes: [read.change] });
     if (read.kind === 'add') return this.edit({ changes: [{ target: 'line', field: 'add', to: { after: read.after, request: words }, source: 'you' }] });
+    return this.words(words);
+  }
+
+  /** The same, always by the document writer. */
+  words(words) {
     const draft = this.editable(true);
     return this.propose(draft, words, { text: words, label: null, source: 'you' }, (writer) => writer.propose(words));
+  }
+
+  /**
+   * A change of the product and of stations together, by a plan the user said yes to (full-change.mjs):
+   * the documents first. It starts from a line that is kept, never on top of a version being made.
+   */
+  fullChange(plan, { request, limitUsd }) {
+    const limit = readLimit(limitUsd);
+    if (this.ready().draft) throw new Error(`Keep version ${this.draft.n} or throw it away first: a change of this size starts from a line that is finished.`);
+    const draft = this.open();
+    draft.full = { plan, request, limitUsd: limit, costUsd: 0, phase: null, doing: null, open: [], made: null, message: null, review: null, why: null, product: false };
+    if (!plan.onlyCode) return this.writeFull(draft);
+    // Only how something moves is different: the documents stay, and the plan was approved already.
+    this.step(draft, { text: plan.title, label: 'build', before: draft.spec.current.meta.revision });
+    this.pipeline.publish(this.build);
+    return undefined;
+  }
+
+  writeFull(draft, correction = null) {
+    const { plan, request } = draft.full;
+    return this.propose(draft, plan.title, { text: plan.title, label: null, source: 'you' }, (writer) => fullDocuments(writer, { request, plan, correction, code: plan.stations?.length ? this.nextCode(draft) : undefined }));
+  }
+
+  /** The documents shown are not what was meant: the document writer does them again, with the user's words. */
+  correct(text) {
+    const words = String(text ?? '').trim();
+    const { draft } = this;
+    if (!draft?.full || !draft.spec.proposal) throw new Error('There are no documents to correct.');
+    if (!words) throw new Error('Say what should be different.');
+    if (words.length > 2000) throw new Error('Keep it under 2,000 characters.');
+    if (draft.spec.costUsd >= draft.full.limitUsd) throw new Error(`The limit of $${draft.full.limitUsd} is reached. Approve the documents or reject them.`);
+    draft.spec.proposal = null;
+    const last = draft.spec.thread.findLast((entry) => entry.outcome === 'pending');
+    if (last) last.outcome = 'rejected';
+    return this.writeFull(draft, words);
   }
 
   decide(accept) {
@@ -447,19 +530,22 @@ export class Versions {
   /** Builds the stations the change needs, one after another. Live runs use the builder's sandbox. */
   buildStations() {
     const draft = this.editable();
+    if (draft.full) return this.makeFull(draft);
     const { pipeline, build } = this;
     const parentDocs = documentsAt(draft.parentLine);
     const waiting = toBuild(draft, parentDocs);
     if (!waiting.length) throw new Error('No station of this version needs building.');
     const { problems } = about(build, draft);
     if (problems.length) throw new Error(`The documents still have a problem: ${problems[0]}`);
-    const config = pipeline.config('builder');
+    const config = pipeline.changeConfig(build, 'builder');
     const { stations } = draft.spec.current;
     const template = (id) => isInspection(draft.spec.requests?.[id]) && !parentDocs.stationSpecs[id];
+    // The team's own station costs nothing to build behind a saved run either.
+    const free = (id) => config.runsOn === 'mock' || (this.replayed && template(id));
     if (config.runsOn === 'mock') {
       const cannot = waiting.filter((id) => !template(id)).map((id) => stations.find((station) => station.id === id).code);
       if (cannot.length) throw new Error(`A saved run can only add the team's camera inspection station. Put the Builder on a model in the crew settings to build ${cannot.join(' and ')}.`);
-    } else {
+    } else if (waiting.some((id) => !free(id))) {
       const busy = pipeline.liveSandboxBusy();
       if (busy) throw new Error(busy);
     }
@@ -470,13 +556,81 @@ export class Versions {
       for (const id of waiting) {
         const { code } = stations.find((station) => station.id === id);
         pipeline.progress(build, `Building ${code} for version ${draft.n}.`);
-        const made = config.runsOn === 'mock' ? this.fromTemplate(draft, docs, id, code) : await this.fromBuilder(draft, docs, id, code, config);
+        const made = free(id) ? this.fromTemplate(draft, docs, id, code) : await this.fromBuilder(draft, docs, id, code, config);
         if (!made) break;
         draft.built[id] = { spec: structuredClone(docs.stationSpecs[id]), code, at: now(), ...made };
         pipeline.publish(build);
       }
       Object.assign(draft, { status: 'editing', test: null });
     });
+  }
+
+  /** The code of a full change, by the Editor Agent. All of it or nothing. */
+  makeFull(draft) {
+    const { pipeline, build } = this;
+    const { problems, waiting } = about(build, draft);
+    if (!waiting.length) throw new Error('Nothing of this version needs making.');
+    if (problems.length) throw new Error(`The documents still have a problem: ${problems[0]}`);
+    return pipeline.job(build, 'partEditor', 'The Editor Agent is making the change', async () => {
+      Object.assign(draft, { status: 'building', error: null, test: null });
+      draft.full.made = null;
+      try {
+        const docs = withStatus(docsOf(draft), 'approved');
+        const before = documentsAt(draft.parentLine);
+        const stations = this.openFolders(draft, before, docs);
+        const product = draft.full.plan.way === 'line';
+        const builder = this.freshBuilder(draft, before, docs, { stations, product });
+        // The line it comes from with the new documents in it: the agent's bench starts there.
+        builder.write({});
+        await new FullChange({ pipeline, build, draft, docs, before, folders: { from: folderOf(draft.parentLine), base: this.folder(draft), work: path.join(this.work(draft), 'full') }, team: this.team, builder }).run();
+      } finally {
+        draft.status = 'editing';
+      }
+    });
+  }
+
+  /** The new stations of a full change, and how each gets built (full-change.mjs says when). */
+  freshBuilder(draft, before, docs, { stations, product }) {
+    const { pipeline, build } = this;
+    const codes = new Map(docs.lineSpec.stations.map(({ id, code }) => [id, code]));
+    const added = [...codes.keys()].filter((id) => !before.stationSpecs[id]);
+    // A station that was built for documents that changed since is built again.
+    Object.keys(draft.built).filter((id) => !added.includes(id) || needsBuild(draft.built[id].spec, docs.stationSpecs[id])).forEach((id) => delete draft.built[id]);
+    const fresh = added.filter((id) => !draft.built[id]);
+    const config = pipeline.changeConfig(build, 'builder');
+    // The team's own station looks at the product and leaves it as it is.
+    const free = (id) => { const entry = docs.lineSpec.stations.find((station) => station.id === id); return entry.takes === entry.gives && isInspection(draft.spec.requests?.[id]); };
+    if (fresh.some((id) => !free(id))) {
+      if (config.runsOn === 'mock') throw new Error('The Builder is on saved answers. Put it on a model in the crew settings to build a new station.');
+      const busy = pipeline.liveSandboxBusy();
+      if (busy) throw new Error(busy);
+    }
+    return {
+      fresh, free,
+      write: (files) => writeVersion({ from: folderOf(draft.parentLine), to: this.folder(draft), docs, n: draft.n, keep: Object.values(draft.built).map(({ code }) => stationFolder(code)), own: { files, stations: stations.filter((folder) => !added.some((id) => stationFolder(codes.get(id)) === folder && !draft.built[id])), product } }),
+      make: async (id, budgetUsd) => {
+        const code = codes.get(id);
+        // What was changed in an earlier build of it has nothing to do with this one.
+        rmSync(path.join(this.work(draft), 'full', stationFolder(code)), { recursive: true, force: true });
+        let made;
+        try {
+          made = free(id) ? this.fromTemplate(draft, docs, id, code) : await this.fromBuilder(draft, docs, id, code, { ...config, budgetUsd });
+        } catch (error) {
+          if (build.versionBuild?.events?.some(({ text }) => /error_max_budget/.test(text ?? ''))) return { ok: false, limit: true };
+          throw error;
+        } finally {
+          if (!free(id)) draft.full.costUsd += build.versionBuild?.costUsd ?? 0;
+        }
+        if (made) draft.built[id] = { spec: structuredClone(docs.stationSpecs[id]), code, at: now(), ...made };
+        pipeline.publish(build);
+        return { ok: Boolean(made) };
+      },
+    };
+  }
+
+  openFolders(draft, before, docs) {
+    const codes = new Map(docs.lineSpec.stations.map(({ id, code }) => [id, code]));
+    return openStations(draft.full.plan, before, docs).map((id) => stationFolder(codes.get(id)));
   }
 
   fromTemplate(draft, docs, id, code) {
@@ -497,7 +651,7 @@ export class Versions {
     build.versionBuild = run;
     pipeline.publish(build);
     let tail = null;
-    const env = { ...process.env, PILOT_EFFORT: config.effort ?? '', TWINGEN_LINES_DIR: this.drafts };
+    const env = { ...process.env, PILOT_EFFORT: config.effort ?? '', PILOT_BUDGET: config.budgetUsd ? String(config.budgetUsd) : '', TWINGEN_LINES_DIR: this.drafts };
     await pipeline.spawnScript(build, 'versionBuild', ['agent/pilot/run-pilot.sh', config.model, '--line', draft.line, '--station', file], env, (line) => {
       const match = line.match(/Record: (.+)$/); // the path may hold spaces
       if (!match || run.run) return;
@@ -526,7 +680,12 @@ export class Versions {
   /** Writes the draft's line, from its parent and what was built for it. */
   write3d(draft, docs) {
     const keep = Object.values(draft.built).map(({ code }) => stationFolder(code));
-    return writeVersion({ from: folderOf(draft.parentLine), to: this.folder(draft), docs, n: draft.n, keep });
+    const { made } = draft.full ?? {};
+    // The stations a full change opened are built to the documents as they were then: a number changed since is the program's to apply.
+    const files = Object.fromEntries((made?.files ?? []).map((name) => [name, readFileSync(path.join(this.work(draft), 'full', name), 'utf8')]));
+    const then = made && draft.spec.history.find(({ revision }) => revision === made.revision);
+    const own = made ? { files, stations: draft.full.open.filter((folder) => folder !== 'product'), specs: then.stations, product: draft.full.plan.way === 'line' } : null;
+    return writeVersion({ from: folderOf(draft.parentLine), to: this.folder(draft), docs, n: draft.n, keep, own });
   }
 
   parentParams(parent) {
@@ -539,7 +698,7 @@ export class Versions {
     const { problems, waiting } = about(this.build, draft);
     if (problems.length) throw new Error(`The documents still have a problem: ${problems[0]}`);
     if (waiting.length) {
-      const codes = waiting.map((id) => draft.spec.current.stations.find((station) => station.id === id).code);
+      const codes = waiting.map((id) => draft.spec.current.stations.find((station) => station.id === id)?.code ?? 'the product');
       throw new Error(`Build ${codes.join(' and ')} first.`);
     }
     return this.pipeline.job(this.build, 'simulation', `Testing version ${draft.n}`, () => this.runTest(draft));
@@ -622,9 +781,10 @@ export class Versions {
 
   /** The stations built for this version that had a look of their own, saved in the Part editor. */
   lostLooks(draft) {
-    const plain = versionOf(this.build, draft.parent).line;
-    const looks = draft.parentLine === plain ? null : plain;
-    if (!looks) return [];
+    let from = versionOf(this.build, draft.parent);
+    while (from.own.kind === 'looks') from = versionOf(this.build, from.own.parent) ?? versionOf(this.build, 1);
+    const plain = from.line;
+    if (draft.parentLine === plain) return [];
     const texts = (line, folder) => { const at = path.join(folderOf(line), folder); return existsSync(at) ? readdirSync(at).filter((name) => name.endsWith('.js') && name !== 'manifest.js').sort().map((name) => readText(path.join(at, name))).join('') : null; };
     return Object.values(draft.built).filter(({ code }) => { const [one, two] = [texts(plain, stationFolder(code)), texts(draft.parentLine, stationFolder(code))]; return one !== null && two !== null && one !== two; }).map(({ code }) => code);
   }
@@ -645,12 +805,15 @@ export class Versions {
     moveVersion(from, target);
     const { diff, compare, checks, runsIn, model, lostLooks, ms } = draft.test;
     Object.values(compare).forEach(({ source }) => { source.file = rel(path.join(sim, 'params.json')); });
+    const needs = needsOf(draft, documentsAt(draft.parentLine), docs);
     versions.list.push({
       n: draft.n, name: `Version ${draft.n}`, kind: 'edit', parent: draft.parent, line: draft.line, sim: rel(sim), runsIn, stamp: draft.test.at, at: now(), reason: String(reason ?? '').trim().slice(0, 300) || null,
-      changes: draft.steps.map(({ text }) => text), label: affects(documentsAt(draft.parentLine), docs).label, revision: docs.lineSpec.meta.revision, costUsd: draft.spec.costUsd ?? 0,
+      changes: draft.steps.map(({ text }) => text), documents: needs.items.map(({ code, text }) => (code ? `${code}: ${text}` : text)), label: needs.label, revision: docs.lineSpec.meta.revision, costUsd: (draft.spec.costUsd ?? 0) + (draft.full?.costUsd ?? 0),
+      ...(draft.full ? { full: { message: draft.full.message, review: draft.full.review } } : {}),
       test: { checks, model, lostLooks, ms, compare, mismatches: diff.mismatches, compared: diff.rows.length, matching: diff },
     });
     versions.draft = null;
+    this.turnTo(draft.n, 'Saved last');
     this.pipeline.ledger(this.build, { role: 'you', what: `kept version ${draft.n}`, runsOn: 'local', costUsd: 0 });
     this.pipeline.rememberEdits(this.build);
     this.pipeline.publish(this.build);
@@ -676,7 +839,7 @@ export class Versions {
   // ---- 5. The default ----------------------------------------------------------------------------------------
 
   makeDefault({ n, reason } = {}) {
-    const versions = this.ready();
+    this.ready();
     const to = versionOf(this.build, Number(n));
     if (!to) throw new Error(`There is no version ${n} of this line.`);
     const from = activeVersion(this.build);
@@ -684,34 +847,45 @@ export class Versions {
     const why = String(reason ?? '').trim().slice(0, 300);
     if (!why) throw new Error('Say why: it is kept with the date.');
     if (!existsSync(path.join(folderOf(to.line), 'line/manifest.js')) || !existsSync(path.join(REPO, to.sim, 'model.py'))) throw new Error(`The files of ${to.name} are gone.`);
-    let dropped = [];
-    const { simulation } = this.build;
-    if (simulation) {
-      const moved = remapSettings(simulation, this.parentParams(from), this.parentParams(to));
-      ({ dropped } = moved);
-      Object.assign(simulation, { settings: moved.settings, saved: moved.saved });
-    }
-    versions.history.push({ at: now(), from: from.n, to: to.n, reason: why, dropped });
-    versions.default = to.n;
+    this.turnTo(to.n, why);
     this.pipeline.ledger(this.build, { role: 'you', what: `made ${to.name.toLowerCase()} the default`, runsOn: 'local', costUsd: 0 });
     this.pipeline.rememberEdits(this.build);
     this.pipeline.publish(this.build);
   }
 
-  /**
-   * A look the Part editor saved (`<line>-edited`): the same documents and numbers in other clothes.
-   * It joins the list; saving it again updates its entry.
-   */
-  addLooks(line) {
+  /** Version `n` is the one in use: the numbers set on the page follow their stations. `reason` null: no entry in the history. */
+  turnTo(n, reason = null) {
     const versions = this.ready();
-    const parent = [1, ...versions.list.map((item) => item.n)].map((n) => versionOf(this.build, n)).find((version) => line.startsWith(`${version.line}-edited`) && /^-edited(-\d+)?$/.test(line.slice(version.line.length)));
-    if (!parent) return null;
+    const [from, to] = [activeVersion(this.build), versionOf(this.build, n)];
+    if (from.n === to.n) return;
+    let dropped = [];
+    const { simulation } = this.build;
+    if (simulation && from.stamp !== to.stamp) {
+      const moved = remapSettings(simulation, this.parentParams(from), this.parentParams(to));
+      ({ dropped } = moved);
+      Object.assign(simulation, { settings: moved.settings, saved: moved.saved });
+    }
+    if (reason) versions.history.push({ at: now(), from: from.n, to: to.n, reason, dropped });
+    versions.default = to.n;
+  }
+
+  /**
+   * A look the Editor Agent saved (`<line>-edited`): the same documents and numbers in other clothes.
+   * It joins the list and is the one in use. `from`: the line it was made of.
+   */
+  addLooks(line, { from = null, changes = [], documents = [] } = {}) {
+    const versions = this.ready();
     const known = versions.list.find((item) => item.line === line);
-    if (known) { known.at = now(); return known; }
-    const n = versions.next;
-    versions.next = n + 1;
-    const entry = { n, name: `Version ${n}`, kind: 'looks', parent: parent.n, line, sim: parent.sim, runsIn: parent.runsIn, stamp: parent.stamp, at: now(), reason: null, changes: ['Looks changed in the Part editor'], label: 'scene', test: null };
-    versions.list.push(entry);
+    if (known) return known;
+    const all = [1, ...versions.list.map((item) => item.n)].map((n) => versionOf(this.build, n));
+    // One is made of another when only the end of the name differs: "-edited", "-edited-2".
+    const kin = all.filter((version) => plainLine(version.line) === plainLine(line));
+    if (!EDITED_LINE.test(line) || !kin.length) return null;
+    const parent = kin.find((version) => version.line === from) ?? kin.find((version) => version.n === versions.default) ?? kin[0];
+    const entry = addLook(versions, { line, parent: parent.n, changes, documents });
+    // The numbers set on the page stay with the version they were set on, when that is another one.
+    Object.assign(versions, { default: versions.history.pop().from });
+    this.turnTo(entry.n, 'Saved last');
     return entry;
   }
 }

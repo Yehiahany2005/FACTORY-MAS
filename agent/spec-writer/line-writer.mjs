@@ -482,9 +482,10 @@ export class LineSpecWriter {
   /**
    * A change the user asks for (D12). The line writer reads it first: it patches the line spec and
    * passes what is about one station to that station's writer. Stations it doesn't name still get
-   * the line's new values (lineFields). Nothing changes until accept().
+   * the line's new values (lineFields). Nothing changes until accept(). `must`: [{ id, request }], what
+   * stations are asked for certain, also when the line writer passes nothing on to them.
    */
-  async propose(request) {
+  async propose(request, { must = [] } = {}) {
     if (!this.line) throw new Error('write the line spec first');
     const before = this.line;
     const reply = await this.sendLine('change', `${this.lineHead()}\n\n${wrap('current_spec', before)}\n\n${wrap('user_message', request)}`);
@@ -492,10 +493,12 @@ export class LineSpecWriter {
       this.proposal = null;
       return { kind: 'noChange', message: 'Sorry, something went wrong on my side. Please ask again.', lines: [], problems: [], warnings: [] };
     }
-    const message = String(reply.message ?? '');
+    const message = reply.kind === 'noChange' && must.length ? '' : String(reply.message ?? '');
     const patch = (Array.isArray(reply.patch) ? reply.patch : []).filter((operation) => !LINE_OWNED_PATHS.some((field) => String(operation?.path ?? '') === field || String(operation?.path ?? '').startsWith(`${field}/`)));
     const asked = new Map((Array.isArray(reply.stations) ? reply.stations : []).filter((item) => item?.id && item?.request).map((item) => [item.id, String(item.request)]));
-    if (reply.kind === 'noChange' || (patch.length === 0 && asked.size === 0)) {
+    // Stations that are asked for certain: the line's own document may have nothing to change for them.
+    must.filter(({ id }) => !asked.has(id) && !asked.has(before.stations.find((station) => station.id === id)?.code)).forEach((item) => asked.set(item.id, item.request));
+    if ((reply.kind === 'noChange' && !must.length) || (patch.length === 0 && asked.size === 0)) {
       this.proposal = null;
       return { kind: 'noChange', message, lines: [], problems: [], warnings: [] };
     }
@@ -564,8 +567,21 @@ export class LineSpecWriter {
    * Documents the program changed (agent/sim/changes.mjs), as a proposal: checked like any other.
    * `asked`: [{ id, request }] for the stations whose writer has to finish the change.
    */
-  async proposeDocs({ line, stations, request, message = '', asked = [] }) {
-    return this.weigh({ request, message, line, lineChecked: { problems: checkLine(line, { mode: 'change', brief: this.brief }).problems, warnings: [] }, given: stations, asked: new Map(asked.map((item) => [item.id, item.request])) });
+  async proposeDocs({ line, stations, request, message = '', asked = [], requests = {} }) {
+    const list = line.stations.map((station) => (this.line.stations.some(({ id }) => id === station.id) ? station : null));
+    const fresh = list.includes(null) ? { before: this.line, list } : {};
+    return this.weigh({ request, message, line, lineChecked: { problems: checkLine(line, { mode: 'change', brief: this.brief, ...fresh }).problems, warnings: [] }, given: stations, asked: new Map(asked.map((item) => [item.id, item.request])), requests });
+  }
+
+  /**
+   * A writer of its own that stands where this one does: what is accepted there changes nothing here, until
+   * its documents come back through proposeDocs. Its calls count here.
+   */
+  scratch() {
+    const { call, callLine, brief, stations, onEvent, maxRepairs, log, attempts } = this;
+    const copy = LineSpecWriter.fromRecord(structuredClone({ ...this.toRecord(), proposal: null }), { call, callLine, brief, stations, onEvent, maxRepairs });
+    [copy, ...copy.writers].forEach((writer) => Object.assign(writer, { log, attempts }));
+    return copy;
   }
 
   /**
@@ -588,7 +604,9 @@ export class LineSpecWriter {
         const { code } = line.stations.find((station) => station.id === id);
         writer.line = line;
         const wish = asked.get(id) ?? asked.get(code);
-        if (!mine.has(id)) {
+        if (!mine.has(id) && given[id]) {
+          candidates[id] = lineFields(structuredClone(given[id]), line, line.stations.findIndex((station) => station.id === id));
+        } else if (!mine.has(id)) {
           const written = await writer.write();
           candidates[id] = writer.spec;
           results[id] = { message: written.message };

@@ -20,13 +20,13 @@ import { productNames } from './context.mjs';
 import { replaceFieldAllowed, replaceSpecProblems } from './replace-rules.mjs';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/station/kit');
-const MAX_SHOTS = 4;
+export const MAX_SHOTS = 4;
 const MAX_LINES = 900;
 const VIEWS = ['iso', 'iso-left', 'iso-back', 'front', 'back', 'left', 'right', 'top', 'below'];
 
-const text = { type: 'string' };
+export const text = { type: 'string' };
 const number = { type: 'number' };
-const object = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, required });
+export const object = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, required });
 const moment = {
   step: { ...text, description: 'A step as the station shows it, e.g. "Gripping Axle assembly 1" (the test lists them all). Leave out for the station at rest, or give time.' },
   at: { ...number, description: 'How far through that step, 0 to 1. Default 0.5.' },
@@ -35,7 +35,7 @@ const moment = {
 };
 const which = { enum: ['new', 'old'], description: 'The bench as it is now (default), or the line before your changes.' };
 
-const TOOLS = [
+export const TOOLS = [
   {
     name: 'read',
     description: 'A file as it is on the bench now: one of the station\'s files, product/index.js, a kit file (kit/PickPlace.js…), kit/HANDBOOK.md, or spec for the station\'s whole spec. Without a file: the list of files. At most 900 lines at a time; find gives only the lines around a text.',
@@ -72,7 +72,7 @@ const TOOLS = [
   },
 ];
 
-const say = (value) => [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 1) }];
+export const say = (value) => [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 1) }];
 
 export class Bench {
   constructor({ versions, folder, read, target, context, request, check, pictures = null, onDoing = () => {}, onStart = () => {} }) {
@@ -80,7 +80,7 @@ export class Bench {
     this.station = read.stations.find((station) => station.folder === target.station);
     this.files = new Map(context.files.filter((file) => !file.locked).map(({ name, text: source }) => [name, source]));
     this.original = new Map(this.files);
-    this.spec = structuredClone(this.station.spec);
+    this.spec = structuredClone(this.station?.spec ?? null);
     this.also = [];
     this.entry = null; // the version written from the bench as it is now
     this.result = null; // its test

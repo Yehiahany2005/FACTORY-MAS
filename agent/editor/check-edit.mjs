@@ -19,12 +19,16 @@
  * at every stage). check-run.mjs runs them side by side and joins what they say.
  *
  * A part replaced by another kind of thing has rules of its own (`mode: 'replace'`, D47), and the
- * agent that designs it asks for measurements (`mode: 'measure'`): check-replace.mjs.
+ * agent that designs it asks for measurements (`mode: 'measure'`): check-replace.mjs. So has a full
+ * change, of the product and several stations by an approved plan (`mode: 'line'`): check-line.mjs, and
+ * beside it what each changed station does that no machine can (`mode: 'accidents'`): accidents.mjs.
  */
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { productProblems } from '../../src/station/productRules.js';
+import { accidents } from './accidents.mjs';
+import { checkLine } from './check-line.mjs';
 import { checkReplace, measure } from './check-replace.mjs';
 import * as THREE from 'three';
 import { Run, StationRun } from './run-line.mjs';
@@ -187,5 +191,5 @@ async function check({ mode, part, seconds, before: beforeFolder, after: afterFo
 }
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
-const result = await ({ replace: checkReplace, measure }[input.mode] ?? check)(input);
+const result = await ({ replace: checkReplace, line: checkLine, accidents, measure }[input.mode] ?? check)(input);
 process.stdout.write(`\n${JSON.stringify(result)}\n`, () => process.exit(0));

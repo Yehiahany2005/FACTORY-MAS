@@ -91,6 +91,14 @@ describe('belts', () => {
     expect(result.why).toContain('22 fit on it today');
   });
 
+  it('makes an overhead rail long enough by its own spacing, not the belt\'s', () => {
+    const bmx = docsOf('bmx-bike-line-sonnet');
+    const painting = bmx.lineSpec.stations.findIndex(({ code }) => code === 'ST3');
+    const { after, result } = one(bmx, { target: `belt:${bmx.lineSpec.stations[painting].id}`, field: 'capacity', to: 10 });
+    expect(result.why).toContain('becomes 16 m long');
+    expect(paramsOf(after).belts[painting]).toMatchObject({ capacity: 10, kind: 'overhead' });
+  });
+
   it('refuses a belt the floor has no room for', () => {
     const tight = structuredClone(toy);
     tight.lineSpec.layout.floor = [16, 6];

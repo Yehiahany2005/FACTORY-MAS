@@ -30,7 +30,7 @@ const same = (a, b) => a.trim().toLowerCase().replace(/[.!]+$/, '') === b.trim()
 
 const LIMIT = 'This is a limit of Saved Runs, not of the line.';
 const HELP = 'On Saved Runs the editor changes how a part looks: a colour ("paint it blue", "#ff8800"), darker or lighter, shiny or matte, a size ("20 % bigger", "half as tall", "5 cm wider"), or hiding it.';
-const LIVE = 'For anything else, put the part editor on Subscription on the Crew page.';
+const LIVE = 'For anything else, put the Editor Agent on Subscription on the Crew page.';
 
 /** The look change as code that runs on the station's root, right after it is built. */
 function lookCode(looks, chosen, indent) {
@@ -116,6 +116,33 @@ function beltReply(line, looks, request) {
   return { output: { kind: 'change', message: `${message[0].toUpperCase()}${message.slice(1)}.`, advice: '', edits: [], spec, also: [] }, costUsd: 0 };
 }
 
+const NO_SHAPE = `${LIMIT} This station's code isn't in the shape the editor knows without Claude, so it can't change it. ${LIVE}`;
+
+/** The same look on parts of machines, in each station's own file; null when one of them can't be read. */
+function machinesEdit(parts, { looks, context, read }) {
+  const [edits, spec] = [[], []];
+  for (const folder of new Set(parts.map((one) => one.station))) {
+    const own = parts.filter((one) => one.station === folder);
+    const file = context.files.find((item) => item.name.startsWith(`${folder}/`) && !item.locked && STATION_BUILD.test(item.text));
+    const made = file && stationEdit(file, own, looks);
+    if (!made) return null;
+    edits.push(...made);
+    const station = read.stations.find((item) => item.folder === folder);
+    own.forEach((one) => spec.push(...sizePatches(one, station, looks)));
+  }
+  return { edits, spec };
+}
+
+/** Parts of the product and of machines in one go (Line Edits). */
+function mixedReply(goods, others, { looks, context, read, request }) {
+  const product = productEdit({ read, targets: goods, looks, context });
+  if (product.refuse) return refuse(`${product.refuse} ${LIVE}`);
+  const machines = machinesEdit(others.filter((one) => !one.belt), { looks, context, read });
+  if (!machines) return refuse(NO_SHAPE);
+  const belts = others.some((one) => one.belt) ? beltReply(read.line, looks, request).output.spec : [];
+  return { output: { kind: 'change', message: `The ${goods.length + others.length} chosen parts are now ${looks.words}, those of the product in every station.${product.note ? ` ${product.note}` : ''}`, advice: '', edits: [...product.edits, ...machines.edits], spec: [...product.spec, ...machines.spec, ...belts], also: [] }, costUsd: 0 };
+}
+
 export function mockEditEngine({ setId, delayMs = THINKING_MS }) {
   let saved = null;
   try { ({ data: saved } = mockSet('partEditor', setId)); } catch { /* no saved edits: the rules alone */ }
@@ -138,6 +165,9 @@ export function mockEditEngine({ setId, delayMs = THINKING_MS }) {
         const answer = refuse(`${why} ${HELP}${recordedHint} ${LIVE}`);
         return { ...answer, output: { ...answer.output, kind } };
       }
+      const goods = targets.filter((one) => one.product);
+      const others = targets.filter((one) => !one.product);
+      if (goods.length && others.length) return mixedReply(goods, others, { looks, context, read, request });
       if (target.product) {
         const made = productEdit({ read, targets, looks, context });
         if (made.refuse) return refuse(`${made.refuse} ${LIVE}`);
@@ -147,17 +177,9 @@ export function mockEditEngine({ setId, delayMs = THINKING_MS }) {
       if (targets.length === 1 && target.belt) return beltReply(read.line, looks, request);
 
       const parts = targets.filter((one) => !one.belt);
-      const edits = [];
-      const spec = [];
-      const stations = [...new Set(parts.map((one) => one.station))];
-      for (const folder of stations) {
-        const file = context.files.find((item) => item.name.startsWith(`${folder}/`) && !item.locked && STATION_BUILD.test(item.text));
-        const made = file && stationEdit(file, parts.filter((one) => one.station === folder), looks);
-        if (!made) return refuse(`${LIMIT} This station's code isn't in the shape the editor knows without Claude, so it can't change it. ${LIVE}`);
-        edits.push(...made);
-        const station = read.stations.find((item) => item.folder === folder);
-        parts.filter((one) => one.station === folder).forEach((one) => spec.push(...sizePatches(one, station, looks)));
-      }
+      const made = machinesEdit(parts, { looks, context, read });
+      if (!made) return refuse(NO_SHAPE);
+      const { edits, spec } = made;
       const name = parts.length > 1 ? `The ${parts.length} chosen parts` : `The ${words(target.name)}`;
       return { output: { kind: 'change', message: `${name} ${parts.length > 1 ? 'are' : 'is'} now ${looks.words}.`, advice: '', edits, spec, also: [] }, costUsd: 0 };
     },

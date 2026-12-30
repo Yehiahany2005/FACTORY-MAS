@@ -43,7 +43,7 @@ export const FLOW = [
   { node: 'fix', label: 'Fix', by: 'fixer', loopsTo: 'review' },
 ];
 
-export const PRESET_ICONS = { balanced: 'scale', quality: 'sparkles', budget: 'wallet', mock: 'flask-conical', custom: 'settings-2' };
+export const PRESET_ICONS = { balanced: 'scale', quality: 'sparkles', budget: 'wallet', custom: 'settings-2' };
 
 /** The crew members in page order, each with its group, icon and whether a model runs it. */
 export function crewMembers(roles) {
@@ -171,18 +171,6 @@ export function mockScenarios(payload) {
   });
 }
 
-/**
- * The saved runs as the page lists them ("Saved Runs"), in two sections: the runs that stop
- * before the simulation, then the complete ones (brief to simulation). A section with no run is
- * left out.
- */
-export function savedRunSections(scenarios) {
-  return [
-    { id: 'partial', title: 'Not complete', note: 'stop before the simulation', runs: scenarios.filter((x) => !x.simulated) },
-    { id: 'complete', title: 'Complete', note: 'brief, build and simulation', runs: scenarios.filter((x) => x.simulated) },
-  ].filter((section) => section.runs.length > 0);
-}
-
 /** A role's saved run for a scenario that has none of its own: one of the same kind (a line's for a line, step 1.4), or null. */
 const sameKind = (sets, scenario) => sets.find((s) => (s.kind === 'line') === (scenario?.kind === 'line')) ?? null;
 
@@ -202,13 +190,10 @@ export function mockAllCrew(payload, scenarioId) {
   return crew;
 }
 
-/** A preset's models for every role, all of them live again (Runs on: Subscription). */
-export function presetCrew(payload, presetId) {
-  const preset = payload.presets.find((p) => p.id === presetId);
+/** Every role live (Runs on: Subscription), each on the model it was set to: a new line. */
+export function liveCrew(payload) {
   const crew = structuredClone(payload.crew);
-  for (const role of modelRoles(payload)) {
-    crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'subscription', model: preset?.models[role.id] ?? crew.roles[role.id].model, effort: null };
-  }
+  for (const role of modelRoles(payload)) crew.roles[role.id] = { ...crew.roles[role.id], runsOn: 'subscription' };
   return crew;
 }
 
@@ -305,7 +290,7 @@ export function writingNow(progress) {
   const active = rows.find((row) => ['writing', 'checking', 'repairing'].includes(row.status));
   const stations = rows.filter((row) => !['Line', 'Layout'].includes(row.key));
   const place = stations.indexOf(active) >= 0 && stations.length > 1 ? ` (${stations.indexOf(active) + 1} of ${stations.length} stations)` : '';
-  const what = !active ? null : active.key === 'Line' ? 'the line spec' : active.key === 'Layout' ? 'the line on the floor' : `${active.code} ${active.name}`;
+  const what = !active ? null : active.key === 'Line' ? 'the line\'s document' : active.key === 'Layout' ? 'the line on the floor' : `${active.code} ${active.name}`;
   const text = !active
     ? (rows.length && rows.every((row) => row.status === 'done') ? 'Every document is written' : 'Starting')
     : active.status === 'writing' ? `Writing ${what}${place}`
@@ -343,6 +328,29 @@ function stepOutcome(step) {
   if (!result.report) return 'No verify report';
   const problems = result.report.problems?.length ?? 0;
   return `${c.passed} of ${c.code.length} code criteria pass${problems ? `, ${problems} check problem${problems === 1 ? '' : 's'}` : ''}`;
+}
+
+const PACKED = /box|carton|pallet|pack|wrap|crate|bag|stor/i;
+/** The stage that shows the product best: the last one before it is first packed. */
+export function finishedStage(stages) {
+  const packed = stages.findIndex(({ stage }) => PACKED.test(stage));
+  return stages.at(packed > 0 ? packed - 1 : -1)?.stage;
+}
+
+/**
+ * The four parts of a line build, from its places: the product, the stations, their assembly and the simulation
+ * model. [{ kind, title, places, state ('now', 'done', 'failed', 'later'), count }]; a part with no place is left out.
+ */
+export function buildParts(nodes) {
+  const stations = nodes.filter(({ kind }) => kind === 'station');
+  return [['product', 'Product'], ['station', 'Stations'], ['line', 'Line assembly'], ['sim', 'Simulation']].map(([kind, title]) => {
+    const places = nodes.filter((node) => node.kind === kind).map((node) => (kind === 'line' ? { ...node, joins: stations.length } : node));
+    const has = (...states) => places.some((node) => states.includes(node.state));
+    const done = places.filter((node) => node.state === 'done').length;
+    const state = has('now', 'yours') ? 'now' : has('failed') ? 'failed' : places.length && done === places.length ? 'done' : done ? 'now' : 'later';
+    const count = kind !== 'station' ? null : has('now', 'done', 'failed') ? `${done} of ${places.length} built` : `${places.length} in this line`;
+    return { kind, title, places, state, count };
+  }).filter(({ places }) => places.length > 0);
 }
 
 /** Reviews switched off for this line (agent/review/run-loop.sh, REVIEWS_OFF): the page shows no review. */
@@ -854,19 +862,6 @@ export function briefSections(brief, titles = {}, filter = 'all') {
       return part(id, info, topics.filter((t) => t.station === id), TOPIC_GROUPS, 'purpose');
     }),
   ].filter((p) => p.groups.length);
-}
-
-/** Every topic of the brief as one flat list for the topic map: key, short title, section. */
-export function topicCells(brief, titles = {}) {
-  const stations = stationsOf(brief);
-  return (brief?.topics ?? []).map((t) => ({
-    key: topicKey(t.id, t.station),
-    station: t.station ?? '',
-    code: t.station ? stations.get(t.station)?.code ?? t.station : 'Line',
-    title: titles[t.id] ?? t.id,
-    fullTitle: topicTitle(brief, titles, t.id, t.station),
-    source: t.source,
-  }));
 }
 
 /**

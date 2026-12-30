@@ -49,7 +49,7 @@ describe('a what-if', () => {
     expect(why({ target: CHECK, field: 'machines', to: 1.5 })).toMatch(/whole number from 1 to 6/);
     expect(why({ target: CHECK, field: 'scrapRate', to: 'much' })).toMatch(/is a number/);
     expect(why({ target: 'gone', field: 'scrapRate', to: 0.1 })).toMatch(/Choose a station/);
-    expect(why({ target: CHECK, field: 'remove', to: 1 })).toMatch(/Edit line/);
+    expect(why({ target: CHECK, field: 'remove', to: 1 })).toMatch(/Line Edits/);
     expect(why({ target: CHECK, field: 'pace:CameraHead', to: 9 })).toMatch(/between 0\.25 and 4/);
     expect(why({ target: CHECK, field: 'pace:CameraHead', to: 2 }, { target: CHECK, field: 'step:camera-check', to: 1 })).toMatch(/same steps of ST3/);
     expect(why({ target: CHECK, field: 'pace:CameraHead', to: 2 }, { target: CHECK, field: 'phase:work', to: 9 })).toMatch(/choose one/);

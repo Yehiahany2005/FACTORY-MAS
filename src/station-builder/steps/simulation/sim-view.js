@@ -3,7 +3,7 @@
 // two are never compared (sim/KPIS.md, "Two ways to run"). KPI instruments of the base case and the
 // diagnostics behind them; the Analyst tab (a question → a plan you approve → code runs it → a
 // report whose every number is checked; then what-ifs without AI, the one results list and the
-// upgrades, in lab.js); the Optimizer (optimizer.js); Edit line (edit-line.js); and the settings (the shift, the target, the
+// upgrades, in lab.js); the Optimizer (optimizer.js); the versions (edit-line.js); and the settings (the shift, the target, the
 // money, and every number of the line itself).
 // Every number comes from results.json; the page only lays it out (sim-model.js). Batch 8: the
 // shift theatre (sim-theatre.js) plays one shift on the line's 3D stations, alone or against
@@ -12,6 +12,8 @@
 import { h, icon, notice, toast } from '../../common/dom.js';
 import { showInTheatre, theatreView } from './sim-theatre.js';
 import { editSection } from './edit-line.js';
+import { lineDoor } from '../line-edits/line-door.js';
+import { openLineEdits, syncLineEdits } from '../line-edits/line-room.js';
 import { buildButton, labSection } from './lab.js';
 import { resultRows } from './lab-model.js';
 import { optimizerSection } from './optimizer.js';
@@ -39,14 +41,14 @@ export const SIM_TABS = [
   ['twin', 'boxes', 'Watch in 3D'],
   ['lab', 'bot', 'Analyst'],
   ['optimizer', 'crosshair', 'Optimizer'],
-  ['edit', 'pencil-ruler', 'Edit line'],
+  ['edit', 'git-compare-arrows', 'Versions'],
   ['settings', 'settings-2', 'Settings'],
 ];
 /** Where each old section id lives now (the 3D theatre, "Try a what-if here" and the chips jump to them). */
 const TAB_OF = { 'ag-sim-kpis': 'overview', 'ag-sim-why': 'overview', 'ag-sim-twin': 'twin', 'ag-sim-lab': 'lab', 'ag-sim-whatif': 'lab', 'ag-sim-analyst': 'lab', 'ag-sim-upgrades': 'lab', 'ag-sim-optimizer': 'optimizer', 'ag-sim-settings': 'settings', 'ag-sim-edit': 'edit' };
 /** The section a tab opens with: jumping to it goes to the tabs, to any other section to itself. */
 const FIRST = new Set(['ag-sim-twin', 'ag-sim-analyst', 'ag-sim-optimizer', 'ag-sim-settings', 'ag-sim-edit']);
-/** Another page may ask for a tab ("Revise" on the documents): read once, on arrival. */
+/** Another page may ask for a tab; 'line-edits' ("Revise" on the documents) opens the room. Read once, on arrival. */
 export const OPEN_TAB = 'twingen.agent.simTab';
 const LAST_TAB = 'twingen.agent.simLastTab';
 /** The page was loaded again (you, or the dev server when a new version's files arrive): stay on the tab. */
@@ -78,7 +80,8 @@ function jumpTo(id, { focus = null } = {}) {
   if (pageState && TAB_OF[id] && pageState.simTab !== TAB_OF[id]) showSimTab(pageState, TAB_OF[id]);
   const el = document.getElementById(id);
   const tabs = document.querySelector('.ag-sim-tabs');
-  (FIRST.has(id) && tabs ? tabs : el)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const to = FIRST.has(id) && tabs ? tabs : el;
+  to?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (focus) setTimeout(() => el?.querySelector(focus)?.focus({ preventScroll: true }), 350);
 }
 
@@ -105,6 +108,12 @@ export function renderSim(state, actions) {
   pageState = state;
   // A build opens on its overview; the tab you were on stays through repaints.
   if (state.simTabBuild !== b.id) Object.assign(state, { simTab: firstTab(b.id), simTabBuild: b.id });
+  const edits = (options) => openLineEdits(state, actions, options);
+  if (state.simTab === 'line-edits') { state.simTab = 'overview'; if (b.versions) queueMicrotask(() => edits()); }
+  // The room follows the page, after the repaint this is a part of.
+  queueMicrotask(() => syncLineEdits(state, actions));
+  // "Build this version": its changes wait in Line Edits, one step from being made.
+  const jump = (id, options) => (id === 'ag-sim-edit' ? edits() : jumpTo(id, options));
   const tab = SIM_TABS.some(([id]) => id === state.simTab) ? state.simTab : 'overview';
   sessionStorage.setItem(LAST_TAB, `${b.id}:${tab}`);
   const panel = (id, ...body) => h('div', { class: 'ag-sim-panel', role: 'tabpanel', id: `ag-sim-panel-${id}`, 'aria-labelledby': `ag-sim-tab-${id}`, 'data-sim-panel': id, hidden: id !== tab }, ...body);
@@ -114,12 +123,13 @@ export function renderSim(state, actions) {
     !results && sim.overview?.status !== 'failed' && runningCard(sim),
     results && sim.effective.operations.problem && h('p', { class: 'ag-sim-stale is-target', role: 'status' }, icon('triangle-alert', 15), h('span', {}, sim.effective.operations.problem)),
     stale && h('p', { class: 'ag-sim-stale', role: 'status' }, icon('info', 15), h('span', {}, 'The settings changed since these shifts ran.'), h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.busy, onclick: () => actions.simExperiment() }, icon('refresh-ccw', 14), 'Run them again')),
+    b.versions && lineDoor(state, edits),
     tabBar(state, sim, results, tab),
     panel('overview', results && [kpiBand(results, sim), whereFrom(sim.overview.source, { result: 'overview', state, sim, actions }), nextSteps(state, sim, results, actions), diagnostics(results, sim), trialsList(sim)]),
-    panel('twin', results && h('div', { class: 'ag-sim-stage', id: 'ag-sim-twin' }, theatreView(state, sim, results, actions))),
-    panel('lab', analystSection(state, sim, results, actions), labSection(state, sim, results, actions, { jumpTo })),
-    panel('optimizer', optimizerSection(state, sim, actions, { jumpTo })),
-    panel('edit', editSection(state, sim, actions, { openTwin: () => jumpTo('ag-sim-twin') })),
+    panel('twin', results && h('div', { class: 'ag-sim-stage', id: 'ag-sim-twin' }, theatreView(state, sim, results, { ...actions, openLineEdits: () => edits() }))),
+    panel('lab', analystSection(state, sim, results, actions), labSection(state, sim, results, actions, { jumpTo: jump })),
+    panel('optimizer', optimizerSection(state, sim, actions, { jumpTo: jump })),
+    panel('edit', editSection(state, sim, actions)),
     panel('settings', settingsSection(state, sim, actions)));
 }
 
@@ -219,7 +229,7 @@ function head(state, sim, results, actions) {
         ? 'One shift, worked out exactly from the averages: no luck in it, so a change\'s effect is the whole difference.'
         : `${results?.runs ?? 30} simulated shifts, each on its own seed. Every number carries its 95 % range, and every change runs on the same seeds.`),
       h('div', { class: 'ag-sim-meta' },
-        sim.version.n > 1 && h('button', { type: 'button', class: 'ag-chip is-soon ag-sim-chip-btn', title: 'The version of the line in use. See and change it in Edit line.', onclick: () => jumpTo('ag-sim-edit') }, icon('layers', 12), sim.version.name),
+        sim.version.n > 1 && h('button', { type: 'button', class: 'ag-chip is-soon ag-sim-chip-btn', title: 'The version of the line in use. See all of them.', onclick: () => jumpTo('ag-sim-edit') }, icon('layers', 12), sim.version.name),
         h('span', { class: 'ag-chip is-quiet' }, icon(sim.mode === 'local' ? 'cpu' : 'shield-check', 12), sim.mode === 'local' ? 'Team-made model, run on this computer' : 'Crew\'s model, run in the sandbox'),
         results && h('span', { class: 'ag-chip is-quiet' }, icon('clock', 12), `${results.shift.lengthHours} h shift, ${num(results.shift.plannedSeconds / 60)} planned min`),
         o?.ms && h('span', { class: 'ag-chip is-quiet' }, icon('timer', 12), `ran in ${num(o.ms / 1000, 1)} s`),

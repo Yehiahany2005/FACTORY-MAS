@@ -28,8 +28,9 @@ export function readChange(text, { lineSpec }) {
   const change = (target, field, to) => ({ kind: 'change', change: { target, field, to, source: 'you' } });
 
   const add = words.match(/^(?:add|insert|put)\b(.*)$/i);
-  if (add && /\b(station|camera|robot|machine|cell|inspection|press|oven)\b/i.test(add[1])) {
-    const place = words.match(/\b(before|after|between)\s+(.+)$/i);
+  const place = words.match(/\b(before|after|between)\s+(.+)$/i);
+  // "A check" is a station only with a place in the line: "add a check to ST3" is a step of it.
+  if (add && (/\b(station|camera|robot|machine|cell|inspection|press|oven)\b/i.test(add[1]) || (place && /\b(check|quality|scanner)\b/i.test(add[1])))) {
     const at = place ? named(place[2].split(/\band\b/i)[0]) : null;
     const index = at ? stations.indexOf(at) : -1;
     if (/\b(at the|in the|as the|to the)\s+(start|front|beginning)\b/i.test(words)) return { kind: 'add', after: null, request: words };

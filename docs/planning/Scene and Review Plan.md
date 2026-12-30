@@ -2,7 +2,11 @@
 
 28 December 2026, final version, agreed with the user. It keeps the architecture as it is: the same agents, the same build
 steps, the same review → fix loop, the same Editor Agent. It repairs what is really wrong and shows
-each step's result. Nothing under "To build" is started.
+each step's result.
+
+**29 December:** steps 1 to 4 are built. **Next is step 5: one Editor Agent for every change, and saved runs with live
+agents (Part 5), agreed with the user and put before the document rules.** Parts 5a and 5b are done; 5c is built and tested for free, its paid tries are next.
+In this plan "Line Edits" is the new name of the tab "Edit line". Since 30 Dec it is no tab: a banner in the simulation opens it full screen, with three sections (Product, Stations, Whole line). Versions and exact numbers have the tab "Versions". In the build step only the product can be edited.
 
 ## The short version
 
@@ -161,7 +165,7 @@ and those are in front of you with a box for your words.
 | Fix again and recheck, only if needed | 2 to 3 min | 6 min |
 | **A station** | **10 to 12 min** | |
 
-- Goals come from the recorded times; the live run in step 6 of the order confirms them.
+- Goals come from the recorded times. The live proof on the old BMX ST1 (once step 7) was taken out by the user on 29 December.
 - At its limit a step stops, and its open problems go on to the next try. They are never dropped.
 - Nothing is done twice for the same reason: no second full review, no pictures of what didn't change, no
   fixer run when nothing is confirmed.
@@ -289,6 +293,150 @@ The corrected BMX ST2 and ST4 go into the handbook as worked examples.
 
 ---
 
+## Part 5: one Editor Agent for every change, and saved runs with live agents
+
+Agreed with the user on 29 December. Nothing of it is built yet.
+
+### What went wrong, from the edit log and the code
+
+| What the user asked | What happened | Why |
+| --- | --- | --- |
+| MIU 01: one booth paints blue, the other red | Only the tank and its hoses turned blue; the cars stay red | The first answer did change the car in booth 2. The check refused it ("not the chosen part or its machine"), so the agent went back to the tank. Also, the product knows one paint colour: every later stage sets the car to red again |
+| MIU 01: remove the spoiler | Refused. (The log has two refused requests, both on the part "Window insert"; the spoiler is a part of its own and meets the same rules) | A part of the product is also a tray, two robot steps and a line in the documents of ST3. The agent may not change steps, and must keep every part of the product |
+| Table: each leg above its hole | Changed in the product only, and the user was told to correct the texts by hand | The leg positions are written in three places: the product upside down (now 0.7, 0.3), ST2's robot (still 0.6, 0.25) and the product upright (still 0.74, 0.34). The agent wanted to correct ST2's document and was refused. No check saw that the places disagree |
+
+One cause behind all three: the agent edits **one part's looks**, and the rules and checks refuse everything else. These
+requests are about **the line**: the product, one or more stations, their steps and their documents together.
+
+### One agent, two ways of working
+
+The user talks only to the Editor Agent. It decides how big a request is; the user never picks a mode.
+
+| | Visual edit | Full change |
+| --- | --- | --- |
+| Example | "Make the car blue" | "Booth 2 paints blue", "remove the spoiler", "add a station" |
+| May touch | Only looks, with today's strict checks | Product, stations, animation, steps and documents |
+| Before it starts | Nothing to approve | Shows its plan: parts, stations, steps, seconds, documents, rough cost. Waits for the user's yes |
+| Afterwards | Before/After, keep or discard | A new version, compared with the current line: units, OEE, scrap, money, 3D |
+
+- A request that is bigger than a visual edit gets a plan, not a refusal and not half a change.
+- It finishes the whole change, or changes nothing and says why. It never leaves something to correct by hand.
+- It changes the line's own files only: not the shared kit, not the app.
+
+### Where, and what it is called
+
+The Editor Agent works in two places that look alike and have different titles, so it is always clear how much it can do.
+
+| | **Visual Edits** | **Line Edits** |
+| --- | --- | --- |
+| Where | Build: the product page, each station, the line so far | Simulation: the tab that is called "Edit line" today |
+| Can do | Looks only | Everything: looks, product, stations, robots, steps, numbers, documents |
+| Choosing | A part, or similar parts together, as now | One part, **any parts together**, or **no part at all** |
+| Result | Before/After, keep or discard | A small visual edit is just as quick; a full change gets a plan, a new version and a comparison |
+
+"Line Edits" is the working title. Another catchy one is fine if it says "much more than looks"; it is one text to change.
+
+**Visual Edits (during the build)**
+
+- The user is told from the start: a well-designed title at the top of the Editor Agent, **Visual Edits**, with one line
+  under it, such as "Colours, shapes and finishes. To change the line itself, use Line Edits after the build."
+- The greeting and the examples in the box name visual changes only.
+- Asked for something bigger, the agent says in one sentence that this belongs in Line Edits, after the build. It costs
+  no long attempt and shows no error.
+
+**Line Edits (in the simulation)**
+
+- It gets the **same kind of interface as the build step's editor**: the line large and live in 3D, with the Editor Agent
+  beside it as a conversation. It replaces today's page of forms as the way in.
+- Its title is clearly bigger in ambition than Visual Edits: **Line Edits**, with a line such as "Change anything: the
+  product, the stations, the robots, the numbers." Same family of design, its own look, so nobody mixes them up.
+- **Any parts together:** click one, Shift + click others. They may be of different kinds, in different stations, and
+  product parts together with machine parts. The chosen parts are listed, and each can be taken out again. (Today only
+  similar parts go together, and the product only on its own.)
+- **No part at all:** the box is ready from the start. "Remove the spoiler" or "add a quality check after ST3" works
+  without a click, and the agent finds the parts and stations itself. When it can't tell which are meant, it asks.
+- **Parts chosen are a hint, not a limit.** If the change also needs other parts, the plan says so.
+- The plan, the progress, the comparison and keep or discard all appear in the same conversation.
+- What today's tab can do stays: exact numbers by form, taking out or adding a station, the list of versions, making one
+  the default, "Is it the same line at every stage?". They move behind the conversation and are no longer the first
+  thing seen.
+- The Editor button in the simulation's full-screen 3D view opens this same Line Edits, so there aren't two editors there.
+
+### A full change goes through the regular steps, only for what changes
+
+| Step | What happens |
+| --- | --- |
+| Brief | No interview. The Editor Agent asks only when something is unclear |
+| Documents | The Spec writer changes the affected ones. The user sees before and after, can correct them, and approves |
+| Build | The Editor Agent changes existing stations and the product; the Builder makes new stations. The rest isn't touched |
+| Review | The automatic checks and the Visual reviewer on the changed stations, and a run of the whole line |
+| Simulation | Numbers made again and checked against the 3D. The Sim crew works only when the model itself must change |
+| Result | A new version beside the current line |
+
+The check compares the result with the approved plan: what is on it has changed, and nothing else. New checks for half
+changes: a part doesn't jump when its stage changes, the robot puts it where the product has it, a removed part is gone
+everywhere, and code and documents give the same numbers.
+
+### Saved runs
+
+- The user chooses **Saved run** or **New line** in the Crew step, in a part of its own (next heading).
+- A saved run always plays the full pipeline: Crew, Brief, Documents, Build, Simulation. It never opens the simulation directly.
+- The agents replay the recording while it plays, for free. After that, every agent a change needs works live, without
+  changing the Crew settings. Nothing is spent on a full change before its plan is approved.
+
+### The new part of the Crew step: Saved run or New line
+
+The Crew step has three parts today. It gets a fourth, in second place:
+
+1. Welcome
+2. **Saved run or New line** (new)
+3. Meet the crew
+4. Ready to build
+
+| Tab | What it shows | What it sets |
+| --- | --- | --- |
+| **Saved run** | The saved lines as large cards: a picture of the finished line, its name, its number of stations, and "Your version 3" with its date when the user saved changes. One click chooses one | Every agent replays that run, for free. Afterwards the agents work live for changes |
+| **New line** | What happens next: describe a product, and the crew builds its line live | Every agent works live, with the models chosen in Meet the crew |
+
+- **It must look astonishing: very well designed and very cool.** This is the first choice of the whole app and is seen in the
+  discussion. Two large tabs that fill the view, each with its own mood, a strong move between them, and real pictures
+  of the lines, not icons. It belongs with Welcome: same colours, same type.
+- It moves like the other parts: the wheel, the footer's Next and Back, and the dots, now four. The flying pieces between
+  Welcome and Meet the crew must pass through the new part without a break.
+- It also works on a phone, with the keyboard, and with reduced motion.
+- The choice is remembered. The next part follows it: Meet the crew shows the agents on that saved run, or live.
+- The saved runs are chosen in this one place. Today's "Saved Runs" tile and list in Meet the crew then show what was
+  chosen and lead back here, so there aren't two places to set the same thing. One agent can still be set by hand there.
+- Next always leads through the full pipeline, for both tabs.
+
+### "Your changes": the latest version loads, the history stays
+
+- A short part at the end of Build, after the recorded steps. It lists every saved version, newest first: its number,
+  date, what was asked, what changed in the documents, its checks, and its result beside the version before.
+- **The latest saved version always loads**: in the 3D, the documents and the simulation, also after Start over.
+  Saved visual edits show from the product step on, as now.
+- **Every save adds a version; none is written over.** (Today a second visual save replaces the first one's files.)
+- **Going back:** any version, and the original, can be opened, compared and used again. Going back removes nothing. The
+  version chosen is then the current one, and loads until something newer is saved or chosen.
+- The recorded pictures and documents of the original build stay as they are, marked as the original.
+
+### Order of work
+
+| Part | What | Cost | Done when |
+| --- | --- | --- | --- |
+| 5a | The new second part of the Crew step (Saved run or New line), live agents on saved runs, "Your changes" with the version history, and the title **Visual Edits** in the build | free | The Crew step has four parts, and the new one looks excellent on a desktop and a phone. During the build it is clear that only looks can be changed. Each saved run plays the full pipeline, loads its latest version after Start over, and goes back to any earlier one and forward again. No Crew setting has to be changed for an edit |
+| 5b | **Line Edits**: the build step's editor in the simulation, any parts together or none, today's forms and versions behind it. The agent sorts requests, shows the plan and compares | free, tested with saved answers | A request works with one part, with several different parts and with none. A visual request stays quick; a bigger one gets a plan; nothing runs before the yes |
+| 5c | Full changes, on the three examples | **paid, ask before each try** | One booth paints blue and its cars stay blue to the end; the spoiler is gone from the car, its tray, its steps and the documents; the legs stand on the holes in every stage. Documents, 3D and simulation agree |
+| 5d | More kinds: adding parts, changing a robot's movement, new stations through the Editor Agent. **Built and tested for free on 29 December; the user does the live tries of 5c and 5d** | **paid, ask before each try** | One example of each kind works |
+
+Look at the finished 5a and 5b together with the user before going on: how they look matters as much as that they work.
+
+**Built 29 Dec, for free:** the full change from the yes to the kept version, with stand-ins for the agents. The plan has a
+field "Stop at" ($3 unless changed, $0.50 to $15), and the change stops there with the line untouched. **Still to do:** the
+three examples with live agents, asking before each. They show the real cost, and whether $3 is right.
+
+---
+
 ## Order
 
 | Step | What | Cost | Done when |
@@ -297,8 +445,8 @@ The corrected BMX ST2 and ST4 go into the handbook as worked examples.
 | 2 | The repaired loop and its messages | free | With a stand-in for the AI: a fix that works, one that fails, one that breaks something, a false alarm, a blocked camera, a small problem, a product problem, a stop halfway, the Claude limit. No confirmed problem is ever lost or called finished. The findings of the 6 recorded BMX reviews, sorted by hand into real and not real, come out the same where code can judge them |
 | 3 | The product page | free | The three saved products spread and close well, and an edit shows in every station |
 | 4 | Look and edit after each station, and the line so far | free | A whole saved run, stopping, editing and going on, and the simulation still agrees with the 3D |
-| 5 | The rules of Part 4 | free | The old BMX documents are refused, the corrected ones pass. The older lines get at most a warning |
-| 6 | Live proof: review the old BMX ST1 again | **paid, only with your OK** | At most 12 minutes; the tilted cut and the floating tube are found; no false alarm reaches the fixer; nothing is left open without being shown. Before: 22 minutes and 2 problems left |
+| **5, 5a and 5b done, 5c and 5d built, not yet tried live** | **One Editor Agent for every change, saved runs with live agents, version history (Part 5, parts 5a to 5d)** | 5a and 5b free; 5c and 5d **paid, only with your OK** | See the order of work in Part 5 |
+| 6 (later; the user finds the rules too much made for the BMX: general questions every document must answer instead, tried on all saved lines) | The rules of Part 4 | free | The old BMX documents are refused, the corrected ones pass. The older lines get at most a warning |
 
 Each step works without the next. Steps 3 and 4 can be tried on the saved runs, for free.
 

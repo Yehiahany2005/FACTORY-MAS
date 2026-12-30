@@ -49,7 +49,7 @@ async function checkParts({ parts, ...input }, options) {
   };
 }
 
-export function runSceneCheck(input, { onStart = () => {}, read = [REPO], timeoutMs = input.mode === 'replace' ? REPLACE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
+export function runSceneCheck(input, { onStart = () => {}, read = [REPO], timeoutMs = ['replace', 'line', 'accidents'].includes(input.mode) ? REPLACE_TIMEOUT_MS : TIMEOUT_MS } = {}) {
   if (input.parts) return checkParts(input, { onStart, read, timeoutMs });
   return new Promise((resolve, reject) => {
     const args = [

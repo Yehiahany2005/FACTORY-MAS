@@ -6,12 +6,16 @@
  *   src/station/generated/<line>-v<n>/    once it is kept: a line like any other
  *
  *   versionSlug(line, n)                  → 'toy-car-line-sonnet-v2'
- *   writeVersion({ from, to, docs, n, keep })  copies the line in folder `from` to `to` and writes
+ *   writeVersion({ from, to, docs, n, keep, own })  copies the line in folder `from` to `to` and writes
  *                                         the documents and the line's own files; returns { missing,
  *                                         data }. missing: the codes of the stations that still have
  *                                         no code, whose builder must run first (line/manifest.js
  *                                         and line.json are then not written). keep: station folders
- *                                         already built in `to` that stay as they are
+ *                                         already built in `to` that stay as they are. own: the code a
+ *                                         full change made (agent/server/full-change.mjs), or null:
+ *                                         { files: { name: text }, stations: [folders it is the code of],
+ *                                         specs (the documents it was made to, when they changed since),
+ *                                         product (false: it leaves the product alone) }
  *   extendProduct(folder, before, after)  gives the product the stages it doesn't know yet: a new
  *                                         one looks like the stage before it, so no station that is
  *                                         already built sees a difference
@@ -40,7 +44,7 @@ const copied = (root) => (file) => {
 const SHARED = new Set(['line', 'product', 'sim']);
 const isStation = (folder) => !SHARED.has(path.basename(folder)) && existsSync(path.join(folder, 'spec.json'));
 
-export function writeVersion({ from, to, docs, n, keep = [] }) {
+export function writeVersion({ from, to, docs, n, keep = [], own = null }) {
   if (!existsSync(path.join(from, 'line/line-spec.json'))) throw new Error(`There is no line in ${path.basename(from)}/ to copy.`);
   const { lineSpec, stationSpecs } = docs;
   // What a builder already made for this version is put aside, and back over the fresh copy.
@@ -65,8 +69,18 @@ export function writeVersion({ from, to, docs, n, keep = [] }) {
   readdirSync(to).filter((name) => !wanted.has(name) && isStation(path.join(to, name))).forEach((name) => rmSync(path.join(to, name), { recursive: true, force: true }));
   rmSync(path.join(to, 'line/stations'), { recursive: true, force: true });
   rmSync(path.join(to, 'line/review'), { recursive: true, force: true });
-  extendProduct(path.join(to, 'product'), JSON.parse(readFileSync(path.join(from, 'line/line-spec.json'), 'utf8')), lineSpec);
+  // A full change draws its new stages itself.
+  if (!own || own.product === false) extendProduct(path.join(to, 'product'), JSON.parse(readFileSync(path.join(from, 'line/line-spec.json'), 'utf8')), lineSpec);
   writeLineSpec(to, lineSpec, stationSpecs);
+  if (own) {
+    // These stations are built to the new documents, so they keep those as what they were built from.
+    lineSpec.stations.filter(({ code }) => own.stations.includes(stationFolder(code))).forEach(({ id, code }) => {
+      const file = path.join(to, stationFolder(code), 'spec.json');
+      const { meta } = JSON.parse(readFileSync(file, 'utf8'));
+      writeFileSync(file, `${JSON.stringify({ ...(own.specs ?? stationSpecs)[id], meta: { ...(own.specs ?? stationSpecs)[id].meta, id: meta.id, notes: meta.notes } }, null, 2)}\n`);
+    });
+    Object.entries(own.files).forEach(([name, text]) => writeFileSync(path.join(to, name), text));
+  }
   const missing = lineSpec.stations.filter(({ code }) => !findStationClass(path.join(to, stationFolder(code)))).map(({ code }) => code);
   if (missing.length) {
     // The files of the line it was copied from describe other stations: none is better than those.

@@ -1,7 +1,7 @@
 // Line versions (step 2), the whole way on Mock: the toy car line is copied into folders of the
 // test's own, changed, tested, kept, made the default and gone back from. The real lines are only read.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -25,7 +25,7 @@ const { defaultCrew } = await import('./crew.mjs');
 const { GATES } = await import('./graph.mjs');
 const { Pipeline, stageOf, view } = await import('./pipeline.mjs');
 const { REPO } = await import('./sandbox.mjs');
-const { SavedEdits } = await import('./saved-edits.mjs');
+const { SavedEdits, baseOf } = await import('./saved-edits.mjs');
 const { Hub, Store, newBuild } = await import('./store.mjs');
 const { remapSettings } = await import('./versions.mjs');
 
@@ -90,7 +90,7 @@ describe('editing a line', () => {
     const { build, versions } = setup('refused');
     expect(() => versions().edit({ changes: [{ target: CHECK, field: 'scrapRate', to: 5 }] })).toThrow('between 0 % and 50 %');
     expect(() => versions().edit({ changes: [] })).toThrow('Say what to change');
-    expect(() => versions().request('make the drill blue')).toThrow('Part editor');
+    expect(() => versions().request('make the drill blue')).toThrow('Line Edits');
     expect(build.versions.draft).toBeNull();
     expect(build.versions.next).toBe(2);
     expect(() => versions().test()).toThrow('Change something first');
@@ -156,12 +156,16 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     versions().keep({ reason: 'less space' });
     expect(existsSync(path.join(folders.drafts, line))).toBe(false);
     expect(kept(line).lineSpec.meta.status).toBe('approved');
-    expect(shown()).toMatchObject({ default: 1, draft: null, list: [{ n: 1 }, { n, reason: 'less space', test: { mismatches: 0, matching: { mismatches: 0, checked: 'documents, params, SimPy run and 3D' } } }] });
+    expect(shown()).toMatchObject({ default: n, draft: null, list: [{ n: 1 }, { n, reason: 'less space', documents: expect.arrayContaining([expect.any(String)]), test: { mismatches: 0, matching: { mismatches: 0, checked: 'documents, params, SimPy run and 3D' } } }] });
     const { source } = shown().list[1].test.compare.seeds;
     expect(source).toMatchObject({ line, version: { n }, mode: 'seeds', seeds: { first: 1, last: 30, count: 30 } });
     expect(source.units.good + source.units.scrapped + source.units.inLine).toBe(source.units.started);
     expect(existsSync(path.join(REPO, source.file))).toBe(true);
-    expect(view(build).simulation).toMatchObject({ line: TOY, version: { n: 1 } });
+    expect(view(build).simulation).toMatchObject({ line, version: { n } });
+
+    // The one kept last is in use; going back removes nothing.
+    versions().makeDefault({ n: 1, reason: 'as it was' });
+    expect(shown().list).toHaveLength(2);
 
     // What the user set stays with its station; what the version's document now says is dropped, in words.
     const simulation = pipeline.simulation(build);
@@ -171,7 +175,7 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     versions().makeDefault({ n, reason: 'it makes the same with less space' });
     expect(activeVersion(build)).toMatchObject({ n, line: line, runsIn: 'local' });
     expect(view(build).simulation).toMatchObject({ line: line, builtLine: line, version: { n }, overview: null, settings: { line: { '/stations/2/scrapRate': 0.1 } } });
-    expect(shown().history).toEqual([expect.objectContaining({ from: 1, to: n, reason: 'it makes the same with less space', dropped: [expect.stringContaining('document now says')] })]);
+    expect(shown().history.slice(-1)).toEqual([expect.objectContaining({ from: 1, to: n, reason: 'it makes the same with less space', dropped: [expect.stringContaining('document now says')] })]);
 
     // A run, its log and a trial are of the version now.
     await pipeline.simExperiment(build);
@@ -261,7 +265,6 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     expect(build.versions.draft.test).toMatchObject({ status: 'passed', diff: { mismatches: 0 } });
     const { n } = build.versions.draft;
     versions().keep({ reason: 'optimized' });
-    versions().makeDefault({ n, reason: 'shorter lead time' });
     expect(shownSim()).toMatchObject({ version: { n }, optimizer: { last: null, starts: [{ n: 1, default: false }, { n, default: true }] } });
     expect(shownSim().optimizer.starts[1].levers.find((lever) => lever.id === `buffer:${DRILL}`).now).toBeLessThan(23);
   }, 2 * SLOW);
@@ -319,7 +322,6 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     expect(draft.test).toMatchObject({ status: 'passed', diff: { mismatches: 0 }, model: 'program' });
     versions().keep({});
     expect(existsSync(path.join(folders.generated, draft.line, 'st4/index.js')) || existsSync(path.join(folders.generated, draft.line, 'st4'))).toBe(true);
-    versions().makeDefault({ n: draft.n, reason: 'catches bad cars' });
     expect(view(build).simulation.stations.map((station) => station.code)).toEqual(['ST1', 'ST2', 'ST3', 'ST4']);
   }, SLOW);
 
@@ -332,20 +334,60 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
 });
 
 describe('a look the Part editor saved', () => {
-  it('joins the versions once, and shows in the twin', () => {
+  it('is a new version each time, the newest in use, and keeps the results of the one it was made from', () => {
     const { build, versions, shown, pipeline } = setup('looks');
-    const line = `${TOY}-edited`;
-    cpSync(path.join(folders.generated, TOY), path.join(folders.generated, line), { recursive: true });
+    const [line, next] = [`${TOY}-edited`, `${TOY}-edited-2`];
+    [line, next].forEach((name) => cpSync(path.join(folders.generated, TOY), path.join(folders.generated, name), { recursive: true }));
+    const { stamp } = activeVersion(build);
+    pipeline.savedLooks(build, line, { from: TOY, changes: ['paint it blue'], documents: ['Looks: blue'] });
     pipeline.savedLooks(build, line);
-    pipeline.savedLooks(build, line);
-    expect(shown().list).toMatchObject([{ n: 1 }, { n: 2, kind: 'looks', parent: 1, line }]);
-    expect(view(build).simulation).toMatchObject({ line, builtLine: TOY });
+    expect(shown().list).toMatchObject([{ n: 1 }, { n: 2, kind: 'looks', parent: 1, line, changes: ['paint it blue'], documents: ['Looks: blue'] }]);
+    expect(activeVersion(build)).toMatchObject({ n: 2, line, stamp, sim: `sim/models/${TOY}` });
+    pipeline.savedLooks(build, next, { from: line });
+    expect(shown()).toMatchObject({ default: 3, list: [{ n: 1 }, { n: 2 }, { n: 3, parent: 2, line: next }] });
+    expect(shown().history.map(({ from, to }) => [from, to])).toEqual([[1, 2], [2, 3]]);
+    expect(view(build).simulation).toMatchObject({ line: next, builtLine: next });
     expect(versions().addLooks('another-line-edited')).toBeNull();
     // An edit of the numbers keeps the look.
     return versions().edit({ changes: [buffer(4)] }).then(() => {
-      expect(build.versions.draft).toMatchObject({ parent: 1, parentLine: line });
+      expect(build.versions.draft).toMatchObject({ parent: 3, parentLine: next });
       versions().discard();
     });
+  });
+
+  it('of two builds of one saved run, both stay', () => {
+    const file = path.join(root, 'two.json');
+    const [one, two] = ['two-a', 'two-b'].map((name) => {
+      const made = setup(name);
+      Object.assign(made.build.build, { mock: 'toy', runsOn: 'mock' });
+      made.pipeline.savedEdits = new SavedEdits(file);
+      return made;
+    });
+    const names = [11, 12].map((n) => `${TOY}-edited-${n}`);
+    names.forEach((name) => cpSync(path.join(folders.generated, TOY), path.join(folders.generated, name), { recursive: true }));
+    one.pipeline.savedLooks(one.build, names[0]);
+    two.pipeline.savedLooks(two.build, names[1]);
+    one.pipeline.rememberEdits(one.build);
+    expect(new SavedEdits(file).get('toy').versions.list.map(({ n, line }) => [n, line])).toEqual([[2, names[0]], [3, names[1]]]);
+  });
+
+  it('reads the older files: a look beside the versions, and "play the original"', () => {
+    const file = path.join(root, 'older.json');
+    const look = `${TOY}-edited`;
+    const older = { at: 'a', folder: 'x', line: TOY, look, versions: null, simulation: null };
+    writeFileSync(file, JSON.stringify({ on: { ...older, off: false }, off: { ...older, off: true } }));
+    const edits = new SavedEdits(file);
+    expect(edits.get('on').versions).toMatchObject({ default: 2, next: 3, list: [{ n: 2, line: look }] });
+    expect(baseOf(edits.get('on'))).toEqual({ line: look, n: 2 });
+    expect(edits.get('off').versions).toMatchObject({ default: 1, list: [{ n: 2 }] });
+  });
+
+  it('is changed further by live agents, whatever the crew replays', () => {
+    const { build, pipeline } = setup('live');
+    build.build.runsOn = 'mock';
+    expect(pipeline.changeConfig(build, 'specWriter').runsOn).toBe('mock');
+    pipeline.liveChanges = true;
+    expect(pipeline.changeConfig(build, 'specWriter')).toMatchObject({ runsOn: 'subscription', model: 'sonnet', mock: null });
   });
 });
 
@@ -405,7 +447,7 @@ describe('what is saved on a saved run', () => {
     on(first);
     first.pipeline.savedLooks(first.build, look);
     const own = path.relative(REPO, first.store.folder(first.build.id));
-    first.build.versions.list.push({ n: 7, name: 'Version 7', kind: 'edit', parent: 1, line: version, sim: `${own}/versions/v7/sim`, runsIn: 'local', stamp: 'a', at: 'a', changes: ['x'] });
+    first.build.versions.list.push({ n: 7, name: 'Version 7', kind: 'edit', parent: 2, line: version, sim: `${own}/versions/v7/sim`, runsIn: 'local', stamp: 'a', at: 'a', changes: ['x'] });
     [path.join(folders.generated, version, 'sim'), path.join(REPO, own, 'versions/v7/sim')].forEach((to) => cpSync(path.join(REPO, 'sim/models', TOY), to, { recursive: true }));
     first.versions().makeDefault({ n: 7, reason: 'better' });
     first.build.simulation = { mode: 'seeds', settings: { operations: null, economics: null, line: null }, saved: [{ id: 's1', name: 'Fast', set: {} }] };
@@ -419,22 +461,25 @@ describe('what is saved on a saved run', () => {
       return next;
     };
     const second = again('saved-second');
-    expect(second.build.build).toMatchObject({ edited: look, savedEdits: { off: false, look } });
+    expect(second.build.build).toMatchObject({ edited: look, savedEdits: { current: 7, versions: [{ n: 1 }, { n: 2, line: look }, { n: 7 }] } });
     // No edits were made while it played: it only gets back what was saved.
     second.pipeline.saveLook(second.build);
     expect(second.shown()).toMatchObject({ default: 7, line: version, list: [{ n: 1 }, { n: 2, kind: 'looks', line: look }, { n: 7, line: version }] });
-    expect(second.build.build.twinLine).toBe(look);
     expect(second.build.simulation.saved).toMatchObject([{ name: 'Fast' }]);
     const { sim } = second.build.versions.list.at(-1);
     expect(sim).toContain(second.build.id);
     expect(existsSync(path.join(REPO, sim, 'model.py'))).toBe(true);
 
-    second.pipeline.useEdits(second.build, { on: false });
+    // Going back removes nothing: the finished build shows the original at once, and so does the next run.
+    second.pipeline.useVersion('toy-car-line', 1);
+    expect(second.shown()).toMatchObject({ default: 1, line: TOY, list: [{ n: 1 }, { n: 2 }, { n: 7 }] });
+    expect(() => second.pipeline.useVersion('toy-car-line', 3)).toThrow('no version 3');
     const third = again('saved-third');
-    expect(third.build.build).toMatchObject({ edited: null, savedEdits: { off: true } });
+    expect(third.build.build).toMatchObject({ edited: null, savedEdits: { current: 1 } });
     third.pipeline.saveLook(third.build);
-    expect(third.shown()).toMatchObject({ default: 1, line: TOY, list: [{ n: 1 }] });
-    third.pipeline.useEdits(third.build, { on: true });
+    expect(third.shown()).toMatchObject({ default: 1, line: TOY, list: [{ n: 1 }, { n: 2 }, { n: 7 }] });
+    third.pipeline.useVersion('toy-car-line', 7);
+    expect(third.shown()).toMatchObject({ default: 7, line: version });
 
     // A line whose folder is gone is left out; the original plays.
     [look, version].forEach((line) => rmSync(path.join(folders.generated, line), { recursive: true }));

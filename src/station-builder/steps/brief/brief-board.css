@@ -1,0 +1,113 @@
+/* The brief, one part at a time (brief-board.js). The rail and its trays are the Build step's (build-floor.css). */
+.bb { --from-you: var(--accent); --from-default: #5f8f8d; --from-guess: var(--warn); margin-top: 26px; }
+.bb-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bb-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
+.bb-top p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.bb-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: #0d0f12; }
+.bb-filter { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; transition: color 0.2s, background 0.2s; }
+.bb-filter:hover { color: var(--text); }
+.bb-filter[aria-pressed="true"] { background: #22272d; color: var(--text); }
+.bb-filter b { color: var(--subtle); font: 500 12px var(--font-mono); }
+.bb-filter[aria-pressed="true"] b { color: var(--text); }
+:is(.bb-filter, .bb-row dt) > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+.is-user { --dot: var(--from-you); }
+.is-accepted { --dot: var(--from-default); }
+.is-assumed { --dot: var(--from-guess); }
+.bb .is-open > i, .bb .is-open dt > i { border: 1px dashed var(--muted); background: none; }
+
+/* ---------- the rail: the line apart from its stations ---------- */
+.bb .bf { margin-top: 14px; }
+.bb .bf-rail { --gap: 34px; }
+.bb .bf-part.is-line { --tint: #102425; --edge: rgba(0, 193, 182, 0.4); --face: #0c2b2b; --line: var(--accent-border); --ink: var(--accent-hover); flex: 0 0 210px; }
+.bb .bf-part.is-line:has([aria-selected="true"]) { --tint: #16191d; }
+.bb .bf-place.is-fact .bf-disc { transition: transform 0.35s var(--ease), background 0.2s, color 0.2s; }
+.bb button[aria-selected="true"] .bf-disc { --face: var(--accent); --line: var(--accent); --ink: var(--on-accent); }
+
+/* A line of one: its tray is the tab. */
+.bb .bf-part.is-station:not(:has(.bf-place + .bf-place)) button[aria-selected="true"]::before { display: none; }
+.bq .ag-clarify-head .ag-lede, .ag-brief-done .ag-lede { max-width: 80ch; }
+
+/* ---------- the part you picked ---------- */
+.bb-board { position: relative; border-top: 1px solid var(--border-strong); background: #16191d; }
+.bb-part { padding: 30px 36px 26px; animation: bf-in 0.45s var(--ease); }
+.bb-part > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; }
+.bb-part h2 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 28px; font-weight: 620; line-height: 1.15; letter-spacing: -0.028em; }
+.bb-part > header p { margin: 0; color: var(--muted); font-size: 14px; }
+.bb-code { padding: 4px 10px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font: 600 15px/1.35 var(--font-mono); letter-spacing: 0; }
+.bb-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 44px; margin-top: 26px; }
+.is-whole .bb-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
+/* A station's looks are a line or two: they stand under its first group. */
+.bb-group { min-width: 0; }
+.bb-group.is-work { grid-column: 2; grid-row: 1 / span 2; }
+.bb-group.is-quality { grid-column: 3; grid-row: 1 / span 2; }
+.bb-group.is-station + .bb-group.is-around, .bb-group.is-around { grid-column: 1; }
+.bb-columns:not(:has(.is-station)) .is-around { grid-row: 1; }
+.bb-columns { grid-template-rows: auto 1fr; }
+.bb-group h3 { display: flex; align-items: center; gap: 9px; margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border-strong); font-size: 15px; font-weight: 620; letter-spacing: -0.012em; }
+.bb-group h3 .ag-icon { color: var(--accent); }
+.bb-group dl { margin: 0; }
+.bb-group.is-around { padding-top: 14px; }
+.bb-row { padding: 13px 0 14px; }
+.bb-row + .bb-row { border-top: 1px solid var(--border-soft); }
+.bb-row dt { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12.5px; }
+.bb-from { margin-left: auto; color: var(--warn); font-size: 12px; }
+.bb-row dd { margin: 5px 0 0 17px; }
+.bb-row .ag-link-btn { margin-top: 5px; }
+.bb-value { margin: 0; color: var(--text); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; text-wrap: pretty; }
+.is-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.bb-none { margin: 26px 0 8px; color: var(--muted); font-size: 14px; }
+.bb-part > footer { display: flex; justify-content: flex-end; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border-soft); }
+
+/* ---------- what you wrote, and what is worth knowing ---------- */
+.bb-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; margin-top: 32px; padding: 0 36px; }
+.bb-more.is-one { grid-template-columns: minmax(0, 78ch); }
+.bb-more h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; font-size: 15px; font-weight: 620; letter-spacing: -0.012em; }
+.bb-more h2 .ag-icon { color: var(--accent); }
+.bb-words { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.bb-words.is-cut { -webkit-line-clamp: 5; }
+.bb-more .ag-link-btn { margin-top: 8px; }
+.bb-more ul { display: grid; gap: 7px; margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+
+/* ---------- the last word: confirm, or say what to change ---------- */
+.bq-end { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 28px; margin-top: 36px; padding: 20px 24px; border: 1px solid var(--border-strong); border-radius: 18px; background: #101316; }
+.bq-end .ag-thread-compose { padding: 0; border: 0; }
+.bq-end .ag-thread { position: static; grid-column: 1 / -1; max-height: 460px; border: 0; background: none; box-shadow: none; }
+.bq-end .ag-thread-list { min-height: 100px; padding: 0 0 16px; }
+.bq-talk { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.bq-talk:hover { color: var(--text); }
+
+/* ---------- the questions, the line's apart from the stations' ---------- */
+.bq-said { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 18px; margin-top: 26px; padding: 20px 24px; border: 1px solid var(--border-strong); border-radius: 18px; background: #101316; }
+.bq-said .bot { --s: 46px; margin-top: 8px; }
+.bq-said p { margin: 0; max-width: 92ch; font-size: 15px; line-height: 1.6; white-space: pre-line; }
+.bq-said p + p { margin-top: 10px; }
+.bq-said .ag-link-btn { margin-top: 10px; }
+.bq-group { margin-top: 30px; }
+.bq-group > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 20px; font-weight: 620; letter-spacing: -0.02em; }
+.bq-group > h2 .ag-icon { color: var(--accent); }
+.bq-group > h2 small { color: var(--muted); font-size: 13.5px; font-weight: 400; letter-spacing: 0; }
+.bq-group .ag-qlist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.bq-group .ag-q:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.bq-group .ag-q:not(.is-answered) { display: grid; grid-template-rows: auto 1fr auto; }
+.bq .ag-suggested { align-content: center; }
+.bq .ag-q-row { align-items: stretch; }
+.bq .ag-q-row .ag-btn { height: auto; }
+.bq .ag-q-actions { margin-top: 20px; }
+.bq .ag-thinking { margin-top: 26px; }
+.bq .ag-said-after { margin-top: 18px; }
+
+@media (max-width: 1000px) {
+  .bb-columns, .is-whole .bb-columns, .bb-more, .bb-more.is-one, .bq-group .ag-qlist { grid-template-columns: minmax(0, 1fr); }
+  .bb-group:is(.is-station, .is-work, .is-quality, .is-around) { grid-column: 1; grid-row: auto; }
+  .bb-group + .bb-group { margin-top: 24px; padding-top: 0; }
+  .bb-more { gap: 26px; }
+}
+@media (max-width: 640px) {
+  .bb-part { padding: 22px 18px; }
+  .bb-more { padding: 0 4px; }
+  .bb .bf-part.is-line { flex-basis: 150px; }
+  .bb .bf-rail { --gap: 18px; }
+  .bq-said, .bq-end { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .bq-said .bot { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bb-part { animation: none; } }

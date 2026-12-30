@@ -1,8 +1,8 @@
-// The "Edit line" tab: change the built line, as a new version of it (agent/server/versions.mjs).
-// A change comes from the form, from words, or from a what-if; each says what it affects (ready
+// The "Versions" tab: every version of the line, exact numbers by form, and whether the line is the same
+// at every stage. Changing it in words, in 3D and with the Editor Agent, is Line Edits (../line-edits/).
+// A change comes from the conversation, the form, or a what-if; each says what it affects (ready
 // now, updates the scene, needs a station build). Then the version is built where it must be,
-// tested beside the one it came from, and kept or thrown away. Every kept version is in the list
-// below, where one is made the default (with a reason), and going back is the same button.
+// tested beside the one it came from, and kept or thrown away.
 import { h, icon, notice } from '../../common/dom.js';
 import { modeOf } from './sim-model.js';
 import { changeLabel, whereFrom } from './sim-parts.js';
@@ -12,28 +12,22 @@ import { compareRows, nameOf, nextOf, partOf, shown, typed } from './versions-mo
 const when = (at) => (at ? new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 const s = (n) => (n === 1 ? '' : 's');
 
-export function editSection(state, sim, actions, { openTwin }) {
-  const versions = state.build.versions;
+export function editSection(state, sim, actions) {
+  const { versions } = state.build;
   if (!versions) return notice({ iconName: 'lock', title: 'The line can\'t be edited yet', body: 'Versions are made of a line that was built and passed its check.' });
   // A draft with nothing in it yet is only the moment before its first change.
   const draft = versions.draft && (versions.draft.steps.length || versions.draft.thread.length || versions.draft.status !== 'editing') ? versions.draft : null;
   const next = nextOf(draft);
   const options = draft?.options ?? versions.options ?? [];
   const locked = state.busy || next === 'decide' || next === 'busy';
+  const opened = state.lineMore ??= { list: true };
+  if (draft && opened.form === undefined) opened.form = true;
+  const more = (id, title, text, body) => h('details', { open: Boolean(opened[id]), ontoggle: (event) => { opened[id] = event.target.open; } }, h('summary', {}, icon('chevron-right', 16), h('strong', {}, title), h('span', {}, text)), body);
   return h('section', { class: 'ag-sim-section', id: 'ag-sim-edit' },
-    h('header', { class: 'ag-sim-shead' },
-      h('span', { class: 'ag-sim-shead-icon', 'aria-hidden': 'true' }, icon('pencil-ruler', 18)),
-      h('div', {}, h('h2', {}, 'Edit line'), h('p', {}, 'Each set of changes becomes a new version, with its own documents, simulation and 3D. The version you change stays exactly as it is.')),
-      h('span', { class: 'ag-sim-shead-end' }, h('span', { class: 'ag-chip is-quiet ag-ver-inuse' }, icon('layers', 12), `In use: ${nameOf(versions.list, versions.default)}`))),
-    h('div', { class: 'ag-ver-grid' },
-      h('div', { class: 'ag-ver-side' },
-        changeForm(state, options, actions, locked),
-        wordsForm(state, actions, locked),
-        h('button', { type: 'button', class: 'ag-sim-next-card', onclick: openTwin }, icon('boxes', 16),
-          h('span', {}, h('b', {}, 'Change how it looks'), h('small', {}, 'Click a machine in the 3D view. What you save there becomes a version too')))),
-      draft ? draftCard(state, sim, versions, next, actions) : emptyCard(versions)),
-    versionList(state, sim, versions, actions),
-    matching(state, sim, actions));
+    h('div', { class: 'le-more-ways' },
+      more('list', 'Versions', `${versions.list.length === 1 ? 'Only the original so far' : `${versions.list.length}, with their results. Go back to any of them`}`, versionList(state, sim, versions, actions)),
+      more('form', 'Exact numbers', draft ? `Version ${draft.n} is being made: every change in it, one by one` : 'Pick a field and type its value, or add and take out a station', h('div', { class: 'ag-ver-grid' }, h('div', { class: 'ag-ver-side' }, changeForm(state, options, actions, locked)), draft ? draftCard(state, sim, versions, next, actions) : emptyCard(versions))),
+      more('match', 'Is it the same line at every stage?', 'Documents, simulation and 3D, compared value by value', matching(state, sim, actions))));
 }
 
 function emptyCard(versions) {
@@ -46,7 +40,7 @@ function emptyCard(versions) {
 // ---- Making a change ------------------------------------------------------------------------------
 
 function changeForm(state, options, actions, locked) {
-  const form = state.lineEdit ??= { target: options[0]?.target, field: null, value: '', add: false, words: '', added: '', reason: '', making: null };
+  const form = state.lineEdit ??= { target: options[0]?.target, field: null, value: '', add: false, added: '', reason: '', making: null };
   const part = partOf(options, form.target);
   if (!part) return null;
   const field = part.fields.find((item) => item.field === form.field) ?? part.fields[0];
@@ -95,20 +89,6 @@ function stationActions(form, part, actions, locked) {
     form.add && h('div', { class: 'ag-ver-add' },
       h('textarea', { class: 'ag-input', rows: 3, maxlength: 2000, value: form.added, placeholder: 'What it does, e.g. "a camera that checks every unit"', 'aria-label': 'What the new station does', oninput: (event) => { form.added = event.target.value; } }),
       h('button', { type: 'button', class: 'ag-btn is-small is-primary', disabled: locked, onclick: add }, 'Ask for it')));
-}
-
-function wordsForm(state, actions, locked) {
-  const form = state.lineEdit;
-  if (!form) return null;
-  const send = () => {
-    const text = form.words.trim();
-    if (!text || locked) return;
-    actions.versionRequest(text).then((done) => { if (done) { form.words = ''; actions.repaint(); } });
-  };
-  return h('form', { class: 'ag-sim-saved ag-ver-words', novalidate: true, onsubmit: (event) => { event.preventDefault(); send(); } },
-    h('header', {}, h('h3', {}, icon('message-circle-question-mark', 14), 'Or say it in words')),
-    h('textarea', { class: 'ag-input', rows: 2, maxlength: 4000, value: form.words, placeholder: 'e.g. "make the belt after ST1 hold 4 units"', 'aria-label': 'Your change in words', oninput: (event) => { form.words = event.target.value; }, onkeydown: (event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); } } }),
-    h('button', { type: 'submit', class: 'ag-btn is-small', disabled: locked }, icon('send', 13), 'Send'));
 }
 
 // ---- The version being edited -----------------------------------------------------------------------
@@ -174,7 +154,7 @@ function testCard(draft, sim) {
     test.checks.length > 0 && h('ul', { class: 'ag-ver-checks' }, test.checks.map((check) => h('li', { class: check.ok ? 'is-ok' : 'is-fail' }, icon(check.ok ? 'circle-check' : 'circle-x', 15), h('b', {}, check.name), h('span', {}, check.text)))),
     test.status === 'failed' && h('p', { class: 'ag-sim-error', role: 'alert' }, test.why),
     test.diff && matchTables(test.diff, test.diff.mismatches > 0),
-    test.lostLooks?.length > 0 && h('p', { class: 'ag-sim-assumed' }, icon('triangle-alert', 16), h('span', {}, `${test.lostLooks.join(' and ')} ${test.lostLooks.length > 1 ? 'were' : 'was'} built again, so the look you saved for ${test.lostLooks.length > 1 ? 'them' : 'it'} in the Part editor is gone from this version.`)),
+    test.lostLooks?.length > 0 && h('p', { class: 'ag-sim-assumed' }, icon('triangle-alert', 16), h('span', {}, `${test.lostLooks.join(' and ')} ${test.lostLooks.length > 1 ? 'were' : 'was'} built again, so the look you saved for ${test.lostLooks.length > 1 ? 'them' : 'it'} in Line Edits is gone from this version.`)),
     !stale && compareTable(test.compare, sim.runMode));
 }
 

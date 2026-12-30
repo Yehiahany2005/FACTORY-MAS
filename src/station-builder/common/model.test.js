@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../../agent/server/crew.mjs';
-import {
+import { buildParts, finishedStage,
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, savedRunSections, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, presetCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, topicCells, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, reviewOutcome, simOutcome, problemGroups, problemProof, problemCountsText,
+  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, liveCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, reviewOutcome, simOutcome, problemGroups, problemProof, problemCountsText,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8'));
@@ -240,7 +240,6 @@ describe('reading the brief and the spec', () => {
       expect(sections[0]).toMatchObject({ code: null, icon: 'route' });
       expect(sections[2]).toMatchObject({ code: 'ST2', stationName: 'Oven', lede: 'purpose of st2' });
       expect(briefSections(brief, titles, 'open').map((p) => p.name)).toEqual(['ST2 Oven']);
-      expect(topicCells(brief, titles).map((t) => t.code)).toEqual(['Line', 'Line', 'ST1', 'ST1', 'ST2', 'ST2', 'ST3', 'ST3']);
     });
 
     it('keeps questions about the same topic of two stations apart, and names the station', () => {
@@ -337,19 +336,6 @@ describe('Mock for the whole crew', () => {
     expect(mockAllCrew(full(), 'toy-car-line').roles.analyst.mock).toBe('toy-car-second-st3');
   });
 
-  it('lists the saved runs in two sections: not complete, then complete (to the simulation)', () => {
-    const scenarios = mockScenarios(full());
-    // The dining table line has its own saved simulation, recorded with the build.
-    expect(scenarios.find((x) => x.id === 'dining-table-line')).toMatchObject({ kind: 'line', simulated: true });
-    expect(mockAllCrew(full(), 'dining-table-line').roles.simModeller.mock).toBe('dining-table-line');
-    const sections = savedRunSections(scenarios);
-    expect(sections.map((s) => [s.id, s.runs.map((x) => x.id)])).toEqual([
-      ['partial', ['pizza-topping', 'car-paint-line']],
-      ['complete', ['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'toy-car-line']],
-    ]);
-    expect(savedRunSections(scenarios.filter((x) => x.simulated)).map((s) => s.id)).toEqual(['complete']);
-  });
-
   it('works with the three saved runs the page has: all complete, no alert', () => {
     const only = { ...sets, clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, simModeller: saved, simFixer: saved, analyst: [] };
     const offered = (crew = defaultCrew()) => ({ ...payload(crew), mockSets: only });
@@ -363,7 +349,7 @@ describe('Mock for the whole crew', () => {
     }
   });
 
-  it('puts every role on Mock on the same station in one step, and back live with a preset', () => {
+  it('puts every role on Mock on the same station in one step, and back live with the models they had', () => {
     const crew = mockAllCrew(full(), 'pizza-topping');
     // Every role replays, but the Part editor and the Analyst: they stay live and answer what you ask.
     expect(Object.entries(crew.roles).filter(([, r]) => r.runsOn !== 'mock').map(([id]) => id).sort()).toEqual(['analyst', 'partEditor']);
@@ -371,9 +357,10 @@ describe('Mock for the whole crew', () => {
     expect([crew.roles.clarifier.mock, crew.roles.specWriter.mock, crew.roles.builder.mock]).toEqual(['pizza-topping', 'pizza-topping', 'pizza-topping']);
     expect(mockMode(full(crew))).toMatchObject({ mode: 'mock', scenario: 'pizza-topping' });
     expect(mockProblems(full(crew))).toEqual([]);
-    const back = presetCrew(full(crew), 'quality');
+    crew.roles.builder.model = 'opus';
+    const back = liveCrew(full(crew));
     expect(mockMode(full(back)).mode).toBe('live');
-    expect(back.roles.builder.model).toBe('opus');
+    expect(back.roles.builder).toMatchObject({ model: 'opus', mock: 'pizza-topping' });
   });
 
   it('flags a Spec writer replaying another station than the Clarifier (the spec checks fail)', () => {
@@ -566,5 +553,28 @@ describe('the line\'s simulation (simulation crew, batch 5)', () => {
     expect(lineSimAgain({ ...ended, status: 'running' })).toBe(false);
     expect(lineSimAgain({ ...ended, status: 'failed', steps: steps('failed') })).toBe(false);
     expect(lineSimAgain({ ...ended, sim: undefined })).toBe(false);
+  });
+});
+
+describe('The product a build shows', () => {
+  it('is the finished one, not the pallet it leaves on', () => {
+    const stages = (...names) => names.map((stage) => ({ stage }));
+    expect(finishedStage(stages('molded', 'painted', 'assembled', 'boxed', 'palletized', 'moved'))).toBe('assembled');
+    expect(finishedStage(stages('drilled', 'upright', 'finished'))).toBe('finished');
+    expect(finishedStage(stages('boxed'))).toBe('boxed');
+  });
+});
+
+describe('The four parts of a line build', () => {
+  const place = (kind, state, key = kind) => ({ key, kind, state });
+  it('puts every station in one part, between the product and the assembly', () => {
+    const parts = buildParts([place('product', 'done'), place('station', 'done', 'a'), place('station', 'now', 'b'), place('line', 'waiting'), place('sim', 'waiting')]);
+    expect(parts.map(({ kind, state, places }) => [kind, state, places.length])).toEqual([['product', 'done', 1], ['station', 'now', 2], ['line', 'later', 1], ['sim', 'later', 1]]);
+    expect(parts[1].count).toBe('1 of 2 built');
+    expect(parts[2].places[0].joins).toBe(2);
+  });
+  it('says so when a station has problems, and leaves out a part with no place', () => {
+    const parts = buildParts([place('product', 'done'), place('station', 'failed', 'a'), place('station', 'waiting', 'b'), place('line', 'waiting')]);
+    expect(parts.map(({ state }) => state)).toEqual(['done', 'failed', 'later']);
   });
 });

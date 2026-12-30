@@ -1,4 +1,5 @@
-// The Editor Agent's HUD on the Simulation theatre's full-screen 3D view.
+// The Editor Agent's HUD: beside the build's 3D (Visual Edits, ../look/look-room.js), and, docked, in
+// Line Edits (../line-edits/line-chat.js).
 //
 // PartEditor (src/part-editor/) owns the editing: picking parts, asking the agent server, previews,
 // keep / discard / undo / save. It builds its own bar, panel and request box and finds them again
@@ -9,7 +10,9 @@
 // The HUD is a glass dock at the right of the stage. It can be dragged by its header (the place is
 // remembered), folded to its header, and put back in its dock with a double click on the header.
 //
-//   const hud = new EditorHud({ host, editor, onClose });
+//   const hud = new EditorHud({ host, editor, place, onClose });
+//   place                        what the Editor Agent is here: { id, title, line, hello, greeting,
+//                                placeholder, wait } (Visual Edits in the build, Line Edits after it)
 //   hud.open() / hud.close()     shown while the editor is on
 //   hud.sync()                   every frame: status, the request bubble, a part chosen or not
 //   hud.rect()                   where it is, to frame the line beside it
@@ -42,13 +45,15 @@ export function botMark(size = 18) {
 const capital = (text) => (text ? `${text[0].toUpperCase()}${text.slice(1)}` : '');
 
 export class EditorHud {
-  constructor({ host, editor, onClose }) {
+  constructor({ host, editor, place, onClose, docked = false }) {
+    this.about = place;
     this.host = host;
     this.editor = editor;
     this.onClose = onClose;
     this.shown = false;
     this.last = '';
-    this.place = this.recall();
+    this.docked = docked; // it stays where it is: no dragging, no folding
+    this.place = docked ? null : this.recall();
     this.build();
     new ResizeObserver(() => this.clampPlace()).observe(host);
   }
@@ -60,7 +65,7 @@ export class EditorHud {
     this.status = h('span', { class: 'ag-ed-status', 'data-tone': 'wait' }, h('i', {}), h('span', {}, 'Connecting…'));
     this.lineName = h('span', { class: 'ag-ed-line' });
     this.foldBtn = h('button', { type: 'button', class: 'ag-ed-iconbtn', title: 'Fold', 'aria-label': 'Fold the editor', onclick: () => this.fold() }, svg(Minus, 15));
-    this.head = h('header', { class: 'ag-ed-head', title: 'Drag to move · double-click to dock' },
+    this.head = h('header', { class: 'ag-ed-head', title: this.docked ? null : 'Drag to move · double-click to dock' },
       h('span', { class: 'ag-ed-avatar' }, botMark(22)),
       h('div', { class: 'ag-ed-who' },
         h('div', { class: 'ag-ed-name' }, h('strong', {}, 'Editor Agent')),
@@ -75,8 +80,8 @@ export class EditorHud {
     this.greeting = h('div', { class: 'ag-ed-msg is-bot' },
       h('span', { class: 'ag-ed-mini' }, botMark(16)),
       h('div', { class: 'ag-ed-bubble' },
-        h('p', { class: 'ag-ed-hello' }, 'Hello, I\'m the Editor Agent 👋'),
-        h('p', { class: 'ag-ed-greet-more' }, 'Select a part of the line in the 3D view and tell me what to edit. I\'ll make the change, run the line to check it, and show you a preview before anything is kept.')));
+        h('p', { class: 'ag-ed-hello' }, this.about.hello),
+        h('p', { class: 'ag-ed-greet-more' }, this.about.greeting)));
     this.tips = h('ul', { class: 'ag-ed-tips' },
       h('li', {}, svg(MousePointerClick, 14), h('span', {}, h('b', {}, 'Click'), ' a part to select it')),
       h('li', {}, svg(Plus, 14), h('span', {}, h('b', {}, 'Shift + click'), ' to add similar parts')),
@@ -90,22 +95,23 @@ export class EditorHud {
     this.request = h('div', { class: 'ag-ed-msg is-user', hidden: true }, h('div', { class: 'ag-ed-bubble' }));
     editor.panel.prepend(this.card);
     editor.panel.insertBefore(this.request, editor.result);
-    this.scroll = h('div', { class: 'ag-ed-scroll' }, this.greeting, this.tips, editor.panel);
+    this.title = h('div', { class: 'ag-ed-title' }, h('h2', {}, this.about.title), h('p', {}, this.about.line));
+    this.scroll = h('div', { class: 'ag-ed-scroll' }, this.title, this.greeting, this.tips, editor.panel);
 
     // The composer: the request box and the panel's buttons, below the conversation.
-    editor.request.placeholder = 'Describe the change, e.g. "make it red" or "twice as tall"…';
+    editor.request.placeholder = this.about.placeholder;
     editor.request.rows = 2;
     this.composer = h('footer', { class: 'ag-ed-composer' },
-      h('div', { class: 'ag-ed-wait' }, svg(MousePointer2, 15), h('span', {}, 'Select a part in the 3D view to start')),
+      h('div', { class: 'ag-ed-wait' }, svg(MousePointer2, 15), h('span', {}, this.about.wait)),
       h('div', { class: 'ag-ed-input' }, editor.request, actions),
       editor.note);
 
-    this.el = h('section', { class: 'ag-ed', role: 'dialog', 'aria-label': 'Editor Agent', hidden: true },
+    this.el = h('section', { class: `ag-ed is-${this.about.id}`, role: 'dialog', 'aria-label': `${this.about.title}, with the Editor Agent`, hidden: true },
       this.head, this.tools, this.scroll, this.composer);
     this.hint = h('div', { class: 'ag-ed-hint', hidden: true },
       h('span', { class: 'ag-ed-hint-dot' }), 'Edit mode', h('em', {}, 'Click any part of the line to select it'));
     this.host.append(this.el, this.hint);
-    this.drag();
+    if (!this.docked) this.drag();
     if (this.place) this.apply();
   }
 

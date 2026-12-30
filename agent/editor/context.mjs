@@ -5,7 +5,8 @@
  *   readLine(folder)          → { line, stations: [{ code, name, folder, spec }], later }: `later` are the
  *                               stations a build hasn't written yet, with their approved specs
  *   readTarget(body, line)    → the checked target of a request (throws on anything odd)
- *   readTargets(body, line)   → the same for several parts chosen together (body.parts), as a list
+ *   readTargets(body, line, { mixed })   → the same for several parts chosen together (body.parts), as a list;
+ *                               `mixed`: parts of the product together with parts of machines (Line Edits)
  *   buildContext(folder, line, targets, { replace })  → { choice, specs, machines, files, kit } for the
  *                                         prompt, of one target or a list. `replace`: another kind of part (D47), so the cycle
  *                                         is open too, and the product's code can be read
@@ -78,14 +79,14 @@ export function readTarget(body, { stations }) {
   };
 }
 
-/** The parts of a request: one, or several similar ones that were chosen together. */
-export function readTargets(body, line) {
+/** The parts of a request: one, or several that were chosen together. */
+export function readTargets(body, line, { mixed = false } = {}) {
   const parts = Array.isArray(body?.parts) ? body.parts : [body];
   if (!parts.length) throw new Error('No part is chosen.');
   if (parts.length > MOST_PARTS) throw new Error(`Choose at most ${MOST_PARTS} parts at once.`);
   const all = parts.map((part) => readTarget(part, line));
   const targets = all.filter((target, index) => !target.belt || all.findIndex((other) => other.belt) === index);
-  if (targets.some((target) => target.product) && !targets.every((target) => target.product)) throw new Error('The product is changed on its own: choose it without parts of the stations.');
+  if (!mixed && targets.some((target) => target.product) && !targets.every((target) => target.product)) throw new Error('The product is changed on its own: choose it without parts of the stations.');
   return targets;
 }
 

@@ -12,8 +12,8 @@ export async function openLine(line) {
   try {
     return await api(at(line));
   } catch (error) {
-    if (error instanceof ApiUnavailable) return { offline: 'The editor agent is not running. Start it with npm run agent, then choose Edit line again.' };
-    if (error.status === 404) return { offline: 'The agent server is an older one. Stop it and start npm run agent again, then choose Edit line again.' };
+    if (error instanceof ApiUnavailable) return { offline: 'The editor agent is not running. Start it with npm run agent, then open it again.' };
+    if (error.status === 404) return { offline: 'The agent server is an older one. Stop it and start npm run agent again, then open it again.' };
     throw error;
   }
 }
@@ -25,12 +25,16 @@ export const lineApi = {
   act: (line, action, body = {}) => api(at(line, action), { method: 'POST', body }),
 };
 
-/** The same for the line of a build, while it is built and after (agent/server/build-look.mjs). */
-export function buildApi(id) {
+/**
+ * The same for the line of a build, while it is built and after (agent/server/build-look.mjs).
+ * `version()`: the version of the finished line to look at, or null for the one in use.
+ */
+export function buildApi(id, version = () => null) {
   const path = `/builds/${encodeURIComponent(id)}/look`;
+  const read = () => api(version() ? `${path}?version=${version()}` : path);
   return {
-    open: () => api(path),
-    state: () => api(path),
+    open: read,
+    state: read,
     act: (_, action, body = {}) => api(`${path}/${action}`, { method: 'POST', body }),
   };
 }

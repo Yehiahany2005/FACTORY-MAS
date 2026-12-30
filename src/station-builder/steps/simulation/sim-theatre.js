@@ -21,8 +21,7 @@ import {
 } from './theatre-model.js';
 import { collectedAt, differing, firstSplit, stationStates, statesAt } from '../../../sim/shiftStates.js';
 import { SPEEDS, STATE_SPEED, ShiftPlayer } from '../../../sim/ShiftPlayer.js';
-import { PartEditor } from '../../../part-editor/PartEditor.js';
-import { EditorHud, botMark } from './editor-hud.js';
+import { botMark } from './editor-hud.js';
 
 const STATE_WORDS = { working: 'Working', starved: 'Starved', blocked: 'Blocked', down: 'Down', break: 'Break', idle: 'Idle' };
 /** A station's state in words; one that packs says how much of its next pack it has while it waits. */
@@ -66,60 +65,6 @@ class PlainClock {
   }
   seekNow(t) { this.time = Math.max(0, Math.min(this.end, t)); }
   async seek(t) { this.seekNow(t); return true; }
-}
-
-/**
- * The adapter that lets the shared PartEditor work inside ShiftStage. The editor deliberately
- * knows nothing about Simulation: it receives the same small BuiltInScenes-like surface as the
- * Station viewer, while this adapter keeps the theatre's line and renderer in sync.
- */
-class SimulationEditorHost {
-  constructor(theatre, stage) {
-    this.theatre = theatre;
-    this.stage = stage;
-    this.active = { entry: { id: theatre.line, name: theatre.state?.build?.title || 'Production line' }, runtime: stage.runtime };
-    this.context = {
-      scene: stage.scene,
-      renderer: stage.renderer,
-      cameraManager: { camera: stage.camera },
-      controls: stage.controls,
-      container: stage.container,
-      floor: stage.floor,
-    };
-    this.held = false;
-    this.follow(stage.runtime);
-    this.view = {
-      // The editor HUD belongs to the theatre surface, not only the canvas host. This keeps its
-      // chat/request panel above the full-screen KPI overlays and lets it use the whole stage for
-      // positioning beside the selected part.
-      container: theatre.refs.stage,
-      cameraManager: this.context.cameraManager,
-      picker: stage.picker,
-      status: { error: (message) => toast(message, 'error') },
-    };
-  }
-
-  follow(runtime) {
-    runtime.listen((status, running) => { runtime.latest = { status, running }; });
-  }
-
-  async swap(runtime) {
-    const previous = this.active.runtime;
-    if (previous !== runtime) previous.hide();
-    this.active.runtime = runtime;
-    await runtime.show();
-    if (this.active.runtime !== runtime) return;
-    this.stage.runtime = runtime;
-    this.stage.line = runtime.line;
-    this.stage.line.slug = this.theatre.line;
-    this.stage.picker.camera = this.stage.camera;
-    this.stage.frame({ fly: false });
-  }
-
-  update(deltaTime) {
-    if (!this.active?.runtime || this.held) return;
-    this.active.runtime.update(deltaTime);
-  }
 }
 
 class Theatre {
@@ -177,7 +122,7 @@ class Theatre {
     r.speedHint = h('span', { class: 'ag-th-glass ag-th-speedhint', hidden: true }, icon('zap', 12), 'Fast: each step jumps to its end; the colours show every state');
     // Full screen: its button, and the HUD cards it shows at the sides.
     r.fsBtn = h('button', { type: 'button', class: 'ag-th-glass ag-th-fsbtn', title: 'Full screen: the line fills the screen, with every station\'s KPIs (F)', onclick: () => this.toggleFull() });
-    r.editBtn = h('button', { type: 'button', class: 'ag-th-editbtn', title: 'Open the Editor Agent: select a part and say what to change', onclick: () => this.toggleEditor() });
+    r.editBtn = h('button', { type: 'button', class: 'ag-th-editbtn', title: 'Line Edits: change the product, the stations, the robots or the numbers with the Editor Agent', onclick: () => { this.toggleFull(false); this.actions.openLineEdits(); } }, h('span', { class: 'ag-th-editbtn-orb' }, botMark(18)), h('span', {}, 'Editor Agent'));
     r.fsInfo = h('aside', { class: 'ag-th-glass ag-th-fs-card ag-th-fs-info', 'aria-label': 'The simulation' });
     r.fsStations = h('aside', { class: 'ag-th-glass ag-th-fs-card ag-th-fs-stations', 'aria-label': 'Each station\'s KPIs so far' });
     r.stage = h('div', { class: 'ag-th-stage', tabindex: '0', 'aria-label': 'The line playing the shift. Space plays or pauses, Tab switches A and B, arrows jump 30 seconds, F full screen.' },
@@ -312,11 +257,6 @@ class Theatre {
       this.stage.labelAt = (x, y) => this.pillAt(x, y);
       this.player = new ShiftPlayer(this.stage.line);
       this.player.onEnd = () => this.ended();
-      this.editorHost = new SimulationEditorHost(this, this.stage);
-      // A saved edit stays on this page: the build's twin shows the saved line from now on.
-      this.editor = new PartEditor({ view: this.editorHost.view, builtIn: this.editorHost, saveWith: { build: this.buildId }, onSaved: (saved) => this.useSavedLine(saved) });
-      this.editorHud = new EditorHud({ host: this.refs.stage, editor: this.editor, onClose: () => this.toggleEditor(false) });
-      this.renderEditorButton();
       this.refs.stage.classList.add('is-ready');
       this.stage.setTwinView(this.look.twin);
       this.stage.setHall(this.look.hall);
@@ -327,71 +267,6 @@ class Theatre {
       this.refs.stage.classList.add('is-flat');
       fill(this.refs.stageHost, h('div', { class: 'ag-th-flat' }, icon('box', 22), h('strong', {}, 'The 3D view can\'t open here'), h('p', {}, `${error.message} The lanes, the timeline and every number below still play.`)));
     }
-  }
-
-  /**
-   * The Editor Agent on or off (full screen only). The shift pauses and its overlays step aside, so
-   * the stage belongs to the line and the HUD; closing brings them back and plays on if it played.
-   */
-  async toggleEditor(on = !this.editing) {
-    if (!this.editor) return toast('The 3D line is still opening', 'ok');
-    if (on === Boolean(this.editing)) return;
-    this.editing = on;
-    this.refs.stage.classList.toggle('is-editing', on);
-    this.el.classList.toggle('is-editing', on);
-    if (!on) {
-      this.editor.exit();
-      this.editorHud.close();
-      this.editorHost.held = false;
-      if (this.editorWasPlaying) this.clock?.play();
-      this.renderPlay();
-      this.renderEditorButton();
-      this.refit();
-      return;
-    }
-    this.editorWasPlaying = Boolean(this.clock?.playing);
-    this.clock?.pause();
-    this.renderPlay();
-    this.closePanel();
-    this.editorHost.held = true;
-    this.editorHud.open();
-    this.renderEditorButton();
-    this.refit();
-    this.editorEntering = true;
-    await this.editor.enter();
-    this.editorEntering = false;
-    // The line couldn't be opened for editing (the editor said why), or the editor was closed meanwhile.
-    if (this.editing && !this.editor.active) this.toggleEditor(false);
-  }
-
-  /**
-   * The Part editor saved the line as `saved`; the server already made it this build's twin line
-   * (its save with { build }), so the page repaints the twin on it. Said here too, in case.
-   */
-  async useSavedLine(saved) {
-    await this.toggleEditor(false);
-    if (await this.actions?.simTwinLine?.(saved)) toast(`The simulation now shows ${saved}, the line with your edits`, 'ok');
-  }
-
-  /** The editor closed itself (its Done, or Esc with nothing chosen): the theatre follows. */
-  watchEditor() {
-    if (!this.editing) return;
-    if (!this.editorEntering && !this.editor.active) this.toggleEditor(false);
-    else this.editorHud.sync();
-  }
-
-  refit() {
-    requestAnimationFrame(() => this.fitInsets());
-  }
-
-  renderEditorButton() {
-    const r = this.refs;
-    if (!r.editBtn) return;
-    const on = Boolean(this.editing);
-    r.editBtn.hidden = !this.full || !this.editor;
-    r.editBtn.setAttribute('aria-pressed', String(on));
-    r.editBtn.classList.toggle('is-active', on);
-    fill(r.editBtn, h('span', { class: 'ag-th-editbtn-orb' }, on ? icon('x', 14) : botMark(18)), h('span', {}, on ? 'Close editor' : 'Editor Agent'));
   }
 
   /** The clock everything follows: the 3D line's, or a plain one without 3D. */
@@ -572,12 +447,10 @@ class Theatre {
   /** In or out of full screen: the theatre fills the window, and the screen where the browser lets it. */
   toggleFull(on = !this.full) {
     if (on === Boolean(this.full)) return;
-    if (!on && this.editing) this.toggleEditor(false);
     this.full = on;
     this.el.classList.toggle('is-full', on);
     document.documentElement.classList.toggle('ag-th-locked', on);
     this.renderFullButton();
-    this.renderEditorButton();
     if (on) {
       this.el.classList.remove('is-full-in');
       void this.el.offsetWidth;
@@ -604,11 +477,6 @@ class Theatre {
     if (!this.stage) return;
     const r = this.refs;
     if (!this.full) return this.stage.setInsets(null);
-    const hud = this.editing && this.editorHud.rect();
-    if (hud) {
-      const atRight = hud.left + hud.width / 2 > hud.stageWidth / 2;
-      return this.stage.setInsets(atRight ? { left: 0, right: hud.stageWidth - hud.left + 12 } : { left: hud.right + 12, right: 0 });
-    }
     const box = r.stage.getBoundingClientRect();
     const shown = (el) => (el.offsetParent ? el.getBoundingClientRect() : null);
     const left = shown(r.fsInfo);
@@ -808,11 +676,8 @@ class Theatre {
     const differs = other ? differing(view.states, other.states, t) : [];
     // While the line replays (a jump), the overlay covers the stage: the frame time goes to the replay.
     if (this.stage && this.visible && !this.clock?.seeking) {
-      this.editorHost?.update(dt);
       this.stage.paint({ states, differs, dt });
       this.stage.render(dt);
-      this.editor?.update();
-      this.watchEditor();
       this.placePills(states, differs, other ? statesAt(other.states, t) : null);
     }
     if (!view) return;
@@ -1309,8 +1174,6 @@ class Theatre {
     document.removeEventListener('keydown', this.onDocKey);
     document.removeEventListener('fullscreenchange', this.onFullscreen);
     this.looping = false;
-    this.editor?.exit();
-    this.editorHud?.dispose();
     this.player?.dispose();
     this.stage?.dispose();
     this.el.remove();

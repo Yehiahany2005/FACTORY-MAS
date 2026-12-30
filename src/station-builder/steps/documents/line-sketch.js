@@ -14,6 +14,14 @@ const svg = (tag, attrs = {}, ...children) => {
 
 const [W, PAD_X, PAD_Y, MAX_H] = [960, 66, 52, 460];
 
+/** Only the drawing, or null while the documents don't say enough for one. */
+export function lineDrawing(line, docs, pick) {
+  try {
+    const plan = linePlan(line, Object.fromEntries(docs.filter((d) => d.doc !== 'line' && d.current).map((d) => [d.doc, d.current])));
+    return plan.stations ? draw(plan, pick) : null;
+  } catch { return null; }
+}
+
 export function lineSketch(line, docs, pick) {
   const specs = Object.fromEntries(docs.filter((d) => d.doc !== 'line' && d.current).map((d) => [d.doc, d.current]));
   let plan;

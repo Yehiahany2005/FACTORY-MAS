@@ -5,13 +5,11 @@ For the Claude Code chat that builds [Scene and Review Plan.md](Scene%20and%20Re
 **Where it stands:** the BMX line's 3D scene is corrected by hand and checked. The plan is final and agreed.
 The work before the plan is committed on `feature/simulation-redesign` and merged into `main` (28 December).
 
-**Update, 29 December: steps 1 to 4 of the plan are built and tested on the saved runs, not committed yet.** Steps 5
-(document rules) and 6 (paid live proof, only with the user's OK) are left. Details: "Built since" below. The rest of
-this file is as it was written on 28 December.
+**Update, 29 December: steps 1 to 4 of the plan are built, committed and merged into `main` (`e095afe`).**
 
-To open the new chat, the user can paste:
-
-> Read "docs/planning/HANDOFF 28 Dec - Review and step-by-step build.md", then start step 1 of the plan.
+**This file is history now. Go on from [HANDOFF 29 Dec - Editor Agent and saved runs.md](HANDOFF%2029%20Dec%20-%20Editor%20Agent%20and%20saved%20runs.md).**
+Still useful here: the tools for the 3D scene, where the review is in the code, and "Things to know". The rest is as it was
+written on 28 December.
 
 ## Your first actions
 
@@ -108,9 +106,9 @@ fingers on the part they hold, an axle in its fork, a hook round the tube it car
 | Tests with their own records | `TWINGEN_BUILDS_DIR`, `TWINGEN_EDITS_DIR`, `TWINGEN_CREW_FILE` (`agent/server/README.md`) |
 
 - Checked on a whole saved BMX run with two edits: the simulation agrees with the 3D (30,174 s and 30,176 s, 160 units
-  in both). No live agent has run through the new parts yet; that is step 6.
+  in both). No live agent has run through the new parts yet; that is step 7.
 - **Still wrong in the corrected BMX line:** ST2 elbows up to 71 mm and ST4 up to 100 mm through the fence; ST5's right
-  pedal 10 mm into the rear clamp, and the bike hovers about 34 mm for 4.4 s. Correct these before step 6.
+  pedal 10 mm into the rear clamp, and the bike hovers about 34 mm for 4.4 s. Correct these before step 7.
 
 ## Where the review is in the code
 
@@ -150,5 +148,5 @@ node --no-warnings --import ./agent/spec-writer/register-json.mjs agent/review/r
 
 ## Still open, for the user
 
-- The paid live proof (step 6 of the plan): only with their OK.
+- The paid live proof (step 7 of the plan): only with their OK.
 - Restoring the 23 December table build, from an earlier chat.

@@ -1,0 +1,1970 @@
+{
+ "format": "twinlog",
+ "formatVersion": 1,
+ "line": "dining-table-line-sonnet-v2",
+ "name": "Wooden dining table line",
+ "source": "twin",
+ "scenario": "3d",
+ "seed": 0,
+ "options": {
+  "variability": false,
+  "breakdowns": false,
+  "scrap": false
+ },
+ "paramsHash": null,
+ "modelHash": null,
+ "runSize": 10,
+ "horizon": 11300,
+ "stations": [
+  {
+   "id": "dining-table-line-tabletop-prep",
+   "code": "ST1",
+   "name": "Tabletop preparation",
+   "label": "ST1 Tabletop preparation",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "DRILLING": "work",
+    "OUTFEED": "output"
+   }
+  },
+  {
+   "id": "dining-table-line-leg-assembly",
+   "code": "ST2",
+   "name": "Leg assembly",
+   "label": "ST2 Leg assembly",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "LEG_FITTING": "work",
+    "CLAMPING": "work",
+    "FLIPPING": "work",
+    "OUTPUT": "output"
+   }
+  },
+  {
+   "id": "dining-table-line-paint-inspect",
+   "code": "ST3",
+   "name": "Painting and inspection",
+   "label": "ST3 Painting and inspection",
+   "stateToPhase": {
+    "INFEED": "intake",
+    "SPRAYING": "work",
+    "INSPECTING": "work",
+    "OUTPUT": "output"
+   }
+  }
+ ],
+ "belts": [
+  {
+   "id": "belt-1",
+   "from": "dining-table-line-tabletop-prep",
+   "to": "dining-table-line-leg-assembly",
+   "capacity": 2
+  },
+  {
+   "id": "belt-2",
+   "from": "dining-table-line-leg-assembly",
+   "to": "dining-table-line-paint-inspect",
+   "capacity": 3
+  }
+ ],
+ "events": [
+  {
+   "t": 0,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1
+  },
+  {
+   "t": 0,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1,
+   "source": "source"
+  },
+  {
+   "t": 0,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 0,
+   "kind": "wait",
+   "station": "dining-table-line-leg-assembly",
+   "reason": "Waiting for ST1 Tabletop preparation"
+  },
+  {
+   "t": 0,
+   "kind": "wait",
+   "station": "dining-table-line-paint-inspect",
+   "reason": "Waiting for ST2 Leg assembly"
+  },
+  {
+   "t": 7.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 7.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 15.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 15.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 22.5,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 22.5,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 1,
+   "belt": "belt-1"
+  },
+  {
+   "t": 22.5,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2
+  },
+  {
+   "t": 22.5,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2,
+   "source": "source"
+  },
+  {
+   "t": 22.5,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 29.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 29.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 38.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 38.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 45,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 45,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 2,
+   "belt": "belt-1"
+  },
+  {
+   "t": 45,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3
+  },
+  {
+   "t": 45,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3,
+   "source": "source"
+  },
+  {
+   "t": 45,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 52.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 52.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 55.5,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 1,
+   "source": "belt-1"
+  },
+  {
+   "t": 55.5,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 60.3,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 60.3,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 60.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 60.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 67.5,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 67.5,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 3,
+   "belt": "belt-1"
+  },
+  {
+   "t": 67.5,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4
+  },
+  {
+   "t": 67.5,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4,
+   "source": "source"
+  },
+  {
+   "t": 67.5,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 74.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 74.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 82.5,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 82.5,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 83.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 83.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 86.8,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 86.8,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 1,
+   "belt": "belt-2"
+  },
+  {
+   "t": 86.8,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 2,
+   "source": "belt-1"
+  },
+  {
+   "t": 86.8,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 90,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 90,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 4,
+   "belt": "belt-1"
+  },
+  {
+   "t": 90,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5
+  },
+  {
+   "t": 90,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "source": "source"
+  },
+  {
+   "t": 90,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 91.6,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 91.6,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 97.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 97.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 105.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 105.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 112.5,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 112.5,
+   "kind": "block",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "belt": "belt-1"
+  },
+  {
+   "t": 113.8,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 113.8,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 118.1,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 118.1,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 2,
+   "belt": "belt-2"
+  },
+  {
+   "t": 118.1,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 3,
+   "source": "belt-1"
+  },
+  {
+   "t": 118.1,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 118.5,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 5,
+   "belt": "belt-1"
+  },
+  {
+   "t": 118.5,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6
+  },
+  {
+   "t": 118.5,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "source": "source"
+  },
+  {
+   "t": 118.5,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 122.9,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 122.9,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 125.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 125.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 132,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 1,
+   "source": "belt-2"
+  },
+  {
+   "t": 132,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 134.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 134.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 139.005882,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 1,
+   "phase": "intake"
+  },
+  {
+   "t": 139.005882,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 141,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 141,
+   "kind": "block",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "belt": "belt-1"
+  },
+  {
+   "t": 145.1,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 145.1,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 149.4,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 149.4,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 3,
+   "belt": "belt-2"
+  },
+  {
+   "t": 149.4,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 4,
+   "source": "belt-1"
+  },
+  {
+   "t": 149.4,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 149.5,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 6,
+   "belt": "belt-1"
+  },
+  {
+   "t": 149.5,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7
+  },
+  {
+   "t": 149.5,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "source": "source"
+  },
+  {
+   "t": 149.5,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 154.2,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 154.2,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 156.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 156.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 165.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 165.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 172,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 172,
+   "kind": "block",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "belt": "belt-1"
+  },
+  {
+   "t": 176.4,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 176.4,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 180.7,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 180.7,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 4,
+   "belt": "belt-2"
+  },
+  {
+   "t": 180.7,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 5,
+   "source": "belt-1"
+  },
+  {
+   "t": 180.7,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 181,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 7,
+   "belt": "belt-1"
+  },
+  {
+   "t": 181,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8
+  },
+  {
+   "t": 181,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "source": "source"
+  },
+  {
+   "t": 181,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 185.5,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 185.5,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 185.705882,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 1,
+   "phase": "work"
+  },
+  {
+   "t": 185.705882,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 188.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 188.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 192.005882,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 1,
+   "phase": "output"
+  },
+  {
+   "t": 192.005882,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 1
+  },
+  {
+   "t": 192.005882,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 2,
+   "source": "belt-2"
+  },
+  {
+   "t": 192.005882,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 196.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 196.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 199.011765,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 2,
+   "phase": "intake"
+  },
+  {
+   "t": 199.011765,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 203.5,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 203.5,
+   "kind": "block",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "belt": "belt-1"
+  },
+  {
+   "t": 207.7,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 207.7,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 212,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 212,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 5,
+   "belt": "belt-2"
+  },
+  {
+   "t": 212,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "source": "belt-1"
+  },
+  {
+   "t": 212,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 212.5,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 8,
+   "belt": "belt-1"
+  },
+  {
+   "t": 212.5,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9
+  },
+  {
+   "t": 212.5,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "source": "source"
+  },
+  {
+   "t": 212.5,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 216.8,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 216.8,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 219.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 219.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 228.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 228.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 235,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 235,
+   "kind": "block",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "belt": "belt-1"
+  },
+  {
+   "t": 239,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 239,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 243.3,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 243.3,
+   "kind": "block",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "belt": "belt-2"
+  },
+  {
+   "t": 245.711765,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 2,
+   "phase": "work"
+  },
+  {
+   "t": 245.711765,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 252.011765,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 2,
+   "phase": "output"
+  },
+  {
+   "t": 252.011765,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 2
+  },
+  {
+   "t": 252.011765,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 3,
+   "source": "belt-2"
+  },
+  {
+   "t": 252.011765,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 252.3,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 6,
+   "belt": "belt-2"
+  },
+  {
+   "t": 252.3,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "source": "belt-1"
+  },
+  {
+   "t": 252.3,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 252.5,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 9,
+   "belt": "belt-1"
+  },
+  {
+   "t": 252.5,
+   "kind": "release",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10
+  },
+  {
+   "t": 252.5,
+   "kind": "arrive",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "source": "source"
+  },
+  {
+   "t": 252.5,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 257.1,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 257.1,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 259.017647,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 3,
+   "phase": "intake"
+  },
+  {
+   "t": 259.017647,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 259.7,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 259.7,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 268.2,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 268.2,
+   "kind": "start",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 275,
+   "kind": "finish",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 275,
+   "kind": "block",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "belt": "belt-1"
+  },
+  {
+   "t": 279.3,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 279.3,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 283.6,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 283.6,
+   "kind": "block",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "belt": "belt-2"
+  },
+  {
+   "t": 305.717647,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 3,
+   "phase": "work"
+  },
+  {
+   "t": 305.717647,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 312.017647,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 3,
+   "phase": "output"
+  },
+  {
+   "t": 312.017647,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 3
+  },
+  {
+   "t": 312.017647,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 4,
+   "source": "belt-2"
+  },
+  {
+   "t": 312.017647,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 312.1,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 7,
+   "belt": "belt-2"
+  },
+  {
+   "t": 312.1,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "source": "belt-1"
+  },
+  {
+   "t": 312.1,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 312.5,
+   "kind": "leave",
+   "station": "dining-table-line-tabletop-prep",
+   "unit": 10,
+   "belt": "belt-1"
+  },
+  {
+   "t": 312.5,
+   "kind": "wait",
+   "station": "dining-table-line-tabletop-prep",
+   "reason": "Run complete: every unit released"
+  },
+  {
+   "t": 316.9,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 316.9,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 319.023529,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 4,
+   "phase": "intake"
+  },
+  {
+   "t": 319.023529,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 339.1,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 339.1,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 343.4,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 343.4,
+   "kind": "block",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "belt": "belt-2"
+  },
+  {
+   "t": 365.723529,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 4,
+   "phase": "work"
+  },
+  {
+   "t": 365.723529,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 372.023529,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 4,
+   "phase": "output"
+  },
+  {
+   "t": 372.023529,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 4
+  },
+  {
+   "t": 372.023529,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 5,
+   "source": "belt-2"
+  },
+  {
+   "t": 372.023529,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 372.4,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 8,
+   "belt": "belt-2"
+  },
+  {
+   "t": 372.4,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "source": "belt-1"
+  },
+  {
+   "t": 372.4,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 377.2,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 377.2,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 379.029412,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 5,
+   "phase": "intake"
+  },
+  {
+   "t": 379.029412,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 399.4,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 399.4,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 403.7,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 403.7,
+   "kind": "block",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "belt": "belt-2"
+  },
+  {
+   "t": 425.729412,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 5,
+   "phase": "work"
+  },
+  {
+   "t": 425.729412,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 432.029412,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 5,
+   "phase": "output"
+  },
+  {
+   "t": 432.029412,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 5
+  },
+  {
+   "t": 432.029412,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 6,
+   "source": "belt-2"
+  },
+  {
+   "t": 432.029412,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 432.2,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 9,
+   "belt": "belt-2"
+  },
+  {
+   "t": 432.2,
+   "kind": "arrive",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "source": "belt-1"
+  },
+  {
+   "t": 432.2,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 437,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 437,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 439.035294,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 6,
+   "phase": "intake"
+  },
+  {
+   "t": 439.035294,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 459.2,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 459.2,
+   "kind": "start",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 463.5,
+   "kind": "finish",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 463.5,
+   "kind": "block",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "belt": "belt-2"
+  },
+  {
+   "t": 485.735294,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 6,
+   "phase": "work"
+  },
+  {
+   "t": 485.735294,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 492.035294,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 6,
+   "phase": "output"
+  },
+  {
+   "t": 492.035294,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 6
+  },
+  {
+   "t": 492.035294,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 7,
+   "source": "belt-2"
+  },
+  {
+   "t": 492.035294,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 492.5,
+   "kind": "leave",
+   "station": "dining-table-line-leg-assembly",
+   "unit": 10,
+   "belt": "belt-2"
+  },
+  {
+   "t": 492.5,
+   "kind": "wait",
+   "station": "dining-table-line-leg-assembly",
+   "reason": "Waiting for ST1 Tabletop preparation"
+  },
+  {
+   "t": 499.041176,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 7,
+   "phase": "intake"
+  },
+  {
+   "t": 499.041176,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 545.741176,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 7,
+   "phase": "work"
+  },
+  {
+   "t": 545.741176,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 552.041176,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 7,
+   "phase": "output"
+  },
+  {
+   "t": 552.041176,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 7
+  },
+  {
+   "t": 552.041176,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 8,
+   "source": "belt-2"
+  },
+  {
+   "t": 552.041176,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 559.047059,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 8,
+   "phase": "intake"
+  },
+  {
+   "t": 559.047059,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 605.747059,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 8,
+   "phase": "work"
+  },
+  {
+   "t": 605.747059,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 612.047059,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 8,
+   "phase": "output"
+  },
+  {
+   "t": 612.047059,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 8
+  },
+  {
+   "t": 612.047059,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 9,
+   "source": "belt-2"
+  },
+  {
+   "t": 612.047059,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 619.052941,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 9,
+   "phase": "intake"
+  },
+  {
+   "t": 619.052941,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 665.752941,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 9,
+   "phase": "work"
+  },
+  {
+   "t": 665.752941,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 672.052941,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 9,
+   "phase": "output"
+  },
+  {
+   "t": 672.052941,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 9
+  },
+  {
+   "t": 672.052941,
+   "kind": "arrive",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 10,
+   "source": "belt-2"
+  },
+  {
+   "t": 672.052941,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 679.058824,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 10,
+   "phase": "intake"
+  },
+  {
+   "t": 679.058824,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 725.758824,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 10,
+   "phase": "work"
+  },
+  {
+   "t": 725.758824,
+   "kind": "start",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 732.058824,
+   "kind": "finish",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 10,
+   "phase": "output"
+  },
+  {
+   "t": 732.058824,
+   "kind": "exit",
+   "station": "dining-table-line-paint-inspect",
+   "unit": 10
+  },
+  {
+   "t": 732.058824,
+   "kind": "wait",
+   "station": "dining-table-line-paint-inspect",
+   "reason": "Waiting for ST2 Leg assembly"
+  }
+ ],
+ "summary": {
+  "finished": true,
+  "makespan": 732.0588,
+  "released": 10,
+  "exited": 10,
+  "rejected": 0,
+  "inProcess": 0,
+  "throughputPerHour": 49.1764,
+  "taktSeconds": 60.0059,
+  "steadyPerHour": 59.9941,
+  "leadTime": {
+   "mean": 348.1324,
+   "min": 192.0059,
+   "max": 479.5588
+  },
+  "wip": {
+   "mean": 4.7555,
+   "max": 8
+  },
+  "belts": {
+   "belt-1": {
+    "maxUnits": 2,
+    "fullSeconds": 310.3
+   },
+   "belt-2": {
+    "maxUnits": 3,
+    "fullSeconds": 349.9647
+   }
+  },
+  "stations": {
+   "dining-table-line-tabletop-prep": {
+    "units": 10,
+    "busy": 225.0,
+    "starved": 0.0,
+    "blocked": 87.5,
+    "down": 0,
+    "breakdowns": 0,
+    "utilisation": 0.3074
+   },
+   "dining-table-line-leg-assembly": {
+    "units": 10,
+    "busy": 313.0,
+    "starved": 55.5,
+    "blocked": 124.0,
+    "down": 0,
+    "breakdowns": 0,
+    "utilisation": 0.4276
+   },
+   "dining-table-line-paint-inspect": {
+    "units": 10,
+    "busy": 600.0588,
+    "starved": 132.0,
+    "blocked": 0.0,
+    "down": 0,
+    "breakdowns": 0,
+    "utilisation": 0.8197
+   }
+  },
+  "bottleneck": "dining-table-line-paint-inspect",
+  "bottleneckKind": "station"
+ }
+}

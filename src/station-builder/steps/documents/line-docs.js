@@ -2,7 +2,8 @@
 // and one station spec per station, written by the line spec writer and approved together.
 //   The header    the line's name, its revision, Undo and history, Change something, Approve:
 //                 these act on every document at once (one revision for the whole line)
-//   The switcher  Line · ST1 · ST2 · …, each with its problem count; one document shows at a time
+//   The set       the line's document across the top and a page for each station hanging from it (doc-set.js),
+//                 the same as while they are written; one document shows at a time under it
 //   Line          the line at a glance: its numbers, the whole line from above (line-sketch.js),
 //                 the stations in order with the stage each
 //                 takes and gives, the product's stages, and the line's own guesses
@@ -10,6 +11,7 @@
 import { h, icon } from '../../common/dom.js';
 import { thread } from '../../common/thread.js';
 import { previousRevision, specThread } from '../../common/model.js';
+import { docFacts, docSet } from './doc-set.js';
 import { lineSketch } from './line-sketch.js';
 import { checksNote, historyMenu, pendingCard, renderSpec } from './spec-cards.js';
 
@@ -45,7 +47,7 @@ export function renderLineDocs(state, actions) {
           h('button', { type: 'button', class: `ag-btn${changing ? ' is-on' : ''}`, 'aria-expanded': String(changing), onclick: toggleChange }, icon('pencil-line', 16), 'Change something'),
           h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !s.approvable, title: s.approvable ? 'Approve the line spec and every station spec together' : s.problems.length ? 'The checks still list problems' : 'Apply or discard the change shown first', onclick: actions.specApprove }, icon('check', 16), 'Approve the line'),
         ],
-        approved && versions && h('button', { type: 'button', class: 'ag-btn', title: 'Change the documents: the change becomes a new version of the line', onclick: () => { sessionStorage.setItem('twingen.agent.simTab', 'edit'); location.hash = '#/simulation'; } }, icon('pencil-line', 16), 'Revise'))),
+        approved && versions && h('button', { type: 'button', class: 'ag-btn', title: 'Change the documents: the change becomes a new version of the line', onclick: () => { sessionStorage.setItem('twingen.agent.simTab', 'line-edits'); location.hash = '#/simulation'; } }, icon('pencil-line', 16), 'Revise'))),
 
     approved && h('div', { class: 'ag-approved' }, icon('shield-check', 18),
       h('p', {}, h('strong', {}, 'The line is frozen. '), versions
@@ -61,17 +63,14 @@ export function renderLineDocs(state, actions) {
     s.proposal && pendingCard(s, state, actions),
     changing && !approved && h('div', { class: 'ag-change' }, thread(specThread(s).slice(-8), state, { placeholder: 'Say what to change, e.g. "make ST2 faster" or "turn the line into a U"', onSend: actions.specChange, typing: 'specWriter', draftKey: 'specDraft' })),
 
-    h('nav', { class: 'ag-docs', 'aria-label': 'The line\'s documents' }, docs.map((d) => h('button', {
-      type: 'button', class: `ag-doc${d.doc === doc?.doc ? ' is-on' : ''}${d.doc === 'line' ? ' is-line' : ''}`, 'aria-pressed': String(d.doc === doc?.doc), onclick: () => pick(d.doc),
-    },
-    h('span', { class: 'ag-doc-code' }, d.doc === 'line' ? icon('route', 14) : d.code),
-    h('span', { class: 'ag-doc-name' }, h('b', {}, d.doc === 'line' ? 'The line' : d.name), h('small', {}, d.problems.length ? `${d.problems.length} problem${d.problems.length === 1 ? '' : 's'}` : `${d.assumptions?.length ?? 0} guesses`)),
-    d.problems.length > 0 && h('i', { class: 'ag-doc-alert', 'aria-hidden': 'true' })))),
+    docs.length > 0 && docSet({ line: itemOf(docs[0]), stations: docs.slice(1).map(itemOf), picked: doc?.doc, onPick: pick }),
 
     doc && (doc.doc === 'line'
       ? lineOverview(doc, docs, pick)
       : h('div', { class: 'ag-line-station' }, renderSpec(state, actions, { doc: { ...doc, history: [], proposal: null }, embedded: true }))));
 }
+
+const itemOf = (d) => ({ key: d.doc, code: d.code, name: d.name, state: 'done', note: null, problems: d.problems.length, facts: docFacts(d) });
 
 /** The line spec at a glance. */
 export function lineOverview(doc, docs, pick) {

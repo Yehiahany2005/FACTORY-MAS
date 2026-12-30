@@ -188,7 +188,7 @@ function resultCard(state, entry, { picked, sim, currency, actions, jumpTo, maxA
     whereFrom(by === 'overview' ? null : item.source, { result: item.id, state, sim, actions, label: 'Where does this number come from?' }));
 }
 
-/** "Build this version": the result's changes in the line's documents, on the Edit line tab. */
+/** "Build this version": the result's changes in the line's documents, waiting in Line Edits. */
 export function buildButton(state, entry, actions, jumpTo) {
   const { body, refused } = entry.build;
   return h('button', {

@@ -1,9 +1,12 @@
 // The look room (docs/planning/Scene and Review Plan.md, parts 2 and 3): the product and every
-// finished station of a line, large and live, over the whole window, with the Editor Agent beside
-// them. It opens from the Build step, also while the next station is being built, and stays open
+// finished station of a line, large and live, over the whole window. The product can be changed here,
+// with the Editor Agent beside it; the stations and the line are to look at (Line Edits, in the
+// simulation, changes them: ../line-edits/line-room.js). It opens from the Build step, also while the next station is being built, and stays open
 // while the page behind it is drawn again.
 //
 //   openLook(state, actions, { at })    at: 'product', a station's folder ('st2') or 'line'
+//                                       version: one of the finished line's, to look at only when
+//                                       it isn't the one in use
 //   syncLook(state, actions)            on every change of the build (line-build-view.js)
 import { PartEditor } from '../../../part-editor/PartEditor.js';
 import { LinePreview } from '../../../part-editor/LinePreview.js';
@@ -18,6 +21,16 @@ import { ProductView } from './product-view.js';
 import { RunView } from './run-view.js';
 import './look.css';
 
+/** What the Editor Agent is here: the look of the product. The stations and the line have Line Edits. */
+const VISUAL = {
+  id: 'visual',
+  title: 'Product look',
+  line: 'Colours, shapes and finishes of the product. The stations and the line are changed in Line Edits, after the build.',
+  hello: 'What should look different?',
+  greeting: 'Click a part in the 3D view, then say it in your words: "make it matt black", "round the corners", "twice as tall". I show you a preview before anything is kept.',
+  placeholder: 'How should it look? "Make it red"',
+  wait: 'Click a part in the 3D view to start',
+};
 const STORE = 'twingen.look';
 const HUD_WIDTH = 408;
 
@@ -26,9 +39,9 @@ let room = null;
 const kept = () => { try { return JSON.parse(sessionStorage.getItem(STORE)); } catch { return null; } };
 const keep = (value) => { try { if (value) sessionStorage.setItem(STORE, JSON.stringify(value)); else sessionStorage.removeItem(STORE); } catch { /* private mode */ } };
 
-export function openLook(state, actions, { at = 'product', editing = false, text = '', problem = null } = {}) {
+export function openLook(state, actions, { at = 'product', editing = false, text = '', problem = null, version = null } = {}) {
   if (room) { room.go(at, { problem }); return; }
-  room = new LookRoom(state, actions, () => { room = null; });
+  room = new LookRoom(state, actions, () => { room = null; }, version);
   room.start(at, { editing, text, problem });
 }
 
@@ -69,10 +82,10 @@ class RoomPreview extends LinePreview {
   }
 }
 
-class LookRoom {
-  constructor(state, actions, onClosed) {
-    Object.assign(this, { state, actions, onClosed, buildId: state.build.id, views: new Map() });
-    this.api = buildApi(this.buildId);
+export class LookRoom {
+  constructor(state, actions, onClosed, version = null) {
+    Object.assign(this, { state, actions, onClosed, version, buildId: state.build.id, views: new Map() });
+    this.api = buildApi(this.buildId, () => this.version);
     this.build();
     this.stage = new LookStage(this.host);
     this.portraits = new Portraits();
@@ -84,13 +97,18 @@ class LookRoom {
       this.raf = requestAnimationFrame(frame);
       const seconds = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (document.hidden) return;
+      if (document.hidden || this.asleep) return;
       this.view3d?.update(seconds);
       this.editor?.update();
       this.hud?.sync();
       this.stage.render(seconds);
     };
     this.raf = requestAnimationFrame(frame);
+  }
+
+  /** Not to be seen now: nothing is drawn. */
+  get asleep() {
+    return false;
   }
 
   build() {
@@ -146,7 +164,7 @@ class LookRoom {
   keyOf(at) {
     const { view } = this;
     const joined = at === 'line' ? view.parts.filter((part) => part.joined).map((part) => `${part.folder}@${part.at}`).join() : this.partFor(at)?.at;
-    return `${view.building}/${view.current}/${view.edits.length}/${joined}`;
+    return `${view.building}/${view.line}/${view.current}/${view.edits.length}/${joined}`;
   }
 
   async go(at, { problem = null } = {}) {
@@ -231,18 +249,38 @@ class LookRoom {
     return this.partFor(this.at);
   }
 
+  /** The version looked at, when it isn't the one in use: { n, name }, else null. */
+  get older() {
+    const versions = this.state.build.versions;
+    if (!this.version || !versions || this.version === versions.default) return null;
+    return versions.list.find(({ n }) => n === this.version) ?? null;
+  }
+
+  async useOlder() {
+    const { older } = this;
+    if (await this.actions.useVersion(older.n) && !this.gone) toast(`${older.n === 1 ? 'The original' : older.name} is in use now.`);
+  }
+
+  /** Whether the Editor Agent works on what is shown. */
+  get editable() {
+    return this.at === 'product';
+  }
+
   draw() {
     const record = this.state.build.build;
+    const { older } = this;
     const waits = record.status === 'waiting' ? record.waits : null;
     this.tabs.replaceChildren(...this.tabList());
-    const why = this.part?.why ?? null;
+    const why = older ? `${older.n === 1 ? 'The original' : older.name}, not in use now: to look at, not to change.` : this.editable ? this.part?.why ?? null : 'To look at. The product is changed here; stations and the line in Line Edits, after the build.';
     this.right.replaceChildren(...[
-      h('button', { type: 'button', class: `lk-edit${this.editor ? ' is-on' : ''}`, disabled: Boolean(why) && !this.editor, title: why ?? '', 'aria-pressed': String(Boolean(this.editor)), onclick: () => (this.editor ? this.closeEditor() : this.edit()) }, botMark(18), this.editor ? 'Close the editor' : 'Change its look'),
+      older ? h('button', { type: 'button', class: 'ag-btn is-primary lk-goon', disabled: this.state.busy || this.state.sending, onclick: () => this.useOlder() }, icon('check', 16), older.n === 1 ? 'Go back to it' : 'Use this one')
+        : this.editable && h('button', { type: 'button', class: `lk-edit${this.editor ? ' is-on' : ''}`, disabled: Boolean(why) && !this.editor, title: why ?? '', 'aria-pressed': String(Boolean(this.editor)), onclick: () => (this.editor ? this.closeEditor() : this.edit()) }, botMark(18), this.editor ? 'Close the editor' : 'Change its look'),
       waits && this.state.build.build.runsOn !== 'mock' && this.part?.ready && h('button', { type: 'button', class: 'lk-edit', disabled: this.state.busy, title: 'The Builder makes it again from the start, paid', onclick: () => this.rebuild() }, icon('refresh-ccw', 15), 'Rebuild'),
       waits && h('button', { type: 'button', class: 'ag-btn is-primary lk-goon', disabled: this.state.busy || record.steps[0].status !== 'passed', onclick: () => this.goOn() }, icon('arrow-right', 16), 'Looks good, go on'),
     ].filter(Boolean));
     this.note.hidden = !why;
-    if (why) this.note.replaceChildren(icon('lock', 13), why);
+    this.note.classList.toggle('is-calm', !older && !this.editable);
+    if (why) this.note.replaceChildren(icon(older || this.editable ? 'lock' : 'scan-eye', 13), why);
   }
 
   tabList() {
@@ -289,6 +327,8 @@ class LookRoom {
 
   /** Opens the Editor Agent, with these objects chosen. */
   async edit(objects = []) {
+    if (!this.editable) return;
+    if (this.older) { toast('Use this version first, then change it.', 'error'); return; }
     if (this.part?.why && !this.editor) { toast(this.part.why, 'error'); return; }
     this.view3d.hover(null);
     if (!this.editor) await this.openEditor();
@@ -296,6 +336,20 @@ class LookRoom {
     if (!editor?.active || editor.locked || !objects.length) return;
     const items = objects.map((object) => editor.describe(object)).filter(Boolean).map((path) => ({ path, level: path.levels.length - 1, all: false }));
     if (items.length) editor.setItems(items);
+  }
+
+  /** What the editor knows of the line, in the view that is open. */
+  scoped(view, state) {
+    return view.scope(state);
+  }
+
+  /** What Line Edits has otherwise (../line-edits/line-room.js). */
+  editorOptions() {
+    return {};
+  }
+
+  makeHud(editor) {
+    return new EditorHud({ host: this.el, editor, place: VISUAL, onClose: () => this.closeEditor() });
   }
 
   async openEditor() {
@@ -316,7 +370,7 @@ class LookRoom {
       setHandler: { value: (handler, target, options) => this.stage.picker.setHandler(handler && ((hit, event) => handler(hit && { ...hit, object: view.partOf(hit.object) }, event)), target, options && { ...options, hover: (hit, event) => options.hover(hit && { ...hit, object: view.partOf(hit.object) }, event) }) },
       owner: { get: () => this.stage.picker.owner },
     });
-    const forView = (state) => ({ ...state, ...view.scope(state) });
+    const forView = (state) => ({ ...state, ...this.scoped(view, state) });
     const editor = new PartEditor({
       view: { container: this.el, cameraManager: { camera: this.stage.camera }, picker, status: { error: (message) => toast(message, 'error') } },
       builtIn: host,
@@ -332,11 +386,12 @@ class LookRoom {
         },
       },
       preview: () => new RoomPreview(host),
-      onSaved: () => { this.close(); toast('Saved as a line of its own. The twin shows it.'); },
+      onSaved: () => { this.close(); toast('Saved as a new version, in use now. It is under Your changes.'); },
+      ...this.editorOptions(),
     });
     this.editor = editor;
     this.host3d = host;
-    this.hud = new EditorHud({ host: this.el, editor, onClose: () => this.closeEditor() });
+    this.hud = this.makeHud(editor);
     this.hud.open();
     editor.request.addEventListener('input', () => this.remember());
     this.el.classList.add('is-editing');
@@ -389,6 +444,8 @@ class LookRoom {
   close({ forget = true } = {}) {
     if (this.gone) return;
     this.gone = true;
+    // What was changed while the line is built shows on the page behind too (line-build-view.js).
+    if (this.view?.building && this.view.folder) this.state.lookFolder = { folder: this.view.folder, startedAt: this.state.build.build?.startedAt };
     if (forget) keep(null);
     this.closeEditor();
     cancelAnimationFrame(this.raf);
@@ -403,5 +460,6 @@ class LookRoom {
       this.el.remove();
     }, 260);
     this.onClosed();
+    if (forget) this.state.live?.();
   }
 }

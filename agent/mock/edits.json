@@ -1,10 +1,17 @@
 {
   "miu-01-line": {
-    "at": "2026-12-28T23:14:48.700Z",
-    "off": false,
+    "at": "2026-12-29T21:49:31.442Z",
     "folder": "agent/builds/d5cfb79a",
     "line": "miu-01-line-opus",
-    "look": "miu-01-line-opus-edited-3",
+    "simulation": {
+      "mode": "deterministic",
+      "settings": {
+        "operations": null,
+        "economics": null,
+        "line": null
+      },
+      "saved": []
+    },
     "versions": {
       "default": 2,
       "next": 3,
@@ -34,9 +41,41 @@
           "to": 2,
           "reason": "car look changes",
           "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:09:41.234Z",
+          "from": 2,
+          "to": 1,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:09:42.735Z",
+          "from": 1,
+          "to": 2,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:49:29.602Z",
+          "from": 2,
+          "to": 1,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:49:31.442Z",
+          "from": 1,
+          "to": 2,
+          "reason": "Chosen in Your changes",
+          "dropped": []
         }
       ]
-    },
+    }
+  },
+  "dining-table-line": {
+    "folder": "agent/builds/ad3ab84b",
+    "line": "dining-table-line-sonnet",
     "simulation": {
       "mode": "deterministic",
       "settings": {
@@ -44,7 +83,1245 @@
         "economics": null,
         "line": null
       },
-      "saved": []
+      "saved": [],
+      "n": 3
+    },
+    "at": "2026-12-29T21:49:37.651Z",
+    "versions": {
+      "default": 3,
+      "next": 4,
+      "list": [
+        {
+          "n": 2,
+          "name": "Version 2",
+          "kind": "edit",
+          "parent": 1,
+          "line": "dining-table-line-sonnet-v2",
+          "sim": "agent/builds/ad3ab84b/versions/v2/sim",
+          "runsIn": "local",
+          "stamp": "2026-12-29T21:38:27.723Z",
+          "at": "2026-12-29T21:41:05.476Z",
+          "reason": null,
+          "changes": [
+            "Change table to one central leg with wide base"
+          ],
+          "documents": [
+            "Line: Product › Description: \"A 1.6 m by 0.8 m oak dining table, 0.75 m tall when finished, with four square wooden l…\" → \"A 1.6 m by 0.8 m oak dining table, 0.75 m tall when finished, standing on one central l…\"",
+            "Line: Product › Stages › #2 › Description: \"Four mounting holes drilled near the corners, still upside down.\" → \"One mounting hole drilled in the middle of the tabletop, still upside down.\"",
+            "Line: Product › Stages › #3 › Description: \"Four legs fitted into the holes, still upside down.\" → \"The single wide-base leg fitted into the middle hole, still upside down.\"",
+            "Line: Product › Stages › #4 › Description: \"Flipped upright, bare oak with legs.\" → \"Flipped upright, bare oak, standing on its wide-base leg.\"",
+            "Line: Product › Looks › #1: \"Before painting: light natural oak on the tabletop and legs.\" → \"Before painting: light natural oak on the tabletop and on the leg with its wide base.\"",
+            "Line: Product › Looks › #2: \"After painting: dark brown walnut on the tabletop and legs.\" → \"After painting: dark brown walnut on the tabletop and on the leg with its wide base.\"",
+            "Line: Removed: Product › Looks › #3 (was \"Legs: square, about 0.07 m by 0.07 m.\")",
+            "Line: Stations › Tabletop preparation › Does: \"Drills four mounting holes near the corners of the upside-down tabletop.\" → \"Drills one mounting hole in the middle of the upside-down tabletop.\"",
+            "Line: Stations › Leg assembly › Does: \"Fits four wooden legs into the holes with a robot arm, then flips the table upright.\" → \"Fits the single wide-base leg into the middle hole with a robot arm, then flips the tab…\"",
+            "Line: Stations › Painting and inspection › Does: \"Sprays the table dark walnut in an enclosed booth, dries it in a tunnel, checks it with…\" → \"Sprays the table top and its single wide-base leg dark walnut in an enclosed booth, dri…\"",
+            "ST1: Station › Summary: \"A gantry drill head drills four mounting holes near the corners of each upside-down oak…\" → \"A gantry drill head drills one mounting hole in the middle of each upside-down oak tabl…\"",
+            "ST1: Products › Wooden dining table › Parts › Oak tabletop › Looks: \"Light natural oak board with visible grain, slightly rounded edges. Four dark brown hol…\" → \"Light natural oak board with visible grain, slightly rounded edges. One dark brown hole…\"",
+            "ST1: Products › Wooden dining table › Parts › Oak tabletop › Details › #1: \"Origin: the centre of the board; its bounding box runs from [-0.8, -0.02, -0.4] to [0.8…\" → \"Origin: the centre of the board; its bounding box runs from [-0.8, -0.02, -0.4] to [0.8…\"",
+            "ST1: Products › Wooden dining table › Parts › Oak tabletop › Details › #2: \"Drilled in place, never gripped. Hole centres (part axes, on the upper face): Hole 1 [-…\" → \"Drilled in place, never gripped. The single hole centre (part axes, on the upper face) …\"",
+            "ST1: Products › Wooden dining table › Parts › Oak tabletop › Details › #3: \"Each hole is 0.01 m across and 0.035 m deep; it is drawn as a dark brown disc 0.01 m ac…\" → \"The hole is 0.01 m across and 0.035 m deep; it is drawn as a dark brown disc 0.01 m acr…\"",
+            "ST1: Equipment › Drilling gantry › Details › #1: \"Four posts, two X rails, a bridge, carriage, vertical ram and wrist, as in the kit. One…\" → \"Four posts, two X rails, a bridge, carriage, vertical ram and wrist, as in the kit. The…\"",
+            "ST1: Process › Summary: \"A table comes in on the rollers and stops against the stop pin. Side clamps locate it. …\" → \"A table comes in on the rollers and stops against the stop pin. Side clamps locate it. …\"",
+            "ST1: Process › Steps › Stop raised · table indexing › Status › Hole total: 4 → 1",
+            "ST1: Process › Steps › Drilling hole 1 › Details › #1: \"Hole 1 at station [-0.7, 0.89, -0.3]. In the step's 7.5 s: 2.2 s moving over the hole a…\" → \"Hole 1 at station [0, 0.89, 0], the middle of the tabletop. In the step's 7.5 s: 2.2 s …\"",
+            "ST1: Removed: Process › Steps › Drilling hole 2",
+            "ST1: Removed: Process › Steps › Drilling hole 3",
+            "ST1: Removed: Process › Steps › Drilling hole 4",
+            "ST1: States › Status › Holes per table › Meaning: \"Always 4.\" → \"Always 1.\"",
+            "ST1: KPIs › Tables per hour (line pace) › How: \"The line's pace of one table a minute. At 45 s per table the station alone could do up …\" → \"The line's pace of one table a minute. At 22.5 s per table the station alone could do u…\"",
+            "ST1: KPIs › Unit-to-unit time › Target: 45 → 22.5",
+            "ST1: KPIs › Station busy › Target: 0.75 → 0.375",
+            "ST1: KPIs › Station busy › How: \"Cycle time 45 s ÷ the line's 60 s pace.\" → \"Cycle time 22.5 s ÷ the line's 60 s pace.\"",
+            "ST1: KPIs › Holes drilled per table › Target: 4 → 1",
+            "ST1: Acceptance › AC-unit-interval › Text: \"A drilled table leaves every 45 s ±10%.\" → \"A drilled table leaves every 22.5 s ±10%.\"",
+            "ST1: Acceptance › AC-unit-interval › Check › Target: 45 → 22.5",
+            "ST1: Acceptance › AC-work-time › Text: \"Drilling time per table is 31 s ±10%.\" → \"Drilling time per table is 8.5 s ±10%.\"",
+            "ST1: Acceptance › AC-work-time › Check › Target: 31 → 8.5",
+            "ST1: Acceptance › AC-order › Text: \"The table is located, then the four holes are drilled in order, then it is released.\" → \"The table is located, then the hole is drilled, then it is released.\"",
+            "ST1: Acceptance › AC-order › Check › Contains › #3: \"Drilling hole 2\" → \"Releasing table\"",
+            "ST1: Removed: Acceptance › AC-order › Check › Contains › #4 (was \"Drilling hole 3\")",
+            "ST1: Removed: Acceptance › AC-order › Check › Contains › #5 (was \"Drilling hole 4\")",
+            "ST1: Removed: Acceptance › AC-order › Check › Contains › #6 (was \"Releasing table\")",
+            "ST1: Acceptance › AC-holes › Text: \"All 4 holes are drilled in every table.\" → \"The hole is drilled in every table.\"",
+            "ST1: Acceptance › AC-holes › Check › Value: 4 → 1",
+            "ST1: Acceptance › AC-look-holes › Text: \"Four dark holes are visible in the table's upward face, each about 0.1 m in from the ne…\" → \"One dark hole is visible in the middle of the table's upward face.\"",
+            "ST1: Acceptance › AC-look-holes › Times: [38] → [16]",
+            "ST1: Acceptance › AC-drill-stops › Text: \"The drill head stops over each hole with the bit spinning and goes down into the board,…\" → \"The drill head stops over the middle of the table with the bit spinning and goes down i…\"",
+            "ST1: Acceptance › AC-drill-stops › Times: [11.7, 19.2, 26.7, 34.2] → [11.7]",
+            "ST1: Acceptance › AC-table-still › Times: [12, 30] → [12]",
+            "ST1: Simulation › Phases › work › Min: 31 → 8.5",
+            "ST1: Simulation › Phases › work › Typical: 31 → 8.5",
+            "ST1: Simulation › Phases › work › Max: 34.1 → 9.35",
+            "ST1: Simulation › Breakdowns › Bit change › Mtbf: 9000 → 4500",
+            "ST1: Simulation › Details › #2: \"A bit change every 200 tables at 45 s each is 9,000 s of running.\" → \"A bit change every 200 tables at 22.5 s is 4,500 s of running.\"",
+            "ST2: Station › Summary: \"A six-axis arm fits four oak legs into the drilled holes of an upside-down tabletop, th…\" → \"A six-axis arm fits one wide-base oak leg into the middle hole of an upside-down tablet…\"",
+            "ST2: Layout › Details › #2: \"The arm stands in front of the line at z = 0.95 and reaches the far holes over the tabl…\" → \"The arm stands in front of the line at z = 0.85 and reaches the middle hole over the ta…\"",
+            "ST2: Products › Wooden dining table › Description: \"A 1.6 m by 0.8 m oak dining table, 0.75 m tall when finished, with four square legs. It…\" → \"A 1.6 m by 0.8 m oak dining table, 0.75 m tall when finished, standing on one central l…\"",
+            "ST2: Products › Wooden dining table › Parts › Tabletop › Looks: \"Light natural oak board, 40 mm thick, with four round holes (0.03 m across) in its uppe…\" → \"Light natural oak board, 40 mm thick, with one round hole (0.03 m across) in its upper …\"",
+            "ST2: Products › Wooden dining table › Parts › Tabletop › Details › #2: \"Holes at x = ±0.6, z = ±0.25, hidden under the legs once fitted.\" → \"The hole is at x = 0, z = 0, hidden under the leg once it is fitted.\"",
+            "ST2: Added: Products › Wooden dining table › Parts › Wide-base leg",
+            "ST2: Removed: Products › Wooden dining table › Parts › Leg 1",
+            "ST2: Removed: Products › Wooden dining table › Parts › Leg 2",
+            "ST2: Removed: Products › Wooden dining table › Parts › Leg 3",
+            "ST2: Removed: Products › Wooden dining table › Parts › Leg 4",
+            "ST2: Equipment › Leg-fitting arm › Workspace › Y: [0.7, 1.3] → [0.1, 1.3]",
+            "ST2: Equipment › Wooden leg supply rack › Size: [0.75, 0.8, 0.85] → [0.75, 1.2, 0.85]",
+            "ST2: Equipment › Wooden leg supply rack › Details › #2: \"Upper tray: plate 0.7 x 0.02 x 0.8, top at y 0.70, centred x -1.075, z 0.975. Four oak …\" → \"Tray: plate 0.7 x 0.02 x 0.8, top at y 0.45, centred x -1.075, z 0.975. Two wide-base l…\"",
+            "ST2: Equipment › Wooden leg supply rack › Details › #3: \"Lower tray: same plate, top at y 0.45, holding eight spare legs named apart from the pa…\" → \"The leg slot counts as always full: its leg copy reappears while the table is being fli…\"",
+            "ST2: Equipment › Wooden leg supply rack › Details › #4: \"The upper tray counts as always full: each slot's leg copy reappears while the table is…\" → \"Small end lips 0.03 high at both z ends of the tray.\"",
+            "ST2: Equipment › Wooden leg supply rack › Details › #5: \"Small end lips 0.03 high at both z ends of each tray.\" → \"The open gripper (0.124 m wide) works at the dowel end, 0.65 m above the plates, so it …\"",
+            "ST2: Added: Equipment › Flip cradle › Details › #8 = \"The turn takes the table's leg towards the rear (-Z), away from the arm and the walkway…\"",
+            "ST2: Process › Summary: \"A table arrives upside down and stops. The arm fits four legs in turn. The cradle clamp…\" → \"A table arrives upside down and stops. The arm fits one wide-base leg into the middle h…\"",
+            "ST2: Added: Process › Steps › Fit wide-base leg",
+            "ST2: Removed: Process › Steps › Fit leg 1",
+            "ST2: Removed: Process › Steps › Fit leg 2",
+            "ST2: Removed: Process › Steps › Gripper rising",
+            "ST2: Removed: Process › Steps › Fit leg 3",
+            "ST2: Removed: Process › Steps › Gripper rising",
+            "ST2: Removed: Process › Steps › Fit leg 4",
+            "ST2: Removed: Process › Steps › Gripper rising",
+            "ST2: States › List › LEG_FITTING › Meaning: \"The arm is fitting legs.\" → \"The arm is fitting the leg.\"",
+            "ST2: States › Status › Legs per table › Meaning: \"Always 4.\" → \"Always 1.\"",
+            "ST2: KPIs › Tables per hour › Target: 60 → 115",
+            "ST2: KPIs › Tables per hour › How: \"3600 divided by the unit-to-unit time (55 s gives about 65 per hour).\" → \"3600 divided by the unit-to-unit time (31.3 s gives about 115 per hour).\"",
+            "ST2: KPIs › Unit-to-unit time › Target: 55 → 31.3",
+            "ST2: KPIs › Work time per table › Target: 45.9 → 22.2",
+            "ST2: KPIs › Station busy › Target: 0.83 → 0.71",
+            "ST2: KPIs › Legs fitted per table › Target: 4 → 1",
+            "ST2: KPIs › Rack refills per shift › Target: 13 → 23",
+            "ST2: KPIs › Rack refills per shift › How: \"An 8 hour shift (28800 s) divided by a refill every 40 tables (2200 s).\" → \"An 8 hour shift (28800 s) divided by a refill every 40 tables (about 1250 s).\"",
+            "ST2: Acceptance › AC-unit-interval › Text: \"A table leaves every 55 s, give or take 10%.\" → \"A table leaves every 31.3 s, give or take 10%.\"",
+            "ST2: Acceptance › AC-unit-interval › Check › Target: 55 → 31.3",
+            "ST2: Acceptance › AC-work-time › Text: \"Work time per table is 45.9 s, give or take 10%.\" → \"Work time per table is 22.2 s, give or take 10%.\"",
+            "ST2: Acceptance › AC-work-time › Check › Target: 45.9 → 22.2",
+            "ST2: Acceptance › AC-order › Text: \"The four legs are placed in order, then the table is flipped.\" → \"The wide-base leg is placed, then the table is flipped.\"",
+            "ST2: Acceptance › AC-order › Check › Contains › #1: \"Placing Leg 1\" → \"Placing wide-base leg\"",
+            "ST2: Acceptance › AC-order › Check › Contains › #2: \"Placing Leg 2\" → \"Flipping table\"",
+            "ST2: Removed: Acceptance › AC-order › Check › Contains › #3 (was \"Placing Leg 3\")",
+            "ST2: Removed: Acceptance › AC-order › Check › Contains › #4 (was \"Placing Leg 4\")",
+            "ST2: Removed: Acceptance › AC-order › Check › Contains › #5 (was \"Flipping table\")",
+            "ST2: Acceptance › AC-legs › Text: \"All 4 legs are fitted on every table.\" → \"The wide-base leg is fitted on every table.\"",
+            "ST2: Acceptance › AC-legs › Check › Value: 4 → 1",
+            "ST2: Acceptance › AC-placement › Text: \"Every leg ends within 5 mm of its assembled position.\" → \"The leg ends within 5 mm of its assembled position.\"",
+            "ST2: Acceptance › AC-placement › Check › Parts › #1: \"Leg_1\" → \"Leg\"",
+            "ST2: Removed: Acceptance › AC-placement › Check › Parts › #2 (was \"Leg_2\")",
+            "ST2: Removed: Acceptance › AC-placement › Check › Parts › #3 (was \"Leg_3\")",
+            "ST2: Removed: Acceptance › AC-placement › Check › Parts › #4 (was \"Leg_4\")",
+            "ST2: Acceptance › AC-look-seated › Text: \"Each leg stands square on the tabletop in its hole, with no gap or tilt.\" → \"The wide-base leg stands square in the middle of the tabletop, its dowel in the hole, w…\"",
+            "ST2: Acceptance › AC-look-seated › Times: [14, 37.6, 39.6] → [13.7, 16, 26]",
+            "ST2: Acceptance › AC-look-flip › Times: [40.5, 42, 45, 49.5, 51] → [16, 17.2, 21.5, 25, 26.5]",
+            "ST2: Acceptance › AC-look-arm-side › Times: [20, 33] → [10, 12]",
+            "ST2: Acceptance › AC-look-rack › Text: \"The rack shows four legs lying in the upper tray and spare legs in the lower tray.\" → \"The rack shows the wide-base leg standing upside down on its tray, plate down, with a s…\"",
+            "ST2: Acceptance › AC-no-clipping › Times: [10, 25, 46] → [10, 12, 22]",
+            "ST2: Simulation › Phases › work › Min: 45.9 → 22.2",
+            "ST2: Simulation › Phases › work › Typical: 45.9 → 22.2",
+            "ST2: Simulation › Phases › work › Max: 50.5 → 24.4",
+            "ST2: Simulation › Breakdowns › Leg rack refill stop › Mtbf: 2200 → 1252",
+            "ST3: Products › Wooden dining table › Description: \"A 1.6 m by 0.8 m dining table, 0.75 m tall, with a 0.04 m oak top and four square 0.07 …\" → \"A 1.6 m by 0.8 m dining table, 0.75 m tall, with a 0.04 m oak top standing on one centr…\"",
+            "ST3: Added: Products › Wooden dining table › Parts › Single wide-base leg",
+            "ST3: Removed: Products › Wooden dining table › Parts › Front left leg",
+            "ST3: Removed: Products › Wooden dining table › Parts › Front right leg",
+            "ST3: Removed: Products › Wooden dining table › Parts › Rear left leg",
+            "ST3: Removed: Products › Wooden dining table › Parts › Rear right leg",
+            "ST3: Equipment › Front spray arm › Details › #3: \"Sprays the front half of the top (z 0.05 to 0.45) in four passes along x at z 0.35, 0.2…\" → \"Sprays the front half of the top (z 0.05 to 0.45) in four passes along x at z 0.35, 0.2…\"",
+            "ST3: Equipment › Rear spray arm › Details › #3: \"Sprays the rear half of the top (z -0.05 to -0.45), the two rear leg corners from [±0.9…\" → \"Sprays the rear half of the top (z -0.05 to -0.45), then the two ends of the leg's base…\"",
+            "ST3: Equipment › Diverter gate › Details › #3: \"Rest: the plate's front face is at z = -0.55, behind the table. When it extends, the ro…\" → \"Rest: the plate's front face is at z = -0.55, behind the table. When it extends, the ro…\"",
+            "ST3: Process › Steps › Spraying walnut finish · both guns › Details › #1: \"Both guns work at the same time. Each: move to start 1.5 s, first coat of the top 4 pas…\" → \"Both guns work at the same time. Each: move to start 1.5 s, first coat of the top 4 pas…\"",
+            "ST3: Process › Steps › Spraying walnut finish · both guns › Details › #2: \"The tabletop and legs turn from oak to walnut as the cones pass them (the first coat da…\" → \"The tabletop and the single wide-base leg turn from oak to walnut as the cones pass the…\"",
+            "ST3: Acceptance › AC-placement › Text: \"The tabletop and all four legs are within 5 mm of their assembled positions.\" → \"The tabletop and the single wide-base leg are within 5 mm of their assembled positions.\"",
+            "ST3: Acceptance › AC-placement › Check › Parts › #2: \"LegFL\" → \"TableLeg\"",
+            "ST3: Removed: Acceptance › AC-placement › Check › Parts › #3 (was \"LegFR\")",
+            "ST3: Removed: Acceptance › AC-placement › Check › Parts › #4 (was \"LegRL\")",
+            "ST3: Removed: Acceptance › AC-placement › Check › Parts › #5 (was \"LegRR\")",
+            "ST3: Acceptance › AC-walnut › Text: \"After spraying, the tabletop and all four legs are clearly dark brown walnut; before sp…\" → \"After spraying, the tabletop and the single wide-base leg are clearly dark brown walnut…\"",
+            "ST3: Added: Acceptance › AC-walnut › Views › #3 = \"focus:TableLeg\""
+          ],
+          "label": "build",
+          "revision": 2,
+          "costUsd": 2.9321814,
+          "full": {
+            "message": "The table now has one central leg with a wide base. ST1 drills a single hole in the middle of the tabletop. ST2 takes the one leg from the rack, which now also holds a spare, slides it into that hole, and flips the table as before. ST3 sprays the top and the single leg from oak to walnut. The full test passes, and the pictures show the leg seated and flipped, with the walnut finish on the top and leg.\n\nThe ST2 and ST3 documents give different leg sizes: a 0.4 m square base in ST2, a 0.7 m by 0.5 m base in ST3. I used the ST2 leg everywhere so the leg keeps the same shape through the line.",
+            "review": {
+              "seen": true,
+              "message": "I found nothing wrong: the change is there at every station. ST1 drills one hole in the middle of the tabletop and leaves only that dark hole. ST2 takes one wide-base leg from the rack and pushes its dowel into the middle hole, then flips the table so it stands on the leg. In ST3 the top and the leg both turn dark walnut.",
+              "findings": [],
+              "wrong": []
+            }
+          },
+          "test": {
+            "checks": [
+              {
+                "name": "Documents",
+                "ok": true,
+                "text": "Every document passes its checks, and they fit together."
+              },
+              {
+                "name": "Simulation model",
+                "ok": true,
+                "text": "The same model as before, on the new numbers; it does what the 3D line does."
+              },
+              {
+                "name": "Documents, params, SimPy run and 3D",
+                "ok": true,
+                "text": "0 mismatches in 48 comparisons."
+              },
+              {
+                "name": "Comparison",
+                "ok": true,
+                "text": "Run beside the original: one exact shift, and 30 shifts with the same seeds."
+              }
+            ],
+            "model": "parent",
+            "lostLooks": [],
+            "ms": 61902,
+            "compare": {
+              "deterministic": {
+                "source": {
+                  "run": "9b96d26434",
+                  "line": "dining-table-line-sonnet-v2",
+                  "version": {
+                    "n": 2,
+                    "name": "Version 2"
+                  },
+                  "documentRevision": 2,
+                  "configuration": {
+                    "name": "Base case",
+                    "set": {}
+                  },
+                  "mode": "deterministic",
+                  "seeds": null,
+                  "shift": {
+                    "lengthHours": 8,
+                    "plannedMinutes": 450,
+                    "breaks": 1,
+                    "start": "empty"
+                  },
+                  "units": {
+                    "before": 0,
+                    "started": 443,
+                    "good": 422,
+                    "scrapped": 13,
+                    "inLine": 8
+                  },
+                  "model": "24488a7a34",
+                  "params": "40156b0939",
+                  "commit": "e095afe2fc",
+                  "changed": true,
+                  "runsIn": "local",
+                  "file": "agent/builds/ad3ab84b/versions/v2/sim/params.json",
+                  "at": "2026-12-29T21:39:10.486Z"
+                },
+                "currency": "EUR",
+                "target": {
+                  "perShift": 382,
+                  "assumed": true
+                },
+                "bottleneck": [
+                  "dining-table-line-paint-inspect",
+                  "dining-table-line-paint-inspect"
+                ],
+                "rows": [
+                  {
+                    "key": "output",
+                    "name": "Good units a shift",
+                    "unit": "units",
+                    "before": {
+                      "n": 1,
+                      "mean": 421,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 421,
+                      "max": 421
+                    },
+                    "after": {
+                      "n": 1,
+                      "mean": 422,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 422,
+                      "max": 422
+                    }
+                  },
+                  {
+                    "key": "throughputPerHour",
+                    "name": "Units an hour",
+                    "unit": "1/h",
+                    "before": {
+                      "n": 1,
+                      "mean": 56.1333,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 56.1333,
+                      "max": 56.1333
+                    },
+                    "after": {
+                      "n": 1,
+                      "mean": 56.2667,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 56.2667,
+                      "max": 56.2667
+                    }
+                  },
+                  {
+                    "key": "oee",
+                    "name": "OEE",
+                    "unit": "%",
+                    "before": {
+                      "n": 1,
+                      "mean": 0.9356,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 0.9356,
+                      "max": 0.9356
+                    },
+                    "after": {
+                      "n": 1,
+                      "mean": 0.9378,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 0.9378,
+                      "max": 0.9378
+                    }
+                  },
+                  {
+                    "key": "scrap",
+                    "name": "Scrapped units",
+                    "unit": "units",
+                    "before": {
+                      "n": 1,
+                      "mean": 13,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 13,
+                      "max": 13
+                    },
+                    "after": {
+                      "n": 1,
+                      "mean": 13,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 13,
+                      "max": 13
+                    }
+                  },
+                  {
+                    "key": "wipMean",
+                    "name": "Units in the line",
+                    "unit": "units",
+                    "before": {
+                      "n": 1,
+                      "mean": 7.6519,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 7.6519,
+                      "max": 7.6519
+                    },
+                    "after": {
+                      "n": 1,
+                      "mean": 7.8923,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 7.8923,
+                      "max": 7.8923
+                    }
+                  },
+                  {
+                    "key": "leadTimeMean",
+                    "name": "Time through the line",
+                    "unit": "s",
+                    "before": {
+                      "n": 1,
+                      "mean": 504.0742,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 504.0742,
+                      "max": 504.0742
+                    },
+                    "after": {
+                      "n": 1,
+                      "mean": 518.8533,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 518.8533,
+                      "max": 518.8533
+                    }
+                  },
+                  {
+                    "key": "contribution",
+                    "name": "Contribution a shift",
+                    "unit": "money",
+                    "before": {
+                      "n": 1,
+                      "mean": 2079,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 2079,
+                      "max": 2079
+                    },
+                    "after": {
+                      "n": 1,
+                      "mean": 2084,
+                      "sd": null,
+                      "low": null,
+                      "high": null,
+                      "min": 2084,
+                      "max": 2084
+                    }
+                  }
+                ]
+              },
+              "seeds": {
+                "source": {
+                  "run": "8a4b4e5d63",
+                  "line": "dining-table-line-sonnet-v2",
+                  "version": {
+                    "n": 2,
+                    "name": "Version 2"
+                  },
+                  "documentRevision": 2,
+                  "configuration": {
+                    "name": "Base case",
+                    "set": {}
+                  },
+                  "mode": "seeds",
+                  "seeds": {
+                    "first": 1,
+                    "last": 30,
+                    "count": 30
+                  },
+                  "shift": {
+                    "lengthHours": 8,
+                    "plannedMinutes": 450,
+                    "breaks": 1,
+                    "start": "empty"
+                  },
+                  "units": {
+                    "before": 0,
+                    "started": 13254,
+                    "good": 12658,
+                    "scrapped": 358,
+                    "inLine": 238
+                  },
+                  "model": "24488a7a34",
+                  "params": "0974ccc56d",
+                  "commit": "e095afe2fc",
+                  "changed": true,
+                  "runsIn": "local",
+                  "file": "agent/builds/ad3ab84b/versions/v2/sim/params.json",
+                  "at": "2026-12-29T21:39:29.397Z"
+                },
+                "currency": "EUR",
+                "target": {
+                  "perShift": 382,
+                  "assumed": true
+                },
+                "bottleneck": [
+                  "dining-table-line-paint-inspect",
+                  "dining-table-line-paint-inspect"
+                ],
+                "rows": [
+                  {
+                    "key": "output",
+                    "name": "Good units a shift",
+                    "unit": "units",
+                    "before": {
+                      "n": 30,
+                      "mean": 419.5667,
+                      "sd": 6.7194,
+                      "low": 417.0579,
+                      "high": 422.0755,
+                      "min": 398,
+                      "max": 428
+                    },
+                    "after": {
+                      "n": 30,
+                      "mean": 421.9333,
+                      "sd": 6.491,
+                      "low": 419.5098,
+                      "high": 424.3568,
+                      "min": 400,
+                      "max": 432
+                    }
+                  },
+                  {
+                    "key": "throughputPerHour",
+                    "name": "Units an hour",
+                    "unit": "1/h",
+                    "before": {
+                      "n": 30,
+                      "mean": 55.9422,
+                      "sd": 0.8959,
+                      "low": 55.6077,
+                      "high": 56.2767,
+                      "min": 53.0667,
+                      "max": 57.0667
+                    },
+                    "after": {
+                      "n": 30,
+                      "mean": 56.2578,
+                      "sd": 0.8655,
+                      "low": 55.9346,
+                      "high": 56.5809,
+                      "min": 53.3333,
+                      "max": 57.6
+                    }
+                  },
+                  {
+                    "key": "oee",
+                    "name": "OEE",
+                    "unit": "%",
+                    "before": {
+                      "n": 30,
+                      "mean": 0.9324,
+                      "sd": 0.0149,
+                      "low": 0.9268,
+                      "high": 0.9379,
+                      "min": 0.8844,
+                      "max": 0.9511
+                    },
+                    "after": {
+                      "n": 30,
+                      "mean": 0.9376,
+                      "sd": 0.0144,
+                      "low": 0.9323,
+                      "high": 0.943,
+                      "min": 0.8889,
+                      "max": 0.96
+                    }
+                  },
+                  {
+                    "key": "scrap",
+                    "name": "Scrapped units",
+                    "unit": "units",
+                    "before": {
+                      "n": 30,
+                      "mean": 11.8,
+                      "sd": 3.3363,
+                      "low": 10.5543,
+                      "high": 13.0457,
+                      "min": 5,
+                      "max": 18
+                    },
+                    "after": {
+                      "n": 30,
+                      "mean": 11.9333,
+                      "sd": 3.237,
+                      "low": 10.7248,
+                      "high": 13.1419,
+                      "min": 5,
+                      "max": 18
+                    }
+                  },
+                  {
+                    "key": "wipMean",
+                    "name": "Units in the line",
+                    "unit": "units",
+                    "before": {
+                      "n": 30,
+                      "mean": 7.5321,
+                      "sd": 0.1789,
+                      "low": 7.4653,
+                      "high": 7.5988,
+                      "min": 7.1533,
+                      "max": 7.7732
+                    },
+                    "after": {
+                      "n": 30,
+                      "mean": 7.8502,
+                      "sd": 0.0469,
+                      "low": 7.8327,
+                      "high": 7.8677,
+                      "min": 7.6949,
+                      "max": 7.9093
+                    }
+                  },
+                  {
+                    "key": "leadTimeMean",
+                    "name": "Time through the line",
+                    "unit": "s",
+                    "before": {
+                      "n": 30,
+                      "mean": 499.1737,
+                      "sd": 13.2467,
+                      "low": 494.2279,
+                      "high": 504.1196,
+                      "min": 476.7,
+                      "max": 536.1237
+                    },
+                    "after": {
+                      "n": 30,
+                      "mean": 516.7841,
+                      "sd": 7.9657,
+                      "low": 513.81,
+                      "high": 519.7583,
+                      "min": 505.0288,
+                      "max": 546.9146
+                    }
+                  },
+                  {
+                    "key": "contribution",
+                    "name": "Contribution a shift",
+                    "unit": "money",
+                    "before": {
+                      "n": 30,
+                      "mean": 2074.2333,
+                      "sd": 37.0449,
+                      "low": 2060.4021,
+                      "high": 2088.0646,
+                      "min": 1966,
+                      "max": 2125
+                    },
+                    "after": {
+                      "n": 30,
+                      "mean": 2085.8,
+                      "sd": 35.789,
+                      "low": 2072.4377,
+                      "high": 2099.1623,
+                      "min": 1976,
+                      "max": 2150
+                    }
+                  }
+                ]
+              }
+            },
+            "mismatches": 0,
+            "compared": 48,
+            "matching": {
+              "rows": [
+                {
+                  "group": "IDs",
+                  "what": "Station ids",
+                  "document": [
+                    "dining-table-line-tabletop-prep",
+                    "dining-table-line-leg-assembly",
+                    "dining-table-line-paint-inspect"
+                  ],
+                  "params": [
+                    "dining-table-line-tabletop-prep",
+                    "dining-table-line-leg-assembly",
+                    "dining-table-line-paint-inspect"
+                  ],
+                  "simpy": [
+                    "dining-table-line-tabletop-prep",
+                    "dining-table-line-leg-assembly",
+                    "dining-table-line-paint-inspect"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "IDs",
+                  "what": "Stations, in order",
+                  "document": [
+                    "ST1",
+                    "ST2",
+                    "ST3"
+                  ],
+                  "params": [
+                    "ST1",
+                    "ST2",
+                    "ST3"
+                  ],
+                  "simpy": [
+                    "ST1",
+                    "ST2",
+                    "ST3"
+                  ],
+                  "scene": [
+                    "ST1",
+                    "ST2",
+                    "ST3"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "IDs",
+                  "what": "ST1: what can stop it",
+                  "document": [
+                    "Bit change"
+                  ],
+                  "params": [
+                    "Bit change"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "IDs",
+                  "what": "ST2: what can stop it",
+                  "document": [
+                    "Leg rack refill stop"
+                  ],
+                  "params": [
+                    "Leg rack refill stop"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "IDs",
+                  "what": "ST3: what can stop it",
+                  "document": [
+                    "Booth cleaning stop"
+                  ],
+                  "params": [
+                    "Booth cleaning stop"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Links",
+                  "what": "Belts, in order",
+                  "document": [
+                    "ST1 → ST2",
+                    "ST2 → ST3"
+                  ],
+                  "params": [
+                    "ST1 → ST2",
+                    "ST2 → ST3"
+                  ],
+                  "simpy": [
+                    "ST1 → ST2",
+                    "ST2 → ST3"
+                  ],
+                  "scene": [
+                    "ST1 → ST2",
+                    "ST2 → ST3"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Links",
+                  "what": "ST1: its neighbours",
+                  "document": [
+                    "start",
+                    "ST2"
+                  ],
+                  "params": [
+                    "start",
+                    "ST2"
+                  ],
+                  "scene": [
+                    "start",
+                    "ST2"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Links",
+                  "what": "ST1: takes and gives",
+                  "document": [
+                    "bare-top",
+                    "drilled"
+                  ],
+                  "params": [
+                    "bare-top",
+                    "drilled"
+                  ],
+                  "scene": [
+                    "bare-top",
+                    "drilled"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Links",
+                  "what": "ST2: its neighbours",
+                  "document": [
+                    "ST1",
+                    "ST3"
+                  ],
+                  "params": [
+                    "ST1",
+                    "ST3"
+                  ],
+                  "scene": [
+                    "ST1",
+                    "ST3"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Links",
+                  "what": "ST2: takes and gives",
+                  "document": [
+                    "drilled",
+                    "upright"
+                  ],
+                  "params": [
+                    "drilled",
+                    "upright"
+                  ],
+                  "scene": [
+                    "drilled",
+                    "upright"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Links",
+                  "what": "ST3: its neighbours",
+                  "document": [
+                    "ST2",
+                    "end"
+                  ],
+                  "params": [
+                    "ST2",
+                    "end"
+                  ],
+                  "scene": [
+                    "ST2",
+                    "end"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Links",
+                  "what": "ST3: takes and gives",
+                  "document": [
+                    "upright",
+                    "finished"
+                  ],
+                  "params": [
+                    "upright",
+                    "finished"
+                  ],
+                  "scene": [
+                    "upright",
+                    "finished"
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Capacities",
+                  "what": "ST1 → ST2: places",
+                  "document": 2,
+                  "params": 2,
+                  "simpy": 2,
+                  "scene": 2,
+                  "ok": true
+                },
+                {
+                  "group": "Capacities",
+                  "what": "ST2 → ST3: places",
+                  "document": 3,
+                  "params": 3,
+                  "simpy": 3,
+                  "scene": 3,
+                  "ok": true
+                },
+                {
+                  "group": "Capacities",
+                  "what": "ST1: units at a time",
+                  "document": 1,
+                  "params": 1,
+                  "simpy": 1,
+                  "ok": true
+                },
+                {
+                  "group": "Capacities",
+                  "what": "ST2: units at a time",
+                  "document": 1,
+                  "params": 1,
+                  "simpy": 1,
+                  "ok": true
+                },
+                {
+                  "group": "Capacities",
+                  "what": "ST3: units at a time",
+                  "document": 1,
+                  "params": 1,
+                  "simpy": 1,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "Belt speed (m/s)",
+                  "document": 0.15,
+                  "params": 0.15,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "Belt height (m)",
+                  "document": 0.85,
+                  "params": 0.85,
+                  "scene": 0.85,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST1 → ST2: length (m)",
+                  "document": 4.9,
+                  "params": 4.9,
+                  "scene": 4.9,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST1 → ST2: ride (s)",
+                  "document": 32.667,
+                  "params": 32.6667,
+                  "simpy": 32.667,
+                  "scene": 33,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST2 → ST3: length (m)",
+                  "document": 6.771,
+                  "params": 6.771,
+                  "scene": 6.771,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST2 → ST3: ride (s)",
+                  "document": 45.139,
+                  "params": 45.14,
+                  "simpy": 45.14,
+                  "scene": 45.2,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST1: intake (s)",
+                  "document": 7.2,
+                  "params": 7.2,
+                  "simpy": 7.2,
+                  "scene": 7.2,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST1: work (s)",
+                  "document": 8.5,
+                  "params": 8.5,
+                  "simpy": 8.5,
+                  "scene": 8.5,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST1: output (s)",
+                  "document": 6.8,
+                  "params": 6.8,
+                  "simpy": 6.8,
+                  "scene": 6.8,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST1: Bit change, every and for (s)",
+                  "document": [
+                    4500,
+                    120
+                  ],
+                  "params": [
+                    4500,
+                    120
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST1: scrapped (share)",
+                  "document": 0,
+                  "params": 0,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST2: intake (s)",
+                  "document": 4.8,
+                  "params": 4.8,
+                  "simpy": 4.8,
+                  "scene": 4.8,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST2: work (s)",
+                  "document": 22.2,
+                  "params": 22.2,
+                  "simpy": 22.2,
+                  "scene": 22.2,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST2: output (s)",
+                  "document": 4.3,
+                  "params": 4.3,
+                  "simpy": 4.3,
+                  "scene": 4.3,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST2: Leg rack refill stop, every and for (s)",
+                  "document": [
+                    1252,
+                    60
+                  ],
+                  "params": [
+                    1252,
+                    60
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST2: scrapped (share)",
+                  "document": 0,
+                  "params": 0,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST3: intake (s)",
+                  "document": 7,
+                  "params": 7,
+                  "simpy": 7,
+                  "scene": 7.006,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST3: work (s)",
+                  "document": 46.7,
+                  "params": 46.7,
+                  "simpy": 46.7,
+                  "scene": 46.7,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST3: output (s)",
+                  "document": 6.3,
+                  "params": 6.3,
+                  "simpy": 6.3,
+                  "scene": 6.3,
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST3: Booth cleaning stop, every and for (s)",
+                  "document": [
+                    28800,
+                    180
+                  ],
+                  "params": [
+                    28800,
+                    180
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Units",
+                  "what": "ST3: scrapped (share)",
+                  "document": 0.03,
+                  "params": 0.03,
+                  "ok": true
+                },
+                {
+                  "group": "Counts",
+                  "what": "Stations",
+                  "document": 3,
+                  "params": 3,
+                  "simpy": 3,
+                  "scene": 3,
+                  "ok": true
+                },
+                {
+                  "group": "Counts",
+                  "what": "Belts",
+                  "document": 2,
+                  "params": 2,
+                  "simpy": 2,
+                  "scene": 2,
+                  "ok": true
+                },
+                {
+                  "group": "Counts",
+                  "what": "Units in a run",
+                  "document": 10,
+                  "params": 10,
+                  "simpy": 10,
+                  "scene": 10,
+                  "ok": true
+                },
+                {
+                  "group": "Counts",
+                  "what": "Units that came out",
+                  "document": 10,
+                  "simpy": 10,
+                  "scene": 10,
+                  "ok": true
+                },
+                {
+                  "group": "Floor",
+                  "what": "ST1: where it stands (m)",
+                  "document": [
+                    0,
+                    0
+                  ],
+                  "scene": [
+                    0,
+                    0
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Floor",
+                  "what": "ST1: the way it faces (°)",
+                  "document": 0,
+                  "scene": 0,
+                  "ok": true
+                },
+                {
+                  "group": "Floor",
+                  "what": "ST2: where it stands (m)",
+                  "document": [
+                    7.5,
+                    0
+                  ],
+                  "scene": [
+                    7.5,
+                    0
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Floor",
+                  "what": "ST2: the way it faces (°)",
+                  "document": 0,
+                  "scene": 0,
+                  "ok": true
+                },
+                {
+                  "group": "Floor",
+                  "what": "ST3: where it stands (m)",
+                  "document": [
+                    12.3,
+                    5.8
+                  ],
+                  "scene": [
+                    12.3,
+                    5.8
+                  ],
+                  "ok": true
+                },
+                {
+                  "group": "Floor",
+                  "what": "ST3: the way it faces (°)",
+                  "document": 270,
+                  "scene": 270,
+                  "ok": true
+                }
+              ],
+              "mismatches": 0,
+              "checked": "documents, params, SimPy run and 3D"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "name": "Version 3",
+          "kind": "looks",
+          "parent": 2,
+          "line": "dining-table-line-sonnet-v2-edited",
+          "at": "2026-12-29T21:48:56.716Z",
+          "reason": null,
+          "changes": [
+            "Single wide-base leg: We need to change the leg to have a tree effect as if it is an old oak tree",
+            "Tabletop: Change the table top to also look like an old piece of wood tree with degradation and wood effects"
+          ],
+          "documents": [
+            "Product › Looks › #1: \"Before painting: light natural oak on the tabletop and on the leg with its wide base.\" → \"Before painting: light natural oak on the tabletop and on the leg, a gnarled old-oak tr…\"",
+            "Products › Wooden dining table › Parts › Wide-base leg › Looks: \"Light natural oak leg: a 0.07 m square shaft on a flat square base plate 0.4 m across a…\" → \"Light natural oak leg: a gnarled old-oak trunk (about 0.07 m across at the dowel end, w…\"",
+            "Products › Wooden dining table › Parts › Single wide-base leg › Looks: \"One central oak leg: a square column 0.12 m across standing on a flat wide base plate 0…\" → \"One central oak leg: a gnarled old-oak trunk with two knots, flaring like roots into a …\"",
+            "Product › Looks › #1: \"Before painting: light natural oak on the tabletop and on the leg, a gnarled old-oak tr…\" → \"Before painting: old, weathered light oak tabletop with grain, knots, cracks and worn p…\"",
+            "Product › Looks › #2: \"After painting: dark brown walnut on the tabletop and on the leg with its wide base.\" → \"After painting: dark brown walnut on the tabletop (grain, knots and wear still visible)…\"",
+            "Products › Wooden dining table › Parts › Oak tabletop › Looks: \"Light natural oak board with visible grain, slightly rounded edges. One dark brown hole…\" → \"Old, weathered light oak board with visible grain, dark knots, cracks, worn pale patche…\"",
+            "Products › Wooden dining table › Parts › Tabletop › Looks: \"Light natural oak board, 40 mm thick, with one round hole (0.03 m across) in its upper …\" → \"Old, weathered light oak board, 40 mm thick, with grain, knots, cracks and worn patches…\"",
+            "Products › Wooden dining table › Parts › Tabletop › Looks: \"A flat slab of oak. Light natural oak (#c9a46a) before spraying, dark brown walnut (#4b…\" → \"A flat slab of old weathered oak with grain, knots, cracks and worn patches. Light natu…\""
+          ],
+          "label": "scene",
+          "test": null,
+          "twinLine": null
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-29T21:41:05.494Z",
+          "from": 1,
+          "to": 2,
+          "reason": "Saved last",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:48:56.717Z",
+          "from": 2,
+          "to": 3,
+          "reason": "Saved last",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:49:13.621Z",
+          "from": 3,
+          "to": 2,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:49:15.882Z",
+          "from": 2,
+          "to": 1,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:49:20.931Z",
+          "from": 1,
+          "to": 3,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:49:35.151Z",
+          "from": 3,
+          "to": 2,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:49:36.468Z",
+          "from": 2,
+          "to": 1,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        },
+        {
+          "at": "2026-12-29T21:49:37.651Z",
+          "from": 1,
+          "to": 3,
+          "reason": "Chosen in Your changes",
+          "dropped": []
+        }
+      ]
     }
   }
 }

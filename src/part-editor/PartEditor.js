@@ -26,6 +26,9 @@ import './partEditor.css';
  * takes minutes, so the panel says what it is doing. What it has to say about the change (worse
  * times, a drawback, why it can't work and what would) is shown before the user decides.
  *
+ * In Line Edits (`sort`, src/station-builder/steps/line-edits/) any parts go together, also none at all, and
+ * a request is sorted first: only a look comes to this editor, the rest is a plan of the server's.
+ *
  *   const editor = new PartEditor({ view, builtIn });   the shared view, and BuiltInScenes
  *   editor.enter() / exit()     the open scene must be a generated line
  *   editor.update()             every frame: the panel follows its part
@@ -67,7 +70,7 @@ function button(className, label, onClick, icon) {
 }
 
 /** Shown, with everything it hangs from (a hidden car part must not catch the click). */
-function isShown(object) {
+export function isShown(object) {
   for (let node = object; node; node = node.parent) if (!node.visible || node.userData.helper) return false;
   return true;
 }
@@ -94,9 +97,11 @@ export class PartEditor {
    * saveWith: more for the server's save (the Simulation step's { build }).
    * api, preview: where the line comes from, and how its versions are shown, when it is not a finished
    * line in its own scene (the look room, src/station-builder/steps/look/).
+   * sort({ request, parts }): Line Edits; resolves to true when the request is a look of the chosen parts.
    */
-  constructor({ view, builtIn, onSaved = null, saveWith = {}, api = lineApi, preview = (host) => new LinePreview({ builtIn: host }) }) {
+  constructor({ view, builtIn, onSaved = null, saveWith = {}, api = lineApi, preview = (host) => new LinePreview({ builtIn: host }), sort = null }) {
     this.api = api;
+    this.sort = sort;
     this.makePreview = preview;
     this.view = view;
     this.builtIn = builtIn;
@@ -151,7 +156,7 @@ export class PartEditor {
     document.addEventListener('keydown', this.onKey);
     document.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
-    this.view.picker.setHandler((hit, event) => (event.shiftKey && this.path ? this.toggleSimilar(hit?.object ?? null) : this.select(hit?.object ?? null)), () => this.runtime.root, {
+    this.view.picker.setHandler((hit, event) => (event.shiftKey && this.path ? this.toggleItem(hit?.object ?? null) : this.select(hit?.object ?? null)), () => this.runtime.root, {
       owner: OWNER,
       cursor: 'pointer',
       filter: (hit) => isShown(hit.object),
@@ -214,14 +219,14 @@ export class PartEditor {
     event.preventDefault();
     if (this.locked) return;
     if (this.path) this.select(null);
-    else this.exit();
+    else if (!this.sort) this.exit();
   }
 
   // ---- The line's versions -------------------------------------------------------------------
 
   /** An edit is being made, or waits for an answer: the choice of part stays as it is. */
   get locked() {
-    return this.working || this.job?.status === 'running' || this.job?.status === 'ready';
+    return this.working || this.closed || this.job?.status === 'running' || this.job?.status === 'ready';
   }
 
   /** The folder to show: the candidate, else the edits kept so far, else (null) the line as built. */
@@ -267,7 +272,8 @@ export class PartEditor {
   /** The stations of the version shown, with its own spec: a replaced part has another name there. */
   bindStations() {
     const { job, state } = this;
-    const shown = job?.stations && job.folder === this.preview.folder ? job.stations : state.stations;
+    const { folder } = this.preview;
+    const shown = [job, state.draft].find((version) => version?.stations && version.folder === folder)?.stations ?? state.stations;
     this.stations = shown.map((station, index) => ({ ...station, root: this.runtime.stationRoots[index] }));
   }
 
@@ -301,15 +307,16 @@ export class PartEditor {
 
   /** Runs one action with the buttons off; what goes wrong is said in the panel. */
   async task(work) {
-    if (this.working) return;
+    if (this.working) return undefined;
     const { ticket } = this;
     this.working = true;
     this.renderPanel();
     this.renderBar();
     try {
-      await work();
+      return await work();
     } catch (error) {
       if (ticket === this.ticket) this.say(error.message, 'bad');
+      return undefined;
     } finally {
       this.working = false;
       if (ticket === this.ticket && this.active) {
@@ -328,7 +335,16 @@ export class PartEditor {
 
   send() {
     const request = this.request.value.trim();
-    if (!request || this.job?.status === 'running') return undefined;
+    if (!request || this.closed || this.job?.status === 'running') return undefined;
+    if (!this.sort) return this.sendLook(request);
+    return this.task(async () => {
+      this.message = null;
+      return this.sort({ request, parts: this.items.map((item) => this.describeChoice(item)) });
+    }).then((look) => (look ? this.sendLook(request) : undefined));
+  }
+
+  /** A look of the chosen parts, made now. */
+  sendLook(request) {
     const parts = this.items.map((item) => this.describeChoice(item));
     const body = { ...(parts.length > 1 ? { parts } : parts[0]), request };
     return this.task(async () => {
@@ -504,11 +520,13 @@ export class PartEditor {
   }
 
   tintSimilar() {
+    if (this.sort) return;
     const chosen = new Set(this.targets);
     this.similarTint.set(this.adding ? [...this.similar.keys()].filter((object) => !chosen.has(object)) : []);
   }
 
   hoverSimilar(object, event) {
+    if (this.sort) { this.hoverAny(object, event); return; }
     const pointed = object && this.describe(object);
     const part = object && partOf(object, this.similar);
     const chosen = part && this.targets.includes(part);
@@ -523,6 +541,39 @@ export class PartEditor {
     const name = (part ? this.similar.get(part) : pointed).levels.at(-1).name;
     this.label.replaceChildren(el('strong', '', name), ` ${part ? `Click to ${chosen ? 'remove' : 'add'}` : this.whyNot(pointed)}`);
     this.placeLabel(event);
+  }
+
+  /** Shift is down in Line Edits: anything can join. */
+  hoverAny(object, event) {
+    const pointed = object && this.describe(object);
+    this.label.hidden = !pointed;
+    if (this.hovered !== object) {
+      this.hovered = object;
+      this.hoverTint.set(pointed ? [object] : []);
+    }
+    if (!pointed) return;
+    this.label.replaceChildren(el('strong', '', pointed.levels.at(-1).name), ` Click to ${this.itemOf(pointed) < 0 ? 'add' : 'take out'}`);
+    this.placeLabel(event);
+  }
+
+  /** Which chosen part this one is, or belongs to; -1 when it is none of them. */
+  itemOf(path) {
+    const own = path.levels.map(({ object }) => object);
+    return this.items.findIndex((item) => this.objectsOf(item).some((object) => own.includes(object)));
+  }
+
+  /** Shift+click: another part joins, or a chosen one is taken out. */
+  toggleItem(object) {
+    if (!this.sort) { this.toggleSimilar(object); return; }
+    if (!this.active || this.locked) return;
+    const path = object && this.describe(object);
+    if (!path) return;
+    const { items } = this;
+    const at = this.itemOf(path);
+    if (at >= 0 && items.length === 1) this.select(null);
+    else if (at >= 0) this.setItems(items.filter((_, index) => index !== at));
+    else if (items.length >= MOST_PARTS) this.say(`At most ${MOST_PARTS} parts can be changed at once.`, 'warn');
+    else this.setItems([...items, { path, level: path.levels.length - 1, all: false }]);
   }
 
   whyNot(pointed) {
@@ -587,7 +638,8 @@ export class PartEditor {
     this.panel.hidden = !this.path;
     if (!this.path) {
       this.selectTint.clear();
-      this.request.value = '';
+      if (this.sort) this.renderPanel();
+      else this.request.value = '';
       return;
     }
     this.hover(null);
@@ -700,11 +752,11 @@ export class PartEditor {
     const { status } = this.job ?? {};
     const ready = status === 'ready';
     const running = status === 'running';
-    const cannot = Boolean(this.state.offline) || this.working;
+    const cannot = Boolean(this.state?.offline) || this.working || Boolean(this.closed);
     this.request.disabled = cannot || running;
     this.sendButton.hidden = running;
     this.sendButton.disabled = cannot || !this.request.value.trim();
-    this.sendButton.lastChild.textContent = ready ? 'Try again' : 'Preview change';
+    this.sendButton.lastChild.textContent = ready ? 'Try again' : this.sort ? 'Send' : 'Preview change';
     this.sendButton.classList.toggle('is-primary', !ready);
     this.stopButton.hidden = !running;
     this.discardButton.hidden = !ready;
@@ -768,6 +820,7 @@ export class PartEditor {
 
   noteText() {
     if (this.state.offline) return this.state.offline;
+    if (this.sort) return this.closed || (this.job?.status === 'ready' ? 'Keep it, or say what is not right yet.' : this.state.crew.runsOn === 'mock' ? 'On saved answers, free.' : `Claude ${this.state.crew.model[0].toUpperCase()}${this.state.crew.model.slice(1)}, on your plan. Anything bigger than a look gets a plan first.`);
     if (this.job?.status === 'ready') return 'Keep it, or say what is not right yet.';
     const { runsOn, model } = this.state.crew;
     const by = runsOn === 'mock' ? 'On Saved Runs, no Claude: a colour, darker or lighter, shiny or matte, a size ("20 % bigger") or hide it.' : `Claude ${model[0].toUpperCase()}${model.slice(1)}, on your plan. ${this.more.length ? 'One change for all of them: colour, size or shape.' : 'Change how it looks, or replace it with another kind of part.'}`;
@@ -790,10 +843,16 @@ export class PartEditor {
   }
 
   renderPanel() {
-    this.panel.hidden = !this.path;
+    this.panel.hidden = this.sort ? !this.job && !this.message : !this.path;
+    if (this.sort && this.state) {
+      this.renderResult();
+      this.note.textContent = this.noteText();
+      this.renderActions();
+    }
     if (!this.path) return;
     const { levels } = this.path;
     const level = levels[this.level];
+    this.crumbs.hidden = Boolean(this.sort && this.more.length);
     this.crumbs.replaceChildren(...levels.map((item, index) => {
       const crumb = button('pe-crumb', item.name, () => this.chooseLevel(index));
       crumb.disabled = Boolean(this.locked);
@@ -804,10 +863,10 @@ export class PartEditor {
     const size = this.box.setFromObject(level.object).getSize(this.corner).toArray();
     const several = this.more.length > 0;
     const count = this.targets.length;
-    this.facts.textContent = several ? `${count} similar parts chosen` : `${KINDS[level.kind]} · ${metres(size)}`;
+    this.facts.textContent = several ? `${count} ${this.sort ? '' : 'similar '}parts chosen` : `${KINDS[level.kind]} · ${metres(size)}`;
     this.renderChips(several);
     const rest = [...this.similar.keys()].filter((object) => !this.targets.includes(object)).length;
-    this.similarButton.hidden = Boolean(this.locked) || !rest;
+    this.similarButton.hidden = Boolean(this.locked) || !rest || Boolean(this.sort && several);
     this.similarButton.textContent = `Select all ${count + rest} similar parts`;
     this.similarButton.title = 'Or hold Shift and click the ones you want';
     this.allInput.checked = this.all;

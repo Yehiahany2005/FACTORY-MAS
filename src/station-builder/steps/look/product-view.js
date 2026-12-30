@@ -86,7 +86,7 @@ export class ProductView {
   async open(address) {
     const first = !this.scene.runtime;
     if (this.address === address) return;
-    const runtime = await this.scene.open(address);
+    const runtime = await this.scene.open(address, this.room.stampOf?.(address));
     this.address = address;
     await this.show(runtime);
     if (first) {
@@ -103,7 +103,7 @@ export class ProductView {
 
   /** A version for the Editor Agent's before and after. */
   load(address) {
-    return this.scene.open(address);
+    return this.scene.open(address, this.room.stampOf?.(address));
   }
 
   /** What the editor works on here: the product, named as the line's document names it. */

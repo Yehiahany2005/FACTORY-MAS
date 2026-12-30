@@ -1,0 +1,27 @@
+/* The way into Line Edits (line-door.js): the line itself, standing in the light behind its door. */
+.ld { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px 36px; min-height: 156px; padding: 22px 28px; border: 1px solid var(--accent-border); border-radius: 18px; background: linear-gradient(100deg, #0c2b2b, #0d1b1d 46%, #0d1315); overflow: hidden; }
+.ld::before { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(rgba(127, 245, 236, 0.07) 1px, transparent 1px) 0 0 / 100% 26px, linear-gradient(90deg, rgba(127, 245, 236, 0.07) 1px, transparent 1px) 0 0 / 26px 100%; }
+.ld-picture { position: absolute; z-index: -1; top: -34px; bottom: -34px; right: 356px; left: 46%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%, #000 72%, transparent); mask-image: linear-gradient(90deg, transparent, #000 26%, #000 72%, transparent); }
+.ld-picture img { width: 100%; height: 100%; object-fit: contain; opacity: 0.8; animation: ld-here 0.8s var(--ease); transition: transform 0.9s var(--ease), opacity 0.4s; }
+.ld:hover .ld-picture img { transform: scale(1.06); opacity: 1; }
+@keyframes ld-here { from { opacity: 0; filter: blur(8px); } }
+.ld-say { display: flex; align-items: center; gap: 20px; max-width: 520px; }
+.ld-bot { display: grid; place-items: center; flex: none; width: 66px; height: 66px; border-radius: 19px; background: var(--accent); color: var(--on-accent); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4); }
+.ld h2 { margin: 0; font-size: 27px; font-weight: 640; line-height: 1.1; letter-spacing: -0.03em; }
+.ld p { margin: 5px 0 0; color: #c2d3d3; font-size: 14.5px; line-height: 1.45; text-wrap: pretty; }
+.ld small { display: block; margin-top: 6px; color: #8fb0af; font-size: 12.5px; }
+.ld.is-waiting p { color: #ffd49a; }
+.ld-ways { display: grid; gap: 10px; }
+.ld-go { justify-content: center; width: 100%; height: 48px; font-size: 15.5px; }
+.ld-sections { display: flex; gap: 6px; }
+.ld-sections button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--border-strong); border-radius: 9px; background: #0d1719; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.ld-sections button .ag-icon { color: var(--accent); }
+.ld-sections button:hover { border-color: var(--accent); background: #0c2b2b; }
+.ld-sections button:active { transform: scale(0.97); }
+@media (max-width: 900px) {
+  .ld { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .ld-picture { left: 64%; right: -4%; top: -20px; bottom: 40%; opacity: 0.35; }
+  .ld-sections { flex-wrap: wrap; }
+  .ld-sections button { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .ld-picture img { animation: none; transition: none; } }

@@ -137,7 +137,7 @@ function wordsOf(params, docs, change) {
       return { was: 1, base: seconds, text: `${code} ${machine.name ?? which}: ${to} times as fast (${round(seconds, 2)} → ${round(seconds / to, 2)} s a unit)` };
     }
     case 'add':
-    case 'remove': throw new Error('Adding a station or taking one out is a change to the line: do it in Edit line.');
+    case 'remove': throw new Error('Adding a station or taking one out is a change to the line: do it in Line Edits.');
     default: return unknown();
   }
 }
@@ -168,7 +168,7 @@ export function resolveChanges({ params, docs = null }, changes, { max = MAX_CHA
       if (!refused) return { ...change, label, why };
       if (same) return { ...change, label: 'ready', why: 'The documents say so already.' };
       if (!simulate) throw new Error(why);
-      // Edit line sends you here with it; here it is being tried already.
+      // Line Edits sends you here with it; here it is being tried already.
       return { ...change, label: 'sim', why: why.replace(' Try it as a what-if: the simulation can.', '') };
     });
     const problem = scenarioProblem(params, set);

@@ -1,5 +1,5 @@
 /*
- * One format for a change to a line, used by Edit line, the what-ifs, the Analyst, the upgrades
+ * One format for a change to a line, used by Line Edits, the what-ifs, the Analyst, the upgrades
  * and the Optimizer. Plain code; the documents given are never modified.
  *
  *   { target, field, from, to, source }
@@ -235,7 +235,7 @@ const belt = (target) => (target.startsWith('belt:') ? target.slice(5) : null);
 /** The belts of a line as laid out: [{ after, before, length, fits }]; the layout must work. */
 function beltsOf({ lineSpec, stationSpecs }) {
   const { joins } = layoutLine(layoutStations(lineSpec, stationSpecs), layoutOptions(lineSpec));
-  return joins.map((join, i) => ({ after: lineSpec.stations[i], before: lineSpec.stations[i + 1], length: join.travel.length, fits: joinAt(lineSpec, i, join.travel.length).most, own: bufferAfter(lineSpec, lineSpec.stations[i].id) }));
+  return joins.map((join, i) => ({ after: lineSpec.stations[i], before: lineSpec.stations[i + 1], length: join.travel.length, fits: joinAt(lineSpec, i, join.travel.length).most, pitch: joinAt(lineSpec, i, join.travel.length).pitch, kind: joinAt(lineSpec, i, join.travel.length).kind, own: bufferAfter(lineSpec, lineSpec.stations[i].id) }));
 }
 
 function setBuffer(lineSpec, after, values) {
@@ -301,11 +301,14 @@ function make(docs, change, said) {
         return { from: was, text: `${name}: ${was} → ${to} place${to === 1 ? '' : 's'}`, label: 'scene' };
       }
       // More than fit: the belt grows by what is missing.
-      const { pitch } = lineSpec.belt;
+      if (['direct', 'carried'].includes(mine.kind)) throw new Refused(`${name} holds one product at a time: there is no belt between these stations.`);
+      // An overhead rail or a roller conveyor has a spacing of its own.
+      const { pitch } = mine;
       const gap = Math.ceil(((mine.own?.gap ?? lineSpec.layout.gap) + to * pitch - mine.length) * 100 - 1e-6) / 100;
       if (gap > 50) throw new Refused(`${to} places need a belt of ${round(to * pitch, 1)} m, longer than the 50 m a belt may be.`);
       setBuffer(lineSpec, from, { gap, capacity: null });
       const now = beltsOf(docs)[index];
+      if (now && now.fits < to) throw new Refused(`${name} can't be made long enough for ${to} places.`);
       if (now && now.fits > to) setBuffer(lineSpec, from, { capacity: to });
       return { from: was, text: `${name}: ${was} → ${to} place${to === 1 ? '' : 's'}`, label: 'scene', why: `${mine.fits} fit on it today, so the belt becomes ${now ? round(now.length, 2) : round(to * pitch, 2)} m long, from ${round(mine.length, 2)} m.` };
     }

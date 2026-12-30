@@ -106,7 +106,7 @@ describe('editing a line while it is built, on a saved run', () => {
     const machine = editing.view(`build:${build.id}`).stations[0].spec.equipment[0];
     const target = { station: 'st1', path: [{ name: machine.id, index: 0 }], name: machine.name };
     expect(await edit(target, 'paint it orange')).toMatchObject({ status: 'ready' });
-    expect(await edit(target, 'make it faster')).toMatchObject({ status: 'refused', message: expect.stringContaining('there is no fixer') });
+    expect(await edit(target, 'make it faster')).toMatchObject({ status: 'refused', message: expect.stringContaining('belongs in Line Edits') });
     expect(() => editing.edit(`build:${build.id}`, { station: 'st3', path: [], request: 'red' })).toThrow('No part');
     build.build.steps.at(-1).status = 'running';
     expect(() => editing.edit(`build:${build.id}`, { ...target, request: 'red' })).toThrow('being joined');

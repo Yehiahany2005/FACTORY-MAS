@@ -8,7 +8,8 @@
  *                                           work; a new folder per version, so the browser never
  *                                           shows an old module. The series is new with each
  *                                           record, so not even after the record was deleted
- *   src/station/generated/<line>-edited/    what Save writes: the line to open, commit and show
+ *   src/station/generated/<line>-edited/    what Save writes: the line to open, commit and show. Every
+ *                                           save is a folder of its own (-edited, -edited-2…)
  *   agent/edits/<line>.json                 the list of versions (git-ignored)
  *
  *   const versions = new LineVersions('toy-car-line-sonnet');
@@ -22,8 +23,8 @@
  *   versions.save()                 the current version as a line of its own; returns its name. The
  *                                   versions are then gone: the saved line is where to go on
  *
- * An edited line can be edited again: it is then its own base, and Save writes over it. Saving
- * another line never does: the first free name is taken (-edited, -edited-2…).
+ * An edited line can be edited again. Saving never writes over a line that is there, not even over the
+ * edited one it started from: every save takes the first free name, so each can be gone back to.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -37,11 +38,14 @@ export const EDITABLE_FILE = /^(?!line\/)[a-z0-9-]+\/[\w-]+\.(js|json|md)$/;
 export const LINE_SPEC = /^line\/((line-spec|line|stations\/[a-z0-9-]+)\.json|manifest\.js)$/;
 const EDITED = /-edited(-\d+)?$/;
 
-/** The name a line is saved under: an edited line keeps its own, another gets the first free one. */
+/** The line an edited one was made of. */
+export const plainLine = (line) => line.replace(EDITED, '');
+
+/** The name a line is saved under: the first free one after the line it was made of. */
 export function editedName(line, taken = () => false) {
-  if (EDITED.test(line)) return line;
-  let name = `${line}-edited`;
-  for (let n = 2; taken(name); n += 1) name = `${line}-edited-${n}`;
+  const plain = plainLine(line);
+  let name = `${plain}-edited`;
+  for (let n = 2; taken(name); n += 1) name = `${plain}-edited-${n}`;
   return name;
 }
 
@@ -100,8 +104,8 @@ export class LineVersions {
   }
 
   /** Adds what the edit did, in words, to its entry. */
-  describe(n, { message }) {
-    this.entry(n).message = message;
+  describe(n, { message, part = null }) {
+    Object.assign(this.entry(n), { message, part });
     this.write();
   }
 
@@ -139,8 +143,7 @@ export class LineVersions {
     const fresh = path.join(this.drafts, `${name}-saving`);
     rmSync(fresh, { recursive: true, force: true });
     cpSync(this.folder(current), fresh, { recursive: true });
-    if (name !== this.line) renameLine(fresh, this.line, name);
-    rmSync(target, { recursive: true, force: true });
+    renameLine(fresh, this.line, name);
     renameSync(fresh, target);
     this.state.versions.forEach(({ n }) => rmSync(this.folder(n), { recursive: true, force: true }));
     // The numbers go on, so a version never gets the address of one a browser has loaded before.
@@ -151,13 +154,13 @@ export class LineVersions {
 }
 
 /** Gives a copied line its own ids and menu names, so it never clashes with the line it came from. */
-export function renameLine(folder, from, to, label = to.slice(from.length + 1).replace('-', ' ')) {
+export function renameLine(folder, from, to, label = to.slice(plainLine(from).length + 1).replace('-', ' ')) {
   const id = new RegExp(`(?<![a-z0-9-])${from}(?=(-[a-z0-9]+)?(?![a-z0-9-]))`, 'g');
   readdirSync(folder, { recursive: true }).map(String).filter((file) => /\.(js|json)$/.test(file)).forEach((file) => {
     const full = path.join(folder, file);
     const before = readFileSync(full, 'utf8');
     let after = before.replace(id, to);
-    if (path.basename(file) === 'manifest.js') after = after.replace(/^( {2}name: )(["'])(.*)\2,/m, (_, key, quote, name) => `${key}${quote}${name.replace(/ \(version \d+\)$/, '')} (${label})${quote},`);
+    if (path.basename(file) === 'manifest.js') after = after.replace(/^( {2}name: )(["'])(.*)\2,/m, (_, key, quote, name) => `${key}${quote}${name.replace(/ \((version \d+|edited( \d+)?)\)$/, '')} (${label})${quote},`);
     if (after !== before) writeFileSync(full, after);
   });
 }

@@ -1,0 +1,147 @@
+/* View 2 of the Crew step: how to start (start-view.js). Two places in one frame: photographs of
+   the finished lines, and the drawing that becomes a line. What loops moves transform only. */
+
+.cv-start .cv-in { width: min(1320px, 100%); height: var(--view-h); min-height: inherit; gap: 14px; padding-top: max(60px, 3vh); padding-bottom: clamp(14px, 2vh, 22px); }
+.cv-start .cv-head { justify-content: center; text-align: center; }
+.cv-start .cv-head-text { flex: 0 1 auto; }
+
+/* ---- The two tabs, set large; the light stands over the one that is on ---- */
+.st-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; flex: none; border-bottom: 1px solid var(--border); }
+.st-tab { display: grid; justify-items: center; gap: 4px; padding: 6px 20px 14px; border: 0; background: none; color: var(--subtle); font: inherit; cursor: pointer; transition: color 0.3s; }
+.st-tab strong { font-size: clamp(22px, 2.1vw, 30px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; }
+.st-tab span { font-size: 14px; line-height: 1.4; }
+.st-tab:hover { color: var(--muted); }
+.st-tab[aria-selected="true"] { color: var(--text); }
+.st-tab[aria-selected="true"] span { color: var(--muted); }
+.st-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 14px; }
+.st-tabs-light { position: absolute; left: 0; bottom: -1px; width: 50%; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--accent-hover) 25%, #d6fffb 50%, var(--accent-hover) 75%, transparent); transition: transform 0.95s cubic-bezier(0.65, 0, 0.35, 1); }
+.st-tabs-light::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 0; height: 46px; background: radial-gradient(50% 100% at 50% 100%, rgba(0, 193, 182, 0.26), transparent); }
+.cv-start[data-tab="new"] .st-tabs-light { transform: translateX(100%); }
+
+/* ---- The frame ---- */
+.st-stage { position: relative; flex: 1 1 0; min-height: 300px; border-radius: 22px; overflow: hidden; background: #0a1012; container-type: inline-size; isolation: isolate; }
+.st-panel { position: absolute; inset: 0; visibility: hidden; }
+.st-panel.is-on { visibility: visible; }
+.st-sweep { position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: 2px; opacity: 0; pointer-events: none; background: #d6fffb; box-shadow: 0 0 24px 4px rgba(46, 224, 212, 0.9), 0 0 120px 30px rgba(0, 193, 182, 0.45); }
+
+/* ---- Saved run: the lines side by side. Each shows what it makes. ---- */
+.st-runs { display: flex; gap: 8px; height: 100%; }
+.st-run { --w: 1; position: relative; flex: var(--w) 1 0; min-width: 0; overflow: hidden; border-radius: 22px; background: #0a1012; transition: flex-grow 0.8s var(--ease); }
+.st-run.is-on { --w: 2.7; }
+.st-run { background: radial-gradient(75% 46% at 50% 44%, #1d3034, transparent 100%), linear-gradient(180deg, #0d1618, #0a1113); }
+/* The whole product, open or closed: it grows with its card. */
+.st-run > img { position: absolute; top: 7%; left: 50%; width: min(84%, 40cqw); height: 60%; object-fit: contain; transform: translateX(-50%); transition: height 0.8s var(--ease), opacity 0.5s, scale 0.6s var(--ease); opacity: 0.78; user-select: none; }
+.st-run > img.is-line { top: 0; width: 100%; height: 100%; object-fit: cover; }
+.st-run.is-on > img, .st-run:hover > img { opacity: 1; }
+.st-run:not(.is-on):hover > img { scale: 1.04; }
+.st-run::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(0deg, rgba(5, 9, 10, 0.9), rgba(5, 9, 10, 0.4) 26%, transparent 44%); }
+.st-run.is-on::after { background: linear-gradient(0deg, rgba(5, 9, 10, 0.9), rgba(5, 9, 10, 0.4) 26%, transparent 44%); box-shadow: inset 0 0 0 2px var(--accent); }
+.st-run-pick { position: absolute; inset: 0; z-index: 1; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.st-run-pick:focus-visible { outline: 3px solid var(--accent-text); outline-offset: -6px; }
+.st-run-check { position: absolute; z-index: 2; top: 16px; right: 16px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 24px rgba(0, 193, 182, 0.5); opacity: 0; transform: scale(0.4); transition: opacity 0.3s, transform 0.5s cubic-bezier(0.34, 1.5, 0.64, 1); }
+.st-run.is-on .st-run-check { opacity: 1; transform: none; }
+.st-run-text { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: grid; gap: 6px; padding: 22px 24px; pointer-events: none; text-align: left; }
+.st-run-name { font-size: clamp(19px, 1.6vw, 23px); font-weight: 650; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; transform-origin: 0 100%; transition: font-size 0.5s var(--ease); }
+.st-run.is-on .st-run-name { font-size: clamp(26px, 2.9vw, 40px); letter-spacing: -0.035em; white-space: nowrap; }
+.st-run-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; color: #c3c9cd; font-size: 14px; }
+.st-run-facts .is-own { color: var(--accent-hover); }
+.st-run-more { display: grid; grid-template-rows: 1fr; opacity: 0; max-height: 0; overflow: hidden; transition: opacity 0.4s, max-height 0.6s var(--ease); }
+.st-run.is-on .st-run-more { opacity: 1; max-height: 110px; pointer-events: auto; transition-delay: 0.25s; }
+.st-run-more p { width: 52cqw; max-width: 60ch; margin: 2px 0 0; color: #aeb5ba; font-size: 14px; line-height: 1.5; pointer-events: none; }
+.st-versions { display: flex; gap: 6px; padding: 6px 2px 2px; overflow-x: auto; scrollbar-width: none; }
+.st-versions button { flex: none; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(8, 14, 15, 0.7); color: #dfe4e6; font: 500 13.5px var(--font-sans); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.st-versions button:hover { border-color: rgba(255, 255, 255, 0.5); }
+.st-versions button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.st-versions button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+
+/* ---- New line: the drawing, and the built line coming in over it from the right ---- */
+.st-draw, .st-built { position: absolute; inset: 0; overflow: hidden; }
+.st-draw img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.st-built { animation: st-build 16s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate; }
+.st-built img { animation: st-build-back 16s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate; }
+.st-edge { position: absolute; inset: 0; animation: st-build 16s cubic-bezier(0.6, 0, 0.4, 1) infinite alternate; }
+.st-edge::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: linear-gradient(transparent, #d6fffb 20%, #d6fffb 80%, transparent); box-shadow: 0 0 22px 3px rgba(46, 224, 212, 0.75); }
+@keyframes st-build { from { transform: translateX(84%); } to { transform: translateX(40%); } }
+@keyframes st-build-back { from { transform: translateX(-84%); } to { transform: translateX(-40%); } }
+.st-panel.is-new::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(4, 13, 15, 0.94), rgba(4, 13, 15, 0.72) 34%, transparent 62%), linear-gradient(0deg, rgba(4, 13, 15, 0.94), rgba(4, 13, 15, 0.7) 18%, transparent 42%); }
+.st-new-text { position: absolute; z-index: 1; left: clamp(20px, 3.2cqw, 44px); top: clamp(20px, 7cqh, 44px); width: min(500px, 46cqw); display: grid; gap: 14px; }
+.st-new-text h3 { margin: 0; font-size: clamp(28px, 3.3vw, 46px); font-weight: 650; letter-spacing: -0.04em; line-height: 1.04; }
+.st-prompt { min-height: calc(2 * 1.45em + 28px); margin: 0; padding: 13px 18px; border-radius: 16px; border: 1px solid rgba(46, 224, 212, 0.45); background: rgba(5, 20, 22, 0.86); color: #e8fbf9; font-size: 16.5px; line-height: 1.45; }
+.st-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -0.18em; background: var(--accent-hover); animation: st-caret 1.1s steps(1) infinite; }
+@keyframes st-caret { 50% { opacity: 0; } }
+.st-live { display: grid; gap: 6px; }
+.st-live p { margin: 0; color: #b7c4c6; font-size: 14px; line-height: 1.5; }
+.st-live .st-problem { display: flex; align-items: center; gap: 8px; color: var(--warn); }
+.st-steps { position: absolute; z-index: 1; left: clamp(20px, 3.2cqw, 44px); right: clamp(20px, 3.2cqw, 44px); bottom: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.st-steps li { display: grid; align-content: start; gap: 3px; padding-top: 12px; border-top: 1px solid rgba(46, 224, 212, 0.4); }
+.st-steps strong { font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; }
+.st-steps span { color: #aab7b9; font-size: 13.5px; line-height: 1.4; }
+
+/* ---- The crews, and how each will work ---- */
+.st-crews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: none; }
+.st-crew { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 6px 12px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.25s; }
+.st-crew:hover { background: rgba(255, 255, 255, 0.04); }
+.st-crew:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.st-crew-bot { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; border: 1px dashed rgba(169, 182, 198, 0.5); background: rgba(255, 255, 255, 0.03); transition: background 0.4s, border-color 0.4s; }
+.st-crew-bot .bot { --s: 27px; }
+.st-crew.is-live .st-crew-bot { border: 1px solid var(--accent-border); background: rgba(0, 193, 182, 0.14); }
+.st-crew-text { display: grid; gap: 2px; min-width: 0; }
+.st-crew-text strong { font-size: 14.5px; font-weight: 600; }
+.st-crew-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+
+/* What was chosen here, in Meet the crew: its picture, and the way back. */
+.cv-chosen { display: flex; align-items: center; gap: 12px; max-width: 460px; padding: 5px 14px 5px 5px; border-radius: 14px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.25s; }
+.cv-chosen:hover { border-color: var(--accent-border); }
+.cv-chosen:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cv-chosen img { width: 74px; height: 44px; border-radius: 10px; object-fit: cover; }
+.cv-chosen-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.cv-chosen-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.cv-chosen-text span { color: var(--muted); font-size: 12.5px; }
+.cv-chosen em { font-style: normal; font-size: 13px; font-weight: 500; color: var(--accent); }
+
+@media (max-height: 820px) and (min-width: 901px) {
+  .cv-start .cv-in { gap: 8px; }
+  .cv-start .cv-head h2 { font-size: 26px; }
+  .st-tab { padding: 2px 20px 8px; }
+  .st-tab strong { font-size: 22px; }
+  .st-stage { min-height: 344px; }
+  .st-new-text { top: 22px; gap: 10px; }
+  .st-new-text h3 { font-size: 30px; }
+  .st-prompt { min-height: calc(2 * 1.4em + 20px); padding: 9px 16px; font-size: 15px; line-height: 1.4; }
+  .st-steps { bottom: 16px; }
+  .st-steps li { padding-top: 8px; }
+}
+@media (max-height: 700px) and (min-width: 901px) {
+  .st-stage { min-height: 300px; }
+}
+@media (max-width: 900px) {
+  .cv-start .cv-in { height: auto; padding-top: 24px; }
+  .st-stage { flex: none; height: auto; overflow: visible; border-radius: 0; background: none; }
+  .st-panel { position: relative; display: none; }
+  .st-panel.is-on { display: block; }
+  .st-stage.is-moving { overflow: hidden; }
+  .st-runs { flex-direction: column; height: auto; }
+  .st-run { flex: none; height: 128px; transition: height 0.6s var(--ease); }
+  .st-run.is-on { height: 320px; }
+  .st-run > img { width: 84%; }
+  .st-run:not(.is-on) > img { top: 10%; left: auto; right: 14px; width: 42%; height: 80%; transform: none; }
+  .st-run-more p { width: auto; }
+  .st-panel.is-new { height: auto; min-height: 620px; border-radius: 22px; overflow: hidden; background: #061416; }
+  .st-draw { bottom: auto; height: 300px; }
+  .st-panel.is-new::after { background: linear-gradient(0deg, #061416 calc(100% - 300px), rgba(6, 20, 22, 0.1) calc(100% - 150px)); }
+  .st-new-text { position: relative; left: auto; top: auto; width: auto; padding: 200px 20px 0; }
+  .st-steps { position: relative; left: auto; right: auto; bottom: auto; grid-template-columns: 1fr 1fr; gap: 18px; padding: 24px 20px; }
+}
+@media (max-width: 560px) {
+  .st-tab { padding-inline: 8px; align-content: start; }
+  .st-tab span { font-size: 13px; }
+  .st-run-text { padding: 18px; }
+  .st-run.is-on .st-run-name { white-space: normal; }
+  .st-crews { grid-template-columns: 1fr; }
+  .cv-chosen { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-built, .st-edge { transform: translateX(52%); }
+  .st-built img { transform: translateX(-52%); }
+  .st-run, .st-run > img, .st-run-more, .st-run-check, .st-tabs-light { transition: none; }
+}

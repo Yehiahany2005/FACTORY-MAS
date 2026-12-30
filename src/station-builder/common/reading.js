@@ -1,20 +1,12 @@
-// The "agent at work" views. readingView fills the page while the Clarifier reads a new
-// description (or the Spec writer writes the first spec), with a live clock.
-//   Brief: what you wrote, with its sizes, times and machines highlighted; what the Clarifier
-//   does (a plain list, not a fake progress); who is working and how long it usually takes; and
-//   the Clarifier bot at its desk, a cartoon of its job: reading, then dealing out blank question
-//   cards where your questions will appear. Nothing here claims to show the model's inside.
-//   Spec: the steps lighting in turn and the spec's sections being written.
+// The "agent at work" views.
+// readingView fills the Brief step while the Clarifier reads a new description, with a live clock: its bot
+//   over a drawing floor, and your own words passing under it, each lit as the reading gets to it (a long
+//   description scrolls by itself). The sizes, times and machines in them are found by plain matching in
+//   the page; nothing here claims to show the model's inside or how far it is.
 // thinkingCard is the same signal in a smaller space, over the questions while answers are read.
-import { h, icon } from './dom.js';
+import './reading.css';
+import { h } from './dom.js';
 import { botHead } from './bots.js';
-
-/** What the Clarifier does with a new description (CLARIFIER.md): a description, not a progress bar. */
-const CLARIFIER_DOES = [
-  ['scan-text', 'Reads your description against its checklist', 'Everything a station needs: the product, the steps, the machines, the space, the speed'],
-  ['message-circle-question-mark', 'Asks only what is still open', 'At most 10 questions, and none about what you already said'],
-  ['sparkles', 'Suggests an answer for each', 'Take it in one click; anything it assumes is marked for you to check'],
-];
 
 /** Seconds since `since`, kept up to date while the element is on the page. */
 function liveClock(since) {
@@ -46,57 +38,8 @@ function rotatingLine(lines, every = 2800) {
 }
 
 /** The agent's mark: its bot inside two slow rings, the signal that it is working. */
-export const agentOrb = (kind = 'spec', size = '') => h('span', { class: `ag-orb ${size}`.trim(), 'aria-hidden': 'true' },
+const agentOrb = (kind = 'spec', size = '') => h('span', { class: `ag-orb ${size}`.trim(), 'aria-hidden': 'true' },
   h('span', { class: 'ag-orb-ring' }), h('span', { class: 'ag-orb-ring is-2' }), botHead(kind, 'is-small'));
-
-/**
- * The full-page working view. `kind` 'brief' shows the topics being checked; 'spec' shows the
- * spec's sections being written.
- */
-export function readingView(text, {
-  title = 'Reading your brief',
-  lede = 'The Clarifier is working out the few questions that matter.',
-  steps: list = [],
-  every = 1100,
-  since = null,
-  kind = 'brief',
-  who = null,
-  status = null,
-} = {}) {
-  if (kind === 'brief') return briefWorkView(text, { title, lede, since, who });
-  const steps = h('ol', { class: 'ag-work-steps' }, list.map(([ic, name, line], i) => h('li', { class: i === 0 ? 'is-now' : '', style: { '--i': i } },
-    h('span', { class: 'ag-work-mark' }, icon(ic, 15)), h('div', {}, h('strong', {}, name), h('small', {}, line)))));
-  // The steps light in turn while the answer is on its way; the last one waits for it.
-  const items = [...steps.children];
-  let at = 0;
-  const timer = setInterval(() => {
-    if (!steps.isConnected || at >= items.length - 1) return clearInterval(timer);
-    items[at].className = 'is-done';
-    items[at].querySelector('.ag-work-mark').replaceChildren(icon('check', 14));
-    at += 1;
-    items[at].className = 'is-now';
-  }, every);
-
-  const board = h('div', { class: 'ag-work-board' },
-    h('header', {}, h('strong', {}, 'The station spec'), h('span', {}, 'being written')),
-    h('div', { class: 'ag-doc-skel' }, [['layout-grid', 'Layout'], ['wrench', 'Equipment'], ['workflow', 'Process'], ['shield-check', 'Acceptance criteria']].map(([ic, name], i) =>
-      h('div', { class: 'ag-doc-row', style: { '--i': i } }, h('span', { class: 'ag-doc-icon' }, icon(ic, 15)), h('div', {}, h('strong', {}, name),
-        h('span', { class: 'ag-doc-line' }), h('span', { class: 'ag-doc-line is-short' }))))));
-
-  return h('section', { class: `ag-work is-${kind}`, 'aria-busy': 'true', 'aria-live': 'polite' },
-    h('header', { class: 'ag-work-head' },
-      agentOrb('spec', 'is-big'),
-      h('div', {},
-        h('h1', {}, title),
-        h('p', { class: 'ag-lede' }, lede),
-        h('p', { class: 'ag-work-status' }, h('span', { class: 'ag-live-dot' }), rotatingLine(status), liveClock(since)))),
-    h('div', { class: 'ag-work-grid' },
-      h('div', { class: 'ag-work-side' },
-        text ? h('article', { class: 'ag-work-given' }, h('header', {}, icon('scan-text', 14), 'What you wrote'), markedText(text)) : null,
-        h('article', { class: 'ag-work-plan' }, steps)),
-      board),
-    h('div', { class: 'ag-work-bar', 'aria-hidden': 'true' }, h('span')));
-}
 
 /** The same signal in a card: the agent is reading what you sent. */
 export function thinkingCard({ who = 'The Clarifier', title, lines, since = null }) {
@@ -109,7 +52,7 @@ export function thinkingCard({ who = 'The Clarifier', title, lines, since = null
     liveClock(since));
 }
 
-// ---------- the brief's working view ----------
+// ---------- the brief being read ----------
 
 const THINGS = ['six-axis arm', '6-axis arm', 'scara', 'gantry', 'cobot', 'robot', 'arm', 'conveyor', 'belt', 'turntable', 'press', 'camera', 'vision', 'label', 'printer',
   'feeder', 'gripper', 'vacuum cup', 'pallet', 'fixture', 'screwdriver', 'screws', 'bearing', 'shaft', 'carton', 'box', 'bottle', 'tray', 'pusher', 'chute', 'laser', 'stop pin',
@@ -136,75 +79,69 @@ export function highlights(text) {
   return found.sort((a, b) => a.start - b.start);
 }
 
-/** The description with its highlights as <mark>s, the scan passing over it. */
-function markedText(text) {
-  const words = String(text).trim();
+const PACE = [90, 210]; // ms a word takes: a long description goes faster, a short one is not over at once
+const REST = 1800; // ms all of it stays lit before it is read again
+let first = { text: null, at: 0 }; // when this description was first shown: a repaint goes on from there
+
+/** Who is working, and how long it usually takes. */
+function whoIsWorking(who) {
+  if (who?.runsOn === 'mock') return `Saved run “${who.mockName ?? 'saved run'}”, a second or two`;
+  return `${who?.modelName ?? 'Claude'}${who?.runsOn === 'subscription' ? ', on your plan' : ''}, usually 20 to 50 seconds`;
+}
+
+/** Your words, one span each, so the reading can light them; what they name is a mark. */
+function wordsOf(text) {
+  const spans = [];
+  const put = (part) => part.split(/(\s+)/).filter(Boolean).map((bit) => {
+    if (!bit.trim()) return bit;
+    const el = h('span', {}, bit);
+    spans.push(el);
+    return el;
+  });
   const parts = [];
   let at = 0;
-  highlights(words).forEach((m, i) => {
-    if (m.start > at) parts.push(words.slice(at, m.start));
-    parts.push(h('mark', { class: `is-${m.kind}`, style: { '--i': i } }, words.slice(m.start, m.end)));
+  for (const m of highlights(text)) {
+    parts.push(put(text.slice(at, m.start)), h('mark', {}, put(text.slice(m.start, m.end))));
     at = m.end;
-  });
-  parts.push(words.slice(at));
-  return h('div', { class: 'ag-scan' }, h('p', { class: 'ag-scan-text is-marked' }, parts), h('span', { class: 'ag-scan-beam' }));
+  }
+  parts.push(put(text.slice(at)));
+  return { parts, spans };
 }
 
-/** Who is working: the Clarifier on its model and plan, or replaying a saved run; and how long it takes. */
-function whoIsWorking(who) {
-  const mock = who?.runsOn === 'mock';
-  return h('dl', { class: 'ag-who' },
-    h('div', {}, h('dt', {}, 'Working'), h('dd', {}, icon('message-circle-question-mark', 14), 'Clarifier',
-      h('span', { class: `ag-chip ${mock ? 'is-warn' : 'is-quiet'}` }, mock ? `Saved run: “${who.mockName ?? 'saved run'}”` : `${who?.modelName ?? 'Claude'}${who?.runsOn === 'subscription' ? ', on your plan' : ''}`))),
-    h('div', {}, h('dt', {}, 'Usually'), h('dd', {}, icon('clock', 14), mock ? 'A replay answers in a second or two' : 'The first reply takes 20 to 50 seconds')));
-}
+/** The Brief step while the Clarifier reads a new description. */
+export function readingView(text, { title = 'Reading your brief', lede = null, since = null, who = null } = {}) {
+  const words = String(text ?? '').trim();
+  if (first.text !== words) first = { text: words, at: Date.now() };
+  const { parts, spans } = wordsOf(words);
+  const page = h('p', {}, parts);
+  const window_ = h('div', { class: `rd-words${words.length > 420 ? ' is-long' : ''}` }, page);
+  const view = h('section', { class: 'ag-work rd', 'aria-busy': 'true' },
+    h('div', { class: 'rd-floor', 'aria-hidden': 'true' }),
+    h('div', { class: 'rd-bot', 'aria-hidden': 'true' }, h('i'), h('i'), botHead('spec')),
+    h('h1', {}, title),
+    h('p', { class: 'rd-status', role: 'status' }, h('span', {}, 'The Clarifier is working'), liveClock(since), h('small', {}, whoIsWorking(who))),
+    lede && h('p', { class: 'rd-lede' }, lede),
+    window_,
+    h('p', { class: 'rd-next' }, 'Next: a few questions, each with a suggested answer'));
 
-/**
- * The Clarifier at its desk, a cartoon of what it does: it reads (its eyes sweep), a thought comes
- * (the bubble fills, a "?" pops) and a blank question card is dealt onto the deck, three in turn,
- * then the deck clears. The cards are blanks: your questions appear when it replies.
- */
-function clarifierDesk() {
-  const card = (i) => h('div', { class: `ag-deal-card is-${i + 1}` },
-    h('span', { class: 'ag-deal-q' }, `Q${i + 1}`),
-    h('span', { class: 'ag-deal-line' }), h('span', { class: 'ag-deal-line is-short' }),
-    h('span', { class: 'ag-deal-pill' }, icon('sparkles', 10), h('i')));
-  return h('div', { class: 'ag-desk-stage', 'aria-hidden': 'true' },
-    h('div', { class: 'ag-desk-bot' },
-      h('span', { class: 'ag-orb-ring' }), h('span', { class: 'ag-orb-ring is-2' }),
-      botHead('spec', 'is-large'),
-      h('span', { class: 'ag-desk-paper' }, h('i'), h('i'), h('i'))),
-    h('div', { class: 'ag-bubble' },
-      h('span', { class: 'ag-bubble-trail is-1' }), h('span', { class: 'ag-bubble-trail is-2' }),
-      h('span', { class: 'ag-bubble-body' }, h('span', { class: 'ag-bubble-dots' }, h('i'), h('i'), h('i')), h('b', {}, '?'))),
-    h('div', { class: 'ag-deal' }, [0, 1, 2].map(card)));
-}
-
-/** The brief's full-page working view, while the Clarifier reads a new description. */
-function briefWorkView(text, { title, lede, since, who }) {
-  const marked = text ? highlights(text) : [];
-  const kinds = ['size', 'time', 'thing'].filter((k) => marked.some((m) => m.kind === k));
-  const KIND = { size: 'Sizes', time: 'Times', thing: 'Machines and parts' };
-  return h('section', { class: 'ag-work is-brief', 'aria-busy': 'true', 'aria-live': 'polite' },
-    h('header', { class: 'ag-work-head' },
-      agentOrb('spec', 'is-big'),
-      h('div', {},
-        h('h1', {}, title),
-        h('p', { class: 'ag-lede' }, lede),
-        h('p', { class: 'ag-work-status' }, h('span', { class: 'ag-live-dot' }), 'Waiting for its first reply', liveClock(since)))),
-    h('div', { class: 'ag-work-grid' },
-      h('div', { class: 'ag-work-side' },
-        text ? h('article', { class: 'ag-work-given' },
-          h('header', {}, icon('scan-text', 14), 'What you wrote'),
-          markedText(text),
-          kinds.length > 0 && h('footer', { class: 'ag-mark-key' }, h('span', {}, 'Highlighted in your words:'), kinds.map((k) => h('span', { class: `is-${k}` }, h('i'), KIND[k])))) : null,
-        h('article', { class: 'ag-work-plan' },
-          h('header', { class: 'ag-does-head' }, 'What the Clarifier does'),
-          h('ul', { class: 'ag-does' }, CLARIFIER_DOES.map(([ic, name, line]) => h('li', {}, h('span', { class: 'ag-work-mark' }, icon(ic, 15)), h('div', {}, h('strong', {}, name), h('small', {}, line))))))),
-      h('div', { class: 'ag-work-board ag-desk' },
-        h('header', {}, h('strong', {}, 'At work'), h('span', { class: 'ag-desk-live' }, h('i'), 'reading')),
-        clarifierDesk(),
-        h('p', { class: 'ag-desk-caption' }, 'Your questions will appear here, each with a suggested answer.'),
-        whoIsWorking(who))),
-    h('div', { class: 'ag-work-bar', 'aria-hidden': 'true' }, h('span')));
+  if (!spans.length || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    view.classList.add('is-still');
+    return view;
+  }
+  const pace = Math.min(PACE[1], Math.max(PACE[0], 26000 / spans.length));
+  const round = spans.length * pace + REST;
+  let shown = -1;
+  const read = () => {
+    const now = Math.min(spans.length, Math.floor(((Date.now() - first.at) % round) / pace) + 1);
+    if (now === shown) return;
+    if (now < shown) spans.forEach((el) => el.classList.remove('is-read'));
+    for (let i = now < shown ? 0 : Math.max(0, shown); i < now; i++) spans[i].classList.add('is-read');
+    shown = now;
+    // The line being read stays in the middle of the window.
+    const over = page.offsetHeight - window_.clientHeight;
+    const el = spans[now - 1];
+    page.style.translate = over > 0 ? `0 ${-Math.max(0, Math.min(over, el.offsetTop + el.offsetHeight / 2 - window_.clientHeight / 2))}px` : '';
+  };
+  const timer = setInterval(() => (view.isConnected || Date.now() - first.at < 1500 ? read() : clearInterval(timer)), 60);
+  return view;
 }

@@ -16,7 +16,9 @@
  * runs outside the sandbox); stop() ends the call that is running.
  *
  * `send(text, { mcp: { name, config } })` gives the model the tools of one MCP server of ours for
- * that call, and only those (the part editor's workbench, agent/editor/bench-server.mjs).
+ * that call, and only those (the part editor's workbench, agent/editor/bench-server.mjs). `budgetUsd` is
+ * the most that call may cost. A call that ends in an error still cost something: error.costUsd says it,
+ * and error.budget is true when it was stopped by its budget.
  */
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -39,7 +41,7 @@ export function createClaudeCliEngine({ model, system, schema = null, effort = n
   let totalUsage = resume?.totalUsage ?? {};
   let child = null;
 
-  async function send(text, { mcp = null } = {}) {
+  async function send(text, { mcp = null, budgetUsd: most = budgetUsd } = {}) {
     const mcpFile = path.join(folder, `mcp-${sessionId}.json`);
     if (mcp) writeFileSync(mcpFile, JSON.stringify(mcp.config));
     const args = [
@@ -49,7 +51,7 @@ export function createClaudeCliEngine({ model, system, schema = null, effort = n
       '--setting-sources', '',
       '--strict-mcp-config', '--disable-slash-commands',
       ...(mcp ? ['--mcp-config', mcpFile, '--allowedTools', `mcp__${mcp.name}`] : []),
-      '--max-budget-usd', String(budgetUsd),
+      '--max-budget-usd', String(most),
       '--output-format', 'json',
       ...(started ? ['--resume', sessionId] : ['--session-id', sessionId]),
       ...(schema ? ['--json-schema', JSON.stringify(schema)] : []),
@@ -62,7 +64,14 @@ export function createClaudeCliEngine({ model, system, schema = null, effort = n
     } catch {
       throw new Error(`claude gave no JSON result: ${raw.slice(0, 300)}`);
     }
-    if (result.is_error) throw new Error(`claude: ${result.subtype ?? 'error'} ${String(result.result ?? '').slice(0, 300)}`);
+    if (result.is_error) {
+      const error = new Error(`claude: ${result.subtype ?? 'error'} ${String(result.result ?? '').slice(0, 300)}`);
+      error.costUsd = Math.max(0, (result.total_cost_usd ?? totalCost) - totalCost);
+      error.budget = result.subtype === 'error_max_budget_usd';
+      totalCost = result.total_cost_usd ?? totalCost;
+      if (error.budget) started = true;
+      throw error;
+    }
     started = true;
     const output = schema ? result.structured_output : result.result;
     if (schema && !output) throw new Error('claude returned no structured reply');
