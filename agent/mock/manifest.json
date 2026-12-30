@@ -31,6 +31,16 @@
       "turns": 3,
       "costUsd": 0.2833,
       "file": "agent/mock/clarifier/bmx-bike-line.json"
+    },
+    {
+      "id": "rim-line",
+      "kind": "line",
+      "name": "Car wheel rim line, 2 stations (live run of 2026-12-30)",
+      "model": "sonnet",
+      "station": "Rim machining and painting line",
+      "turns": 3,
+      "costUsd": 0.2409,
+      "file": "agent/mock/clarifier/rim-line.json"
     }
   ],
   "specWriter": [
@@ -63,6 +73,16 @@
       "stations": 5,
       "changes": [],
       "file": "agent/mock/spec-writer/bmx-bike-line.json"
+    },
+    {
+      "id": "rim-line",
+      "kind": "line",
+      "name": "Car wheel rim line, 2 stations (live run of 2026-12-30)",
+      "model": "sonnet",
+      "station": "Rim machining and painting line",
+      "stations": 2,
+      "changes": [],
+      "file": "agent/mock/spec-writer/rim-line.json"
     }
   ],
   "builder": [
@@ -95,6 +115,16 @@
       "minutes": 77,
       "costUsd": 8.3095,
       "file": "agent/mock/builder/bmx-bike-line.json"
+    },
+    {
+      "id": "rim-line",
+      "kind": "line",
+      "name": "Car wheel rim line built by Sonnet: product, 2 stations, the line runs to the end",
+      "model": "sonnet",
+      "station": "rim-line-sonnet",
+      "minutes": 27,
+      "costUsd": 2.6298,
+      "file": "agent/mock/builder/rim-line.json"
     }
   ],
   "review": [],
@@ -106,6 +136,10 @@
     "bmx-bike-line": {
       "made": "2026-12-28",
       "from": "agent/builds/e1bb2bc5"
+    },
+    "rim-line": {
+      "made": "2026-12-30",
+      "from": "agent/builds/fff93477"
     }
   },
   "partEditor": []

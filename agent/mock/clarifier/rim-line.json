@@ -1,0 +1,770 @@
+{
+  "model": "sonnet",
+  "recorded": "20261230",
+  "station": "Rim machining and painting line",
+  "log": [
+    {
+      "user": "A factory finishes aluminium car wheel rims. The finished rim is a five-spoke alloy wheel, 45 cm in diameter and 20 cm wide, painted glossy black, with a round hole in the centre and 5 bolt holes around it.\n\nMachining: Rough, dull grey cast rims arrive lying flat on a conveyor and stop at a pin. A six-axis arm loads each rim into a CNC machine with a sliding door. The machine cuts the surface smooth and drills the 5 bolt holes. The arm then places the rim, now shiny silver, on the outgoing conveyor. One rim every 90 seconds, including loading and unloading.\n\nPainting: The conveyor carries the rim into a closed spray booth with glass windows, where it stops on a turntable. A painting robot sprays it glossy black with fast-drying paint while it turns. A camera checks the paint at the exit. One rim every 60 seconds. Good rims leave on the conveyor, and bad ones, about 2 in every 100, are pushed onto a reject table.\n\nThe conveyor between the two stations can hold up to 4 rims. The factory runs one 8-hour shift a day.",
+      "turn": {
+        "kind": "questions",
+        "reply": "I read this as a line of two stations, Machining (ST1) and Painting (ST2). The reject table is part of Painting. I've settled most of the rest from your description and written the gaps down as assumptions. Three things would change the build:\n\n1. Layout: straight line, or an L with a turn after Machining? Default: straight, with the 4-rim conveyor running between the stations.\n2. Floor space: is there a limit on the floor area for the whole line? Default: no limit. I'd give Machining 6.0 x 5.0 m and Painting 5.5 x 4.5 m, so about 11.5 x 5 m in total.\n3. Stops and scrap: how often does something stop each station, and how many rims are scrapped? I've taken the 2% bad paint as the reject rate. Default for stops: a 2-minute stop about every 4 hours at each station. I'd also assume a planned booth clean-out and CNC tool change once a shift, about 10 minutes each. Step times would vary by about +/-5%.\n\nI've also assumed the following. Please check them.\n- Rims travel loose on a belt conveyor at 0.9 m height and 0.2 m/s.\n- The conveyor between the stations is about 2.4 m long, enough for 4 rims.\n- A run is 320 rims, which is 8 hours at the 90 s bottleneck.\n- The arm uses a custom gripper that expands inside the centre hole, because a standard parallel gripper can't open 45 cm.",
+        "questions": [
+          {
+            "topic": "layout",
+            "station": "",
+            "question": "Should the two stations stand in a straight line, or in an L with a turn after Machining?",
+            "default": "Straight line, Machining then Painting, with the 4-rim conveyor between them."
+          },
+          {
+            "topic": "floor",
+            "station": "",
+            "question": "Is there a limit on the floor area for the whole line?",
+            "default": "No limit. Machining 6.0 x 5.0 m and Painting 5.5 x 4.5 m, about 11.5 x 5 m in total."
+          },
+          {
+            "topic": "variation",
+            "station": "cnc-machining",
+            "question": "How often does something stop each station, and how many rims are scrapped (besides the 2% bad paint)?",
+            "default": "A 2-minute stop about every 4 hours at each station. A planned booth clean-out and CNC tool change once a shift, about 10 minutes each. Step times vary by about +/-5%. No scrap at machining. 2% rejects at the paint check."
+          }
+        ],
+        "brief": {
+          "station": "Rim machining and painting line",
+          "stations": [
+            {
+              "id": "cnc-machining",
+              "code": "ST1",
+              "name": "Machining"
+            },
+            {
+              "id": "spray-painting",
+              "code": "ST2",
+              "name": "Painting"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Machining (six-axis arm + CNC machine), then ST2 Painting (spray booth, turntable, painting robot, camera, reject table)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Aluminium five-spoke car wheel rim, 0.45 m diameter, 0.20 m wide, lying flat, travelling loose on the belt conveyor (no pallet)."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "user",
+              "value": "Before ST1: rough, dull grey cast rim. After ST1: machined, shiny silver, surface cut smooth, centre hole and 5 bolt holes. After ST2: glossy black painted rim, checked; good ones leave, bad ones go to the reject table."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Cast rim dull grey; machined rim shiny silver; finished rim glossy black. Five spokes, round centre hole, 5 bolt holes. Spray booth has glass windows."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "user",
+              "value": "Belt conveyor between stations holds up to 4 rims (user). Assumed: belt height 0.9 m, speed 0.2 m/s, gap about 2.4 m long (4 rims of 0.45 m plus spacing). No outside neighbours."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "320 rims per run (8 h at the 90 s bottleneck). One 8-hour shift a day. No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "Machining: CNC cuts the cast rim surface smooth and drills the 5 bolt holes."
+            },
+            {
+              "id": "parts",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "One rim per unit, 0.45 m diameter x 0.20 m; no parts added; material removed by cutting."
+            },
+            {
+              "id": "supply",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Rough rims arrive lying flat on the incoming belt conveyor and stop at a pin."
+            },
+            {
+              "id": "operations",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "Rim arrives and stops at pin; arm loads it into the CNC; sliding door closes; machine cuts the surface and drills 5 bolt holes; door opens; arm places the shiny silver rim on the outgoing conveyor."
+            },
+            {
+              "id": "handling",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "One six-axis arm for load and unload; one CNC machine with a sliding door, written for the station."
+            },
+            {
+              "id": "tooling",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Custom expanding gripper inside the centre hole (a standard gripper can't open 45 cm); CNC cutting tool and drill spindle."
+            },
+            {
+              "id": "transport",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Belt conveyor in on the left with a stop pin, belt conveyor out on the right."
+            },
+            {
+              "id": "controls",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign; side card shows state, current step, counters."
+            },
+            {
+              "id": "space",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "6.0 x 5.0 m, operator side at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "90 s per rim including loading and unloading."
+            },
+            {
+              "id": "outcomes",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Every rim takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Output per hour, machine utilisation, rim count."
+            },
+            {
+              "id": "mustShow",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Door closed while cutting; rim visibly changes from dull grey to shiny silver with 5 bolt holes; arm never crosses the operator side."
+            },
+            {
+              "id": "variation",
+              "station": "cnc-machining",
+              "source": "open",
+              "value": ""
+            },
+            {
+              "id": "purpose",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "Painting: sprays the rim glossy black in a closed booth, checks it with a camera, and rejects bad rims."
+            },
+            {
+              "id": "parts",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "One rim per unit; fast-drying glossy black paint applied."
+            },
+            {
+              "id": "supply",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Rims arrive on the conveyor from ST1; paint from a supply unit beside the booth."
+            },
+            {
+              "id": "operations",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "Conveyor carries the rim into the booth and it stops on the turntable; turntable turns while the robot sprays; paint dries fast; camera checks the paint at the exit; good rims leave on the conveyor, bad ones are pushed onto the reject table."
+            },
+            {
+              "id": "handling",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "One painting robot (assumed six-axis arm), a turntable, and a pusher for rejects."
+            },
+            {
+              "id": "tooling",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Spray gun on the robot; camera at the exit; pusher at the exit conveyor."
+            },
+            {
+              "id": "transport",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Belt conveyor in on the left through the booth, out on the right; reject table on the operator side at the exit."
+            },
+            {
+              "id": "controls",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign; side card shows state, step, good and reject counters."
+            },
+            {
+              "id": "space",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "5.5 x 4.5 m, operator side at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "60 s per rim."
+            },
+            {
+              "id": "outcomes",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "About 2 in 100 rims fail the camera check and go to the reject table; the rest leave on the conveyor."
+            },
+            {
+              "id": "kpis",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Output per hour, first-pass yield (about 98%), reject count, utilisation."
+            },
+            {
+              "id": "mustShow",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Booth closed with glass windows while spraying; rim turns black and glossy; rejects visibly pushed onto the reject table."
+            },
+            {
+              "id": "variation",
+              "station": "spray-painting",
+              "source": "open",
+              "value": ""
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Factory runs one 8-hour shift a day.",
+            "Reject rate about 2 in 100 at the paint camera check."
+          ]
+        }
+      },
+      "costUsd": 0.1452,
+      "ms": 51589
+    },
+    {
+      "user": "- Layout: your default is fine (Straight line, Machining then Painting, with the 4-rim conveyor between them.).\n- Floor space for the line: your default is fine (No limit. Machining 6.0 x 5.0 m and Painting 5.5 x 4.5 m, about 11.5 x 5 m in total.).\n- ST1 Machining · Variation, breakdowns, scrap: your default is fine (A 2-minute stop about every 4 hours at each station. A planned booth clean-out and CNC tool change once a shift, about 10 minutes each. Step times vary by about +/-5%. No scrap at machining. 2% rejects at the paint check.).",
+      "turn": {
+        "kind": "summary",
+        "reply": "Here is the line. Everything is settled.\n\n**Line:** Rough cast rims go through two stations in a straight line, ST1 Machining and then ST2 Painting. A belt conveyor holding up to 4 rims joins them. The rim is a 0.45 m x 0.20 m five-spoke wheel, lying flat and loose on the belt. A run is 320 rims, which is one 8-hour shift at the 90 s bottleneck.\n\n**ST1 Machining (90 s per rim, 6.0 x 5.0 m):** The rim stops at a pin. A six-axis arm loads it into a CNC machine with a sliding door. The machine cuts the surface smooth and drills the 5 bolt holes. The arm then puts the shiny silver rim on the outgoing conveyor.\n\n**ST2 Painting (60 s per rim, 5.5 x 4.5 m):** The conveyor carries the rim into a closed glass-windowed booth and it stops on a turntable. A painting robot sprays it glossy black while it turns. A camera checks the paint at the exit. Good rims leave on the conveyor. About 2 in 100 are pushed onto a reject table.\n\n**Stops and scrap:** Each station stops for 2 minutes about every 4 hours. The booth clean-out and the CNC tool change are planned, once a shift, about 10 minutes each. Step times vary by about ±5%. Machining scraps nothing, and the paint check rejects 2%.\n\n**Things I assumed, please check:**\n- The belt conveyor runs at 0.9 m height and 0.2 m/s.\n- The conveyor between the stations is about 2.4 m long.\n- The arm uses a custom gripper that expands inside the centre hole.\n- The painting robot is a six-axis arm with a spray gun.\n- The reject pusher and reject table are on the operator side at the exit.\n- Each station has a control panel, stack light, sign and side card.\n- I haven't set any money figures such as margin or downtime cost. You can enter those on the Simulation page.\n\nPlease confirm, or tell me what to change.",
+        "questions": [],
+        "brief": {
+          "station": "Rim machining and painting line",
+          "stations": [
+            {
+              "id": "cnc-machining",
+              "code": "ST1",
+              "name": "Machining"
+            },
+            {
+              "id": "spray-painting",
+              "code": "ST2",
+              "name": "Painting"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Machining (six-axis arm + CNC machine), then ST2 Painting (spray booth, turntable, painting robot, camera, reject table)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Aluminium five-spoke car wheel rim, 0.45 m diameter, 0.20 m wide, lying flat, travelling loose on the belt conveyor (no pallet)."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "user",
+              "value": "Before ST1: rough, dull grey cast rim. After ST1: machined, shiny silver, surface cut smooth, centre hole and 5 bolt holes. After ST2: glossy black painted rim, checked; good ones leave, bad ones go to the reject table."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Cast rim dull grey; machined rim shiny silver; finished rim glossy black. Five spokes, round centre hole, 5 bolt holes. Spray booth has glass windows."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "accepted",
+              "value": "Straight line, Machining then Painting, with the 4-rim conveyor between them."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No limit. Machining 6.0 x 5.0 m and Painting 5.5 x 4.5 m, about 11.5 x 5 m in total."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "user",
+              "value": "Belt conveyor between stations holds up to 4 rims (user). Assumed: belt height 0.9 m, speed 0.2 m/s, gap about 2.4 m long (4 rims of 0.45 m plus spacing). No outside neighbours."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "320 rims per run (8 h at the 90 s bottleneck). One 8-hour shift a day. No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "Machining: CNC cuts the cast rim surface smooth and drills the 5 bolt holes."
+            },
+            {
+              "id": "parts",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "One rim per unit, 0.45 m diameter x 0.20 m; no parts added; material removed by cutting."
+            },
+            {
+              "id": "supply",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Rough rims arrive lying flat on the incoming belt conveyor and stop at a pin."
+            },
+            {
+              "id": "operations",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "Rim arrives and stops at pin; arm loads it into the CNC; sliding door closes; machine cuts the surface and drills 5 bolt holes; door opens; arm places the shiny silver rim on the outgoing conveyor."
+            },
+            {
+              "id": "handling",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "One six-axis arm for load and unload; one CNC machine with a sliding door, written for the station."
+            },
+            {
+              "id": "tooling",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Custom expanding gripper inside the centre hole (a standard gripper can't open 45 cm); CNC cutting tool and drill spindle."
+            },
+            {
+              "id": "transport",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Belt conveyor in on the left with a stop pin, belt conveyor out on the right."
+            },
+            {
+              "id": "controls",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign; side card shows state, current step, counters."
+            },
+            {
+              "id": "space",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "6.0 x 5.0 m, operator side at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "90 s per rim including loading and unloading."
+            },
+            {
+              "id": "outcomes",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Every rim takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Output per hour, machine utilisation, rim count."
+            },
+            {
+              "id": "mustShow",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Door closed while cutting; rim visibly changes from dull grey to shiny silver with 5 bolt holes; arm never crosses the operator side."
+            },
+            {
+              "id": "variation",
+              "station": "cnc-machining",
+              "source": "accepted",
+              "value": "A 2-minute stop about every 4 hours; planned CNC tool change once a shift, about 10 minutes; step times vary about +/-5%; no scrap at machining."
+            },
+            {
+              "id": "purpose",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "Painting: sprays the rim glossy black in a closed booth, checks it with a camera, and rejects bad rims."
+            },
+            {
+              "id": "parts",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "One rim per unit; fast-drying glossy black paint applied."
+            },
+            {
+              "id": "supply",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Rims arrive on the conveyor from ST1; paint from a supply unit beside the booth."
+            },
+            {
+              "id": "operations",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "Conveyor carries the rim into the booth and it stops on the turntable; turntable turns while the robot sprays; paint dries fast; camera checks the paint at the exit; good rims leave on the conveyor, bad ones are pushed onto the reject table."
+            },
+            {
+              "id": "handling",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "One painting robot (assumed six-axis arm), a turntable, and a pusher for rejects."
+            },
+            {
+              "id": "tooling",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Spray gun on the robot; camera at the exit; pusher at the exit conveyor."
+            },
+            {
+              "id": "transport",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Belt conveyor in on the left through the booth, out on the right; reject table on the operator side at the exit."
+            },
+            {
+              "id": "controls",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign; side card shows state, step, good and reject counters."
+            },
+            {
+              "id": "space",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "5.5 x 4.5 m, operator side at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "60 s per rim."
+            },
+            {
+              "id": "outcomes",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "About 2 in 100 rims fail the camera check and go to the reject table; the rest leave on the conveyor."
+            },
+            {
+              "id": "kpis",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Output per hour, first-pass yield (about 98%), reject count, utilisation."
+            },
+            {
+              "id": "mustShow",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Booth closed with glass windows while spraying; rim turns black and glossy; rejects visibly pushed onto the reject table."
+            },
+            {
+              "id": "variation",
+              "station": "spray-painting",
+              "source": "accepted",
+              "value": "A 2-minute stop about every 4 hours; planned booth clean-out once a shift, about 10 minutes; step times vary about +/-5%; 2% rejected at the camera check."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Factory runs one 8-hour shift a day.",
+            "Reject rate about 2 in 100 at the paint camera check."
+          ]
+        }
+      },
+      "costUsd": 0.0513,
+      "ms": 17031
+    },
+    {
+      "user": "Yes, that is right. Go ahead.",
+      "turn": {
+        "kind": "done",
+        "reply": "Thanks, the spec writer takes it from here.",
+        "questions": [],
+        "brief": {
+          "station": "Rim machining and painting line",
+          "stations": [
+            {
+              "id": "cnc-machining",
+              "code": "ST1",
+              "name": "Machining"
+            },
+            {
+              "id": "spray-painting",
+              "code": "ST2",
+              "name": "Painting"
+            }
+          ],
+          "topics": [
+            {
+              "id": "stations",
+              "station": "",
+              "source": "user",
+              "value": "ST1 Machining (six-axis arm + CNC machine), then ST2 Painting (spray booth, turntable, painting robot, camera, reject table)."
+            },
+            {
+              "id": "product",
+              "station": "",
+              "source": "user",
+              "value": "Aluminium five-spoke car wheel rim, 0.45 m diameter, 0.20 m wide, lying flat, travelling loose on the belt conveyor (no pallet)."
+            },
+            {
+              "id": "stages",
+              "station": "",
+              "source": "user",
+              "value": "Before ST1: rough, dull grey cast rim. After ST1: machined, shiny silver, surface cut smooth, centre hole and 5 bolt holes. After ST2: glossy black painted rim, checked; good ones leave, bad ones go to the reject table."
+            },
+            {
+              "id": "looks",
+              "station": "",
+              "source": "user",
+              "value": "Cast rim dull grey; machined rim shiny silver; finished rim glossy black. Five spokes, round centre hole, 5 bolt holes. Spray booth has glass windows."
+            },
+            {
+              "id": "layout",
+              "station": "",
+              "source": "accepted",
+              "value": "Straight line, Machining then Painting, with the 4-rim conveyor between them."
+            },
+            {
+              "id": "floor",
+              "station": "",
+              "source": "accepted",
+              "value": "No limit. Machining 6.0 x 5.0 m and Painting 5.5 x 4.5 m, about 11.5 x 5 m in total."
+            },
+            {
+              "id": "transfer",
+              "station": "",
+              "source": "user",
+              "value": "Belt conveyor between stations holds up to 4 rims (user). Assumed: belt height 0.9 m, speed 0.2 m/s, gap about 2.4 m long (4 rims of 0.45 m plus spacing). No outside neighbours."
+            },
+            {
+              "id": "runSize",
+              "station": "",
+              "source": "assumed",
+              "value": "320 rims per run (8 h at the 90 s bottleneck). One 8-hour shift a day. No money figures given."
+            },
+            {
+              "id": "purpose",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "Machining: CNC cuts the cast rim surface smooth and drills the 5 bolt holes."
+            },
+            {
+              "id": "parts",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "One rim per unit, 0.45 m diameter x 0.20 m; no parts added; material removed by cutting."
+            },
+            {
+              "id": "supply",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Rough rims arrive lying flat on the incoming belt conveyor and stop at a pin."
+            },
+            {
+              "id": "operations",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "Rim arrives and stops at pin; arm loads it into the CNC; sliding door closes; machine cuts the surface and drills 5 bolt holes; door opens; arm places the shiny silver rim on the outgoing conveyor."
+            },
+            {
+              "id": "handling",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "One six-axis arm for load and unload; one CNC machine with a sliding door, written for the station."
+            },
+            {
+              "id": "tooling",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Custom expanding gripper inside the centre hole (a standard gripper can't open 45 cm); CNC cutting tool and drill spindle."
+            },
+            {
+              "id": "transport",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Belt conveyor in on the left with a stop pin, belt conveyor out on the right."
+            },
+            {
+              "id": "controls",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign; side card shows state, current step, counters."
+            },
+            {
+              "id": "space",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "6.0 x 5.0 m, operator side at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "cnc-machining",
+              "source": "user",
+              "value": "90 s per rim including loading and unloading."
+            },
+            {
+              "id": "outcomes",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Every rim takes the same path."
+            },
+            {
+              "id": "kpis",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Output per hour, machine utilisation, rim count."
+            },
+            {
+              "id": "mustShow",
+              "station": "cnc-machining",
+              "source": "assumed",
+              "value": "Door closed while cutting; rim visibly changes from dull grey to shiny silver with 5 bolt holes; arm never crosses the operator side."
+            },
+            {
+              "id": "variation",
+              "station": "cnc-machining",
+              "source": "accepted",
+              "value": "A 2-minute stop about every 4 hours; planned CNC tool change once a shift, about 10 minutes; step times vary about +/-5%; no scrap at machining."
+            },
+            {
+              "id": "purpose",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "Painting: sprays the rim glossy black in a closed booth, checks it with a camera, and rejects bad rims."
+            },
+            {
+              "id": "parts",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "One rim per unit; fast-drying glossy black paint applied."
+            },
+            {
+              "id": "supply",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Rims arrive on the conveyor from ST1; paint from a supply unit beside the booth."
+            },
+            {
+              "id": "operations",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "Conveyor carries the rim into the booth and it stops on the turntable; turntable turns while the robot sprays; paint dries fast; camera checks the paint at the exit; good rims leave on the conveyor, bad ones are pushed onto the reject table."
+            },
+            {
+              "id": "handling",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "One painting robot (assumed six-axis arm), a turntable, and a pusher for rejects."
+            },
+            {
+              "id": "tooling",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Spray gun on the robot; camera at the exit; pusher at the exit conveyor."
+            },
+            {
+              "id": "transport",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Belt conveyor in on the left through the booth, out on the right; reject table on the operator side at the exit."
+            },
+            {
+              "id": "controls",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Control panel at 1.4 m on the operator side, stack light, station sign; side card shows state, step, good and reject counters."
+            },
+            {
+              "id": "space",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "5.5 x 4.5 m, operator side at the front."
+            },
+            {
+              "id": "cycleTime",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "60 s per rim."
+            },
+            {
+              "id": "outcomes",
+              "station": "spray-painting",
+              "source": "user",
+              "value": "About 2 in 100 rims fail the camera check and go to the reject table; the rest leave on the conveyor."
+            },
+            {
+              "id": "kpis",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Output per hour, first-pass yield (about 98%), reject count, utilisation."
+            },
+            {
+              "id": "mustShow",
+              "station": "spray-painting",
+              "source": "assumed",
+              "value": "Booth closed with glass windows while spraying; rim turns black and glossy; rejects visibly pushed onto the reject table."
+            },
+            {
+              "id": "variation",
+              "station": "spray-painting",
+              "source": "accepted",
+              "value": "A 2-minute stop about every 4 hours; planned booth clean-out once a shift, about 10 minutes; step times vary about +/-5%; 2% rejected at the camera check."
+            }
+          ],
+          "conflicts": [],
+          "notes": [
+            "Factory runs one 8-hour shift a day.",
+            "Reject rate about 2 in 100 at the paint camera check."
+          ]
+        }
+      },
+      "costUsd": 0.0444,
+      "ms": 12754
+    }
+  ]
+}

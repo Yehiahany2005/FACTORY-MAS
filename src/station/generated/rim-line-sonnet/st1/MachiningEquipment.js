@@ -1,269 +1,212 @@
 import * as THREE from 'three';
-import { box, cylinder, cylinderBetween, group, hose, roundedBox } from '../../../kit/Geometry.js';
-import { createKitMaterials, createLampMaterial, setLamp, textLabel } from '../../../kit/Materials.js';
+import { box, cylinder, group, roundedBox } from '../../../kit/Geometry.js';
+import { createKitMaterials, createLampMaterial, setLamp } from '../../../kit/Materials.js';
 import { createStationBase } from '../../../kit/StationBase.js';
 import { createStackLight, createStationSign } from '../../../kit/Equipment.js';
 import { createControlPanel } from '../../../kit/ControlPanel.js';
 import { createSixAxisArm } from '../../../kit/Robots.js';
-import { LinePath } from '../../../kit/LineLayout.js';
 import { createLineConveyor } from '../../../kit/LineConveyor.js';
+import { LinePath } from '../../../kit/LineLayout.js';
 import { MACHINING } from './MachiningDefinition.js';
 
+const standard = (parameters) => new THREE.MeshStandardMaterial(parameters);
+
 function createMaterials() {
-  const standard = (parameters) => new THREE.MeshStandardMaterial(parameters);
-  const translucent = standard({ color: 0xd5d9dd, metalness: 0.1, roughness: 0.5, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
   return {
     ...createKitMaterials(),
-    panel: standard({ color: 0xc9cdd1, metalness: 0.2, roughness: 0.55 }),
-    roofPanel: translucent,
-    cabinet: standard({ color: 0x2c6fa8, metalness: 0.3, roughness: 0.45 }),
-    brass: standard({ color: 0xc9a24a, metalness: 0.8, roughness: 0.35 }),
-    chip: standard({ color: 0xdfe3e8, metalness: 1, roughness: 0.2 }),
+    cncPanel: standard({ color: 0xcfd3d6, metalness: 0.2, roughness: 0.6 }),
+    cncBlue: standard({ color: 0x2c6fa8, metalness: 0.3, roughness: 0.5 }),
+    brass: standard({ color: 0xc9a227, metalness: 0.8, roughness: 0.35 }),
+    chip: standard({ color: 0xdfe3e8, metalness: 1, roughness: 0.25 }),
+    gripperSteel: standard({ color: 0x9aa0a6, metalness: 0.9, roughness: 0.3 }),
+  };
+}
+
+function beltConveyor(materials, name, [from, to], { height, width }) {
+  const path = new LinePath([{ kind: 'line', from: [from, 0], to: [to, 0] }]);
+  return createLineConveyor({ materials, path, beltHeight: height, width, name });
+}
+
+/** The expanding bore gripper: a round body with three fingers that press out on the bore wall. */
+function createRimGripper(materials, tool) {
+  const root = group(tool, 'RimGripper');
+  cylinder(root, 0.05, 0.06, [0, 0.14, 0], materials.gripperSteel, 'Gripper body', { segments: 24 });
+  cylinder(root, 0.035, 0.03, [0, 0.185, 0], materials.frameDark, 'Gripper neck', { segments: 18 });
+  const led = createLampMaterial(0x39d353);
+  cylinder(root, 0.008, 0.006, [0.052, 0.14, 0], led, 'Grip LED', { axis: 'x', segments: 12 });
+  const fingers = [90, 210, 330].map((deg, i) => {
+    const a = (deg * Math.PI) / 180;
+    const finger = group(root, `Finger ${i + 1}`);
+    roundedBox(finger, [0.012, 0.12, 0.02], [0, 0.06, 0], materials.frameDark, 'Finger', 0.003, 1);
+    box(finger, [0.004, 0.025, 0.02], [0.007, 0.0125, 0], materials.rubber, 'Finger pad');
+    finger.rotation.y = a;
+    return { finger, a };
+  });
+  const api = {
+    root,
+    /** Finger gap = span across the fingertips (0.10 closed, 0.14 pressed on the bore). */
+    setGap(gap) {
+      fingers.forEach(({ finger, a }) => {
+        const r = gap / 2 - 0.006;
+        finger.position.set(r * Math.cos(a), 0, -r * Math.sin(a));
+      });
+    },
+    setHolding(on) { setLamp(led, on, 1.8); },
+  };
+  api.setGap(MACHINING.gripper.closed);
+  api.setHolding(false);
+  return api;
+}
+
+function createCnc(materials) {
+  const [ox, , oz] = MACHINING.cnc.origin;
+  const P = (x, y, z) => [x - ox, y, z - oz];
+  const root = group(null, 'CncMachine', MACHINING.cnc.origin);
+
+  // Cabinet on four rubber feet; its top at y 0.86 is the bed.
+  roundedBox(root, [2.4, 0.83, 1.06], P(0.2, 0.445, -1.67), materials.cncBlue, 'Cabinet', 0.02, 2);
+  [[-0.9, -2.1], [1.3, -2.1], [-0.9, -1.24], [1.3, -1.24]].forEach(([x, z], i) => {
+    cylinder(root, 0.05, 0.03, P(x, 0.015, z), materials.rubber, `Cabinet foot ${i + 1}`, { segments: 12 });
+  });
+  roundedBox(root, [2.0, 0.02, 0.8], P(0.2, 0.87, -1.67), materials.brushed, 'Machine bed', 0.005, 1);
+
+  // Rotary table with the chuck jaws.
+  const table = group(root, 'Rotary table', P(MACHINING.chuck.x, 0.88, MACHINING.chuck.z));
+  cylinder(table, 0.3, 0.04, [0, 0, 0], materials.stainless, 'Table disc', { segments: 32 });
+  const jaws = [90, 210, 330].map((deg, i) => {
+    const a = (deg * Math.PI) / 180;
+    const jaw = box(table, [0.025, 0.05, 0.025], [0, 0.045, 0], materials.chrome, `Chuck jaw ${i + 1}`);
+    return { jaw, a };
+  });
+  const setJaws = (f) => jaws.forEach(({ jaw, a }) => {
+    const r = MACHINING.cnc.jaws.radius + MACHINING.cnc.jaws.slide * f;
+    jaw.position.set(r * Math.cos(a), 0.045, -r * Math.sin(a));
+    jaw.rotation.y = a;
+  });
+  setJaws(0);
+
+  // Enclosure.
+  roundedBox(root, [2.28, 1.18, 0.06], P(0.2, 1.45, -2.17), materials.cncPanel, 'Back wall', 0.005, 1);
+  [-0.97, 1.37].forEach((x, i) => roundedBox(root, [0.06, 1.18, 0.97], P(x, 1.45, -1.715), materials.cncPanel, `Side wall ${i + 1}`, 0.005, 1));
+  roundedBox(root, [2.4, 0.06, 1.06], P(0.2, 2.07, -1.67), materials.cncPanel, 'Roof', 0.005, 1);
+  roundedBox(root, [0.6, 1.18, 0.06], P(-0.7, 1.45, -1.2), materials.cncPanel, 'Front wall left', 0.005, 1);
+  roundedBox(root, [0.6, 1.18, 0.06], P(1.1, 1.45, -1.2), materials.cncPanel, 'Front wall right', 0.005, 1);
+  roundedBox(root, [1.2, 0.14, 0.06], P(0.2, 1.97, -1.2), materials.cncPanel, 'Lintel', 0.005, 1);
+  // Door track rails and sliding glass leaves.
+  box(root, [2.2, 0.03, 0.03], P(0.2, 1.93, -1.155), materials.aluminium, 'Door track top');
+  box(root, [2.2, 0.03, 0.03], P(0.2, 0.87, -1.155), materials.aluminium, 'Door track bottom');
+  const leaves = [-1, 1].map((side) => {
+    const leaf = group(root, side < 0 ? 'Door leaf left' : 'Door leaf right');
+    roundedBox(leaf, [0.6, 1.04, 0.03], [0, 0, 0], materials.frameDark, 'Door frame', 0.004, 1);
+    box(leaf, [0.5, 0.94, 0.012], [0, 0, 0.009], materials.sightGlass, 'Door glass');
+    return { leaf, side };
+  });
+  const setDoor = (open) => leaves.forEach(({ leaf, side }) => {
+    const closedX = side < 0 ? MACHINING.cnc.door.closedX[0] : MACHINING.cnc.door.closedX[1];
+    leaf.position.set(...P(closedX + side * MACHINING.cnc.door.slide * open, 1.38, MACHINING.cnc.door.z));
+  });
+  setDoor(1);
+  const lamp = createLampMaterial(0x39d353);
+  cylinder(root, 0.025, 0.012, P(0.2, 1.97, -1.165), lamp, 'Door lamp', { axis: 'z', segments: 16 });
+  setLamp(lamp, false);
+
+  // Spindle rail and head.
+  roundedBox(root, [2.0, 0.12, 0.12], P(0.2, 1.95, -2.05), materials.frameDark, 'Spindle rail', 0.01, 1);
+  const head = group(root, 'Spindle head');
+  roundedBox(head, [0.46, 0.34, 0.26], [0, 1.72, -1.99 - oz], materials.machineGrey, 'Head body', 0.02, 2);
+  roundedBox(head, [0.46, 0.08, 0.26], [0, 1.51, -1.73 - oz], materials.frameDark, 'Nose plate', 0.01, 1);
+  cylinder(head, 0.03, 0.1, [0, 1.65, -1.99 - oz], materials.motor, 'Head motor', { segments: 14 });
+  const cutterQuill = group(head, 'Cutter quill', [-0.1, 0, MACHINING.chuck.z - oz]);
+  cylinder(cutterQuill, 0.05, 0.22, [0, 1.36, 0], materials.machineBlue, 'Cutting spindle', { segments: 20 });
+  const cutter = group(cutterQuill, 'FaceCutter', [0, 1.235, 0]);
+  cylinder(cutter, 0.045, 0.03, [0, 0, 0], materials.gripperSteel, 'Cutter head', { segments: 24 });
+  [0, 1, 2, 3].forEach((i) => {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    box(cutter, [0.012, 0.012, 0.012], [0.04 * Math.cos(a), -0.012, -0.04 * Math.sin(a)], materials.brass, `Cutter insert ${i + 1}`);
+  });
+  const drillQuill = group(head, 'Drill quill', [0.1, 0, MACHINING.chuck.z - oz]);
+  cylinder(drillQuill, 0.035, 0.18, [0, 1.38, 0], materials.machineBlue, 'Drill spindle', { segments: 16 });
+  cylinder(drillQuill, 0.014, 0.03, [0, 1.275, 0], materials.chrome, 'Drill chuck', { segments: 12 });
+  cylinder(drillQuill, 0.008, 0.1, [0, 1.24, 0], materials.chrome, 'BoltDrill', { segments: 8 });
+  const setHead = (x) => { head.position.x = x - ox; };
+  setHead(MACHINING.cnc.head.park);
+  const setCutter = (f) => { cutterQuill.position.y = -MACHINING.cnc.cutterDrop * f; };
+  const setDrill = (f) => { drillQuill.position.y = -MACHINING.cnc.drillDrop * f; };
+
+  // Chip spray while cutting.
+  const chips = group(root, 'Chips', P(MACHINING.chuck.x, 0.95, MACHINING.chuck.z));
+  const chipMeshes = Array.from({ length: 10 }, (_, i) => box(chips, [0.008, 0.002, 0.012], [0, 0, 0], materials.chip, `Chip ${i + 1}`));
+  chips.visible = false;
+  const setChips = (visible, t) => {
+    chips.visible = visible;
+    if (!visible) return;
+    chipMeshes.forEach((chip, i) => {
+      const phase = (t * 1.3 + i / chipMeshes.length) % 1;
+      const a = i * 2.4 + t * 3;
+      chip.position.set(Math.cos(a) * (0.1 + 0.18 * phase), 0.15 * Math.sin(Math.PI * phase), -Math.sin(a) * (0.1 + 0.18 * phase));
+      chip.rotation.set(a, t * 8 + i, 0);
+    });
+  };
+
+  return {
+    root, table, setJaws, setDoor, lamp, setLamp: (on) => setLamp(lamp, on), setHead, setCutter, setDrill, setChips,
+    setTable: (theta) => { table.rotation.y = theta; },
   };
 }
 
 function describe(status) {
   return {
-    rows: [
-      ['Unit', status.unit],
-      ['Arm', status.arm],
-      ['CNC door', status.door],
-      ['CNC', status.cnc],
-      ['Rims machined', status.completed],
-    ],
+    rows: [['Unit', status.unit], ['Arm', status.arm], ['CNC door', status.door], ['CNC', status.cnc], ['Rims machined', status.completed]],
     bar: { fraction: status.holes / status.holesTotal, label: `Bolt holes ${status.holes}/${status.holesTotal}   ·   Speed ${status.speed}×` },
   };
-}
-
-/** A belt of the line's kind along z = 0 from x0 to x1, named by the spec's id. */
-function createBelt(materials, name, [x0, x1], belt) {
-  const conveyor = createLineConveyor({
-    materials,
-    path: new LinePath([{ kind: 'line', from: [x0, 0], to: [x1, 0] }]),
-    beltHeight: belt.height,
-    width: belt.width,
-    name,
-  });
-  return conveyor;
-}
-
-/** The stop pin with its air cylinder under the belt; `set(0–1)` raises it. */
-function createStopPin(parent, materials, { pin, belt }) {
-  const root = group(parent, 'Stop pin', [pin.x, 0, 0]);
-  const rod = cylinder(root, pin.radius, pin.height, [0, belt.height - pin.height / 2, 0], materials.stainless, 'Stop pin rod', { segments: 12 });
-  cylinder(root, 0.025, 0.2, [0, belt.height - 0.2, 0], materials.stainless, 'Stop pin air cylinder', { segments: 14 });
-  box(root, [0.08, 0.02, 0.08], [0, belt.height - 0.31, 0], materials.frameDark, 'Stop pin bracket');
-  cylinderBetween(root, [0.025, belt.height - 0.2, 0], [0.09, belt.height - 0.31, 0.06], 0.004, materials.airLine, 'Stop pin air line', 6);
-  return { root, set(k) { rod.position.y = belt.height - pin.height / 2 + pin.height * k; } };
-}
-
-/**
- * The CNC cell: cabinet, rotary table with chuck jaws, enclosure with a sliding door, the spindle
- * head hung from a rail (cutter + drill), chips, door lamps. Positions are the spec's.
- */
-function createCnc(materials, definition) {
-  const { center, cutterDrop, drillDrop, doorTravel } = definition.cnc;
-  const [cx, cz] = center;
-  const root = group(null, 'CncMachine');
-
-  // Cabinet on four rubber feet; its top (y 0.86) is the machine bed.
-  roundedBox(root, [2.4, 0.8, 1.06], [0.2, 0.46, -1.67], materials.cabinet, 'Cabinet', 0.02, 2);
-  [[-0.9, -2.05], [1.3, -2.05], [-0.9, -1.29], [1.3, -1.29]].forEach(([x, z], i) => {
-    cylinder(root, 0.04, 0.06, [x, 0.03, z], materials.rubber, `Cabinet foot ${i + 1}`, { segments: 10 });
-  });
-  roundedBox(root, [0.5, 0.4, 0.04], [-0.5, 0.45, -1.12], materials.darkPanel, 'Cabinet service door', 0.006, 1);
-  roundedBox(root, [0.3, 0.2, 0.06], [1.0, 0.5, -1.13], materials.machineGrey, 'Electrical box', 0.008, 1);
-  hose(root, [[1.15, 0.5, -1.13], [1.3, 0.45, -1.1], [1.4, 0.3, -1.3]], 0.012, materials.hose, 'Cable to cabinet');
-  box(root, [2.4, 0.01, 1.06], [0.2, 0.865, -1.67], materials.frameDark, 'Machine bed plate');
-
-  // Rotary table with three chuck jaws.
-  const table = group(root, 'Rotary table', [cx, 0.88, cz]);
-  cylinder(table, 0.3, 0.04, [0, 0, 0], materials.stainless, 'Table disc', { segments: 36 });
-  cylinder(table, 0.06, 0.012, [0, 0.026, 0], materials.brushed, 'Chuck base', { segments: 20 });
-  const jaws = [90, 210, 330].map((deg, i) => {
-    const a = (deg * Math.PI) / 180;
-    const jaw = roundedBox(table, [0.025, 0.05, 0.025], [0.05 * Math.cos(a), 0.045, -0.05 * Math.sin(a)], materials.stainless, `Chuck jaw ${i + 1}`, 0.003, 1);
-    return { jaw, a };
-  });
-  const setJaws = (k) => jaws.forEach(({ jaw, a }) => {
-    const r = 0.05 + 0.015 * k;
-    jaw.position.x = r * Math.cos(a);
-    jaw.position.z = -r * Math.sin(a);
-  });
-  setJaws(0);
-
-  // Enclosure.
-  const wall = (size, position, name, material = materials.panel) => roundedBox(root, size, position, material, name, 0.004, 1);
-  wall([2.28, 1.18, 0.06], [0.2, 1.45, -2.17], 'Back wall');
-  wall([0.06, 1.18, 0.97], [-0.97, 1.45, -1.715], 'Left wall');
-  wall([0.06, 1.18, 0.97], [1.37, 1.45, -1.715], 'Right wall');
-  wall([2.4, 0.06, 1.06], [0.2, 2.07, -1.67], 'Roof', materials.roofPanel);
-  wall([0.6, 1.18, 0.06], [-0.7, 1.45, -1.2], 'Front wall left');
-  wall([0.6, 1.18, 0.06], [1.1, 1.45, -1.2], 'Front wall right');
-  wall([1.2, 0.14, 0.06], [0.2, 1.97, -1.2], 'Door lintel');
-  const sill = box(root, [1.2, 0.02, 0.06], [0.2, 0.87, -1.17], materials.stainless, 'Door sill');
-  sill.castShadow = false;
-  // Door tracks.
-  box(root, [2.4, 0.02, 0.02], [0.2, 1.915, -1.145], materials.aluminium, 'Door track top');
-  box(root, [2.4, 0.02, 0.02], [0.2, 0.875, -1.145], materials.aluminium, 'Door track bottom');
-
-  // Sliding door: two glass leaves; closed at x -0.1 and 0.5, open 0.55 m apart.
-  const makeLeaf = (name, closedX, side) => {
-    const leaf = group(root, name, [closedX, 1.38, -1.155]);
-    [-1, 1].forEach((s) => box(leaf, [0.04, 1.04, 0.03], [s * 0.28, 0, 0], materials.frameDark, `${name} stile`));
-    [-1, 1].forEach((s) => box(leaf, [0.6, 0.04, 0.03], [0, s * 0.5, 0], materials.frameDark, `${name} rail`));
-    roundedBox(leaf, [0.52, 0.96, 0.012], [0, 0, 0], materials.sightGlass, `${name} sight glass`, 0.002, 1);
-    box(leaf, [0.02, 0.2, 0.02], [-side * 0.25, 0, 0.02], materials.brushed, `${name} handle`);
-    return { leaf, closedX, side };
-  };
-  const leaves = [makeLeaf('Door leaf left', -0.1, -1), makeLeaf('Door leaf right', 0.5, 1)];
-  /** k: 0 open, 1 closed. */
-  const setDoor = (k) => leaves.forEach(({ leaf, closedX, side }) => { leaf.position.x = closedX + side * doorTravel * (1 - k); });
-  setDoor(0);
-
-  // Door lamps on the lintel.
-  const green = createLampMaterial(0x35d05a);
-  const red = createLampMaterial(0xe0392b);
-  cylinder(root, 0.03, 0.02, [0.3, 1.97, -1.16], green, 'Door lamp green', { axis: 'z', segments: 14 });
-  cylinder(root, 0.03, 0.02, [0.1, 1.97, -1.16], red, 'Door lamp red', { axis: 'z', segments: 14 });
-  const setLamps = (closed) => { setLamp(green, closed); setLamp(red, !closed); };
-  setLamps(false);
-  const labelMaterial = new THREE.MeshStandardMaterial({
-    map: textLabel({ width: 256, height: 64, background: '#1b2733', color: '#e8eef2', lines: [{ text: 'CNC 5-AXIS CELL', size: 30, y: 0.5 }] }),
-  });
-  roundedBox(root, [0.4, 0.1, 0.01], [-0.7, 1.9, -1.165], labelMaterial, 'CNC label plate', 0.002, 1);
-
-  // Spindle rail and head.
-  box(root, [2.0, 0.12, 0.12], [0.2, 1.95, -2.05], materials.aluminium, 'Spindle rail');
-  const head = group(root, 'SpindleHead', [definition.cnc.parkX, 0, 0]);
-  roundedBox(head, [0.46, 0.34, 0.26], [0, 1.72, -1.99], materials.machineGrey, 'Head body', 0.02, 2);
-  roundedBox(head, [0.3, 0.05, 0.18], [0, 1.9, -1.99], materials.frameDark, 'Head carriage', 0.006, 1);
-  roundedBox(head, [0.46, 0.08, 0.26], [0, 1.51, -1.73], materials.machineGrey, 'Nose plate', 0.01, 1);
-  cylinder(head, 0.03, 0.12, [-0.15, 1.72, -1.84], materials.motor, 'Spindle motor', { segments: 14 });
-  // Cutter on its spindle: slides down (cutterDrop) while cutting.
-  const cutterSlide = group(head, 'CutterSlide', [-0.1, 0, cz]);
-  cylinder(cutterSlide, 0.05, 0.22, [0, 1.36, 0], materials.stainless, 'Cutting spindle', { segments: 20 });
-  const cutter = group(cutterSlide, 'FaceCutter', [0, 1.235, 0]);
-  cylinder(cutter, 0.045, 0.03, [0, 0, 0], materials.stainless, 'Cutter head', { segments: 24 });
-  [0, 1, 2, 3].forEach((i) => {
-    const a = (i * Math.PI) / 2 + Math.PI / 4;
-    box(cutter, [0.012, 0.012, 0.012], [0.04 * Math.cos(a), -0.015, -0.04 * Math.sin(a)], materials.brass, `Cutter insert ${i + 1}`);
-  });
-  // Drill on its spindle.
-  const drillSlide = group(head, 'DrillSlide', [0.1, 0, cz]);
-  cylinder(drillSlide, 0.035, 0.18, [0, 1.38, 0], materials.stainless, 'Drill spindle', { segments: 16 });
-  cylinder(drillSlide, 0.012, 0.03, [0, 1.275, 0], materials.brushed, 'Drill chuck', { segments: 12 });
-  const drill = group(drillSlide, 'BoltDrill', [0, 1.24, 0]);
-  cylinder(drill, 0.008, 0.1, [0, 0, 0], materials.chrome, 'Drill bit', { segments: 10 });
-  hose(root, [[0.45, 1.72, -2.05], [0.8, 1.85, -2.08], [1.2, 1.7, -2.12]], 0.015, materials.hose, 'Head cable');
-
-  // Chips.
-  const chipGeometry = new THREE.BoxGeometry(0.008, 0.003, 0.008);
-  const chips = new THREE.InstancedMesh(chipGeometry, materials.chip, 40);
-  chips.name = 'Chips';
-  chips.castShadow = false;
-  chips.visible = false;
-  root.add(chips);
-  const matrix = new THREE.Matrix4();
-  const chipsAt = (x, time) => {
-    for (let i = 0; i < 40; i += 1) {
-      const s = i / 40;
-      const life = (time * 1.3 + s) % 1;
-      const angle = s * 37.7;
-      const r = 0.015 + life * 0.14;
-      const y = Math.max(0.905, 1.1 + 0.28 * life - 1.1 * life * life);
-      matrix.makeRotationY(angle * 3).setPosition(x + Math.cos(angle) * r, y, cz + Math.sin(angle) * r);
-      chips.setMatrixAt(i, matrix);
-    }
-    chips.instanceMatrix.needsUpdate = true;
-  };
-
-  return {
-    root,
-    table,
-    head,
-    setJaws,
-    setDoor,
-    setLamps,
-    setHeadX(x) { head.position.x = x; },
-    setCutter(k) { cutterSlide.position.y = -cutterDrop * k; },
-    setDrill(k) { drillSlide.position.y = -drillDrop * k; },
-    /** Chips fly while `active`; `x` is the cutter's x. */
-    setChips(active, x, time) {
-      chips.visible = active;
-      if (active) chipsAt(x, time);
-    },
-  };
-}
-
-/** Swaps the kit's finger pair for the spec's expanding three-finger bore gripper. */
-function createRimGripper(arm, materials) {
-  const root = arm.gripper.root;
-  root.name = 'RimGripper';
-  ['Gripper body', 'Finger rail', 'Finger front', 'Finger rear'].forEach((name) => root.getObjectByName(name)?.removeFromParent());
-  cylinder(root, 0.05, 0.06, [0, 0.15, 0], materials.stainless, 'Gripper hub', { segments: 20 });
-  cylinder(root, 0.035, 0.02, [0, 0.12, 0], materials.frameDark, 'Gripper collar', { segments: 14 });
-  const led = root.getObjectByName('Grip LED');
-  if (led) led.position.set(0.052, 0.15, 0);
-  const fingers = [90, 210, 330].map((deg, i) => {
-    const pivot = group(root, `Gripper finger ${i + 1}`);
-    pivot.rotation.y = -(deg * Math.PI) / 180;
-    const finger = group(pivot, `Gripper finger ${i + 1} blade`);
-    roundedBox(finger, [0.012, 0.12, 0.02], [0, 0.06, 0], materials.frameDark, `Finger ${i + 1}`, 0.002, 1);
-    box(finger, [0.004, 0.03, 0.02], [0.008, 0.015, 0], materials.rubber, `Finger pad ${i + 1}`);
-    return finger;
-  });
-  const setGap = (gap) => fingers.forEach((finger) => { finger.position.x = gap / 2 - 0.007; });
-  setGap(MACHINING.rim.closedGap);
-  return { setGap };
 }
 
 /**
  * MachiningStation
  * ├── StationBase · StationSign · ControlPanel · StackLight
- * ├── InfeedConveyor (… Stop pin) · OutfeedConveyor
- * ├── LoaderArm (kit six-axis arm › Tool › RimGripper)
- * └── CncMachine (cabinet, Rotary table › Chuck jaws, enclosure, door leaves, SpindleHead › FaceCutter, BoltDrill)
+ * ├── InfeedConveyor (+ Stop pin, air cylinder) · OutfeedConveyor
+ * ├── LoaderArm (kit six-axis arm; its tool carries RimGripper)
+ * └── CncMachine (cabinet, Rotary table + jaws, enclosure, door leaves, Spindle head with FaceCutter and BoltDrill)
  */
 export function buildMachining(definition = MACHINING) {
   const materials = createMaterials();
   const root = group(null, `${definition.code} ${definition.title}`);
-  const base = createStationBase({ materials, bounds: definition.bounds, walkwayZ: definition.walkwayZ });
+  const base = createStationBase({ materials, bounds: definition.bounds, walkwayZ: 0.9 });
   base.root.name = 'StationBase';
   root.add(base.root);
 
-  const infeed = createBelt(materials, 'InfeedConveyor', definition.belt.infeed, definition.belt);
-  const outfeed = createBelt(materials, 'OutfeedConveyor', definition.belt.outfeed, definition.belt);
-  root.add(infeed.root, outfeed.root);
-  const pin = createStopPin(infeed.root, materials, definition);
+  const { height, width } = definition.belt;
+  const infeed = beltConveyor(materials, 'InfeedConveyor', definition.belt.infeed, { height, width });
+  const pin = cylinder(infeed.root, definition.pin.radius, definition.pin.height, [definition.pin.x, height - 0.06, 0], materials.stainless, 'Stop pin', { segments: 12 });
+  cylinder(infeed.root, 0.025, 0.09, [definition.pin.x, height - 0.1, 0], materials.machineGrey, 'Pin air cylinder', { segments: 12 });
+  // Lowered its top is at the belt top (0.9); raised at 1.02.
+  const setPin = (f) => { pin.position.y = height - definition.pin.height / 2 + definition.pin.height * f; };
+  setPin(0);
+  root.add(infeed.root);
+  const outfeed = beltConveyor(materials, 'OutfeedConveyor', definition.belt.outfeed, { height, width });
+  root.add(outfeed.root);
 
-  const arm = createSixAxisArm({ materials, name: 'LoaderArm', position: definition.arm.position, heading: definition.arm.heading, maxGap: definition.arm.maxGap });
+  const arm = createSixAxisArm({ materials, ...definition.arm, name: 'LoaderArm' });
+  arm.gripper.root.removeFromParent();
+  const rimGripper = createRimGripper(materials, arm.tool);
   root.add(arm.root);
-  const gripper = createRimGripper(arm, materials);
 
-  const cnc = createCnc(materials, definition);
+  const cnc = createCnc(materials);
   root.add(cnc.root);
 
-  const sign = createStationSign(materials, { code: definition.code, title: definition.title, color: definition.color });
-  sign.root.name = 'StationSign';
+  const sign = createStationSign(materials, { code: definition.code, title: definition.title, color: '#2c7fb8' });
   sign.root.position.set(-2, 0, -2.05);
   root.add(sign.root);
-
   const controlPanel = createControlPanel({
-    materials,
-    title: `${definition.code} · ${definition.title.toUpperCase()}`,
-    describe,
-    stateColors: { INFEED: '#4fb3e8', LOADING: '#e3a52b', MACHINING: '#5d8de0', UNLOADING: '#d6e4ec', OUTFEED: '#39c46a', WAITING: '#f2a516', HOLDING: '#f2a516', IDLE: '#f2a516' },
+    materials, title: 'ST1 · MACHINING', describe,
+    stateColors: { INFEED: '#4fb3e8', LOADING: '#e3a52b', MACHINING: '#5d8de0', UNLOADING: '#d6e4ec', OUTFEED: '#39c46a', WAITING: '#f2a516', HOLDING: '#f2a516' },
   });
-  controlPanel.root.name = 'ControlPanel';
   controlPanel.root.position.set(-1.6, 0, 1.15);
-  controlPanel.root.rotation.y = (17.2 * Math.PI) / 180;
+  controlPanel.root.rotation.y = 0.3;
   root.add(controlPanel.root);
-
   const stackLight = createStackLight(materials);
-  stackLight.root.name = 'StackLight';
   stackLight.root.position.set(2.6, 0, -0.9);
   root.add(stackLight.root);
 
-  return { root, materials, infeed, outfeed, pin, arm, gripper, cnc, controlPanel, stackLight };
+  return { root, materials, infeed, outfeed, setPin, arm, rimGripper, cnc, controlPanel, stackLight };
 }

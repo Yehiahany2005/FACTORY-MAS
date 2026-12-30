@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "id": "rim-line-sonnet-edited",
+    "code": "Line",
+    "name": "Rim machining and painting line",
+    "revision": 1,
+    "summary": "Cast aluminium rims are machined smooth with bolt holes, then sprayed glossy black and camera-checked; bad ones go to a reject table."
+  },
+  "reviewNote": "**This is a whole production line, not one station:** 2 stations (ST1 → ST2), each already reviewed on its own. Judge what happens between and across them: the layout, the belts and the hand-overs from belt to station and back, and contact.\n\n`spec.json` is the line spec: the product and its stages, the stations in order, the layout and the belt. Moments are seconds from the start of the line's run (the first product enters ST1 at 0 s); `Belt 1→2` joins ST1 to ST2. The panel read-out is the whole line's.",
+  "product": {
+    "id": "CarRim",
+    "name": "Aluminium car rim",
+    "description": "Five-spoke aluminium car wheel rim, 0.45 m across and 0.20 m wide, lying flat and riding loose on the belt.",
+    "size": [
+      0.45,
+      0.2,
+      0.45
+    ],
+    "carrier": null,
+    "stages": [
+      {
+        "stage": "cast",
+        "description": "Rough, dull grey cast rim."
+      },
+      {
+        "stage": "machined",
+        "description": "Shiny silver, surface cut smooth, centre hole and 5 bolt holes."
+      },
+      {
+        "stage": "painted",
+        "description": "Glossy black painted rim, camera-checked."
+      }
+    ],
+    "looks": [
+      "Cast rim: dull grey.",
+      "Machined rim: shiny silver metal.",
+      "Painted rim: glossy black.",
+      "Five spokes, round centre hole, 5 bolt holes.",
+      "Spray booth has glass windows."
+    ]
+  },
+  "stations": [
+    {
+      "id": "rim-line-machining",
+      "code": "ST1",
+      "name": "Machining",
+      "does": "A six-axis arm loads the rim into the CNC machine, which cuts the surface smooth and drills 5 bolt holes, then the arm puts it back on the belt.",
+      "takes": "cast",
+      "gives": "machined"
+    },
+    {
+      "id": "rim-line-painting",
+      "code": "ST2",
+      "name": "Painting",
+      "does": "Sprays the rim glossy black in a closed booth on a turntable, checks it with a camera, and pushes bad rims onto the reject table.",
+      "takes": "machined",
+      "gives": "painted"
+    }
+  ],
+  "layout": {
+    "template": "straight",
+    "gap": 2.4,
+    "radius": 0.8,
+    "aisle": 1.5,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.55,
+    "speed": 0.2,
+    "pitch": 0.6
+  },
+  "runSize": 320,
+  "acceptance": [
+    {
+      "id": "LINE-layout",
+      "text": "The stations stand in line order (ST1 → ST2) as a straight line, each joined to the next by one belt; no station, belt or fence overlaps another, and nothing stands in the gaps between them.",
+      "checkedBy": "reviewer",
+      "times": [
+        19512
+      ],
+      "views": [
+        "top"
+      ]
+    },
+    {
+      "id": "LINE-flow",
+      "text": "Products move through the line: several stations hold a product at once, and products ride on the belts between them, one behind the other, upright, at the stage the station before has given them (cast → machined → painted).",
+      "checkedBy": "reviewer",
+      "times": [
+        19512
+      ],
+      "views": [
+        "iso"
+      ]
+    },
+    {
+      "id": "LINE-belt-1",
+      "text": "Belt 1→2 (ST1 → ST2): the product rides on the belt's surface in its seat, neither sunk into the belt nor above it; it leaves ST1's output and enters ST2's input at the same height, with no step, gap or jump, and doesn't pass through a fence, guide or the station's frame.",
+      "checkedBy": "reviewer",
+      "times": [
+        100.3,
+        111.6
+      ],
+      "views": [
+        "focus:Belt 1→2"
+      ]
+    },
+    {
+      "id": "LINE-contact",
+      "text": "Nothing passes through anything and nothing floats, anywhere in the line: products sit on belts and in fixtures; a part goes into another only where a hole or seat is drawn (an axle through its hole, not through solid material); no part of one station reaches into the next station or into a belt.",
+      "checkedBy": "reviewer",
+      "times": [
+        111.6,
+        19512
+      ],
+      "views": [
+        "front"
+      ]
+    }
+  ]
+}

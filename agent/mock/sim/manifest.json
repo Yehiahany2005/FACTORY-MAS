@@ -31,6 +31,16 @@
       "madeBy": "recorded",
       "rounds": 1,
       "file": "agent/mock/sim/bmx-bike-line.json"
+    },
+    {
+      "id": "rim-line",
+      "kind": "line",
+      "line": "rim-line-sonnet",
+      "scenario": "rim-line",
+      "name": "Car wheel rim line: the Sim modeller’s model, accepted (recorded)",
+      "madeBy": "recorded",
+      "rounds": 1,
+      "file": "agent/mock/sim/rim-line.json"
     }
   ],
   "analyst": []

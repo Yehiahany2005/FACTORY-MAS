@@ -54,7 +54,7 @@ says "Preparing the sandbox" until it is done.
 
 ## Saved Runs (Mock in the code, D18)
 
-There are three saved runs: the MIU 01 sports car line, the wooden dining table line and the BMX bike line (`OFFERED` in
+There are four saved runs: the MIU 01 sports car line, the wooden dining table line, the BMX bike line and the car wheel rim line (`OFFERED` in
 mock.mjs, the first is the default). Recordings of older runs, which only the tests use, are in
 `agent/server/test-data/recordings/`.
 

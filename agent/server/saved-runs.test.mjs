@@ -10,14 +10,14 @@ const at = (file) => path.join(REPO, file);
 const json = (file) => JSON.parse(readFileSync(at(file), 'utf8'));
 
 describe('the saved runs', () => {
-  it('are the sports car, the dining table and the BMX bike line, each whole, and nothing else', () => {
+  it('are the sports car, the dining table, the BMX bike and the car rim line, each whole, and nothing else', () => {
     const sets = mockSets();
-    expect(OFFERED).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line']);
+    expect(OFFERED).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'rim-line']);
     for (const role of ['clarifier', 'specWriter', 'builder', 'simModeller', 'simFixer']) expect(sets[role].map((set) => set.id)).toEqual(OFFERED);
     for (const role of ['reviewer', 'fixer', 'partEditor', 'analyst']) expect(sets[role]).toEqual([]);
     expect(offeredSets()).toEqual(sets);
     for (const folder of ['clarifier', 'spec-writer', 'builder', 'sim']) {
-      expect(readdirSync(at(`agent/mock/${folder}`)).filter((name) => name.endsWith('.json') && name !== 'manifest.json').sort()).toEqual(['bmx-bike-line.json', 'dining-table-line.json', 'miu-01-line.json']);
+      expect(readdirSync(at(`agent/mock/${folder}`)).filter((name) => name.endsWith('.json') && name !== 'manifest.json').sort()).toEqual(['bmx-bike-line.json', 'dining-table-line.json', 'miu-01-line.json', 'rim-line.json']);
     }
   });
 

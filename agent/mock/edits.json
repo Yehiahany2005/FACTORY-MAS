@@ -1323,5 +1323,53 @@
         }
       ]
     }
+  },
+  "rim-line": {
+    "folder": "agent/builds/fff93477",
+    "line": "rim-line-sonnet",
+    "versions": {
+      "default": 2,
+      "next": 3,
+      "list": [
+        {
+          "n": 2,
+          "name": "Version 2",
+          "kind": "looks",
+          "parent": 1,
+          "line": "rim-line-sonnet-edited",
+          "at": "2026-12-30T11:19:03.253Z",
+          "reason": null,
+          "changes": [
+            "Door glass and 1 more: change the current glasses to be transparent so w ecan seee inside also make sure they are clear and dont twitch and make sure they have a black frame"
+          ],
+          "documents": [
+            "ST1: Equipment › CNC machining cell › Details › #8: \"Spindle rail: [2.0, 0.12, 0.12] at [0.2, 1.95, -2.05], under the roof. Spindle head: bo…\" → \"Sliding door: two glass leaves (black frame of four 0.05 m bars, clear see-through glas…\""
+          ],
+          "label": "scene",
+          "test": null,
+          "twinLine": null
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-12-30T11:19:03.253Z",
+          "from": 1,
+          "to": 2,
+          "reason": "Saved last",
+          "dropped": []
+        }
+      ]
+    },
+    "simulation": {
+      "mode": "deterministic",
+      "settings": {
+        "operations": null,
+        "economics": null,
+        "line": null
+      },
+      "saved": [],
+      "n": 2
+    },
+    "at": "2026-12-30T11:24:19.353Z"
   }
 }

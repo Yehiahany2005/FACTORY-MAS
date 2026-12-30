@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /*
- * Makes the saved runs of the sports car and BMX bike lines (D18): small, committed copies of real recorded runs that
+ * Makes the saved runs of the sports car, BMX bike and car rim lines (D18): small, committed copies of real recorded runs that
  * the agent server replays when a role is on Saved Runs. The run records themselves are git-ignored
  * and large (screenshots, full transcripts); this keeps only what the screens show, so teammates
  * without a token or the records still get a working page, and the tests stay repeatable.
  *
- *   node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs [miu-01-line | bmx-bike-line]
+ *   node --import ./agent/spec-writer/register-json.mjs agent/mock/make-mock-set.mjs [miu-01-line | bmx-bike-line | rim-line]
  *
  * Each is one live run made on the page (a build record in agent/builds/), whole: the clarifier's
  * conversation, the spec writer's documents and the line build, each step (the product, every
@@ -243,7 +243,27 @@ const BMX = {
   shotsFrom: 'agent/pilot/runs/bmx-bike-line-sonnet-corrected-20261228',
 };
 
-const RUNS = [MIU, BMX];
+// The car rim line: the live run of 30 December 2026, 2 stations, with its simulation. ST1's document
+// and its cycle were corrected by hand the same day: the documents are the ones beside the line.
+const RIM = {
+  id: 'rim-line',
+  name: 'Car wheel rim line, 2 stations (live run of 2026-12-30)',
+  builderName: 'Car wheel rim line built by Sonnet: product, 2 stations, the line runs to the end',
+  simName: 'Car wheel rim line: the Sim modeller’s model, accepted (recorded)',
+  dir: 'agent/builds/fff93477',
+  documents: 'src/station/generated/rim-line-sonnet/line',
+  fixed: {
+    'rim-line-machining': 'Its document now measures the rim from its underside, like the product and ST2; before, it used the middle of the rim, 100 mm higher, and the placement check failed.',
+    line: 'ST1 takes the next rim only when it has handed the last one on, as its document says. A fix of the line review had made it fetch rims early, which made it faster than its document.',
+  },
+  shots: {
+    'rim-line-machining': ['st1', ['t5-iso', 't5-front', 't58-iso', 't58-front']],
+    line: ['line', ['t8672-iso', 't8672-top', 't23848-iso', 't23848-top']],
+  },
+  shotsFrom: 'agent/pilot/runs/rim-line-sonnet-corrected-20261230',
+};
+
+const RUNS = [MIU, BMX, RIM];
 const source = RUNS.find((run) => run.id === (process.argv[2] ?? MIU.id));
 if (!source) throw new Error(`no such run; one of ${RUNS.map((run) => run.id).join(', ')}`);
 if (existsSync(at(source.dir, 'build.json'))) {

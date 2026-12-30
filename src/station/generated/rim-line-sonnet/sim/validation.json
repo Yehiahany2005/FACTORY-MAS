@@ -1,0 +1,153 @@
+{
+  "ok": true,
+  "problems": [],
+  "warnings": [],
+  "runs": {
+    "seed A": {
+      "finished": true,
+      "makespan": 30767.4652,
+      "exited": 318,
+      "rejected": 2,
+      "throughputPerHour": 37.2081,
+      "steadyPerHour": 37.3012,
+      "bottleneck": "rim-line-machining"
+    },
+    "seed A again": {
+      "finished": true,
+      "makespan": 30767.4652,
+      "exited": 318,
+      "rejected": 2,
+      "throughputPerHour": 37.2081,
+      "steadyPerHour": 37.3012,
+      "bottleneck": "rim-line-machining"
+    },
+    "seed B": {
+      "finished": true,
+      "makespan": 30771.7338,
+      "exited": 317,
+      "rejected": 3,
+      "throughputPerHour": 37.086,
+      "steadyPerHour": 37.1775,
+      "bottleneck": "rim-line-machining"
+    },
+    "nominal": {
+      "finished": true,
+      "makespan": 28880.25,
+      "exited": 320,
+      "rejected": 0,
+      "throughputPerHour": 39.8889,
+      "steadyPerHour": 40,
+      "bottleneck": "rim-line-machining"
+    },
+    "shift": {
+      "finished": true,
+      "makespan": 28800,
+      "exited": 277,
+      "rejected": 2,
+      "throughputPerHour": 34.625,
+      "steadyPerHour": 34.7337,
+      "bottleneck": "rim-line-machining"
+    },
+    "deterministic": {
+      "finished": true,
+      "makespan": 28800,
+      "exited": 279,
+      "rejected": 6,
+      "throughputPerHour": 34.875,
+      "steadyPerHour": 35.016,
+      "bottleneck": "rim-line-machining"
+    },
+    "deterministic, seed B": {
+      "finished": true,
+      "makespan": 28800,
+      "exited": 279,
+      "rejected": 6,
+      "throughputPerHour": 34.875,
+      "steadyPerHour": 35.016,
+      "bottleneck": "rim-line-machining"
+    }
+  },
+  "conformance": [
+    {
+      "measure": "makespan (s)",
+      "simpy": 28880.25,
+      "twin": 28880.5,
+      "difference": 0.25,
+      "allowed": 577.605,
+      "ok": true
+    },
+    {
+      "measure": "units out",
+      "simpy": 320,
+      "twin": 320,
+      "difference": 0,
+      "allowed": 0,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: first unit taken (s)",
+      "simpy": 0,
+      "twin": 0,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: intake (s, mean)",
+      "simpy": 8.2,
+      "twin": 8.2,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: work (s, mean)",
+      "simpy": 74.5,
+      "twin": 74.5,
+      "difference": 0,
+      "allowed": 1.49,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: output (s, mean)",
+      "simpy": 7.3,
+      "twin": 7.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: first unit taken (s)",
+      "simpy": 110.25,
+      "twin": 110.5,
+      "difference": 0.25,
+      "allowed": 2.205,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: intake (s, mean)",
+      "simpy": 5.6,
+      "twin": 5.6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: work (s, mean)",
+      "simpy": 43.8,
+      "twin": 43.8,
+      "difference": 0,
+      "allowed": 0.876,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: output (s, mean)",
+      "simpy": 10.6,
+      "twin": 10.6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    }
+  ],
+  "round": 0
+}

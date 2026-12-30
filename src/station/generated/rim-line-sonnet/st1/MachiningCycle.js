@@ -1,32 +1,16 @@
-import * as THREE from 'three';
 import { StepSequencer } from '../../../kit/StepSequencer.js';
-import { smoother, trapezoidDuration, trapezoidTravel } from '../../../kit/Motion.js';
-import { standAlonePorts } from '../../../kit/Ports.js';
+import { queueToolMove, smoother, trapezoidDuration, trapezoidTravel } from '../../../kit/Motion.js';
+import { standAlonePorts as makePorts } from '../../../kit/Ports.js';
 import { createProduct, setRimFinish, setStage } from '../product/index.js';
 import { MACHINING, MACHINING_STATES as S } from './MachiningDefinition.js';
 
 const HOLES = 5;
-const clamp01 = (value) => Math.min(1, Math.max(0, value));
 const lerp = (a, b, t) => a + (b - a) * t;
-
-/** A point `u` (0–1) of the way along a polyline, by length. */
-function alongPath(points, u) {
-  const vectors = points.map((p) => new THREE.Vector3(...p));
-  const lengths = vectors.slice(1).map((v, i) => v.distanceTo(vectors[i]));
-  const total = lengths.reduce((a, b) => a + b, 0);
-  if (total === 0) return vectors[0];
-  let remaining = u * total;
-  for (let i = 0; i < lengths.length; i += 1) {
-    if (remaining <= lengths[i] || i === lengths.length - 1) return vectors[i].clone().lerp(vectors[i + 1], lengths[i] === 0 ? 1 : clamp01(remaining / lengths[i]));
-    remaining -= lengths[i];
-  }
-  return vectors[vectors.length - 1];
-}
+const ramp = (t, from, to) => smoother((t - from) / (to - from));
 
 /**
- * The process of ST1, written around its ports. `plan()` hands on a finished rim (or holds while
- * the next belt is full), takes the next cast rim (or waits) and queues its whole machining cycle.
- * Everything that moves is a function of a step's progress.
+ * The station's process. plan() queues one rim's whole path when a rim is offered: every visible
+ * change is a function of a step's progress, so it looks the same at any speed.
  */
 export class MachiningCycle {
   constructor({ parts, onUpdate, definition = MACHINING }) {
@@ -36,9 +20,10 @@ export class MachiningCycle {
     this.speed = 1;
     this.running = false;
     this.items = new Set();
-    this.finished = null;
-    this.carried = null;
-    this.ports = standAlonePorts({ make: (serial) => createProduct({ stage: definition.takes, serial }) });
+    this.ports = makePorts({
+      make: (serial) => createProduct({ stage: 'cast', serial }),
+      waiting: 'Waiting for a cast rim',
+    });
     this.sequencer = new StepSequencer({
       plan: () => this.plan(),
       onStepStart: (step) => {
@@ -60,41 +45,29 @@ export class MachiningCycle {
   }
 
   reset() {
-    const { arm, gripper, cnc, pin } = this.parts;
+    const { arm, rimGripper, cnc, setPin } = this.parts;
     this.running = false;
     this.sequencer.clear();
     this.items.forEach((product) => product.dispose());
     this.items.clear();
     this.finished = null;
-    this.carried = null;
+    this.held = null;
     this.ports.reset?.();
-    pin.set(0);
-    cnc.setDoor(0);
-    cnc.setLamps(false);
+    arm.setTool(this.definition.home);
+    rimGripper.setGap(this.definition.gripper.closed);
+    rimGripper.setHolding(false);
+    setPin(0);
+    cnc.setDoor(1);
+    cnc.setLamp(false);
     cnc.setJaws(0);
-    cnc.setHeadX(this.definition.cnc.parkX);
+    cnc.setTable(0);
+    cnc.setHead(this.definition.cnc.head.park);
     cnc.setCutter(0);
     cnc.setDrill(0);
-    cnc.table.rotation.y = 0;
-    cnc.setChips(false, 0, 0);
-    arm.setTool({ ...this.definition.arm.home, yaw: 0 });
-    gripper.setGap(this.definition.rim.closedGap);
-    arm.gripper.setHolding(false);
+    cnc.setChips(false, 0);
     this.status = {
-      state: S.IDLE,
-      step: 'Ready',
-      unit: '—',
-      conveyor: 'STOPPED',
-      arm: 'HOME',
-      gripper: 'OPEN',
-      door: 'OPEN',
-      cnc: 'IDLE',
-      surface: 'ROUGH',
-      holes: 0,
-      holesTotal: HOLES,
-      completed: 0,
-      cycles: 0,
-      speed: this.speed,
+      state: S.IDLE, step: 'Ready', unit: '—', conveyor: 'STOPPED', arm: 'HOME', gripper: 'OPEN', door: 'OPEN', cnc: 'IDLE',
+      surface: 'ROUGH', holes: 0, holesTotal: HOLES, completed: 0, cycles: 0, rejects: 0, speed: this.speed,
     };
     this.emit();
   }
@@ -117,231 +90,180 @@ export class MachiningCycle {
 
   plan() {
     if (this.finished) {
-      this.planHandOn();
+      if (!this.ports.output.ready()) {
+        this.queue(S.HOLDING, 'Machined rim waiting for the belt', 0.25, { arm: 'HOME', gripper: 'OPEN' });
+        return;
+      }
+      const product = this.finished;
+      this.queue(S.OUTFEED, 'Rim handed on', 0, {}, {
+        onEnd: () => {
+          this.finished = null;
+          this.items.delete(product);
+          this.ports.output.put(product);
+          this.status.completed += 1;
+          this.status.unit = '—';
+        },
+      });
       return;
     }
     const product = this.ports.input.take();
     if (!product) {
-      this.queue(S.WAITING, this.ports.input.waiting, this.definition.timing.wait, { conveyor: 'STOPPED' });
+      this.queue(S.WAITING, this.ports.input.waiting, 0.5, { unit: '—', conveyor: 'STOPPED' });
       return;
     }
     this.planRim(product);
   }
 
-  planHandOn() {
-    if (!this.ports.output.ready()) {
-      this.queue(S.HOLDING, 'Holding: the next belt is full', this.definition.timing.wait, { conveyor: 'STOPPED' });
-      return;
-    }
-    const product = this.finished;
-    this.queue(S.OUTFEED, `Rim ${product.serial} handed on`, 0, {}, {
-      onEnd: () => {
-        this.finished = null;
-        this.items.delete(product);
-        this.ports.output.put(product);
-        this.status.completed += 1;
-        this.status.unit = '—';
-      },
-    });
+  /** A move of the arm's tool; the held rim follows it (its origin is 0.1 below the tool point). */
+  move(state, label, to, duration, status = {}) {
+    queueToolMove(this, this.parts.arm, { ...to, yaw: 0 }, state, label, duration, status, () => this.carry());
   }
 
-  /** Moves the arm's tool point and carries the rim hanging on it. */
-  moveTool(p, gap) {
-    this.parts.arm.setTool({ x: p.x, y: p.y, z: p.z, yaw: 0 });
-    if (gap !== undefined) this.parts.gripper.setGap(gap);
-    if (this.carried) this.carried.root.position.set(p.x, p.y - this.definition.rim.halfHeight, p.z);
+  carry() {
+    if (!this.held) return;
+    const p = this.parts.arm.toolPoint();
+    this.held.root.position.set(p.x, p.y - this.definition.rimMiddle, p.z);
   }
 
-  /**
-   * Plays a list of legs inside one step. A leg: { dur, path: [[x,y,z], …] (tool), gap: [from, to],
-   * fn(u) }. Each leg is eased on its own; a finished leg is applied once more at u = 1, in order,
-   * so nothing is skipped at any speed.
-   */
-  legs(list) {
-    const total = list.reduce((sum, leg) => sum + leg.dur, 0);
-    let finished = [];
-    return {
-      total,
-      begin: () => { finished = list.map(() => false); },
-      update: (progress) => {
-        const t = progress * total;
-        let start = 0;
-        for (let i = 0; i < list.length; i += 1) {
-          const leg = list[i];
-          if (t < start && !(progress >= 1)) break;
-          if (!finished[i]) {
-            const u = leg.dur === 0 ? 1 : clamp01((t - start) / leg.dur);
-            const e = smoother(u);
-            if (leg.path) this.moveTool(alongPath(leg.path, e), leg.gap ? lerp(leg.gap[0], leg.gap[1], e) : undefined);
-            else if (leg.gap) this.parts.gripper.setGap(lerp(leg.gap[0], leg.gap[1], e));
-            leg.fn?.(e, u);
-            if (u >= 1) finished[i] = true;
-          }
-          start += leg.dur;
-        }
-      },
-    };
-  }
-
-  /** Queues one spec step made of arm legs. */
-  armStep(state, label, status, legsList, { onStart, onEnd } = {}) {
-    const player = this.legs(legsList);
-    this.queue(state, label, player.total, status, {
-      onStart: () => { player.begin(); onStart?.(); },
-      onUpdate: (progress) => player.update(progress),
-      onEnd: () => { player.update(1); onEnd?.(); },
-    });
+  /** A step with no robot motion: just a function of its progress. */
+  step(state, label, duration, status, onUpdate, extra = {}) {
+    this.queue(state, label, duration, status, { onUpdate: (p, prev) => onUpdate?.(p, prev), ...extra });
   }
 
   planRim(product) {
-    const { arm: A, belt, ports, pin: pinDef, cnc: cncDef, timing: T, rim } = this.definition;
-    const { root, pin, cnc, infeed, outfeed, arm } = this.parts;
-    const { openGap = rim.boreGap, closedGap } = { openGap: rim.boreGap, closedGap: rim.closedGap };
-    const unit = `R-${String(product.serial).padStart(3, '0')}`;
-    const up = A.travelY;
-    const pickUp = [A.pick[0], up, A.pick[2]];
-    const chuckUp = [A.chuck[0], up, A.chuck[2]];
-    const placeUp = [A.place[0], up, A.place[2]];
-    const home = [A.home.x, A.home.y, A.home.z];
+    const d = this.definition;
+    const { rimGripper, cnc, setPin, infeed, outfeed } = this.parts;
+    const t = d.timing;
+    const Y = d.travelY;
+    const { belt: wBelt, left: wLeft, door: wDoor } = d.waypoints;
+    const [inX, , inZ] = d.ports.inputAt;
+    const rim = () => product.root;
+    const grip = (f) => rimGripper.setGap(lerp(d.gripper.closed, d.gripper.open, f));
+    const chuck = d.chuck;
 
-    // --- intake -------------------------------------------------------------------------------
-    this.queue(S.INFEED, 'Stop pin raised', T.pinRaise, { conveyor: 'STARTING', holes: 0, surface: 'ROUGH', door: 'OPEN', cnc: 'IDLE', arm: 'HOME', gripper: 'OPEN', unit }, {
+    // ---- INFEED
+    this.step(S.INFEED, 'Stop pin raised', t.pin, {
+      conveyor: 'STARTING', holes: 0, surface: 'ROUGH', door: 'OPEN', cnc: 'IDLE', arm: 'HOME', gripper: 'OPEN', unit: `#${product.serial}`,
+    }, (p) => setPin(smoother(p)), {
       onStart: () => {
-        root.attach(product.root);
-        product.root.position.set(...ports.input.at);
+        this.parts.root.attach(product.root);
+        product.root.position.set(...d.ports.inputAt);
         product.root.rotation.set(0, 0, 0);
         this.items.add(product);
       },
-      onUpdate: (progress) => pin.set(smoother(progress)),
-      onEnd: () => pin.set(1),
+    });
+    const dist = d.pickX - inX;
+    const dur = trapezoidDuration(dist, d.belt.speed, d.belt.ramp);
+    this.step(S.INFEED, 'Rim travelling to stop pin', dur, { conveyor: 'RUNNING' }, (p, prev) => {
+      const now = trapezoidTravel(p * dur, dist, d.belt.speed, d.belt.ramp);
+      const before = trapezoidTravel(prev * dur, dist, d.belt.speed, d.belt.ramp);
+      rim().position.set(inX + now, d.belt.height, inZ);
+      infeed.advance(now - before);
     });
 
-    const ride = (from, to, belts, label, state, status) => {
-      const distance = to - from;
-      const duration = trapezoidDuration(distance, belt.speed, belt.ramp);
-      this.queue(state, label, duration, status, {
-        onUpdate: (progress, previous) => {
-          const now = trapezoidTravel(progress * duration, distance, belt.speed, belt.ramp);
-          const before = trapezoidTravel(previous * duration, distance, belt.speed, belt.ramp);
-          product.root.position.x = from + now;
-          belts.advance(now - before);
-        },
-        onEnd: () => { product.root.position.x = to; },
-      });
-    };
-    ride(ports.input.at[0], pinDef.rimStopX, infeed, 'Rim travelling to stop pin', S.INFEED, { conveyor: 'RUNNING' });
+    // ---- LOADING: pick the rim by its bore
+    this.move(S.LOADING, 'Arm picking rim: moving above the rim', { x: d.pickX, y: Y, z: 0 }, t.pickAbove, { conveyor: 'STOPPED', arm: 'PICK', gripper: 'OPENING' });
+    this.move(S.LOADING, 'Arm picking rim: fingers into the bore', { x: d.pickX, y: d.downY, z: 0 }, t.pickDown);
+    this.step(S.LOADING, 'Arm picking rim: expanding the fingers', t.pickGrip, { gripper: 'HOLDING' }, (p) => {
+      grip(smoother(p));
+      setPin(1 - ramp(p, 0.6, 1));
+    }, { onEnd: () => { this.held = product; rimGripper.setHolding(true); } });
+    this.move(S.LOADING, 'Arm picking rim: lifting the rim', { x: d.pickX, y: Y, z: 0 }, t.pickLift);
+    this.move(S.LOADING, 'Arm carrying rim to the left waypoint', { x: wLeft.x, y: Y, z: wLeft.z }, t.carryInLeft, { arm: 'TRANSFER', gripper: 'HOLDING' });
+    this.move(S.LOADING, 'Arm carrying rim in through the door', { x: wDoor.x, y: Y, z: wDoor.z }, t.carryInDoor);
+    this.move(S.LOADING, 'Arm carrying rim above the table', { x: chuck.x, y: Y, z: chuck.z }, t.carryInTable);
+    this.move(S.LOADING, 'Arm setting rim: lowering onto the chuck', { x: chuck.x, y: d.downY, z: chuck.z }, t.setDown, { arm: 'PLACE', gripper: 'HOLDING' });
+    this.step(S.LOADING, 'Arm setting rim: jaws clamp the bore', t.setRelease, { gripper: 'OPENING' }, (p) => {
+      cnc.setJaws(smoother(p));
+      grip(1 - smoother(p));
+    }, { onEnd: () => { this.held = null; rimGripper.setHolding(false); } });
+    this.move(S.LOADING, 'Arm setting rim: rising', { x: chuck.x, y: Y, z: chuck.z }, t.setRise, { gripper: 'OPEN' });
+    const out = t.setOut / 4;
+    this.move(S.LOADING, 'Arm setting rim: out through the door', { x: wDoor.x, y: Y, z: wDoor.z }, out);
+    this.move(S.LOADING, 'Arm setting rim: left waypoint', { x: wLeft.x, y: Y, z: wLeft.z }, out);
+    this.move(S.LOADING, 'Arm setting rim: over the belt gap', { x: wBelt.x, y: Y, z: wBelt.z }, out);
+    this.move(S.LOADING, 'Arm setting rim: home', d.home, out, { arm: 'HOME' });
 
-    // --- loading ------------------------------------------------------------------------------
-    this.armStep(S.LOADING, 'Arm picking rim from belt', { conveyor: 'STOPPED', arm: 'PICK', gripper: 'OPENING' }, [
-      { dur: T.pick[0], path: [home, pickUp] },
-      { dur: T.pick[1], path: [pickUp, A.pick] },
-      { dur: T.pick[2], path: [A.pick, A.pick], gap: [closedGap, openGap], fn: (e) => pin.set(1 - e) },
-      { dur: T.pick[3], path: [A.pick, pickUp], fn: (e, u) => { if (u > 0) { this.carried = product; arm.gripper.setHolding(true); } } },
-    ]);
-    this.armStep(S.LOADING, 'Arm carrying rim into CNC', { arm: 'TRANSFER', gripper: 'HOLDING' }, [
-      { dur: T.carryIn, path: [pickUp, A.left, A.doorLeft, chuckUp] },
-    ]);
-    this.armStep(S.LOADING, 'Arm setting rim on chuck', { arm: 'PLACE', gripper: 'OPENING' }, [
-      { dur: T.set[0], path: [chuckUp, A.chuck] },
-      {
-        dur: T.set[1], path: [A.chuck, A.chuck], gap: [openGap, closedGap],
-        fn: (e, u) => { cnc.setJaws(e); if (u >= 1) { this.carried = null; arm.gripper.setHolding(false); } },
-      },
-      { dur: T.set[2], path: [A.chuck, chuckUp] },
-      { dur: T.set[3], path: [chuckUp, A.doorLeft, A.left, home] },
-    ]);
-
-    // --- machining ----------------------------------------------------------------------------
-    this.queue(S.MACHINING, 'Closing CNC door', T.door, { arm: 'HOME', gripper: 'OPEN', door: 'CLOSING', cnc: 'IDLE' }, {
-      onStart: () => cnc.setLamps(false),
-      onUpdate: (progress) => cnc.setDoor(smoother(progress)),
-      onEnd: () => { cnc.setDoor(1); cnc.setLamps(true); this.status.door = 'CLOSED'; },
+    // ---- MACHINING
+    this.step(S.MACHINING, 'Closing CNC door', t.doorClose, { arm: 'HOME', door: 'CLOSING', cnc: 'IDLE' }, (p) => cnc.setDoor(1 - smoother(p)), {
+      onEnd: () => cnc.setLamp(true),
     });
-
-    const turn = (angle) => { cnc.table.rotation.y = angle; product.root.rotation.y = angle; };
-    this.queue(S.MACHINING, 'Cutting rim surface smooth', T.cut, { door: 'CLOSED', cnc: 'CUTTING' }, {
-      onUpdate: (progress) => {
-        const t = progress * T.cut;
-        turn(Math.PI * 2 * cncDef.cutTurns * smoother(progress));
-        const move = smoother(clamp01(t / 3));
-        const cut = clamp01((t - 4.5) / 20);
-        const x = t < 4.5 ? lerp(cncDef.parkX, cncDef.cutStartX, move) : lerp(cncDef.cutStartX, cncDef.cutEndX, smoother(cut));
-        cnc.setHeadX(x);
-        cnc.setCutter(t < 4.5 ? smoother(clamp01((t - 3) / 1.5)) : 1 - smoother(clamp01((t - 24.5) / 1.5)));
-        cnc.setChips(t > 4.5 && t < 24.5, x - 0.1, t);
-      },
+    const h = d.cnc.head;
+    const cutAngle = (d.cnc.cutTurns * 2 + 0.5) * Math.PI; // ends at -90 deg: the first hole (hole 5, 18 deg) is one index from the bit
+    this.step(S.MACHINING, 'Cutting rim surface smooth', t.cut, { door: 'CLOSED', cnc: 'CUTTING' }, (p) => {
+      const headX = p < 0.1 ? lerp(h.park, h.cutFrom, smoother(p / 0.1)) : lerp(h.cutFrom, h.cutTo, ramp(p, 0.1, 0.92));
+      cnc.setHead(p > 0.94 ? lerp(h.cutTo, h.drill, smoother((p - 0.94) / 0.06)) : headX);
+      cnc.setCutter(p < 0.1 ? smoother(p / 0.1) : 1 - ramp(p, 0.92, 0.98));
+      const turn = -cutAngle * smoother(p);
+      cnc.setTable(turn);
+      rim().rotation.y = turn;
+      cnc.setChips(p > 0.1 && p < 0.92, p * t.cut);
+    }, {
       onEnd: () => {
-        turn(0);
-        cnc.setHeadX(cncDef.cutEndX);
-        cnc.setCutter(0);
-        cnc.setChips(false, 0, 0);
+        cnc.setChips(false, 0);
         setRimFinish(product, 'machined');
         this.status.surface = 'SMOOTH';
       },
     });
-
-    const holes = product.root.getObjectByName('BoltHoles').children;
-    const angle = (k) => -((90 + 72 * k) * Math.PI) / 180;
-    this.queue(S.MACHINING, `Drilling ${HOLES} bolt holes`, T.drill, { cnc: 'DRILLING' }, {
-      onUpdate: (progress) => {
-        const t = progress * T.drill;
-        const k = Math.min(HOLES - 1, Math.floor(t / T.holeEach));
-        const lt = t - k * T.holeEach;
-        const from = k === 0 ? 0 : angle(k - 1);
-        let theta = lerp(from, angle(k), smoother(clamp01(lt / 0.9)));
-        let headX = cncDef.drillX;
-        if (k === 0 && lt < 0.9) headX = lerp(cncDef.cutEndX, cncDef.drillX, smoother(lt / 0.9));
-        if (k === HOLES - 1 && lt > 2.5) {
-          const back = smoother(clamp01((lt - 2.5) / 0.7));
-          theta = lerp(angle(k), -Math.PI * 2, back);
-          headX = lerp(cncDef.drillX, cncDef.parkX, back);
-        }
-        const bit = lt < 0.9 ? 0 : lt < 1.7 ? smoother((lt - 0.9) / 0.8) : lt < 2.5 ? 1 - smoother((lt - 1.7) / 0.8) : 0;
-        turn(theta);
-        cnc.setHeadX(headX);
-        cnc.setDrill(bit);
-        const drilled = k + (lt >= 1.7 ? 1 : 0);
-        holes.forEach((hole, i) => { hole.visible = i < drilled; });
-        this.status.holes = drilled;
-      },
+    const holes = rim().getObjectByName('BoltHoles');
+    this.step(S.MACHINING, 'Drilling 5 bolt holes', t.drill, { cnc: 'DRILLING' }, (p) => {
+      const each = 1 / HOLES;
+      const k = Math.min(HOLES - 1, Math.floor(p / each));
+      const q = (p - k * each) / each;
+      const done = Math.min(HOLES, k + (q > 0.55 ? 1 : 0));
+      const turn = -cutAngle - ((k + ramp(q, 0, 0.25)) * 2 * Math.PI) / HOLES;
+      cnc.setTable(turn);
+      rim().rotation.y = turn;
+      cnc.setDrill(q < 0.25 ? 0 : q < 0.55 ? ramp(q, 0.25, 0.55) : 1 - ramp(q, 0.55, 0.85));
+      cnc.setHead(p > 0.94 ? lerp(h.drill, h.park, smoother((p - 0.94) / 0.06)) : h.drill);
+      cnc.setCutter(0);
+      for (let i = 0; i < HOLES; i += 1) holes.children[d.cnc.holeOrder[i]].visible = i < done;
+      this.status.holes = done;
+    }, {
       onEnd: () => {
-        turn(0);
-        cnc.setHeadX(cncDef.parkX);
+        setStage(product, 'machined');
+        cnc.setHead(h.park);
         cnc.setDrill(0);
-        setStage(product, this.definition.gives);
         this.status.holes = HOLES;
-      },
-    });
-
-    // --- unloading ----------------------------------------------------------------------------
-    this.queue(S.UNLOADING, 'Opening CNC door', T.door, { door: 'OPENING', cnc: 'IDLE' }, {
-      onStart: () => cnc.setLamps(false),
-      onUpdate: (progress) => { cnc.setDoor(1 - smoother(progress)); cnc.setJaws(1 - smoother(progress)); },
-      onEnd: () => { cnc.setDoor(0); cnc.setJaws(0); },
-    });
-    this.armStep(S.UNLOADING, 'Arm taking rim from chuck', { door: 'OPEN', arm: 'PICK', gripper: 'OPENING' }, [
-      { dur: T.take[0], path: [home, A.right, A.doorRight, chuckUp] },
-      { dur: T.take[1], path: [chuckUp, A.chuck] },
-      { dur: T.take[2], path: [A.chuck, A.chuck], gap: [closedGap, openGap], fn: (e, u) => { if (u >= 1) arm.gripper.setHolding(true); } },
-      { dur: T.take[3], path: [A.chuck, chuckUp], fn: (e, u) => { if (u > 0) this.carried = product; } },
-    ]);
-    this.armStep(S.UNLOADING, 'Arm carrying rim to outfeed belt', { arm: 'TRANSFER', gripper: 'HOLDING' }, [
-      { dur: T.carryOut, path: [chuckUp, A.doorRight, A.right, placeUp] },
-    ]);
-    this.armStep(S.UNLOADING, 'Arm placing rim on outfeed belt', { arm: 'PLACE', gripper: 'OPENING' }, [
-      { dur: T.placeOut[0], path: [placeUp, A.place] },
-      { dur: T.placeOut[1], path: [A.place, A.place], gap: [openGap, closedGap], fn: (e, u) => { if (u >= 1) { this.carried = null; arm.gripper.setHolding(false); } } },
-      { dur: T.placeOut[2], path: [A.place, placeUp] },
-      { dur: T.placeOut[3], path: [placeUp, home] },
-    ]);
-
-    // --- output -------------------------------------------------------------------------------
-    ride(A.place[0], ports.output.at[0], outfeed, 'Rim travelling out', S.OUTFEED, { conveyor: 'RUNNING', arm: 'HOME', gripper: 'OPEN' });
-    this.queue(S.OUTFEED, 'Rim at the output', 0, {}, {
-      onEnd: () => {
-        this.finished = product;
         this.status.cycles += 1;
       },
     });
+
+    // ---- UNLOADING
+    this.step(S.UNLOADING, 'Opening CNC door', t.doorOpen, { door: 'OPENING', cnc: 'IDLE' }, (p) => {
+      cnc.setDoor(smoother(p));
+      cnc.setJaws(1 - ramp(p, 0.6, 1));
+      if (p > 0.05) cnc.setLamp(false);
+    }, { onEnd: () => { this.status.door = 'OPEN'; } });
+    const inSteps = t.takeIn / 4;
+    this.move(S.UNLOADING, 'Arm taking rim: moving over the belt gap', { x: wBelt.x, y: Y, z: wBelt.z }, inSteps, { door: 'OPEN', arm: 'PICK', gripper: 'OPENING' });
+    this.move(S.UNLOADING, 'Arm taking rim: left waypoint', { x: wLeft.x, y: Y, z: wLeft.z }, inSteps);
+    this.move(S.UNLOADING, 'Arm taking rim: in through the door', { x: wDoor.x, y: Y, z: wDoor.z }, inSteps);
+    this.move(S.UNLOADING, 'Arm taking rim: above the table', { x: chuck.x, y: Y, z: chuck.z }, inSteps);
+    this.move(S.UNLOADING, 'Arm taking rim: fingers into the bore', { x: chuck.x, y: d.downY, z: chuck.z }, t.takeDown);
+    this.step(S.UNLOADING, 'Arm taking rim: expanding the fingers', t.takeRelease, { gripper: 'HOLDING' }, (p) => grip(smoother(p)), {
+      onEnd: () => { this.held = product; rimGripper.setHolding(true); },
+    });
+    this.move(S.UNLOADING, 'Arm taking rim: lifting the rim', { x: chuck.x, y: Y, z: chuck.z }, t.takeLift);
+    this.move(S.UNLOADING, 'Arm carrying rim out through the door', { x: wDoor.x, y: Y, z: wDoor.z }, t.carryOutDoor, { arm: 'TRANSFER', gripper: 'HOLDING' });
+    this.move(S.UNLOADING, 'Arm carrying rim to the left waypoint', { x: wLeft.x, y: Y, z: wLeft.z }, t.carryOutLeft);
+    this.move(S.UNLOADING, 'Arm carrying rim over the belt gap', { x: wBelt.x, y: Y, z: wBelt.z }, t.carryOutBelt);
+    this.move(S.UNLOADING, 'Arm carrying rim above the outfeed belt', { x: d.placeX, y: Y, z: 0 }, t.carryOutPlace);
+    this.move(S.UNLOADING, 'Arm placing rim: lowering onto the belt', { x: d.placeX, y: d.downY, z: 0 }, t.placeDown, { arm: 'PLACE', gripper: 'HOLDING' });
+    this.step(S.UNLOADING, 'Arm placing rim: fingers contract', t.placeRelease, { gripper: 'OPENING' }, (p) => grip(1 - smoother(p)), {
+      onEnd: () => { this.held = null; rimGripper.setHolding(false); },
+    });
+    this.move(S.UNLOADING, 'Arm placing rim: rising', { x: d.placeX, y: Y, z: 0 }, t.placeRise, { gripper: 'OPEN' });
+    this.move(S.UNLOADING, 'Arm placing rim: back home', d.home, t.placeHome, { arm: 'HOME' });
+
+    // ---- OUTFEED
+    const outDist = d.ports.outputAt[0] - d.placeX;
+    const outDur = trapezoidDuration(outDist, d.belt.speed, d.belt.ramp);
+    this.step(S.OUTFEED, 'Rim travelling out', outDur, { conveyor: 'RUNNING', arm: 'HOME', gripper: 'OPEN' }, (p, prev) => {
+      const now = trapezoidTravel(p * outDur, outDist, d.belt.speed, d.belt.ramp);
+      const before = trapezoidTravel(prev * outDur, outDist, d.belt.speed, d.belt.ramp);
+      rim().position.set(d.placeX + now, d.belt.height, 0);
+      outfeed.advance(now - before);
+    }, { onEnd: () => { this.finished = product; this.status.conveyor = 'STOPPED'; } });
   }
 }

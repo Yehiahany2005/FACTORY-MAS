@@ -1,0 +1,67 @@
+{
+  "format": "twingen-line",
+  "formatVersion": 1,
+  "line": "rim-line-sonnet",
+  "name": "Rim machining and painting line",
+  "template": "straight",
+  "runSize": 320,
+  "product": {
+    "id": "CarRim",
+    "stages": [
+      "cast",
+      "machined",
+      "painted"
+    ]
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.55,
+    "speed": 0.2,
+    "pitch": 0.6
+  },
+  "stations": [
+    {
+      "id": "rim-line-machining",
+      "code": "ST1",
+      "name": "Machining",
+      "takes": "cast",
+      "gives": "machined",
+      "position": [
+        0,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 90
+    },
+    {
+      "id": "rim-line-painting",
+      "code": "ST2",
+      "name": "Painting",
+      "takes": "machined",
+      "gives": "painted",
+      "position": [
+        8.15,
+        0
+      ],
+      "headingDeg": 0,
+      "cycleSeconds": 60
+    }
+  ],
+  "belts": [
+    {
+      "from": "rim-line-machining",
+      "to": "rim-line-painting",
+      "length": 4.05,
+      "capacity": 6,
+      "travelSeconds": 20.55
+    }
+  ],
+  "bounds": {
+    "minX": -3,
+    "maxX": 10.9,
+    "minZ": -2.5,
+    "maxZ": 2.5
+  },
+  "problems": [],
+  "expectedRunSeconds": 43360
+}

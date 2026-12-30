@@ -62,7 +62,7 @@ export function addRecordings(manifest) {
 }
 
 /** The saved runs the page offers, the first one by default. */
-export const OFFERED = ['miu-01-line', 'dining-table-line', 'bmx-bike-line'];
+export const OFFERED = ['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'rim-line'];
 
 /** mockSets() as the page lists them: the offered runs', in that order. A role they have nothing for gets an empty list. */
 export function offeredSets() {

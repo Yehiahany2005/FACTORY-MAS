@@ -127,10 +127,10 @@
         "description": "Shiny silver, surface cut smooth, centre hole and 5 bolt holes."
       },
       "frame": {
-        "description": "Origin at the middle of the rim: the centre of its width and of its circle. Axes as the station's; the rim lies flat, face up, and never turns except on the CNC table.",
+        "description": "Origin at the middle of the rim's underside, on the belt, in the rim's axis. Axes as the station's; the rim lies flat, face up, and never turns except on the CNC table.",
         "originAtWork": [
           0.2,
-          1,
+          0.9,
           -1.7
         ]
       },
@@ -149,7 +149,7 @@
             "place": "assembled",
             "at": [
               0,
-              0,
+              0.1,
               0
             ]
           },
@@ -157,7 +157,7 @@
             "place": "assembled",
             "at": [
               0,
-              0,
+              0.1,
               0
             ]
           },
@@ -188,7 +188,7 @@
             "place": "assembled",
             "at": [
               0,
-              0.02,
+              0.12,
               0
             ]
           },
@@ -196,7 +196,7 @@
             "place": "assembled",
             "at": [
               0,
-              0.02,
+              0.12,
               0
             ]
           },

@@ -1,0 +1,14 @@
+{
+  "line": "rim-line-sonnet",
+  "answers": [
+    {
+      "role": "simModeller",
+      "modelFile": "src/station/generated/rim-line-sonnet/sim/model.py",
+      "notes": [
+        "The specs describe two stations in a row joined by one belt, so I used the plain flow line from the reference model.",
+        "Painting's 2 % scrap and the reject table are handled by `Station` through `scrapRate`, so I added no rework or reject code."
+      ],
+      "ms": 2000
+    }
+  ]
+}

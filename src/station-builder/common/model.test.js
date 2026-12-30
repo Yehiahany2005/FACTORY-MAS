@@ -318,7 +318,7 @@ describe('Mock for the whole crew', () => {
 
   it('offers one scenario per saved conversation, saying which roles replay another one', () => {
     const scenarios = mockScenarios(full());
-    expect(scenarios.map((x) => x.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'pizza-topping', 'car-paint-line', 'toy-car-line']);
+    expect(scenarios.map((x) => x.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'rim-line', 'pizza-topping', 'car-paint-line', 'toy-car-line']);
     const pizza = scenarios.find((x) => x.id === 'pizza-topping');
     expect(pizza.own).toEqual(['clarifier', 'specWriter', 'builder']);
     expect(pizza.other.map((o) => o.role)).toEqual(['fixer', 'reviewer']);
@@ -336,11 +336,11 @@ describe('Mock for the whole crew', () => {
     expect(mockAllCrew(full(), 'toy-car-line').roles.analyst.mock).toBe('toy-car-second-st3');
   });
 
-  it('works with the three saved runs the page has: all complete, no alert', () => {
+  it('works with the four saved runs the page has: all complete, no alert', () => {
     const only = { ...sets, clarifier: manifest.clarifier, specWriter: manifest.specWriter, builder: manifest.builder, reviewer: manifest.review, fixer: manifest.review, simModeller: saved, simFixer: saved, analyst: [] };
     const offered = (crew = defaultCrew()) => ({ ...payload(crew), mockSets: only });
-    expect(mockScenarios(offered())).toMatchObject([{ id: 'miu-01-line', complete: true, simulated: true }, { id: 'dining-table-line', complete: true, simulated: true }, { id: 'bmx-bike-line', complete: true, simulated: true }]);
-    for (const id of ['miu-01-line', 'dining-table-line', 'bmx-bike-line']) {
+    expect(mockScenarios(offered())).toMatchObject([{ id: 'miu-01-line', complete: true, simulated: true }, { id: 'dining-table-line', complete: true, simulated: true }, { id: 'bmx-bike-line', complete: true, simulated: true }, { id: 'rim-line', complete: true, simulated: true }]);
+    for (const id of ['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'rim-line']) {
       const crew = mockAllCrew(offered(), id);
       expect(['clarifier', 'specWriter', 'builder', 'simModeller', 'simFixer'].map((role) => crew.roles[role].mock)).toEqual([id, id, id, id, id]);
       expect(crew.roles.reviewer.mock).toBeNull();

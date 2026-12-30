@@ -62,7 +62,7 @@ describe('the crew (D17)', () => {
 
   it("gives each of the Clarifier's saved runs its opening description, for the Brief step on Mock", () => {
     const sets = mockSets().clarifier;
-    expect(sets.map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'pizza-topping', 'car-paint-line', 'toy-car-line']);
+    expect(sets.map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'rim-line', 'pizza-topping', 'car-paint-line', 'toy-car-line']);
     expect(sets.find((set) => set.id === 'dining-table-line').opening).toMatch(/wooden dining table/);
     expect(sets.find((set) => set.id === 'toy-car-line').opening).toMatch(/^I want a small line for wooden toy cars, with three stations/);
     expect(sets.find((set) => set.id === 'pizza-topping').opening).toMatch(/pizza topping station/);
@@ -92,7 +92,7 @@ describe('the crew (D17)', () => {
       expect(sim.find((role) => role.id === id)).toMatchObject({ provisional: true, default: 'sonnet', tested: { sonnet: { result: expect.stringMatching(/not benchmarked yet/) } } });
       for (const preset of PRESETS) expect(preset.models[id]).toBe('sonnet');
     }
-    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'toy-car-reference', 'toy-car-one-fix', 'toy-car-needs-attention']);
+    expect(mockSets().simModeller.map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'rim-line', 'toy-car-reference', 'toy-car-one-fix', 'toy-car-needs-attention']);
     expect(validateCrew({ roles: { simFixer: { runsOn: 'mock', mock: 'toy-car-one-fix' } } }, { mockSets: mockSets() }).problems).toEqual([]);
     expect(mockSets().analyst.map((set) => set.id)).toEqual(['toy-car-second-st3']);
     expect(validateCrew({ roles: { analyst: { runsOn: 'mock', mock: 'toy-car-second-st3' } } }, { mockSets: mockSets() }).problems).toEqual([]);
@@ -257,7 +257,7 @@ describe('the brief the spec writer gets', () => {
 
   it('offers the sports car line and the dining table line, and writes the 8 stations of the first through the real checks', async () => {
     const sets = offeredSets();
-    for (const role of ['clarifier', 'specWriter', 'builder', 'simModeller', 'simFixer']) expect(sets[role].map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line']);
+    for (const role of ['clarifier', 'specWriter', 'builder', 'simModeller', 'simFixer']) expect(sets[role].map((set) => set.id)).toEqual(['miu-01-line', 'dining-table-line', 'bmx-bike-line', 'rim-line']);
     // No saved review of these lines, and nothing of another line in its place.
     expect(sets.reviewer).toEqual([]);
     // A choice of a run that is gone moves to the first; one that is there stays, and so does what runs live.

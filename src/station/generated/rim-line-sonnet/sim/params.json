@@ -1,0 +1,216 @@
+{
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "rim-line-sonnet",
+  "name": "Rim machining and painting line",
+  "runSize": 320,
+  "horizon": 433600,
+  "options": {
+    "variability": true,
+    "breakdowns": true,
+    "scrap": true
+  },
+  "operations": {
+    "shift": {
+      "lengthHours": 8,
+      "breaks": [
+        {
+          "name": "Break",
+          "afterHours": 4,
+          "minutes": 30
+        }
+      ]
+    },
+    "shiftsPerWeek": 10,
+    "start": "empty",
+    "warmupHours": 1,
+    "target": {
+      "perShift": 255,
+      "assumed": true
+    },
+    "assumed": true
+  },
+  "economics": {
+    "currency": "EUR",
+    "marginPerUnit": 5,
+    "scrapCostPerUnit": 2,
+    "downtimeCostPerHour": 200,
+    "investments": [
+      {
+        "id": "second-st1",
+        "name": "Second ST1 Machining machine",
+        "price": 20000,
+        "set": {
+          "/stations/0/resources/cell/capacity": 2
+        }
+      }
+    ],
+    "assumed": true
+  },
+  "product": {
+    "id": "CarRim",
+    "stages": [
+      "cast",
+      "machined",
+      "painted"
+    ]
+  },
+  "belt": {
+    "speed": 0.2,
+    "pitch": 0.6,
+    "width": 0.55,
+    "height": 0.9
+  },
+  "stations": [
+    {
+      "id": "rim-line-machining",
+      "code": "ST1",
+      "name": "Machining",
+      "label": "ST1 Machining",
+      "takes": "cast",
+      "gives": "machined",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "InfeedConveyor",
+            "LoaderArm",
+            "CncMachine",
+            "OutfeedConveyor"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 8.2,
+          "typical": 8.2,
+          "max": 8.6
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 74.5,
+          "typical": 74.5,
+          "max": 78.2
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "triangular",
+          "min": 7.3,
+          "typical": 7.3,
+          "max": 7.7
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Machine stop",
+          "mtbf": 14400,
+          "mttr": 120
+        },
+        {
+          "resource": "cell",
+          "name": "CNC tool change",
+          "mtbf": 28800,
+          "mttr": 600,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "LOADING": "work",
+        "MACHINING": "work",
+        "UNLOADING": "work",
+        "OUTFEED": "output"
+      }
+    },
+    {
+      "id": "rim-line-painting",
+      "code": "ST2",
+      "name": "Painting",
+      "label": "ST2 Painting",
+      "takes": "machined",
+      "gives": "painted",
+      "resources": {
+        "booth": {
+          "capacity": 1,
+          "equipment": [
+            "Turntable",
+            "PaintRobot",
+            "EntryDoor",
+            "ExitDoor"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "booth",
+          "distribution": "triangular",
+          "min": 5.6,
+          "typical": 5.6,
+          "max": 5.9
+        },
+        "work": {
+          "resource": "booth",
+          "distribution": "triangular",
+          "min": 43.8,
+          "typical": 43.8,
+          "max": 46
+        },
+        "output": {
+          "resource": "booth",
+          "distribution": "triangular",
+          "min": 10.6,
+          "typical": 10.6,
+          "max": 11.1
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "booth",
+          "name": "Short stop",
+          "mtbf": 14400,
+          "mttr": 120
+        },
+        {
+          "resource": "booth",
+          "name": "Booth clean-out",
+          "mtbf": 28800,
+          "mttr": 600,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0.02,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "PAINTING": "work",
+        "DRYING": "work",
+        "OUTPUT": "output",
+        "INSPECTING": "output",
+        "REJECTING": "output"
+      }
+    }
+  ],
+  "belts": [
+    {
+      "id": "belt-1",
+      "from": "rim-line-machining",
+      "to": "rim-line-painting",
+      "length": 4.05,
+      "capacity": 6,
+      "travelSeconds": 20.25,
+      "spacingSeconds": 3,
+      "waiting": "Waiting for ST1 Machining"
+    }
+  ],
+  "sources": {
+    "lineJson": "src/station/generated/rim-line-sonnet/line/line.json",
+    "stationSpecs": [
+      "src/station/generated/rim-line-sonnet/line/stations/st1.json",
+      "src/station/generated/rim-line-sonnet/line/stations/st2.json"
+    ]
+  }
+}
