@@ -8,6 +8,7 @@
 + /agent/
 + /agent/review/
 + /agent/review/check-contact.mjs
++ /agent/review/timetable-watch.mjs
 /agent/review/*
 + /agent/editor/
 + /agent/editor/contact.mjs

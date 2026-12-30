@@ -33,12 +33,20 @@
 //                      its other views in order: a line's reviews use 2, to save rendering time)
 //                      A close-up is taken from a side that really sees the object; when none does,
 //                      what stands in front is left out and the picture says so (ClearView.js).
-//                      The contact check (agent/review/check-contact.mjs) runs beside the pictures
-//                      and its findings go into the report as `contact`.
+//                      The measurements (agent/review/check-contact.mjs) run while the browser opens:
+//                      they say when each picture is taken (src/verify/Moments.js), and their
+//                      findings go into the report as `contact`. Beside the criteria's pictures
+//                      there are small ones of the movements (`movements`), and close-ups of what
+//                      was measured close to a fault (`suspicions`). What hides the view is faded in
+//                      a second, X-ray picture beside the normal one
 //   --only-shots <file>  only pictures of these: { shots: [{ id, time, focus, near, size, angles, skip }],
 //                      claims: [{ id, time, names }] }, and what the scene says about the claims' names
 //                      (agent/review/problems.mjs writes it, for a second look at each problem);
 //                      with --contact, the contact check as well
+//   --serve <folder>   after the pictures, keep the browser open and take more on request, so that a
+//                      second look needn't start everything again: <folder>/<n>/ask.json (as
+//                      --only-shots) is answered in <folder>/<n>/: the pictures, then report.json.
+//                      Ends with <folder>/stop, or after 10 minutes without a request
 //   --gpu              draw with the graphics card (OpenGL through ANGLE) instead of in software;
 //                      falls back to software when there is none. The report's `renderer` says
 //                      which one drew. Off by default (software gives the same pictures anywhere);
@@ -53,7 +61,7 @@
 // Needs Playwright's Chromium: npx playwright install chromium (or CHROMIUM_PATH=…).
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import os from 'node:os';
@@ -62,6 +70,7 @@ import { fileURLToPath } from 'node:url';
 
 import { checkFolders } from './check-imports.mjs';
 import { lineRunCheck } from '../src/verify/StationChecks.js';
+import { picturePlan } from '../src/verify/Moments.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAP = { memory: '4G', cpu: '400%' };
@@ -70,13 +79,17 @@ const CAP = { memory: '4G', cpu: '400%' };
 const SCREENSHOT_TIMEOUT = 120_000;
 // How long the contact check may take beside the pictures.
 const CONTACT_MINUTES = 5;
+// A kept-open browser ends by itself after this long without a request.
+const SERVE_MINUTES = 10;
+// The movements' pictures: small, since they only show where the product is.
+const SMALL = { width: 640, height: 360 };
 // How long the page may take to open (seconds). The agent server gives a long line more.
 const OPEN_SECONDS = Number(process.env.VERIFY_OPEN_SECONDS) || 300;
 
 // ---- Options -----------------------------------------------------------------------------------
 
 function parseOptions(argv) {
-  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false, reviewCriteria: null, reviewViews: null, onlyShots: null, contact: false, gpu: process.env.TWINGEN_VERIFY_GPU === '1' };
+  const options = { ids: [], t: [5, 20], cam: ['iso', 'front'], run: 60, env: 'studio', size: [1280, 720], ui: false, url: null, out: 'verify-out', cap: true, spec: true, review: false, reviewCriteria: null, reviewViews: null, onlyShots: null, contact: false, serve: null, gpu: process.env.TWINGEN_VERIFY_GPU === '1' };
   const list = (value) => value.split(',').map((item) => item.trim()).filter(Boolean);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -101,6 +114,7 @@ function parseOptions(argv) {
     else if (arg === '--review-views') options.reviewViews = Number(value());
     else if (arg === '--only-shots') options.onlyShots = value();
     else if (arg === '--contact') options.contact = true;
+    else if (arg === '--serve') options.serve = value();
     else if (arg === '--gpu') options.gpu = true;
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else options.ids.push(arg);
@@ -309,10 +323,49 @@ function productCopies(id) {
   }
 }
 
+// ---- Drawing only what a picture needs ----------------------------------------------------------
+
+/**
+ * In the page, before its own code: the page draws without end, and in software one frame takes about
+ * a second of every core. Once `__frames.hold()` is called, frames wait until `__frames.draw(n)`.
+ */
+function holdFrames() {
+  const real = window.requestAnimationFrame.bind(window);
+  let waiting = [];
+  let left = Infinity;
+  let asked = false;
+  let last = 0;
+  const pump = () => {
+    if (asked || left <= 0 || !waiting.length) return;
+    asked = true;
+    real((time) => {
+      asked = false;
+      left -= 1;
+      const now = waiting;
+      waiting = [];
+      now.forEach(({ call }) => { try { call(time); } catch (error) { window.reportError(error); } });
+      pump();
+    });
+  };
+  window.requestAnimationFrame = (call) => { waiting.push({ id: (last += 1), call }); pump(); return last; };
+  window.cancelAnimationFrame = (id) => { waiting = waiting.filter((one) => one.id !== id); };
+  window.__frames = { hold: () => { left = 0; }, draw: (count) => { left = count; pump(); } };
+}
+
+/** Draws the station as it stands now, and nothing more: settled() waits for two frames. */
+const drawNow = (page) => page.evaluate(() => {
+  const done = window.__station.settled();
+  window.__frames.draw(2);
+  return done;
+});
+
 // ---- One station -------------------------------------------------------------------------------
 
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)} s`;
 const fileTime = (t) => String(t).replace('.', '_');
+
+/** Set when the browser stays open after the report: serves requests until it is stopped. */
+let keepOpen = null;
 
 async function verifyStation(chromium, baseUrl, id) {
   const started = Date.now();
@@ -330,10 +383,18 @@ async function verifyStation(chromium, baseUrl, id) {
 
   const contact = options.review || options.contact ? startContactCheck(id, path.resolve(folder)) : null;
   const browser = await launchBrowser(chromium);
+  let serving = false;
   try {
     const page = await browser.newPage({ viewport: { width, height } });
+    await page.addInitScript(holdFrames);
     page.on('pageerror', (error) => result.consoleErrors.push(error.message));
-    page.on('console', (message) => { if (message.type() === 'error') result.consoleErrors.push(message.text()); });
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      const text = message.text();
+      // The browser doesn't say which file it could not load.
+      const from = /^Failed to load resource/.test(text) && message.location().url;
+      result.consoleErrors.push(from ? `${text} ${from.replace(baseUrl, '')}` : text);
+    });
     result.renderer = await page.evaluate(() => {
       const gl = document.createElement('canvas').getContext('webgl2');
       const info = gl?.getExtension('WEBGL_debug_renderer_info');
@@ -347,6 +408,7 @@ async function verifyStation(chromium, baseUrl, id) {
     });
     const opened = await page.evaluate(() => ({ error: window.__station.error }));
     if (opened.error) throw new Error(opened.error);
+    await page.evaluate(() => window.__frames.hold());
     console.log(`  opened in ${seconds(started)}`);
 
     for (const t of options.t) {
@@ -358,7 +420,7 @@ async function verifyStation(chromium, baseUrl, id) {
           continue;
         }
         const shotStarted = Date.now();
-        await page.evaluate(() => window.__station.settled());
+        await drawNow(page);
         const file = path.join(folder, `t${fileTime(t)}-${cam.replace(/[^\w-]+/g, '-')}.png`);
         await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
         result.screenshots.push({ time: t, cam, file });
@@ -390,7 +452,13 @@ async function verifyStation(chromium, baseUrl, id) {
     const extra = options.review && options.reviewCriteria ? reviewCriteriaFrom(options.reviewCriteria) : [];
     if (options.review && (found || extra.length)) {
       const criteria = [...(found?.spec.acceptance ?? []).filter((entry) => entry.checkedBy === 'reviewer'), ...extra];
-      result.review = await reviewShots(page, folder, criteria, options.reviewViews);
+      // Measured first: the pictures are taken when the station really is where the document says.
+      const measured = contact ? await contact : null;
+      // The program's own contact criterion is only for where nothing was measured.
+      if (measured && !measured.error) criteria.splice(0, criteria.length, ...criteria.filter(({ id }) => id !== 'AC-contact'));
+      const plan = found ? picturePlan(found.spec, measured, { criteria }) : { criteria, small: [], suspicions: [] };
+      const taken = await reviewShots(page, folder, plan, options.reviewViews);
+      Object.assign(result, taken);
     }
     if (options.onlyShots) {
       const { shots = [], claims = [] } = JSON.parse(readFileSync(options.onlyShots, 'utf8'));
@@ -412,10 +480,12 @@ async function verifyStation(chromium, baseUrl, id) {
     const codeFolder = findStationFolder(id);
     result.imports = codeFolder ? checkFolders([codeFolder]) : [];
     result.passed = report.problems.length === 0 && result.consoleErrors.length === 0 && specPassed && result.imports.length === 0;
+    serving = options.serve !== null;
+    if (serving) keepOpen = () => serve(page, options.serve).finally(() => browser.close());
   } catch (error) {
     result.error = error.message;
   } finally {
-    await browser.close();
+    if (!serving) await browser.close();
   }
   result.seconds = Number(((Date.now() - started) / 1000).toFixed(1));
   await writeFile(path.join(folder, 'report.json'), `${JSON.stringify(result, null, 2)}\n`);
@@ -428,49 +498,100 @@ function reviewCriteriaFrom(file) {
   return (Array.isArray(data) ? data : data.acceptance ?? []).filter((entry) => entry.checkedBy === 'reviewer');
 }
 
+/** Draws what is shown now into `file`; with something in the way, an X-ray picture beside it. */
+async function draw(page, file, view) {
+  const shoot = async (to) => {
+    await drawNow(page);
+    await page.screenshot({ path: to, timeout: SCREENSHOT_TIMEOUT });
+  };
+  await shoot(file);
+  if (!view?.hidden?.length || !(await page.evaluate(() => window.__station.xray()))) return {};
+  const xray = file.replace(/\.png$/, '-xray.png');
+  await shoot(xray);
+  return { xray };
+}
+
 /**
- * The screenshots the reviewer criteria ask for, each view at each moment (at most `maxViews`
- * views a moment when given). A moment and view already shot for another criterion is reused.
+ * The pictures of a review, in one go through the station's time: each criterion's views at each of
+ * its moments (at most `maxViews` views a moment when given), the movements' small ones, and
+ * close-ups of what was measured close to a fault: { review, movements, suspicions }. A moment and view two of them ask for is shot once.
  */
-async function reviewShots(page, folder, criteria, maxViews = null) {
-  const shots = [];
+async function reviewShots(page, folder, { criteria, small, suspicions }, maxViews = null) {
+  const [width, height] = options.size;
   const taken = new Map();
-  for (const criterion of criteria) {
-    const entry = { id: criterion.id, text: criterion.text, screenshots: [], panel: [] };
-    // With a cap, the close-ups (focus:) come first: they show contact best (a part through another).
+  const entries = criteria.map(({ id, text }) => ({ id, text, screenshots: [], panel: [] }));
+  const jobs = [];
+  criteria.forEach((criterion, n) => {
+    // With a cap, the close-ups (focus:) come first: they show most.
     const views = maxViews ? [...criterion.views.filter((cam) => cam.startsWith('focus:')), ...criterion.views.filter((cam) => !cam.startsWith('focus:'))].slice(0, maxViews) : criterion.views;
-    for (const t of [...criterion.times].sort((a, b) => a - b)) {
-      await page.evaluate((time) => window.__station.seek(time), t);
+    criterion.times.forEach((t) => jobs.push({ t, small: false, run: async () => {
+      const entry = entries[n];
       // What the station's own side panel shows at that moment (state, step, counters), for the
       // visual reviewer (agent/review/), which sees only pictures and the spec.
       entry.panel.push({ time: t, fields: await page.evaluate(() => window.__station.fields()) });
       for (const cam of views) {
         const key = `${t}|${cam}`;
-        if (taken.has(key)) {
-          entry.screenshots.push({ ...taken.get(key) });
-          continue;
-        }
-        const shown = await page.evaluate((view) => window.__station.clearView(view), cam);
-        if (!shown) {
-          entry.screenshots.push({ time: t, cam, missing: `view "${cam}" doesn't exist (no such object?)` });
-          continue;
-        }
-        await page.evaluate(() => window.__station.settled());
+        if (taken.has(key)) { entry.screenshots.push({ ...taken.get(key) }); continue; }
+        const view = await page.evaluate((name) => window.__station.clearView(name), cam);
+        if (!view) { entry.screenshots.push({ time: t, cam, missing: `view "${cam}" doesn't exist (no such object?)` }); continue; }
         const file = path.join(folder, `review-${criterion.id}-t${fileTime(t)}-${cam.replace(/[^\w-]+/g, '-')}.png`);
-        await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
-        const shot = { time: t, cam, file, ...viewNote(cam, shown) };
+        const shot = { time: t, cam, file, ...viewNote(cam, view), ...(await draw(page, file, view)) };
         entry.screenshots.push(shot);
         taken.set(key, shot);
-        console.log(`  review ${criterion.id} t=${t} s ${cam}: ${file}`);
+        console.log(`  review ${criterion.id} t=${t} s ${cam}: ${file}${shot.xray ? ' (and an X-ray)' : ''}`);
       }
-    }
-    shots.push(entry);
+    } }));
+  });
+  const closeUp = (list, one, name, more) => ({ t: one.time, small: list === movements, run: async () => {
+    const cam = `focus:${one.focus}`;
+    const view = await page.evaluate(([focus, wanted]) => window.__station.clearView(focus, wanted), [cam, more]);
+    if (!view) return;
+    const file = path.join(folder, `${name}-${one.id}.png`);
+    list.push({ ...one, cam, file, ...viewNote(cam, view), ...(await draw(page, file, view)) });
+  } });
+  const movements = [];
+  const close = [];
+  small.forEach((one) => jobs.push(closeUp(movements, one, 'move', { near: one.near, pad: 0.6 })));
+  suspicions.forEach((one) => jobs.push(closeUp(close, one, 'close', {})));
+  let isSmall = false;
+  // The station's clock only runs forwards: going back would play it again from the start.
+  for (const job of jobs.sort((a, b) => a.t - b.t || Number(a.small) - Number(b.small))) {
+    if (job.small !== isSmall) { isSmall = job.small; await page.setViewportSize(isSmall ? SMALL : { width, height }); }
+    await page.evaluate((time) => window.__station.seek(time), job.t);
+    await job.run();
   }
-  return shots;
+  if (isSmall) await page.setViewportSize({ width, height });
+  if (movements.length) console.log(`  ${movements.length} small pictures of the movements`);
+  return { review: entries, movements, suspicions: close };
 }
 
-/** What a close-up's note says: the side it was taken from, how much is seen, what was left out. */
-const viewNote = (cam, { from, share, hidden }) => (cam.startsWith('focus:') ? { from, share, hidden } : {});
+/** What a close-up's note says: the side it was taken from, how much is seen (without and with the X-ray), what is in the way. */
+const viewNote = (cam, { from, share, seen, hidden }) => (cam.startsWith('focus:') ? { from, share: hidden.length ? seen : share, hidden } : {});
+
+/** Answers requests for more pictures with the browser that is open already: see --serve. */
+async function serve(page, folder) {
+  await mkdir(folder, { recursive: true });
+  const ended = new Set();
+  let idle = Date.now();
+  await writeFile(path.join(folder, 'open'), '');
+  while (!existsSync(path.join(folder, 'stop')) && Date.now() - idle < SERVE_MINUTES * 60_000) {
+    const next = readdirSync(folder, { withFileTypes: true }).find((entry) => entry.isDirectory() && !ended.has(entry.name) && existsSync(path.join(folder, entry.name, 'ask.json')));
+    if (!next) { await new Promise((resolve) => { setTimeout(resolve, 200); }); continue; }
+    const out = path.join(folder, next.name);
+    const answer = { passed: true };
+    try {
+      const { shots = [], claims = [] } = JSON.parse(readFileSync(path.join(out, 'ask.json'), 'utf8'));
+      answer.facts = await claimFacts(page, claims);
+      answer.shots = await problemShots(page, out, shots);
+    } catch (error) { answer.error = error.message; }
+    // Whole before anybody reads it.
+    await writeFile(path.join(out, 'report.json.part'), `${JSON.stringify(answer, null, 2)}\n`);
+    renameSync(path.join(out, 'report.json.part'), path.join(out, 'report.json'));
+    ended.add(next.name);
+    idle = Date.now();
+    if (answer.error) break;
+  }
+}
 
 /** What the scene says about the things each claim names, at the claim's moment. */
 async function claimFacts(page, claims) {
@@ -498,10 +619,9 @@ async function problemShots(page, folder, wanted) {
         view = { from, share: 1, hidden: [] };
       }
       used.push(view.from.replace(/, closer$/, ''));
-      await page.evaluate(() => window.__station.settled());
       const file = path.join(folder, `look-${one.id}-${angle + 1}.png`);
-      await page.screenshot({ path: file, timeout: SCREENSHOT_TIMEOUT });
-      shots.push({ id: one.id, time: one.time, cam: whole ? view.from : cam, file, ...view, ...(whole && one.focus ? { note: `nothing named "${one.focus}" is to be seen then` } : {}) });
+      const extra = await draw(page, file, view);
+      shots.push({ id: one.id, time: one.time, cam: whole ? view.from : cam, file, ...view, share: view.hidden.length ? view.seen : view.share, ...extra, ...(whole && one.focus ? { note: `nothing named "${one.focus}" is to be seen then` } : {}) });
       console.log(`  look ${one.id} t=${one.time} s from ${view.from}: ${file}`);
     }
   }
@@ -553,6 +673,7 @@ for (const id of options.ids) {
   printResult(result);
   results.push(result);
 }
-server.stop();
 console.log(`Reports and screenshots: ${path.resolve(options.out)}`);
+await keepOpen?.();
+server.stop();
 process.exit(results.every((result) => result.passed) ? 0 : 1);

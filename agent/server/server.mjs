@@ -22,7 +22,7 @@
  * GET  /agent-api/lines/:line                 a generated line for the part editor (agent/editor/): its specs, kept edits and running edit
  * POST /agent-api/lines/:line/<action>        edit { station, path, request, … } · stop · keep { n } · discard { n } · undo · save
  *      spec/approve · build/start { stops } · build/stop · build/retry { step, review } ·
- *      build/go-on (a build that waits) · build/problem { step, do: words | reopen | fine | add, id, text, where, time } · build/sim-again ·
+ *      build/go-on (a build that waits) · build/problem { step, do: words | reopen | fine | add, id, text, where, time } · build/skip-review { step } · build/sim-again ·
  *      review/start · review/stop · sim/mode { mode } · sim/settings { operations, economics } · sim/experiment ·
  *      sim/what-if { station, field, value } · sim/analyst/message { text } · sim/analyst/run ·
  *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id } ·
@@ -199,6 +199,7 @@ const ACTIONS = {
   'build/start': (build, body) => pipeline.buildStart(build, { stops: body.stops === true }),
   'build/go-on': (build, body) => pipeline.goOn(build, { stops: typeof body.stops === 'boolean' ? body.stops : null }),
   'build/problem': (build, body) => pipeline.tellProblem(build, body),
+  'build/skip-review': (build, body) => pipeline.reviewSkip(build, body.step),
   'build/stop': (build) => pipeline.stop(build, 'build'),
   'build/retry': (build, body) => pipeline.stepRetry(build, body.step, { review: body.review === true }),
   'build/sim-again': (build) => pipeline.simAgain(build),

@@ -14,6 +14,7 @@
 # "Fix round" section), the run's record in <fix folder> (transcript.jsonl, stderr.log,
 # verify-out/ with answers.json and steps/, summary.txt).
 #
+# FIX_WAY=component: the component each problem is about is written again (FIXER_AGAIN.md).
 # FIX_MINUTES: where it stops (45). FIX_PART=product: the line's product is mended instead of the
 # station, for a problem only the product can solve; the stations are then read-only.
 #
@@ -78,16 +79,28 @@ docker build -q -t "$IMAGE" -f "$PILOT/Dockerfile" "$REPO" >/dev/null
 
 rm -rf "$RUN/verify-out" "$RUN/snapshot"
 mkdir -p "$RUN/verify-out"
+# One station of a line that is already joined: without the joined line's own scene.
+if [ -n "$LINE" ] && [ "$PART" != product ] && [ "$FOLDER" != "$LINE" ] && [ -f "$GENERATED/$LINE/line/manifest.js" ]; then
+  line_without_scene "$GENERATED/$LINE/line" "$RUN/line"
+  for i in "${!LINE_MOUNTS[@]}"; do
+    case "${LINE_MOUNTS[$i]}" in "$GENERATED/$LINE/line:"*) LINE_MOUNTS[$i]="$RUN/line:${LINE_MOUNTS[$i]#"$GENERATED/$LINE/line:"}" ;; esac
+  done
+fi
 rsync -a --exclude-from="$PILOT/snapshot-exclude.txt" "$REPO/" "$RUN/snapshot/"
 # The tools it proves a fix with; nothing else of the agents' folder.
 mkdir -p "$RUN/snapshot/agent/review" "$RUN/snapshot/agent/editor"
-cp "$HERE/check-contact.mjs" "$HERE/prove.mjs" "$RUN/snapshot/agent/review/"
+cp "$HERE/check-contact.mjs" "$HERE/timetable-watch.mjs" "$HERE/prove.mjs" "$HERE/problems.mjs" "$RUN/snapshot/agent/review/"
+# What prove.mjs puts back when a fix makes something worse: first of all, the station as it is now.
+mkdir -p "$RUN/verify-out/steps/0/station"
+rsync -a "$STATION/" "$RUN/verify-out/steps/0/station/"
+chmod -R a+rwX "$RUN/verify-out"
 cp "$REPO/agent/editor/contact.mjs" "$REPO/agent/editor/run-line.mjs" "$REPO/agent/editor/scene-diff.mjs" "$RUN/snapshot/agent/editor/"
 perl -ni -e 'print unless /fonts\.(googleapis|gstatic)\.com/' "$RUN/snapshot/agent.html" "$RUN/snapshot/station.html"
 fill() { sed -e "s/{{ROUND}}/$ROUND/g" -e "s/{{MINUTES}}/$MINUTES_ALLOWED/g" "$HERE/$1"; }
 fill FIXER.md >"$RUN/PROMPT.md"
 [ -z "$LINE" ] || fill FIXER_LINE.md >>"$RUN/PROMPT.md"
 [ "$PART" != product ] || fill FIXER_PRODUCT.md >>"$RUN/PROMPT.md"
+[ "${FIX_WAY:-}" != component ] || fill FIXER_AGAIN.md >>"$RUN/PROMPT.md"
 
 echo "run-fix: $SLUG, round $ROUND, on $MODEL, started $(date +%H:%M)…"
 START=$(date +%s)

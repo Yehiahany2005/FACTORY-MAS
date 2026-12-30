@@ -10,7 +10,7 @@
  *           { does, answers: [...], steps: { 1: 'code after proof 1' } }
  *   copies  { 1: [findings], … }: the contact check on the copies the fixer kept
  */
-const { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } = require('node:fs');
 const path = require('node:path');
 
 const args = process.argv.slice(2);
@@ -45,6 +45,31 @@ const agentFailure = (does) => {
   if (does === 'broken') process.exit(1); // the container died: no result line
 };
 
+/** The close-ups and facts a list of questions gets. */
+const answerAsk = (file, folder, does, report) => {
+  const { shots, claims } = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(path.join(state, `asked-${readFileSync(path.join(state, 'shots.count'), 'utf8')}.json`), JSON.stringify({ shots, claims }));
+  report.shots = shots.flatMap(({ id, time, focus }) => [1, 2].map((n) => {
+    writeFileSync(path.join(folder, `look-${id}-${n}.png`), 'png');
+    return { id, time, cam: `focus:${focus}`, file: `/work/verify-out/x/look-${id}-${n}.png`, from: ['left', 'back'][n - 1], share: 0.9, hidden: [] };
+  }));
+  report.facts = claims.map(({ id, time }) => ({ id, time, things: does.facts?.[id] ?? [] }));
+};
+
+/** What verify --serve does: waits for asks/<n>/ask.json until asks/stop. */
+const serve = async (asks, answer) => {
+  writeFileSync(path.join(asks, 'open'), '');
+  const ended = new Set();
+  for (let waited = 0; waited < 1200 && !existsSync(path.join(asks, 'stop')); waited += 1) {
+    for (const name of readdirSync(asks)) {
+      if (ended.has(name) || !existsSync(path.join(asks, name, 'ask.json'))) continue;
+      ended.add(name);
+      if (answer(path.join(asks, name)) === false) process.exit(137);
+    }
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+  }
+};
+
 if (args[0] === 'info') console.log(String(16 * 1073741824));
 else if (args[0] === 'ps') {
   const does = next('busy');
@@ -56,6 +81,9 @@ else if (args[0] === 'ps') {
   const does = next(kind);
   const product = kind === 'fix' && args.some((arg) => /^PILOT_FOLDER=.+\/product$/.test(arg)) ? ' product' : '';
   const model = kind === 'fix' ? ` ${args.find((arg) => arg.startsWith('PILOT_MODEL=')).match(/sonnet|opus/)[0]}` : '';
+  // What the fixer sees of a line's own folder.
+  const lineFolder = kind === 'fix' && args.find((arg) => /\/line:ro$/.test(arg))?.split(':/work/')[0];
+  if (lineFolder) writeFileSync(path.join(state, 'line-folder.json'), JSON.stringify(readdirSync(lineFolder).sort()));
   appendFileSync(path.join(state, 'calls.txt'), `${kind}${product}${model} ${typeof does === 'string' ? does : JSON.stringify(does)}\n`);
   if (kind === 'shots') {
     if (does === 'crash') {
@@ -74,16 +102,21 @@ else if (args[0] === 'ps') {
       contact: does.contactError ? { error: does.contactError, findings: [] } : { findings: (does.contact ?? []).map(finding) },
       problems: (does.failed ?? []).map((check) => ({ check, message: `${check} failed`, time: 1 })),
     };
-    if (asked) {
-      const { shots, claims } = JSON.parse(readFileSync(asked, 'utf8'));
-      writeFileSync(path.join(state, `asked-${readFileSync(path.join(state, 'shots.count'), 'utf8')}.json`), JSON.stringify({ shots, claims }));
-      report.shots = shots.flatMap(({ id, time, focus }) => [1, 2].map((n) => {
-        writeFileSync(path.join(folder, `look-${id}-${n}.png`), 'png');
-        return { id, time, cam: `focus:${focus}`, file: `/work/verify-out/x/look-${id}-${n}.png`, from: ['left', 'back'][n - 1], share: 0.9, hidden: [] };
-      }));
-      report.facts = claims.map(({ id, time }) => ({ id, time, things: does.facts?.[id] ?? [] }));
-    } else report.review = [{ id: 'AC-look', text: 'It looks right', screenshots: [{ file: '/work/verify-out/x/a.png', time: 5, cam: 'focus:Saw', from: 'front', share: 0.9, hidden: [] }], panel: [] }];
+    if (asked) answerAsk(asked, folder, does, report);
+    else report.review = [{ id: 'AC-look', text: 'It looks right', screenshots: [{ file: '/work/verify-out/x/a.png', time: 5, cam: 'focus:Saw', from: 'front', share: 0.9, hidden: [] }], panel: [] }];
     writeFileSync(path.join(folder, 'report.json'), JSON.stringify(report));
+    if (args.includes('--serve') && !report.error) {
+      serve(path.join(folder, 'asks'), (ask) => {
+        const now = next('shots');
+        appendFileSync(path.join(state, 'calls.txt'), `shots ${typeof now === 'string' ? now : JSON.stringify(now)}\n`);
+        if (now === 'crash' || now === 'killed') return false;
+        const answer = { passed: true };
+        answerAsk(path.join(ask, 'ask.json'), ask, now, answer);
+        writeFileSync(path.join(ask, 'part'), JSON.stringify(answer));
+        renameSync(path.join(ask, 'part'), path.join(ask, 'report.json'));
+        return true;
+      });
+    }
   } else if (kind === 'copies') {
     const folder = path.join(mount('/work/verify-out'), args[args.indexOf('-c') + 2]);
     mkdirSync(folder, { recursive: true });
@@ -97,7 +130,7 @@ else if (args[0] === 'ps') {
     agentFailure(does);
     if (does === 'noAnswer') result({ result: 'I could not decide.' });
     else {
-      const full = (one) => ({ severity: 'major', kind: 'look', what: 'A gap', where: 'Saw', names: ['Saw'], time: 5, colour: null, fix: 'Close it', screenshots: ['shots/a.png'], ...one });
+      const full = (one) => ({ severity: 'major', kind: 'look', what: 'A gap', where: 'Saw', names: ['Saw'], rule: 'The saw is closed', time: 5, colour: null, fix: 'Close it', screenshots: ['shots/a.png'], ...one });
       const problems = does === 'fix' ? [full({})] : (does.problems ?? []).map(full);
       result({ structured_output: { criteria: [{ id: 'AC-look', verdict: does.verdict ?? (problems.length ? 'fail' : 'pass'), seen: 'It shows', problems }], otherProblems: (does.other ?? []).map(full), summary: '' } });
     }
@@ -105,6 +138,8 @@ else if (args[0] === 'ps') {
     const station = args.filter((arg) => !arg.endsWith(':ro')).map((arg) => arg.match(/^(.+?):\/work\/src\/station\/generated\/[^:]+$/)?.[1]).find(Boolean);
     const word = does.does ?? does;
     if (word !== 'unchanged') writeFileSync(path.join(station, 'Station.js'), `// fixed\n${word}\n`);
+    // Works until somebody stops it.
+    if (word === 'hang') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20_000);
     writeFileSync(path.join(station, 'NOTES.md'), '## Fix round\n');
     const out = mount('/work/verify-out');
     writeFileSync(path.join(state, `fix-${readFileSync(path.join(state, 'fix.count'), 'utf8')}.json`), readFileSync(mount('/review/problems.json')));

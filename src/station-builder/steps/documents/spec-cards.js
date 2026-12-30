@@ -9,9 +9,11 @@
 // writer as a before / after you apply or discard; the history keeps every revision, and Undo goes
 // back one (D12, as a new revision).
 import { h, icon } from '../../common/dom.js';
+import { askedWords, problemWords } from '../../common/check-words.js';
 import { thread } from '../../common/thread.js';
 import { changeRow, changesOf, guessSections, guessesOf, layoutPlan, phasesOf, previousRevision, specNumbers, specThread, timelineOf } from '../../common/model.js';
 import { timetableOf } from '../../../spec/timetable.js';
+import { problemsNotice, stepProblem, stillWrong } from './check-notices.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...children) => {
@@ -44,6 +46,8 @@ export function renderSpec(state, actions, { doc = null, embedded = false } = {}
   const go = (id) => { state.specTab = id; actions.repaint(); };
   const guesses = guessesOf(s.assumptions ?? []);
   const t = timelineOf(spec);
+  // The documents a problem can be about: here this one, under the name 'station'.
+  const docs = [{ doc: 'station', code: null, current: spec }];
   const counts = { guesses: guesses.length, process: t.rows.length };
   // A tab animates in when it is opened, not on every repaint.
   const fresh = state.lastTab !== tab;
@@ -57,7 +61,7 @@ export function renderSpec(state, actions, { doc = null, embedded = false } = {}
   const body = {
     overview: () => overview(spec, guesses, t, go),
     guesses: () => guessesTab(guesses, state, actions),
-    process: () => processTab(spec, t),
+    process: () => processTab(spec, t, s.problems.map((raw) => problemWords(raw, docs)).filter(({ step }) => step)),
     details: () => detailsTab(spec),
   }[tab]();
 
@@ -66,7 +70,7 @@ export function renderSpec(state, actions, { doc = null, embedded = false } = {}
       h('div', { class: 'ag-spec-title' },
         h('div', { class: 'ag-spec-meta' },
           h('span', { class: `ag-chip ${approved ? 'is-soon' : 'is-quiet'}` }, approved ? icon('lock', 12) : icon('scroll-text', 12), approved ? `Approved, revision ${meta.revision}` : `Draft, revision ${meta.revision}`),
-          h('code', {}, `${meta.code} · ${meta.id}`)),
+          h('code', {}, meta.code)),
         h('h1', {}, meta.name),
         h('p', { class: 'ag-lede' }, meta.summary)),
       !embedded && h('div', { class: 'ag-spec-actions' },
@@ -77,18 +81,14 @@ export function renderSpec(state, actions, { doc = null, embedded = false } = {}
           ? h('button', { type: 'button', class: 'ag-btn', onclick: actions.reset }, icon('plus', 16), 'New station')
           : [
             h('button', { type: 'button', class: `ag-btn${changing ? ' is-on' : ''}`, 'data-change-toggle': true, 'aria-expanded': String(changing), onclick: toggleChange }, icon('pencil-line', 16), 'Change something'),
-            h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !s.approvable, title: s.approvable ? 'Freeze this revision: the Builder works from it' : s.problems.length ? 'The checks still list problems' : 'Apply or discard the change shown first', onclick: actions.specApprove }, icon('check', 16), 'Approve'),
+            h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !s.approvable, title: s.approvable ? 'Freeze this revision: the Builder works from it' : s.problems.length ? 'First what can’t work has to be fixed' : 'Apply or discard the change shown first', onclick: actions.specApprove }, icon('check', 16), 'Approve'),
           ])),
 
     approved && !embedded && h('div', { class: 'ag-approved' }, icon('shield-check', 18),
       h('p', {}, h('strong', {}, 'The spec is frozen. '), 'The Builder works from this revision in its sandbox, and the checks and the visual review judge the station against its acceptance criteria.')),
 
-    s.problems.length > 0 && h('div', { class: 'ag-banner is-danger', role: 'alert' }, icon('circle-alert', 16),
-      h('div', {}, h('p', {}, h('strong', {}, embedded ? 'The checks found problems in this station. ' : 'The checks found problems, so it cannot be approved yet. '), 'Ask the Spec writer to fix them.'), h('ul', {}, s.problems.map((p) => h('li', {}, p))))),
-
-    !embedded && checksNote(s.checked),
-
-    !embedded && s.proposal && pendingCard(s, state, actions),
+    !embedded && s.proposal && pendingCard(s, state, actions, docs),
+    !embedded && problemsNotice(s, state, actions, { docs, onShow: (problem) => { go(problem.step ? 'process' : 'overview'); showStep(problem.step); } }),
     !embedded && changing && !approved && h('div', { class: 'ag-change' }, thread(specThread(s).slice(-8), state, { placeholder: 'Say what to change, e.g. "make it faster: one unit every 15 seconds"', onSend: actions.specChange, typing: 'specWriter', suggestion: s.suggestion, draftKey: 'specDraft' })),
 
     changesCard(changesOf(s)),
@@ -97,7 +97,18 @@ export function renderSpec(state, actions, { doc = null, embedded = false } = {}
       type: 'button', role: 'tab', class: `ag-tab${x.id === tab ? ' is-on' : ''}`, 'aria-selected': String(x.id === tab), onclick: () => go(x.id),
     }, icon(x.icon, 15), x.label, counts[x.id] != null && h('b', { class: x.id === 'guesses' && counts.guesses ? 'is-warn' : '' }, String(counts[x.id]))))),
     h('div', { class: `ag-tab-body${fresh ? ' is-fresh' : ''}`, role: 'tabpanel' }, body),
-    s.warnings?.length > 0 && h('div', { class: 'ag-notes' }, icon('info', 14), h('div', {}, s.warnings.map((w) => h('p', {}, w)))));
+    s.warnings?.length > 0 && h('div', { class: 'ag-notes' }, icon('info', 14), h('div', {}, s.warnings.map((w) => h('p', {}, w)))),
+    !embedded && checksNote(s.checked, docs));
+}
+
+/** Brings a step of the Process tab into view, once the page has it. */
+export function showStep(step) {
+  if (!step) return;
+  requestAnimationFrame(() => {
+    const row = document.getElementById(`ag-step-${step.index}`);
+    row?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    row?.classList.add('is-shown');
+  });
 }
 
 // ---------- what was changed ----------
@@ -319,7 +330,7 @@ function guessesTab(guesses, state, actions) {
 
 // ---------- process ----------
 
-function processTab(spec, t) {
+function processTab(spec, t, problems = []) {
   const span = Math.max(t.total, t.cycle ?? 0, 1);
   const phases = phasesOf(t);
   const table = timetableOf(spec);
@@ -333,10 +344,11 @@ function processTab(spec, t) {
       h('ol', { class: 'ag-timeline', style: { '--takt': `${((t.cycle ?? t.total) / span) * 100}%` } },
         phase.rows.map((st) => {
           index += 1;
-          return h('li', { class: `ag-tl-row${st.branch ? ' is-slow' : ''}`, style: { '--i': index }, title: st.branch ? `Only for ${st.onlyFor}: another path, outside the cycle` : null },
+          return h('li', { id: `ag-step-${st.index}`, class: `ag-tl-row${st.branch ? ' is-slow' : ''}`, style: { '--i': index }, title: st.branch ? `Only for ${st.onlyFor}: another path, outside the cycle` : null },
             h('span', { class: 'ag-tl-code' }, String(index)),
             h('div', { class: 'ag-tl-what' }, h('strong', {}, st.name), h('span', {}, [st.state, st.branch && `only for ${st.onlyFor}`, table && !st.branch && `from ${r2(st.start)} s`].filter(Boolean).join(' · ')),
-              table?.[st.index].says.length > 0 && h('p', { class: 'ag-tl-says' }, table[st.index].says.join(' '))),
+              table?.[st.index].says.length > 0 && h('p', { class: 'ag-tl-says' }, table[st.index].says.join(' ')),
+              problems.filter(({ step }) => step.index === st.index).map(stepProblem)),
             h('div', { class: 'ag-tl-bar' }, h('span', { style: { marginLeft: `${((st.start ?? 0) / span) * 100}%`, width: `${Math.max(0.8, (st.duration / span) * 100)}%` } })),
             h('span', { class: 'ag-tl-secs' }, `${st.duration} s`));
         })))),
@@ -375,13 +387,21 @@ function detailsTab(spec) {
 // ---------- history and changes ----------
 
 /** How the documents got through the checks: what was sent back and put right, or needs you. */
-export function checksNote(checked) {
+export function checksNote(checked, docs = []) {
   if (!checked?.documents) return null;
   const { documents, clean, repaired, person, notes } = checked;
   const said = [clean && `${clean} right the first time`, repaired && `${repaired} put right after the checks sent ${repaired === 1 ? 'it' : 'them'} back`, person && `${person} waiting for you`].filter(Boolean).join(', ');
-  return h('details', { class: 'ag-checked', open: person > 0 },
+  return h('details', { class: 'ag-checked' },
     h('summary', {}, icon('list-checks', 14), `How the checks went: ${documents} document${documents === 1 ? '' : 's'} written or changed, ${said}.`),
-    notes.length ? h('ul', {}, notes.map((note) => h('li', {}, note))) : h('p', {}, 'Nothing had to be sent back.'));
+    notes.length ? h('ul', {}, notes.map((note) => h('li', {}, firstPlain(note, docs)))) : h('p', {}, 'Nothing had to be sent back.'));
+}
+
+/** 'ST1 was sent back once, then passed. First problem: …', that problem in plain words. */
+function firstPlain(note, docs) {
+  const [said, problem] = String(note).split(' First problem: ');
+  if (!problem) return said;
+  const code = said.split(' ')[0];
+  return `${said} The first thing found: ${problemWords(docs.some((d) => d.code === code) ? `${code}: ${problem}` : problem, docs).title}.`;
 }
 
 export function historyMenu(s, state, actions, approved) {
@@ -390,17 +410,17 @@ export function historyMenu(s, state, actions, approved) {
     h('summary', { 'aria-label': 'Version history', title: 'Version history' }, icon('history', 16), h('span', {}, `${s.history.length}`)),
     h('ol', {}, [...s.history].reverse().map((v) => h('li', { class: v.revision === current ? 'is-current' : '' },
       h('span', { class: 'ag-rev' }, `r${v.revision}`),
-      h('span', { class: 'ag-rev-note' }, v.request ?? 'Written from the brief'),
+      h('span', { class: 'ag-rev-note' }, v.request ? askedWords(v.request) : 'Written from the brief'),
       v.revision !== current && !approved
         ? h('button', { type: 'button', class: 'ag-link-btn', disabled: state.busy || Boolean(s.proposal), onclick: () => actions.specRevert(v.revision) }, 'Go back')
         : v.at && h('time', { datetime: v.at }, new Date(v.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))))));
 }
 
-export function pendingCard(s, state, actions) {
+export function pendingCard(s, state, actions, docs = []) {
   const p = s.proposal;
   const rows = p.lines.map(changeRow);
   return h('article', { class: 'ag-card ag-pending' },
-    h('header', {}, h('h2', {}, icon('git-compare-arrows', 16), 'Proposed change'), h('span', { class: 'ag-card-sub' }, `“${p.request}”`)),
+    h('header', {}, h('h2', {}, icon('git-compare-arrows', 16), 'Proposed change'), h('span', { class: 'ag-card-sub' }, `“${askedWords(p.request)}”`)),
     p.message && h('p', { class: 'ag-muted' }, p.message),
     h('table', { class: 'ag-diff' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Field'), h('th', {}, 'Before'), h('th', {}, 'After'))),
@@ -408,7 +428,7 @@ export function pendingCard(s, state, actions) {
         h('td', {}, h('span', { class: 'ag-op' }, d.op), h('code', {}, d.label)),
         h('td', { class: 'ag-before' }, d.from),
         h('td', { class: 'ag-after' }, d.value))))),
-    p.problems?.length > 0 && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('div', {}, h('p', {}, h('strong', {}, 'This change breaks a check:')), h('ul', {}, p.problems.map((x) => h('li', {}, x))))),
+    stillWrong(p, s.problems.length, docs),
     h('footer', {},
       h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy, onclick: actions.specReject }, icon('x', 16), 'Discard'),
       h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy, onclick: actions.specAccept }, icon('check', 16), 'Apply')));

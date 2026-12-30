@@ -12,6 +12,7 @@
     "test:coverage": "vitest run --coverage --coverage.reportOnFailure",
     "check:imports": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-imports.mjs",
     "check:product": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-product.mjs",
+    "score:checks": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON agent/review/score-checks.mjs",
     "check:contact": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON agent/review/check-contact.mjs",
     "verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-station.mjs",
     "agent": "node --no-warnings --import ./agent/spec-writer/register-json.mjs agent/server/server.mjs",

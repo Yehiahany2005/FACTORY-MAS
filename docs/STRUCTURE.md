@@ -67,7 +67,7 @@ src/station-builder/
 │                             around it as departments), crew-bay.js (one crew's agent cards), crew.css (the views, the
 │                             crew tabs, Ready to build, the fly layer the shared pieces travel in)
 │   ├── brief-to-build.js     STEPS 2–4 for one build: Brief, Documents and Build, on the server's build record
-│   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents), line-sketch.js / line-plan.js (the whole line from above)
+│   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents), check-notices.js (what the checks found, in plain words, with "Try to fix again" and "Tell it how"), line-sketch.js / line-plan.js (the whole line from above)
 │   ├── build/                STEP 4 · run-view.js (one station: build, checks, review), line-build-view.js (a line, station by station)
 │   └── simulation/           STEP 5 · sim-view.js (KPIs, Analyst, settings), lab.js (what-ifs, results, upgrades), optimizer.js (the Optimizer), sim-theatre.js (one shift played in 3D),
 │                             edit-line.js (change the line, its versions), sim-model.js / lab-model.js / optimizer-model.js / theatre-model.js / versions-model.js / source-model.js

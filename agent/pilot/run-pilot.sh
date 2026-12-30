@@ -139,6 +139,13 @@ docker build -q -t "$NAME" -f "$PILOT/Dockerfile" "$REPO" >/dev/null
 mkdir -p "$RUN/verify-out" "$OUT"
 echo "run-pilot: snapshot of the repo without the hidden files…"
 rsync -a --exclude-from="$PILOT/snapshot-exclude.txt" "$REPO/" "$RUN/snapshot/"
+# A part of a line that was joined before is built again: without the joined line's own scene.
+if [ "$MODE" != station ] && [ -f "$GENERATED/$LINE/line/manifest.js" ]; then
+  line_without_scene "$GENERATED/$LINE/line" "$RUN/line"
+  for i in "${!EXTRA_MOUNTS[@]}"; do
+    case "${EXTRA_MOUNTS[$i]}" in "$GENERATED/$LINE/line:"*) EXTRA_MOUNTS[$i]="$RUN/line:${EXTRA_MOUNTS[$i]#"$GENERATED/$LINE/line:"}" ;; esac
+  done
+fi
 # The sandbox is offline: drop the Google Fonts link, whose failed load would fail every verify
 # run (a console error). Only the snapshot changes; the page falls back to the system font.
 perl -ni -e 'print unless /fonts\.(googleapis|gstatic)\.com/' "$RUN/snapshot/agent.html" "$RUN/snapshot/station.html"

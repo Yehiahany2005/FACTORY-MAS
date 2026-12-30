@@ -80,7 +80,7 @@ export const NODE_OF = {
 };
 
 /** Signals to a running step, and the user's words about a finished one: they skip the graph. */
-export const DIRECT = new Set(['build/stop', 'build/problem', 'review/stop', 'version/stop', 'line/stop', 'sim/optimize/stop']);
+export const DIRECT = new Set(['build/stop', 'build/skip-review', 'build/problem', 'review/stop', 'version/stop', 'line/stop', 'sim/optimize/stop']);
 
 const SIM = Object.keys(NODE_OF).filter((action) => action.startsWith('sim/'));
 const VERSION = Object.keys(NODE_OF).filter((action) => /^(version|line)\//.test(action));

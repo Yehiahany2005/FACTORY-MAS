@@ -1,5 +1,5 @@
 {
-  "$comment": "The second look's answer (run-review.sh \u2026 look): one short answer per question.",
+  "$comment": "The second look's answer (run-review.sh … look): one short answer per question.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,6 +15,7 @@
         "required": [
           "id",
           "answer",
+          "rule",
           "seen"
         ],
         "properties": {
@@ -26,13 +27,21 @@
             "enum": [
               "real",
               "notReal",
+              "rightHere",
               "cantSee"
             ],
-            "description": "real: the pictures show that the statement is true. notReal: they show that it is false. cantSee: they don't show it."
+            "description": "real: the pictures show it, and it is wrong here. notReal: they show that it is false. rightHere: it is true, but right in this line. cantSee: they don't show it."
           },
           "seen": {
             "type": "string",
             "description": "One sentence: what the pictures show, naming the file."
+          },
+          "rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For real: the line of the document it breaks, quoted. null when you find none."
           }
         }
       }

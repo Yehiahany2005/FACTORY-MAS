@@ -5,7 +5,7 @@ import { fileUrl, money } from '../../common/api.js';
 import { shotStrip } from '../../common/gallery.js';
 import { h, icon, prose } from '../../common/dom.js';
 import { botHead } from '../../common/bots.js';
-import { BUILD_STEPS, buildNowText, buildProgress, clock, criteriaOf, nodeIndex, nodeOf, roundProblems, sandboxProblem } from '../../common/model.js';
+import { BUILD_STAGES, buildNowText, buildProgress, buildStage, clock, criteriaOf, nodeIndex, nodeOf, roundProblems, sandboxProblem } from '../../common/model.js';
 
 const NODE_LABEL = { clarify: 'Clarify', spec: 'Spec', approve: 'You approve', build: 'Build', checks: 'Checks', review: 'Visual review', fix: 'Fix', done: 'Done' };
 const ORDER = ['clarify', 'spec', 'approve', 'build', 'checks', 'review', 'fix', 'done'];
@@ -171,8 +171,10 @@ function buildingView(state, actions) {
   const update = () => {
     if (!steps.isConnected && steps.childNodes.length) return;
     const p = buildProgress(record.events);
-    steps.replaceChildren(...BUILD_STEPS.map(([, ic, name, line], i) => h('li', { class: i < p.at ? 'is-done' : i === p.at ? 'is-now' : '', style: { '--i': i } },
-      h('span', { class: 'ag-reading-mark' }, icon(i < p.at ? 'check' : ic, i < p.at ? 14 : 15)), h('div', {}, h('strong', {}, name), h('small', {}, line)))));
+    const at = buildStage(p);
+    // The review of one station is started after the build.
+    steps.replaceChildren(...BUILD_STAGES.station.slice(0, 2).map(([ic, name, line], i) => h('li', { class: i < at ? 'is-done' : i === at ? 'is-now' : '', style: { '--i': i } },
+      h('span', { class: 'ag-reading-mark' }, icon(i < at ? 'check' : ic, i < at ? 14 : 15)), h('div', {}, h('strong', {}, name), h('small', {}, line)))));
     now.textContent = buildNowText(p);
   };
   const tick = () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FIX_REQUEST, autopilotNext } from './autopilot.js';
+import { autopilotNext } from './autopilot.js';
+import { FIX_REQUEST, fixRequest } from './check-words.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8'));
 
@@ -39,8 +40,8 @@ describe('autopilot', () => {
     expect(autopilotNext({ ...done, spec: changed('same') }).action).toBe('specApprove');
     expect(autopilotNext({ ...done, spec: changed('different') }).pause).toMatch(/can’t physically work as asked/);
     const broken = spec({ approvable: false, problems: ['/layout/footprint: …'] });
-    expect(autopilotNext({ ...done, spec: broken })).toMatchObject({ action: 'specChange', arg: FIX_REQUEST });
-    const twice = { ...broken, thread: [{ request: FIX_REQUEST }, { request: FIX_REQUEST }] };
+    expect(autopilotNext({ ...done, spec: broken })).toMatchObject({ action: 'specChange', arg: fixRequest(broken.problems) });
+    const twice = { ...broken, thread: [{ request: fixRequest(broken.problems) }, { request: FIX_REQUEST }] };
     expect(autopilotNext({ ...done, spec: twice }).pause).toMatch(/after 2 fixes/);
     expect(autopilotNext({ ...done, spec: { ...broken, runsOn: 'mock' } }).pause).toMatch(/same saved run/);
   });

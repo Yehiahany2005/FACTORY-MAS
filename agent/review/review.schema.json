@@ -29,9 +29,10 @@
             "enum": [
               "pass",
               "fail",
-              "unsure"
+              "unsure",
+              "measured"
             ],
-            "description": "pass: the pictures show it is met. fail: a picture shows it is not. unsure: the pictures can't show it."
+            "description": "pass: the pictures show it is met. fail: a picture shows it is not. unsure: the pictures can't show it. measured: it is only about what the program measures (contact, exact counts, sizes, positions, times)."
           },
           "seen": {
             "type": "string",
@@ -39,7 +40,7 @@
           },
           "problems": {
             "type": "array",
-            "description": "Empty when the verdict is pass.",
+            "description": "Empty when the verdict is pass or measured.",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -52,7 +53,8 @@
                 "kind",
                 "names",
                 "time",
-                "colour"
+                "colour",
+                "rule"
               ],
               "properties": {
                 "severity": {
@@ -128,6 +130,13 @@
                     }
                   },
                   "description": "Only for kind colour: one plain colour word each."
+                },
+                "rule": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The line of the document it breaks, quoted from spec.json or the criterion. null when no line says it: then it is only a hint, which is checked and never fixed by itself."
                 }
               }
             }
@@ -150,7 +159,8 @@
           "kind",
           "names",
           "time",
-          "colour"
+          "colour",
+          "rule"
         ],
         "properties": {
           "severity": {
@@ -221,6 +231,13 @@
               }
             },
             "description": "Only for kind colour: one plain colour word each."
+          },
+          "rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The line of the document it breaks, quoted from spec.json or the criterion. null when no line says it: then it is only a hint, which is checked and never fixed by itself."
           }
         }
       }

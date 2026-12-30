@@ -8,12 +8,14 @@
 //                 the stations in order with the stage each
 //                 takes and gives, the product's stages, and the line's own guesses
 //   A station     its spec in the four tabs of spec-cards.js, read only here
+// What the checks found stands between the header and the set (check-notices.js).
 import { h, icon } from '../../common/dom.js';
 import { thread } from '../../common/thread.js';
 import { changesOf, previousRevision, specThread } from '../../common/model.js';
+import { changedNotice, problemsNotice } from './check-notices.js';
 import { docFacts, docSet } from './doc-set.js';
 import { lineSketch } from './line-sketch.js';
-import { checksNote, historyMenu, pendingCard, renderSpec } from './spec-cards.js';
+import { checksNote, historyMenu, pendingCard, renderSpec, showStep } from './spec-cards.js';
 
 const TEMPLATE_NAMES = { straight: 'Straight', L: 'L-shaped', U: 'U-shaped' };
 
@@ -28,6 +30,8 @@ export function renderLineDocs(state, actions) {
   const docs = s.documents ?? [];
   const doc = docs.find((d) => d.doc === state.lineDoc) ?? docs[0];
   const pick = (id) => { state.lineDoc = id; actions.repaint(); };
+  /** A problem where it is: its document, and its step when it has one. */
+  const show = (problem) => { if (problem.step) state.specTab = 'process'; pick(problem.doc); showStep(problem.step); };
   const toggleChange = () => { state.changing = !changing; actions.repaint(); };
 
   return h('section', { class: `ag-spec ag-line-docs${approved ? ' is-approved' : ''}` },
@@ -36,7 +40,7 @@ export function renderLineDocs(state, actions) {
         h('div', { class: 'ag-spec-meta' },
           h('span', { class: `ag-chip ${approved ? 'is-soon' : 'is-quiet'}` }, approved ? icon('lock', 12) : icon('route', 12), approved ? `Approved, revision ${line.meta.revision}` : `Draft, revision ${line.meta.revision}`),
           versions?.documents && h('span', { class: 'ag-chip is-quiet' }, icon('layers', 12), versions.list.find((item) => item.n === versions.default)?.name),
-          h('code', {}, `Line · ${line.meta.id} · ${docs.length - 1} stations`)),
+          h('span', { class: 'ag-chip is-quiet' }, `${docs.length - 1} station${docs.length === 2 ? '' : 's'}`)),
         h('h1', {}, line.meta.name),
         h('p', { class: 'ag-lede' }, line.meta.summary)),
       h('div', { class: 'ag-spec-actions' },
@@ -45,7 +49,7 @@ export function renderLineDocs(state, actions) {
           historyMenu(s, state, actions, approved)),
         !approved && [
           h('button', { type: 'button', class: `ag-btn${changing ? ' is-on' : ''}`, 'aria-expanded': String(changing), onclick: toggleChange }, icon('pencil-line', 16), 'Change something'),
-          h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !s.approvable, title: s.approvable ? 'Approve the line spec and every station spec together' : s.problems.length ? 'The checks still list problems' : 'Apply or discard the change shown first', onclick: actions.specApprove }, icon('check', 16), 'Approve the line'),
+          h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !s.approvable, title: s.approvable ? 'Approve the line spec and every station spec together' : s.problems.length ? 'First what can’t work has to be fixed' : 'Apply or discard the change shown first', onclick: actions.specApprove }, icon('check', 16), 'Approve the line'),
         ],
         approved && versions && h('button', { type: 'button', class: 'ag-btn', title: 'Change the documents: the change becomes a new version of the line', onclick: () => { sessionStorage.setItem('twingen.agent.simTab', 'line-edits'); location.hash = '#/simulation'; } }, icon('pencil-line', 16), 'Revise'))),
 
@@ -54,34 +58,18 @@ export function renderLineDocs(state, actions) {
         ? 'The line is built from these documents. Revise them to make a new version of it: the documents, the simulation and the 3D line change together.'
         : 'The line spec and every station spec are approved together. Next, build the line: the product first, then each station, then the line itself.')),
 
-    s.problems.length > 0 && h('div', { class: 'ag-banner is-danger', role: 'alert' }, icon('circle-alert', 16),
-      h('div', {}, h('p', {}, h('strong', {}, `The checks found ${s.problems.length} problem${s.problems.length === 1 ? '' : 's'}, so the line cannot be approved yet. `), 'Each names its document. Ask the Spec writer to fix them.'),
-        h('ul', {}, s.problems.slice(0, 8).map((p) => h('li', {}, p)), s.problems.length > 8 && h('li', {}, `…and ${s.problems.length - 8} more, under each document.`)))),
-
-    changedNote(changesOf(s), pick),
-
-    checksNote(s.checked),
-
-    s.proposal && pendingCard(s, state, actions),
+    s.proposal && pendingCard(s, state, actions, docs),
+    problemsNotice(s, state, actions, { docs, onShow: show }),
+    changedNotice(changesOf(s), pick),
     changing && !approved && h('div', { class: 'ag-change' }, thread(specThread(s).slice(-8), state, { placeholder: 'Say what to change, e.g. "make ST2 faster" or "turn the line into a U"', onSend: actions.specChange, typing: 'specWriter', draftKey: 'specDraft' })),
 
     docs.length > 0 && docSet({ line: itemOf(docs[0]), stations: docs.slice(1).map(itemOf), picked: doc?.doc, onPick: pick }),
 
     doc && (doc.doc === 'line'
       ? lineOverview(doc, docs, pick)
-      : h('div', { class: 'ag-line-station' }, renderSpec(state, actions, { doc: { ...doc, history: [], proposal: null }, embedded: true }))));
-}
+      : h('div', { class: 'ag-line-station' }, renderSpec(state, actions, { doc: { ...doc, history: [], proposal: null }, embedded: true }))),
 
-/** The stations where something is done another way than asked; each station's page says what and why. */
-function changedNote(changes, pick) {
-  if (!changes.length) return null;
-  const docs = [...new Map(changes.map((c) => [c.doc, c])).values()];
-  const decide = changes.some((c) => c.decide);
-  return h('div', { class: `ag-banner ag-changed-note${decide ? ' is-decide' : ''}` }, icon('git-compare-arrows', 16),
-    h('div', {},
-      h('p', {}, h('strong', {}, changes.length === 1 ? 'One thing is done another way than you asked. ' : `${changes.length} things are done another way than you asked. `),
-        decide ? 'What you asked can’t physically work, and for some of it the result is different. Read this before you approve.' : 'What you asked can’t physically work that way; the result stays the same. Read this before you approve.'),
-      h('p', { class: 'ag-changed-links' }, docs.map((c) => h('button', { type: 'button', class: 'ag-link-btn', onclick: () => pick(c.doc) }, `Read it in ${c.code}`)))));
+    checksNote(s.checked, docs));
 }
 
 const itemOf = (d) => ({ key: d.doc, code: d.code, name: d.name, state: 'done', note: null, problems: d.problems.length, facts: docFacts(d) });
@@ -93,7 +81,6 @@ export function lineOverview(doc, docs, pick) {
   const stages = line.product?.stages ?? [];
   const r2 = (v) => Math.round(v * 100) / 100;
   return h('div', { class: 'ag-line-overview' },
-    doc.problems.length > 0 && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('div', {}, h('p', {}, h('strong', {}, 'Problems in the line spec:')), h('ul', {}, doc.problems.map((p) => h('li', {}, p))))),
     h('div', { class: 'ag-numbers' },
       number('Stations', String(stations.length), stations.map((x) => x.code).join(' → ')),
       number('Layout', TEMPLATE_NAMES[line.layout?.template] ?? line.layout?.template ?? '–', line.layout?.floor ? `Floor ${line.layout.floor[0]} × ${line.layout.floor[1]} m` : 'No floor limit'),

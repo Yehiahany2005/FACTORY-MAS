@@ -7,9 +7,11 @@ import * as THREE from 'three';
  *
  *   seenShare(root, target, eye, { hidden })   → { share, blockers }   0..1 of the target's near
  *                                                side that `eye` sees, and what stands in front
- *   findClearView(root, target, { place, first })  → { name, back, closer, share, hidden }
+ *   findClearView(root, target, { place, first })  → { name, back, closer, share, seen, hidden }
  *        place(back, closer) gives the eye for a direction; `hidden` are objects to leave out of
  *        this one picture, when no side sees enough
+ *   fadeMeshes(meshes)  → a function that gives them their own look back. An X-ray picture: what is in
+ *        the way becomes a faint ghost, everything else keeps its colours
  */
 
 /** Below this share of the target seen, another side is tried. */
@@ -132,6 +134,7 @@ export function findClearView(root, target, { place, first = [1, 0.7, 1], enough
   };
   const found = [1, 0.72].some((closer) => sides.some(([name, back]) => consider(name, back, closer)));
   const hidden = [];
+  const seen = best?.share ?? 0;
   if (!found && best) {
     // Nothing sees enough: what stands in front is left out of this one picture, the worst first.
     let { blockers } = best;
@@ -142,7 +145,24 @@ export function findClearView(root, target, { place, first = [1, 0.7, 1], enough
       blockers = next.blockers;
     }
   }
-  return best && { name: best.name, back: best.back, closer: best.closer, share: Number(best.share.toFixed(2)), hidden };
+  return best && { name: best.name, back: best.back, closer: best.closer, share: Number(best.share.toFixed(2)), seen: Number(seen.toFixed(2)), hidden };
+}
+
+/** How solid a faded piece stays (as in the Holo View, src/engine/scene/HoloView.js). */
+const GHOST = 0.12;
+
+export function fadeMeshes(meshes) {
+  const faded = meshes.map((mesh) => {
+    const own = { mesh, material: mesh.material, castShadow: mesh.castShadow };
+    const ghosts = [mesh.material].flat().map((material) => Object.assign(material.clone(), { transparent: true, opacity: Math.min(material.opacity ?? 1, GHOST), depthWrite: false }));
+    mesh.material = Array.isArray(mesh.material) ? ghosts : ghosts[0];
+    mesh.castShadow = false; // what is behind it is lit as well
+    return { ...own, ghosts };
+  });
+  return () => faded.splice(0).forEach(({ mesh, material, castShadow, ghosts }) => {
+    Object.assign(mesh, { material, castShadow });
+    ghosts.forEach((ghost) => ghost.dispose());
+  });
 }
 
 /** What to call the hidden things in the picture's note: the machine and the piece. */

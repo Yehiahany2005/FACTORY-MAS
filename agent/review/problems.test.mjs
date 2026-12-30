@@ -2,7 +2,7 @@
 // BMX reviews sorted by hand, and what the user can say about a problem.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { USER_ACTIONS, addMeasured, addReview, colourWords, counts, judgeByFacts, newList, toAsk } from './problems.mjs';
+import { USER_ACTIONS, addMeasured, addReview, colourWords, counts, countsText, judgeByFacts, newList, settleByLook, toAsk } from './problems.mjs';
 
 const { findings } = JSON.parse(readFileSync(new URL('./testing/bmx-findings.json', import.meta.url), 'utf8'));
 const told = ({ problem, things }) => judgeByFacts(problem, things)?.real ?? null;
@@ -25,9 +25,11 @@ describe('the list', () => {
 
   it('puts what was measured on once, though the reviewer saw it too', () => {
     const list = newList('st1');
-    addMeasured(list, { contact: { findings: [contact, { ...contact, kind: 'idle', confirmed: false }] } });
-    addReview(list, { criteria: [], otherProblems: [problem(), problem({ time: 80, what: 'It floats at the end' })] }, { review: [] });
-    expect(list.problems.map(({ source, state }) => [source, state])).toEqual([['contact', 'real'], ['reviewer', 'found']]);
+    const report = { contact: { findings: [contact, { ...contact, kind: 'idle', confirmed: false }] }, review: [] };
+    addMeasured(list, report);
+    addReview(list, { criteria: [], otherProblems: [problem(), problem({ time: 80, what: 'It floats at the end' })] }, report);
+    // At 80 s nothing was measured anywhere near it: closed by code, nobody has to look.
+    expect(list.problems.map(({ source, state }) => [source, state])).toEqual([['contact', 'real'], ['reviewer', 'notReal']]);
     expect(list.problems[0].alsoSeen).toMatch(/sinks/);
   });
 
@@ -49,5 +51,51 @@ describe('the list', () => {
     expect(counts(list)).toMatchObject({ open: 2, finished: false });
     expect(() => USER_ACTIONS.words(list, { id: 'P9', text: 'x' })).toThrow(/P9/);
     expect(() => USER_ACTIONS.add(list, { text: ' ' })).toThrow(/Write/);
+  });
+
+  it('leaves a contact to an eye where the measurement was not sure, or did not run', () => {
+    const unsure = { contact: { findings: [{ ...contact, confirmed: false }] } };
+    for (const report of [unsure, { contact: { error: 'out of time', findings: [] } }]) {
+      const list = newList('st1');
+      addMeasured(list, report);
+      addReview(list, { criteria: [], otherProblems: [problem()] }, { review: [], ...report });
+      expect(list.problems.map(({ state }) => state)).toEqual(['found']);
+    }
+  });
+});
+
+describe('no finding without evidence', () => {
+  const found = (more) => {
+    const list = newList('st1');
+    addReview(list, { criteria: [], otherProblems: [{ severity: 'major', kind: 'look', what: 'The belt is empty', where: 'Belt', names: ['Belt'], time: 12, screenshots: [], fix: '', ...more }] }, { review: [] });
+    return list;
+  };
+  const answer = (list, told) => { settleByLook(list, [{ id: 'P1', seen: 'x', rule: null, ...told }], { shots: [] }); return list.problems[0]; };
+
+  it('drops what is true but breaks no line of the document', () => {
+    expect(answer(found({ rule: null }), { answer: 'real' })).toMatchObject({ state: 'notReal', closed: { text: expect.stringMatching(/breaks nothing/) } });
+  });
+  it('keeps it when the second look names the line', () => {
+    expect(answer(found({ rule: null }), { answer: 'real', rule: 'The belt carries one rim' })).toMatchObject({ state: 'real', rule: 'The belt carries one rim' });
+  });
+  it('closes what is right in this line, with the reason', () => {
+    expect(answer(found({ rule: 'The belt carries one rim' }), { answer: 'rightHere', seen: 'ST1 is slower' })).toMatchObject({ state: 'notReal', closed: { text: 'True, but right here: ST1 is slower' } });
+  });
+  it('never turns "can\'t see" into an accusation, and says it was not shown', () => {
+    const list = found({ rule: 'x' });
+    expect(answer(list, { answer: 'cantSee' }).state).toBe('found');
+    expect(answer(list, { answer: 'cantSee' }).state).toBe('notShown');
+    expect(counts(list)).toMatchObject({ found: 0, open: 0, questions: 0, notShown: 1, finished: true });
+    expect(countsText(list)).toBe('nothing found, 1 not shown clearly');
+  });
+  it('takes no small picture of a step for a fault only because it shows too little', () => {
+    const list = newList('st1');
+    const report = { review: [], movements: [{ step: 'in', name: 'Rim in', says: 'The rim goes in', part: 'before', time: 1, file: 'move-in-before.png' }] };
+    const entry = (verdict, problems = []) => ({ criteria: [{ id: 'STEP-in', verdict, seen: '', problems }], otherProblems: [] });
+    addReview(list, entry('unsure'), report);
+    addReview(list, entry('measured'), report);
+    expect(list.problems).toEqual([]);
+    addReview(list, entry('fail', [{ severity: 'major', kind: 'place', what: 'The rim hangs on the wrong side', where: 'Rim', names: ['Rim'], time: null, rule: 'The rim goes in', screenshots: ['shots/move-in-before.png'], fix: '' }]), report);
+    expect(list.problems).toMatchObject([{ state: 'found', time: 1, proofBefore: { shots: ['move-in-before.png'] } }]);
   });
 });

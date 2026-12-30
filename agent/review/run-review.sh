@@ -9,6 +9,9 @@
 # look: the short second look at single findings (LOOKER.md, look.schema.json) instead of the full
 # review. REVIEW_MINUTES: where it stops (20); twice that on a second try (STEP_TRY, run-loop.sh).
 #
+# A packet cut into parts/ (make-packet.mjs) is judged part by part at the same time, each in a
+# container of its own; join-parts.mjs makes one record of them.
+#
 # Output in <packet folder>/reviews/<model>/: review.json (the structured answer),
 # transcript.jsonl, stderr.log, summary.txt (minutes, tokens, cost at API prices).
 set -euo pipefail
@@ -34,7 +37,7 @@ case "$2" in
 esac
 [ -f "$PACKET/REVIEW.md" ] && [ -f "$PACKET/spec.json" ] && [ -d "$PACKET/shots" ] || die "$PACKET is not a review packet"
 [ -r "$TOKEN_FILE" ] || die "no token file at $TOKEN_FILE (see agent/pilot/README.md)"
-wait_for_sandbox
+SANDBOX_BESIDE_SHOTS=1 wait_for_sandbox
 
 docker build -q -t "$IMAGE" -f "$REPO/agent/pilot/Dockerfile" "$REPO" >/dev/null
 
@@ -45,19 +48,43 @@ echo "run-review: $(basename "$PACKET") on $MODEL, started $(date +%H:%M)…"
 START=$(date +%s)
 STATUS=0
 # Only the packet's three parts are mounted: earlier reviews in reviews/ stay out of sight.
-docker run --rm \
-  --cpus 1 --memory 1g --memory-swap 1g --pids-limit 256 \
-  --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
-  --env-file "$TOKEN_FILE" -e REVIEW_MODEL="$MODEL" -e REVIEW_EFFORT="${REVIEW_EFFORT:-}" \
-  -e REVIEW_MINUTES=$((${REVIEW_MINUTES:-20} * ${STEP_TRY:-1})) \
-  -v "$PACKET/REVIEW.md:/review/REVIEW.md:ro" \
-  -v "$PACKET/spec.json:/review/spec.json:ro" \
-  -v "$PACKET/shots:/review/shots:ro" \
-  -v "$HERE/$PROMPT:/agent/REVIEWER.md:ro" \
-  -v "$HERE/$SCHEMA:/agent/review.schema.json:ro" \
-  -v "$HERE/review-entrypoint.sh:/agent/review-entrypoint.sh:ro" \
-  --entrypoint /agent/review-entrypoint.sh \
-  "$IMAGE" >"$OUT/transcript.jsonl" 2>"$OUT/stderr.log" || STATUS=$?
+judge() { # <packet> <folder for the record>
+  docker run --rm --name "twingen-review-$$-$(basename "$1")" \
+    --cpus 1 --memory 1g --memory-swap 1g --pids-limit 256 \
+    --cap-add NET_ADMIN --cap-add NET_RAW --sysctl net.ipv6.conf.all.disable_ipv6=1 \
+    --env-file "$TOKEN_FILE" -e REVIEW_MODEL="$MODEL" -e REVIEW_EFFORT="${REVIEW_EFFORT:-}" \
+    -e REVIEW_MINUTES=$((${REVIEW_MINUTES:-20} * ${STEP_TRY:-1})) \
+    -v "$1/REVIEW.md:/review/REVIEW.md:ro" \
+    -v "$1/spec.json:/review/spec.json:ro" \
+    -v "$1/shots:/review/shots:ro" \
+    -v "$HERE/$PROMPT:/agent/REVIEWER.md:ro" \
+    -v "$HERE/$SCHEMA:/agent/review.schema.json:ro" \
+    -v "$HERE/review-entrypoint.sh:/agent/review-entrypoint.sh:ro" \
+    --entrypoint /agent/review-entrypoint.sh \
+    "$IMAGE" >"$2/transcript.jsonl" 2>"$2/stderr.log" </dev/null
+}
+if [ "${3:-}" != look ] && [ -d "$PACKET/parts" ]; then
+  # The packet's parts are judged at the same time; their answers become one.
+  PIDS=()
+  for part in "$PACKET"/parts/*/; do
+    n="$(basename "$part")"
+    mkdir -p "$OUT/parts/$n"
+    judge "${part%/}" "$OUT/parts/$n" &
+    PIDS+=($!)
+  done
+  i=0
+  for part in "$PACKET"/parts/*/; do
+    n="$(basename "$part")"; one=0
+    wait "${PIDS[$i]}" || one=$?
+    i=$((i + 1))
+    [ "$one" = 0 ] || STATUS="$one"
+    echo "$one" >"$OUT/parts/$n/status"
+    cat "$OUT/parts/$n/stderr.log" >>"$OUT/stderr.log"
+  done
+  node "$HERE/join-parts.mjs" "$OUT"
+else
+  judge "$PACKET" "$OUT" || STATUS=$?
+fi
 MINUTES=$(( ($(date +%s) - START + 30) / 60 ))
 
 node "$REPO/agent/pilot/summarize.cjs" "$OUT/transcript.jsonl" "$MODEL" "$MINUTES" "$STATUS" >/dev/null

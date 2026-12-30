@@ -1,0 +1,1973 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "bmx-bike-line-sonnet-st4",
+    "code": "ST4",
+    "name": "Parts assembly",
+    "summary": "Four identical benches, each with its own six-axis arm, fit wheels, pedals, chain, brakes, seat and handlebar to the painted frame and hang the complete BMX bike back on the overhead hook.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "bmx-bike-line",
+      "name": "BMX bike production line",
+      "order": 4
+    },
+    "color": "#2c8f6a",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Poses, racks and reach are written out for bench 1; benches 2, 3 and 4 are copies 2.5 m, 5.0 m and 7.5 m further along +X.",
+      "Line build copy: meta.id set to bmx-bike-line-sonnet-st4."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        10,
+        4.5
+      ]
+    },
+    "maxHeight": 3.4,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      -3.6,
+      0.35,
+      1.45
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -4.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          -5,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where the line hands a painted frame over, at the line's belt height 0.9 m. Inside the station the hook rail runs at 1.8 m and takes the frame to a free bench."
+        ]
+      },
+      "output": {
+        "at": [
+          4.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          5,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a finished bike leaves towards ST5, at the line's belt height 0.9 m; the hook rail inside the station is at 1.8 m."
+        ]
+      }
+    },
+    "details": [
+      "The hook conveyor runs along z = 0 at 1.8 m; each bench sits in front of it (+Z side).",
+      "Bench k has its arm at x = -3.6, -1.1, 1.4, 3.9 (z = 0.65), its stand 0.8 m in front of the arm (z = 1.45) and its parts rack 0.9 m to the arm's left.",
+      "The walkway runs along the front, the fence along the back."
+    ]
+  },
+  "products": [
+    {
+      "id": "BmxBike",
+      "name": "BMX bike",
+      "description": "A small, low BMX bike with 20-inch wheels, 1.5 m long, 0.72 m wide at the handlebars and 0.95 m high. Here the painted frame and fork is lowered from the hook onto a stand, the parts are fitted, and the complete bike is hung back on the hook.",
+      "size": [
+        1.5,
+        0.95,
+        0.72
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "painted",
+        "description": "Glossy bright red frame and fork, hanging on the hook."
+      },
+      "leaves": {
+        "stage": "assembled",
+        "description": "Complete bike with wheels, handlebars, seat, pedals, chain and brakes, hanging on the hook."
+      },
+      "frame": {
+        "description": "Bike space: origin on the stand's level under the bottom bracket, at the height where the wheels touch the ground. +X is the front of the bike (the direction of the line), +Y up, Z across the bike. The bike never turns.",
+        "originAtWork": [
+          -3.6,
+          0.35,
+          1.45
+        ]
+      },
+      "parts": [
+        {
+          "id": "PaintedFrame",
+          "name": "Painted frame",
+          "size": [
+            1,
+            0.45,
+            0.08
+          ],
+          "looks": "Glossy bright red steel tubes: head tube, top tube, down tube, seat tube, chain stays, seat stays and fork with drop-outs. No writing.",
+          "handledHere": true,
+          "start": {
+            "place": "HookConveyor",
+            "at": [
+              -3.6,
+              1.25,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.27,
+              0
+            ]
+          },
+          "grasp": [
+            0.05,
+            0.2,
+            0
+          ],
+          "gripWidth": 0.04,
+          "travelHeight": 1.15,
+          "details": [
+            "Origin: the centre of the bottom bracket; its bounding box runs from [-0.46, -0.03, -0.04] to [0.54, 0.42, 0.04].",
+            "Hangs on the hook by a J-hook under the top tube at x = -0.15; the gripper holds the top tube at x = 0.05.",
+            "Lowered onto the stand's cradle, which carries the bottom bracket (stand top 0.62 m)."
+          ]
+        },
+        {
+          "id": "RearWheel",
+          "name": "Rear wheel",
+          "size": [
+            0.51,
+            0.51,
+            0.055
+          ],
+          "looks": "20-inch wheel with a black tire and a black rim and spokes.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.45,
+              0.754,
+              0.46
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.5,
+              0.254,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.254,
+            0
+          ],
+          "gripWidth": 0.055,
+          "travelHeight": 0.9,
+          "details": [
+            "Origin: the hub centre; the wheel lies in the x-y plane, 0.055 thick along z.",
+            "In the rack it stands upright on edge, its plane across the x direction (yaw 90), so the gripper closes on the tire's top."
+          ]
+        },
+        {
+          "id": "FrontWheel",
+          "name": "Front wheel",
+          "size": [
+            0.51,
+            0.51,
+            0.055
+          ],
+          "looks": "20-inch wheel with a black tire and a black rim and spokes.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.65,
+              0.754,
+              0.46
+            ],
+            "yaw": 90
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.5,
+              0.254,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.254,
+            0
+          ],
+          "gripWidth": 0.055,
+          "travelHeight": 0.9,
+          "details": [
+            "Origin: the hub centre. Stands in the rack 0.2 m beside the rear wheel."
+          ]
+        },
+        {
+          "id": "LeftPedal",
+          "name": "Left pedal",
+          "size": [
+            0.1,
+            0.03,
+            0.1
+          ],
+          "looks": "Black platform pedal with a short axle.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.45,
+              0.515,
+              0.9
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.17,
+              0.17
+            ]
+          },
+          "grasp": [
+            0,
+            0.015,
+            0
+          ],
+          "gripWidth": 0.1,
+          "travelHeight": 0.65,
+          "details": [
+            "Origin: the centre of the pedal body; the axle points along z."
+          ]
+        },
+        {
+          "id": "RightPedal",
+          "name": "Right pedal",
+          "size": [
+            0.1,
+            0.03,
+            0.1
+          ],
+          "looks": "Black platform pedal with a short axle.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.33,
+              0.515,
+              0.9
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.37,
+              -0.17
+            ]
+          },
+          "grasp": [
+            0,
+            0.015,
+            0
+          ],
+          "gripWidth": 0.1,
+          "travelHeight": 0.65,
+          "details": [
+            "Origin: the centre of the pedal body. It goes on the far side, with its crank up."
+          ]
+        },
+        {
+          "id": "Chain",
+          "name": "Chain",
+          "size": [
+            0.5,
+            0.08,
+            0.012
+          ],
+          "looks": "Silver steel chain, drawn as a closed band 0.5 m long looped round two sprockets.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.65,
+              0.54,
+              0.75
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.25,
+              0.27,
+              -0.05
+            ]
+          },
+          "grasp": [
+            0,
+            0.04,
+            0
+          ],
+          "gripWidth": 0.015,
+          "travelHeight": 0.65,
+          "details": [
+            "Origin: the centre of the band; it stands on its edge in the rack.",
+            "Fitted on the drive side (z = -0.05), between the rear hub and the bottom bracket."
+          ]
+        },
+        {
+          "id": "RearBrake",
+          "name": "Rear brake",
+          "size": [
+            0.08,
+            0.06,
+            0.04
+          ],
+          "looks": "Black caliper brake with a short cable end.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.75,
+              0.53,
+              1.08
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.5,
+              0.55,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.02,
+            0
+          ],
+          "gripWidth": 0.04,
+          "travelHeight": 0.65,
+          "details": [
+            "Origin: the centre of the caliper body; it sits just above the rear tire's top."
+          ]
+        },
+        {
+          "id": "FrontBrake",
+          "name": "Front brake",
+          "size": [
+            0.08,
+            0.06,
+            0.04
+          ],
+          "looks": "Black caliper brake with a short cable end.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.6,
+              0.53,
+              1.08
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.5,
+              0.55,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.02,
+            0
+          ],
+          "gripWidth": 0.04,
+          "travelHeight": 0.65,
+          "details": [
+            "Origin: the centre of the caliper body; it sits just above the front tire's top."
+          ]
+        },
+        {
+          "id": "Seat",
+          "name": "Seat",
+          "size": [
+            0.26,
+            0.16,
+            0.14
+          ],
+          "looks": "Slim low black seat on a short black post.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.7,
+              0.5,
+              0.9
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.2,
+              0.57,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0.06,
+            0
+          ],
+          "gripWidth": 0.03,
+          "travelHeight": 0.7,
+          "details": [
+            "Origin: the bottom of the seat post; the seat is 0.16 above it.",
+            "The post goes into the top of the seat tube."
+          ]
+        },
+        {
+          "id": "Handlebar",
+          "name": "Handlebar",
+          "size": [
+            0.72,
+            0.26,
+            0.1
+          ],
+          "looks": "High black handlebar with red grips and a black stem.",
+          "handledHere": true,
+          "start": {
+            "place": "PartsRack1",
+            "at": [
+              -4.5,
+              0.5,
+              1.25
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.38,
+              0.69,
+              0
+            ],
+            "yaw": 90
+          },
+          "grasp": [
+            0,
+            0.04,
+            0
+          ],
+          "gripWidth": 0.05,
+          "travelHeight": 0.9,
+          "details": [
+            "Origin: the bottom centre of the stem; the bar is 0.72 wide along x and 0.26 high.",
+            "In the rack it lies with the width along x; fitted it is turned 90° so the width runs across the bike (z).",
+            "The stem sits on the steering tube's top."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        10,
+        0.02,
+        4.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -5,
+          "maxX": 5,
+          "minZ": -2.25,
+          "maxZ": 2.25
+        },
+        "walkwayZ": 2.05
+      },
+      "details": [
+        "Slab with walkway line at the front and a wire-mesh fence along the back."
+      ]
+    },
+    {
+      "id": "HookConveyor",
+      "name": "Overhead hook conveyor",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        10,
+        2,
+        0.3
+      ],
+      "details": [
+        "An I-beam rail 10 m long (0.1 high, 0.12 wide) along x at z = 0, its underside at 1.86 m, held by five grey posts 0.08 m square at x = -4.9, -2.35, 0.15, 2.65, 4.9 and z = -0.1, with a bracket on each post top.",
+        "Each bike hangs from a trolley with two wheels on the rail, a 0.06 m hanger rod and a J-hook at 1.65 m that carries the frame's top tube.",
+        "A hanging frame has its bottom bracket 1.25 m above the floor.",
+        "At each bench the hook stops over the arm's pick point: x = -3.6, -1.1, 1.4, 3.9."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.8
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST4",
+        "title": "Parts Assembly",
+        "color": "#2c8f6a"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -0.1,
+        0,
+        1.8
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        4.75,
+        0,
+        -1
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "Arm1",
+      "name": "Bench 1 arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        -3.6,
+        0,
+        0.65
+      ],
+      "size": [
+        0.6,
+        1.6,
+        0.6
+      ],
+      "options": {
+        "heading": -1.5708
+      },
+      "workspace": {
+        "x": [
+          -4.85,
+          -2.35
+        ],
+        "y": [
+          0.1,
+          1.5
+        ],
+        "z": [
+          -0.6,
+          1.9
+        ],
+        "reach": 1.25
+      },
+      "home": {
+        "x": -4.15,
+        "y": 1.2,
+        "z": 0.65,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "Gripper1",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.12
+        },
+        {
+          "id": "Driver1",
+          "name": "Electric driver",
+          "kind": "screwdriver",
+          "details": [
+            "Slim 0.03 m grey electric driver with a blue motor, clipped beside the gripper on the wrist, its bit 0.13 m along the tool's +X from the tool point."
+          ]
+        }
+      ],
+      "details": [
+        "Floor-mounted six-axis arm facing +Z (towards the stand). Serves bench 1: hook pick point, rack and stand."
+      ]
+    },
+    {
+      "id": "Stand1",
+      "name": "Bench 1 stand",
+      "kind": "custom",
+      "position": [
+        -3.6,
+        0,
+        1.45
+      ],
+      "size": [
+        0.3,
+        0.62,
+        0.3
+      ],
+      "details": [
+        "Low grey steel stand: base plate 0.3 × 0.02 × 0.3, a 0.1 m square post, and a cradle block on top 0.16 × 0.04 × 0.12 whose top is at 0.62 m.",
+        "The cradle carries the bottom bracket; the wheels hang free beside it, 0.35 m above the floor."
+      ]
+    },
+    {
+      "id": "PartsRack1",
+      "name": "Bench 1 parts rack",
+      "kind": "custom",
+      "position": [
+        -4.5,
+        0,
+        0.75
+      ],
+      "size": [
+        0.9,
+        1.05,
+        1.1
+      ],
+      "details": [
+        "Grey steel rack: top shelf 0.9 × 0.03 × 1.1 at 0.47–0.5 m on four legs, with a low edge lip 0.02 m.",
+        "Two upright wheel slots, each a pair of 0.02 m guide rods 0.07 m apart, at x = -4.45 and -4.65, z = 0.46, rising to 1.0 m; the wheels stand between them.",
+        "Lane z = 0.75: chain standing on edge at x = -4.65. Lane z = 0.9: seat at x = -4.7, left pedal at -4.45, right pedal at -4.33. Lane z = 1.08: rear brake at x = -4.75, front brake at -4.6. Lane z = 1.25: handlebar at x = -4.5, its width along x.",
+        "Small parts rest in shallow black trays on the shelf."
+      ]
+    },
+    {
+      "id": "Arm2",
+      "name": "Bench 2 arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        -1.1,
+        0,
+        0.65
+      ],
+      "size": [
+        0.6,
+        1.6,
+        0.6
+      ],
+      "options": {
+        "heading": -1.5708
+      },
+      "workspace": {
+        "x": [
+          -2.35,
+          0.15
+        ],
+        "y": [
+          0.1,
+          1.5
+        ],
+        "z": [
+          -0.6,
+          1.9
+        ],
+        "reach": 1.25
+      },
+      "home": {
+        "x": -1.65,
+        "y": 1.2,
+        "z": 0.65,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "Gripper2",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.12
+        },
+        {
+          "id": "Driver2",
+          "name": "Electric driver",
+          "kind": "screwdriver",
+          "details": [
+            "Same as bench 1."
+          ]
+        }
+      ],
+      "details": [
+        "Copy of bench 1's arm, 2.5 m further along."
+      ]
+    },
+    {
+      "id": "Stand2",
+      "name": "Bench 2 stand",
+      "kind": "custom",
+      "position": [
+        -1.1,
+        0,
+        1.45
+      ],
+      "size": [
+        0.3,
+        0.62,
+        0.3
+      ],
+      "details": [
+        "Same as bench 1's stand."
+      ]
+    },
+    {
+      "id": "PartsRack2",
+      "name": "Bench 2 parts rack",
+      "kind": "custom",
+      "position": [
+        -2,
+        0,
+        0.75
+      ],
+      "size": [
+        0.9,
+        1.05,
+        1.1
+      ],
+      "details": [
+        "Same as bench 1's rack, 2.5 m further along."
+      ]
+    },
+    {
+      "id": "Arm3",
+      "name": "Bench 3 arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        1.4,
+        0,
+        0.65
+      ],
+      "size": [
+        0.6,
+        1.6,
+        0.6
+      ],
+      "options": {
+        "heading": -1.5708
+      },
+      "workspace": {
+        "x": [
+          0.15,
+          2.65
+        ],
+        "y": [
+          0.1,
+          1.5
+        ],
+        "z": [
+          -0.6,
+          1.9
+        ],
+        "reach": 1.25
+      },
+      "home": {
+        "x": 0.85,
+        "y": 1.2,
+        "z": 0.65,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "Gripper3",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.12
+        },
+        {
+          "id": "Driver3",
+          "name": "Electric driver",
+          "kind": "screwdriver",
+          "details": [
+            "Same as bench 1."
+          ]
+        }
+      ],
+      "details": [
+        "Copy of bench 1's arm, 5.0 m further along."
+      ]
+    },
+    {
+      "id": "Stand3",
+      "name": "Bench 3 stand",
+      "kind": "custom",
+      "position": [
+        1.4,
+        0,
+        1.45
+      ],
+      "size": [
+        0.3,
+        0.62,
+        0.3
+      ],
+      "details": [
+        "Same as bench 1's stand."
+      ]
+    },
+    {
+      "id": "PartsRack3",
+      "name": "Bench 3 parts rack",
+      "kind": "custom",
+      "position": [
+        0.5,
+        0,
+        0.75
+      ],
+      "size": [
+        0.9,
+        1.05,
+        1.1
+      ],
+      "details": [
+        "Same as bench 1's rack, 5.0 m further along."
+      ]
+    },
+    {
+      "id": "Arm4",
+      "name": "Bench 4 arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        3.9,
+        0,
+        0.65
+      ],
+      "size": [
+        0.6,
+        1.6,
+        0.6
+      ],
+      "options": {
+        "heading": -1.5708
+      },
+      "workspace": {
+        "x": [
+          2.65,
+          5
+        ],
+        "y": [
+          0.1,
+          1.5
+        ],
+        "z": [
+          -0.6,
+          1.9
+        ],
+        "reach": 1.25
+      },
+      "home": {
+        "x": 3.35,
+        "y": 1.2,
+        "z": 0.65,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "Gripper4",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.12
+        },
+        {
+          "id": "Driver4",
+          "name": "Electric driver",
+          "kind": "screwdriver",
+          "details": [
+            "Same as bench 1."
+          ]
+        }
+      ],
+      "details": [
+        "Copy of bench 1's arm, 7.5 m further along."
+      ]
+    },
+    {
+      "id": "Stand4",
+      "name": "Bench 4 stand",
+      "kind": "custom",
+      "position": [
+        3.9,
+        0,
+        1.45
+      ],
+      "size": [
+        0.3,
+        0.62,
+        0.3
+      ],
+      "details": [
+        "Same as bench 1's stand."
+      ]
+    },
+    {
+      "id": "PartsRack4",
+      "name": "Bench 4 parts rack",
+      "kind": "custom",
+      "position": [
+        3,
+        0,
+        0.75
+      ],
+      "size": [
+        0.9,
+        1.05,
+        1.1
+      ],
+      "details": [
+        "Same as bench 1's rack, 7.5 m further along."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A painted frame arrives on the hook and stops over a free bench. The arm lowers it onto the stand, then fits the rear and front wheels, both pedals, the chain, both brakes, the seat and the handlebar, with timed tightening and adjusting after each, checks the bike and hangs it back on the hook, which carries it away. The four benches work at the same time on different bikes: a bike leaves every 150 s.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.12,
+        "labels": [
+          "Shows 'Gripper clearing up', 'Moving to <part>', 'Descending to <part>', 'Gripping <part>', 'Lifting <part>', 'Transferring <part>', 'Placing <part>', 'Releasing <part>' (3.2 s in all)."
+        ]
+      }
+    },
+    "steps": [
+      {
+        "id": "hook-stop",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Hook stops over bench",
+        "action": "stop",
+        "duration": 5,
+        "equipment": [
+          "HookConveyor"
+        ],
+        "status": {
+          "hook": "STOPPED"
+        }
+      },
+      {
+        "id": "frame-check",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Painted frame checked",
+        "action": "inspect",
+        "duration": 5,
+        "status": {
+          "installed": 0
+        }
+      },
+      {
+        "id": "install-frame",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Lower painted frame onto stand",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "PaintedFrame"
+      },
+      {
+        "id": "clamp-frame",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Frame clamped on stand",
+        "action": "adjust",
+        "duration": 30,
+        "part": "PaintedFrame"
+      },
+      {
+        "id": "install-rear-wheel",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install rear wheel",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "RearWheel"
+      },
+      {
+        "id": "rear-nuts",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Rear axle nuts tightened",
+        "action": "adjust",
+        "duration": 50,
+        "part": "RearWheel"
+      },
+      {
+        "id": "install-front-wheel",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install front wheel",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "FrontWheel"
+      },
+      {
+        "id": "front-nuts",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Front axle nuts tightened · fork aligned",
+        "action": "adjust",
+        "duration": 50,
+        "part": "FrontWheel"
+      },
+      {
+        "id": "install-left-pedal",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install left pedal",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "LeftPedal"
+      },
+      {
+        "id": "thread-left-pedal",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Left pedal threaded in",
+        "action": "adjust",
+        "duration": 45,
+        "part": "LeftPedal"
+      },
+      {
+        "id": "install-right-pedal",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install right pedal",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "RightPedal"
+      },
+      {
+        "id": "thread-right-pedal",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Right pedal threaded in",
+        "action": "adjust",
+        "duration": 45,
+        "part": "RightPedal"
+      },
+      {
+        "id": "install-chain",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install chain",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "Chain"
+      },
+      {
+        "id": "tension-chain",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Chain looped on sprockets and tensioned",
+        "action": "adjust",
+        "duration": 70,
+        "part": "Chain"
+      },
+      {
+        "id": "install-rear-brake",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install rear brake",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "RearBrake"
+      },
+      {
+        "id": "adjust-rear-brake",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Rear brake cable fitted and adjusted",
+        "action": "adjust",
+        "duration": 50,
+        "part": "RearBrake"
+      },
+      {
+        "id": "install-front-brake",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install front brake",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "FrontBrake"
+      },
+      {
+        "id": "adjust-front-brake",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Front brake cable fitted and adjusted",
+        "action": "adjust",
+        "duration": 50,
+        "part": "FrontBrake"
+      },
+      {
+        "id": "install-seat",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install seat",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "Seat"
+      },
+      {
+        "id": "fasten-seat",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Fastening seat clamp bolt",
+        "action": "custom",
+        "duration": 30,
+        "robot": "Arm1",
+        "tool": "Driver1",
+        "part": "Seat",
+        "details": [
+          "The electric driver turns the clamp bolt on the seat tube; the seat height is set."
+        ]
+      },
+      {
+        "id": "install-handlebar",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Install handlebar",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "Handlebar"
+      },
+      {
+        "id": "fasten-handlebar",
+        "phase": "work",
+        "state": "FASTENING",
+        "name": "Fastening handlebar stem bolts",
+        "action": "custom",
+        "duration": 70,
+        "robot": "Arm1",
+        "tool": "Driver1",
+        "part": "Handlebar",
+        "details": [
+          "The electric driver tightens the stem bolts and the bar is aligned."
+        ]
+      },
+      {
+        "id": "final-check",
+        "phase": "work",
+        "state": "ADJUSTING",
+        "name": "Final check · spin wheels",
+        "action": "inspect",
+        "duration": 40,
+        "status": {
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "arm-home",
+        "phase": "work",
+        "state": "ASSEMBLY",
+        "name": "Arm returns home",
+        "action": "toolMove",
+        "duration": 8,
+        "robot": "Arm1",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        }
+      },
+      {
+        "id": "hang-bike",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Arm hangs complete bike on hook",
+        "action": "custom",
+        "duration": 14,
+        "robot": "Arm1",
+        "tool": "Gripper1",
+        "part": "PaintedFrame",
+        "details": [
+          "The arm lifts the bike by its top tube, carries it to the hook point and hangs it on the J-hook."
+        ]
+      },
+      {
+        "id": "hook-release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Hook carries bike away",
+        "action": "release",
+        "duration": 6,
+        "equipment": [
+          "HookConveyor"
+        ],
+        "status": {
+          "hook": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "The steps are one bike's way through one bench: 10 s intake, 570 s work, 20 s output = 600 s. Four benches work side by side, so a bike leaves every 150 s.",
+      "The hook conveyor is shared; it is free again well within 150 s."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A painted frame has arrived on the hook and is being checked.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "ASSEMBLY",
+        "meaning": "An arm is placing a part or returning home.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "FASTENING",
+        "meaning": "The driver is tightening bolts.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "ADJUSTING",
+        "meaning": "Nuts, cables, chain, pedals tightened and the bike checked.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The complete bike is hung on the hook and leaves.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No painted frame offered by ST3.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but ST5 is not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the bike at the shown bench, or — when empty."
+      },
+      {
+        "key": "hook",
+        "name": "Hook",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Arm",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "installed",
+        "name": "Parts fitted",
+        "type": "count"
+      },
+      {
+        "key": "total",
+        "name": "Parts per bike",
+        "type": "count",
+        "meaning": "Always 10."
+      },
+      {
+        "key": "bench1",
+        "name": "Bench 1",
+        "type": "text",
+        "meaning": "State and bikes built at bench 1."
+      },
+      {
+        "key": "bench2",
+        "name": "Bench 2",
+        "type": "text",
+        "meaning": "State and bikes built at bench 2."
+      },
+      {
+        "key": "bench3",
+        "name": "Bench 3",
+        "type": "text",
+        "meaning": "State and bikes built at bench 3."
+      },
+      {
+        "key": "bench4",
+        "name": "Bench 4",
+        "type": "text",
+        "meaning": "State and bikes built at bench 4."
+      },
+      {
+        "key": "completed",
+        "name": "Bikes completed",
+        "type": "count"
+      }
+    ],
+    "panel": {
+      "title": "ST4 · PARTS ASSEMBLY",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Arm",
+          "show": "{robot}"
+        },
+        {
+          "label": "Gripper",
+          "show": "{gripper}"
+        },
+        {
+          "label": "Parts fitted",
+          "show": "{installed} / {total}"
+        },
+        {
+          "label": "Bikes built",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "installed",
+        "total": "total",
+        "label": "Bike {installed}/{total} parts"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Hook",
+        "show": "{hook}"
+      },
+      {
+        "label": "Arm",
+        "show": "{robot}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Parts Fitted",
+        "show": "{installed} / {total}"
+      },
+      {
+        "label": "Bench 1",
+        "show": "{bench1}"
+      },
+      {
+        "label": "Bench 2",
+        "show": "{bench2}"
+      },
+      {
+        "label": "Bench 3",
+        "show": "{bench3}"
+      },
+      {
+        "label": "Bench 4",
+        "show": "{bench4}"
+      },
+      {
+        "label": "Bikes Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Breakdown"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "bmx-bike-line-painting",
+      "name": "ST3 · Painting",
+      "stage": "painted"
+    },
+    "downstream": {
+      "station": "bmx-bike-line-testing",
+      "name": "ST5 · Brake testing",
+      "stage": "assembled"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "details": [
+        "Bikes hang on the overhead hook conveyor at 1.8 m; the line joins ST3 and ST5 to this station with roller sections at that height. The 0.9 m belt height is the line's, not used here."
+      ]
+    },
+    "handshake": "One bike at a time over the hook. The station takes a painted frame only when ST3 offers one and a bench is free (otherwise WAITING), and sends the finished bike on only when ST5 can take it (otherwise HOLDING).",
+    "standAlone": "Alone, a new painted frame hangs at the input every 150 s and goes to the next free bench; the finished bike leaves at the output and is removed. Units are numbered B-0001, B-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Bikes per hour",
+      "unit": "1/h",
+      "target": 24,
+      "headline": true,
+      "how": "3600 ÷ the time between two bikes leaving (four benches at 6 per hour each)."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Time between bikes",
+      "unit": "s",
+      "target": 150,
+      "headline": true,
+      "how": "600 s per bike per bench ÷ 4 benches."
+    },
+    {
+      "id": "benchTime",
+      "name": "Time per bike on a bench",
+      "unit": "s",
+      "target": 600,
+      "how": "Intake, work and output on one bench."
+    },
+    {
+      "id": "benchUtilisation",
+      "name": "Bench busy",
+      "unit": "fraction",
+      "target": 0.83,
+      "how": "Bikes actually built per hour ÷ 24; ST3 painting at 20 per hour limits it."
+    },
+    {
+      "id": "completedRun",
+      "name": "Bikes in the run",
+      "unit": "count",
+      "target": 160,
+      "how": "Bikes finished in one 8-hour shift run."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A finished bike leaves every 150 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 150,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Work time per bike on a bench is 570 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "ASSEMBLY",
+          "FASTENING",
+          "ADJUSTING"
+        ],
+        "counter": "completed",
+        "target": 570,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-build-order",
+      "text": "Parts are placed in order: frame, rear wheel, front wheel, left pedal, right pedal, chain, rear brake, front brake, seat, handlebar.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Placing Painted frame",
+          "Placing Rear wheel",
+          "Placing Front wheel",
+          "Placing Left pedal",
+          "Placing Right pedal",
+          "Placing Chain",
+          "Placing Rear brake",
+          "Placing Front brake",
+          "Placing Seat",
+          "Placing Handlebar"
+        ]
+      }
+    },
+    {
+      "id": "AC-parts",
+      "text": "All 10 parts are fitted on every bike.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "installed",
+        "value": 10
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "ASSEMBLY",
+          "FASTENING",
+          "ADJUSTING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: nothing outside the footprint, robots within reach, no arm flips.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 110,000 triangles and 1,000 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 110000,
+        "meshes": 1000
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Every part ends within 8 mm of its assembled position.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "PaintedFrame",
+          "RearWheel",
+          "FrontWheel",
+          "LeftPedal",
+          "RightPedal",
+          "Chain",
+          "RearBrake",
+          "FrontBrake",
+          "Seat",
+          "Handlebar"
+        ],
+        "tolerance": 0.008
+      }
+    },
+    {
+      "id": "AC-look-bike",
+      "text": "The complete bike has a glossy red frame and fork, black tires and rims, black high handlebar with red grips, slim low black seat, black pedals and a silver chain.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:BmxBike"
+      ],
+      "times": [
+        575
+      ]
+    },
+    {
+      "id": "AC-look-hook",
+      "text": "The complete bike hangs from the hook on the overhead rail and leaves to the right.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:HookConveyor"
+      ],
+      "times": [
+        592,
+        598
+      ]
+    },
+    {
+      "id": "AC-look-benches",
+      "text": "All four benches work at the same time, each with its arm, stand and rack.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "top"
+      ],
+      "times": [
+        500,
+        520
+      ]
+    },
+    {
+      "id": "AC-look-rack",
+      "text": "Parts wait in the rack beside the bench: wheels upright in slots, small parts in lanes.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:PartsRack1"
+      ],
+      "times": [
+        20
+      ]
+    },
+    {
+      "id": "AC-look-tool",
+      "text": "The arm's tool carries a parallel gripper with a small electric driver beside it.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:Gripper1",
+        "iso"
+      ],
+      "times": [
+        20,
+        470
+      ]
+    },
+    {
+      "id": "AC-no-clipping",
+      "text": "No part, finger or tool passes through the bike, the stand or the rack at any moment.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "right",
+        "focus:BmxBike"
+      ],
+      "times": [
+        11,
+        45,
+        250,
+        430,
+        460
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "benches",
+        "equipment": [
+          "Arm1",
+          "Arm2",
+          "Arm3",
+          "Arm4"
+        ],
+        "capacity": 4
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "benches",
+        "distribution": "fixed",
+        "min": 10,
+        "typical": 10,
+        "max": 10
+      },
+      {
+        "phase": "work",
+        "resource": "benches",
+        "distribution": "fixed",
+        "min": 570,
+        "typical": 570,
+        "max": 570
+      },
+      {
+        "phase": "output",
+        "resource": "benches",
+        "distribution": "fixed",
+        "min": 20,
+        "typical": 20,
+        "max": 20
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "benches",
+        "name": "Stop (arm or tool fault)",
+        "mtbf": 14400,
+        "mttr": 120
+      },
+      {
+        "resource": "benches",
+        "name": "Cleaning and tool change",
+        "mtbf": 28800,
+        "mttr": 600,
+        "planned": true
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for one bike on one bench; four benches work side by side, so a bike leaves every 150 s."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-rack",
+      "text": "Parts wait in a rack beside each bench: wheels upright in slots, small parts in lanes. Wheels are 0.51 m, the handlebar 0.72 m wide, the seat 0.26 m long; these sizes are my choice.",
+      "refs": [
+        "/products/0/parts/0/start",
+        "/products/0/parts/1/start",
+        "/products/0/parts/9/start",
+        "/equipment/7"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-arms",
+      "text": "Each bench has one six-axis arm, 0.65 m in front of the hook line, and a low stand 0.8 m further on that holds the frame with its wheels 0.35 m above the floor.",
+      "refs": [
+        "/equipment/5",
+        "/equipment/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tools",
+      "text": "Each arm has a parallel gripper and a small electric driver. The kit arm has no screw recipe, so fastening is a timed step with the driver, not a drawn screw drive.",
+      "refs": [
+        "/equipment/5/tools",
+        "/process/steps/20",
+        "/process/steps/22"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timing",
+      "text": "The part placements take 3.2 s each; the rest of the 600 s per bike is tightening, adjusting and checking (for example 50 s per axle, 70 s for the chain). These times are my estimate, chosen so one bike takes exactly 600 s.",
+      "refs": [
+        "/process/steps",
+        "/kpis/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-stagger",
+      "text": "Alone, a painted frame arrives at the input every 150 s and goes to the next free bench, so the benches start 150 s apart and a bike leaves every 150 s.",
+      "refs": [
+        "/connections/standAlone",
+        "/acceptance/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-hook",
+      "text": "The hook conveyor hangs the frame 1.25 m above the floor at each bench, and the rail runs at 1.8 m. The station's ports are at the line's belt height of 0.9 m, because the line joins stations there.",
+      "refs": [
+        "/layout/ports",
+        "/products/0/parts/0/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-brakes",
+      "text": "Brakes are two caliper brakes (front and rear), as assumed in the brief.",
+      "refs": [
+        "/products/0/parts/6",
+        "/products/0/parts/7"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "One control panel stands at the front between benches 2 and 3, the stack light at the rear right, the sign at the rear. The side card shows state, step and the bikes built at each bench.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight",
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 10 m wide and 4.5 m deep, with a walkway at the front and a fence at the back.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-path",
+      "text": "Every bike takes the same path; none is rejected here.",
+      "refs": [
+        "/process/summary",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "Output per hour, time between bikes, utilisation (0.83, limited by painting at 20 per hour) and the count of 160 bikes per run are the figures it is judged by.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-show",
+      "text": "The reviewer checks that all parts are fitted in the right colours, that the complete bike hangs on the hook, and that the four benches work at once.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/11",
+        "/acceptance/12"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-stops",
+      "text": "A fault stop of 2 minutes about every 4 hours, and a planned cleaning or tool change once per 8-hour shift. You gave no length for it; I used 10 minutes.",
+      "refs": [
+        "/simulation/breakdowns/0",
+        "/simulation/breakdowns/1"
+      ],
+      "confirmed": true
+    }
+  ]
+}

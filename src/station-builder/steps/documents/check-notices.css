@@ -1,0 +1,81 @@
+/* What the checks found in the documents (check-notices.js). The same dark surface as the set of
+ * documents under it; colour only on the mark, so the words are what is read. */
+.cn { --tone: var(--danger); --tone-soft: rgba(255, 107, 107, 0.12); --tone-line: rgba(255, 107, 107, 0.32); margin-top: 22px; border: 1px solid var(--tone-line); border-radius: var(--radius-panel); background: #14161a; box-shadow: var(--shadow-panel); overflow: hidden; }
+.cn.is-changed { --tone: var(--warn); --tone-soft: rgba(240, 180, 41, 0.12); --tone-line: rgba(240, 180, 41, 0.28); }
+.cn + .cn { margin-top: 12px; }
+
+.cn-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; padding: 18px 20px; }
+.cn-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--tone-soft); color: var(--tone); }
+.cn-words h2 { margin: 0; font-size: 17px; font-weight: 620; line-height: 1.3; letter-spacing: -0.015em; text-wrap: balance; }
+.cn-words p { max-width: 70ch; margin: 3px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; text-wrap: pretty; }
+.cn-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.cn-said { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 20px; border-top: 1px solid var(--border-soft); background: var(--panel); color: var(--muted); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.cn-said > :first-child { flex: none; margin-top: 3px; }
+.cn-said strong { color: var(--text); font-weight: 600; }
+
+.cn-list { margin: 0; padding: 0; list-style: none; }
+.cn-item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 0 16px; padding: 14px 20px; border-top: 1px solid var(--border-soft); transition: background-color 0.2s var(--ease); }
+.cn-item:not(:has(.cn-code)) { grid-template-columns: minmax(0, 1fr) auto; }
+.cn-item.is-telling { background: var(--panel); }
+.cn-code { justify-self: center; padding: 3px 8px; border-radius: 7px; background: var(--raise-2); color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.4; }
+.cn-what { display: grid; gap: 3px; }
+.cn-what strong { max-width: 72ch; font-size: 14.5px; font-weight: 550; line-height: 1.45; overflow-wrap: anywhere; text-wrap: pretty; }
+.cn-what span { color: var(--muted); font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cn-do { display: flex; gap: 6px; }
+.cn-do .is-ghost { border-color: transparent; color: var(--muted); }
+.cn-do .is-ghost:hover { color: var(--text); }
+
+.cn-tell { grid-column: 1 / -1; display: grid; gap: 8px; margin: 14px 0 4px; padding-left: 56px; animation: cn-open 0.24s var(--ease); }
+.cn-item:not(:has(.cn-code)) .cn-tell { padding-left: 0; }
+@keyframes cn-open { from { opacity: 0; transform: translateY(-6px); } }
+.cn-tell label { font-size: 13.5px; font-weight: 550; }
+.cn-tell label span { color: var(--muted); font-weight: 400; }
+.cn-tell textarea { width: 100%; min-height: 62px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--app-bg); color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; field-sizing: content; transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+.cn-tell textarea::placeholder { color: var(--subtle); }
+.cn-tell textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+.cn-tell-foot { display: flex; align-items: flex-start; justify-content: flex-end; gap: 12px; }
+.cn-idea { display: flex; align-items: flex-start; gap: 8px; margin-right: auto; padding: 5px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; line-height: 1.45; text-align: left; cursor: pointer; }
+.cn-idea .ag-icon { flex: none; margin-top: 2px; color: var(--accent); }
+.cn-idea b { color: var(--text); font-weight: 550; }
+.cn-idea:hover span { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent-border); text-underline-offset: 3px; }
+
+.cn-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 20px; padding: 10px 20px 12px; border-top: 1px solid var(--border-soft); color: var(--subtle); font-size: 12.5px; }
+.cn-foot > .ag-link-btn { min-height: 24px; }
+.cn-more { flex: 1; min-width: 0; }
+.cn-more[open] { flex-basis: 100%; }
+.cn-more summary { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--muted); cursor: pointer; list-style: none; }
+.cn-more summary::-webkit-details-marker { display: none; }
+.cn-more summary:hover { color: var(--text); }
+.cn-more summary .ag-icon { transition: transform 0.2s var(--ease); }
+.cn-more[open] summary .ag-icon { transform: rotate(180deg); }
+.cn-more ul { display: grid; gap: 8px; max-height: 260px; margin: 8px 0 4px; padding: 0; overflow: auto; list-style: none; color: var(--muted); font: 12px/1.55 var(--font-mono); overflow-wrap: anywhere; }
+
+/* In a proposed change: part of that card, not a card in it. */
+.cn.is-inside { margin: 6px 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.cn.is-inside :is(.cn-head, .cn-item, .cn-foot) { padding-inline: 0; }
+.cn-settled { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; color: var(--accent-text); font-size: 13.5px; }
+
+/* At its step in the Process tab. */
+.cn-at { display: flex; align-items: flex-start; gap: 8px; max-width: 70ch; margin: 8px 0 2px; color: #ffb3b3; font-size: 13px; line-height: 1.5; }
+.cn-at .ag-icon { flex: none; margin-top: 3px; color: var(--danger); }
+.ag-tl-what .cn-at span { color: inherit; font-size: inherit; line-height: inherit; }
+.cn-at small { color: var(--muted); font-size: 12.5px; }
+.ag-tl-row.is-shown { animation: cn-shown 1.8s var(--ease); }
+@keyframes cn-shown { 0%, 55% { background: rgba(255, 107, 107, 0.12); } }
+
+@media (max-width: 760px) {
+  .cn-head { grid-template-columns: auto minmax(0, 1fr); padding: 16px; }
+  .cn-actions { grid-column: 1 / -1; justify-content: stretch; margin-top: 8px; }
+  .cn-actions .ag-btn { flex: 1; min-height: 40px; }
+  .cn-item { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px 12px; padding: 14px 16px; }
+  .cn-do { grid-column: 1 / -1; }
+  .cn-do .ag-btn { flex: 1; height: 38px; border-color: var(--border-strong); }
+  .cn-tell { margin-top: 4px; padding-left: 0; }
+  .cn-tell-foot { flex-direction: column; align-items: stretch; }
+  .cn-tell-foot .is-primary { height: 40px; }
+  .cn-foot, .cn-said { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn *, .ag-tl-row.is-shown { animation: none !important; transition: none !important; }
+}

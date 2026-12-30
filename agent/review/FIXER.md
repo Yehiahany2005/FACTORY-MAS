@@ -31,18 +31,20 @@ already works.
 ## One problem at a time, each with its proof
 
 1. Take the first problem. Find its cause, change the code.
-2. **Prove it:** `node agent/review/prove.mjs <id>`. A contact is measured again; for anything else
-   you get two new pictures, from the side that showed the problem: open them and look. It also
-   keeps a copy of the station, so a later mistake doesn't cost you this fix.
-3. Not proved: try another way. After two ways that didn't work, go on to the next problem.
+2. **Prove it:** `node agent/review/prove.mjs <id>`. It measures the whole cycle again (contacts, the
+   steps' times, every automatic check). For what only an eye can judge you get two new pictures, from
+   the side that showed the problem: open them and look.
+   - Nothing got worse: a copy of the station is kept, and a later mistake doesn't cost you this fix.
+   - **Something got worse: the station is put back as it was before this fix**, and you are told what
+     it was. Read your files again before you go on: your change is gone from them.
+3. Not proved, or put back: try another way. After two ways that didn't work, go on to the next problem.
 4. Problems with one cause may be mended and proved together: `prove.mjs P3 P4`.
 
-The program measures and photographs everything again itself when you are done, over the whole
-cycle. A fix that makes something else touch, float or fail is **undone**. So after moving
-something, think of what else is near it at any moment.
+The program does the same once more when you are done. So after moving something, think of what else is
+near it at any moment, and never make a problem go away by leaving out work, by starting it earlier or
+later, or by making a step shorter or longer than the document says: the times are measured too.
 
-- `npm run verify -- {{SLUG}}` runs the automatic checks and the spec's `code` criteria: once, at
-  the end. All must pass. **One verify or proof at a time.** Don't run `--review`.
+- **One proof at a time.** `prove.mjs` runs every check, so there is no need for `npm run verify`.
 - `npx eslint src/station/generated/{{FOLDER}}` must report nothing.
 
 ## Time

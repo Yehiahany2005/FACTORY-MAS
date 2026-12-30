@@ -1,0 +1,318 @@
+{
+  "bmx-first/st1": {
+    "from": "cases/bmx-first/st1",
+    "set": "known faults",
+    "seconds": 8,
+    "faults": {
+      "through|Stock tube #|TubeRack": "Stock tube 3 passes 10 mm into TubeRack › Stand beam",
+      "through|TopTube|TubeSaw": "TopTube passes 24 mm into TubeSaw › Outfeed stand",
+      "through|CollectTable|TopTube": "TopTube passes 13 mm into CollectTable › Ramp › Ramp plate",
+      "through|DownTube|TubeSaw": "DownTube passes 24 mm into TubeSaw › Outfeed stand",
+      "through|CollectTable|DownTube": "DownTube passes 13 mm into CollectTable › Ramp › Ramp plate",
+      "through|DownTube|TopTube": "DownTube passes 14 mm into TopTube",
+      "through|SeatTube|TubeSaw": "SeatTube passes 23 mm into TubeSaw › Outfeed stand",
+      "through|CollectTable|SeatTube": "SeatTube passes 10 mm into CollectTable › Ramp › Ramp plate",
+      "through|DownTube|SeatTube": "DownTube passes 14 mm into SeatTube",
+      "through|CollectTable|HeadTube": "HeadTube passes 12 mm into CollectTable › Ramp › Ramp plate",
+      "through|HeadTube|SeatTube": "HeadTube passes 14 mm into SeatTube",
+      "through|ChainStayL|TubeSaw": "ChainStayL passes 24 mm into TubeSaw › Outfeed stand",
+      "through|ChainStayL|CollectTable": "ChainStayL passes 12 mm into CollectTable › Ramp › Ramp plate",
+      "through|ChainStayL|HeadTube": "ChainStayL passes 14 mm into HeadTube",
+      "through|Stock tube #|TubeSaw": "Stock tube 1 passes 77 mm into TubeSaw › Saw cabinet",
+      "through|ChainStayR|TubeSaw": "ChainStayR passes 24 mm into TubeSaw › Outfeed stand",
+      "through|ChainStayR|CollectTable": "ChainStayR passes 12 mm into CollectTable › Ramp › Ramp plate",
+      "through|ChainStayL|ChainStayR": "ChainStayL passes 14 mm into ChainStayR",
+      "through|SeatStayL|TubeSaw": "SeatStayL passes 24 mm into TubeSaw › Outfeed stand",
+      "through|CollectTable|SeatStayL": "SeatStayL passes 11 mm into CollectTable › Ramp › Ramp plate",
+      "through|ChainStayR|SeatStayL": "ChainStayR passes 14 mm into SeatStayL",
+      "through|SeatStayR|TubeSaw": "SeatStayR passes 24 mm into TubeSaw › Outfeed stand",
+      "through|CollectTable|SeatStayR": "SeatStayR passes 11 mm into CollectTable › Ramp › Ramp plate",
+      "through|SeatStayL|SeatStayR": "SeatStayL passes 14 mm into SeatStayR",
+      "through|ForkLegL|TubeSaw": "ForkLegL passes 24 mm into TubeSaw › Outfeed stand",
+      "through|CollectTable|ForkLegL": "ForkLegL passes 13 mm into CollectTable › Ramp › Ramp plate",
+      "through|ForkLegL|SeatStayR": "ForkLegL passes 14 mm into SeatStayR",
+      "through|ForkLegR|TubeSaw": "ForkLegR passes 24 mm into TubeSaw › Outfeed stand",
+      "through|CollectTable|ForkLegR": "ForkLegR passes 13 mm into CollectTable › Ramp › Ramp plate",
+      "through|ForkLegL|ForkLegR": "ForkLegL passes 14 mm into ForkLegR",
+      "floating|TubeSaw › Clamp › Clamp cylinder": "TubeSaw › Clamp › Clamp cylinder (with TubeSaw › Clamp › Clamp foot) hangs in the air for 50 s: in the air"
+    }
+  },
+  "bmx-first/st2": {
+    "from": "cases/bmx-first/st2",
+    "set": "known faults",
+    "seconds": 81,
+    "faults": {
+      "through|SeatTube|WeldArm#": "SeatTube passes 37 mm into A5 Wrist › Wrist body",
+      "through|TubeFoam|WeldArm#": "Tray set 1 › TubeFoam passes 10 mm into WeldTorchA › Torch tip A › Torch nozzle",
+      "through|RearStay|WeldArm#": "Tray set 2 › RearStay passes 16 mm into WeldTorchB › Torch tip B › Torch nozzle",
+      "through|DownTube|WeldArm#": "BmxBike › DownTube passes 21 mm into Tool › TubeGripperA › Gripper body",
+      "through|TopTube|WeldArm#": "BmxBike › TopTube passes 46 mm into A4 Forearm › Forearm tube",
+      "through|ForkTube|WeldArm#": "BmxBike › ForkTube passes 60 mm into A4 Forearm › Forearm tube",
+      "through|ForkTube|TopTube": "ForkTube passes 12 mm into BmxBike › TopTube",
+      "through|HeadTube|WeldArm#": "BmxBike › HeadTube passes 35 mm into A5 Wrist › Wrist hub",
+      "through|WeldArm#|WeldJig#": "TubeGripperB › Finger front › Finger passes 6 mm into Clamp tower 4 › Clamp head 4 › Clamp piston",
+      "through|TrayBelt|TubeTray": "Tray set 1 › TubeTray › Tray wall front passes 12 mm into TrayBelt › TrayBelt piece 1 › Side rail",
+      "through|Hook #|TopTube": "BmxBike › TopTube passes 17 mm into Hook C › Hook shank C",
+      "through|HookConveyor|WeldArm#": "Tool › TubeGripperC › Finger rail passes 50 mm into HookConveyor › Rail column 4",
+      "through|HookConveyor|SeatTube": "BmxBike › SeatTube passes 49 mm into HookConveyor › Rail column 4",
+      "through|DownTube|HookConveyor": "BmxBike › DownTube passes 48 mm into HookConveyor › Rail column 4",
+      "through|HookConveyor|TopTube": "BmxBike › TopTube passes 50 mm into HookConveyor › Rail column 4",
+      "through|HookConveyor|RearStay": "BmxBike › RearStay passes 49 mm into HookConveyor › Rail column 4",
+      "through|Hook #|HookConveyor": "Hook B › Hook lip B passes 9 mm into HookConveyor › Rail column 3",
+      "floating|TubeFoam": "TubeFoam (with SeatTube, RearStay, DownTube) hangs in the air for 15.2 s: the nearest thing, TrayBelt › TrayBelt piece 1 › Belt, is 20 mm away",
+      "floating|BmxBike": "BmxBike hangs in the air for 3 s: the nearest thing, Clamp tower 2 › Clamp head 2 › Clamp piston, is 12 mm away",
+      "floating|TubeTray": "TubeTray hangs in the air for 1 s: the nearest thing, TrayBelt › TrayBelt piece 1 › Side rail, is 47 mm away",
+      "floating|Hook A › Hook shank #": "Hook A › Hook shank A (with Hook A › Hook cradle A, Hook A › Hook lip A) hangs in the air for 15 s: in the air",
+      "floating|Hook B › Hook shank #": "Hook B › Hook shank B (with Hook B › Hook cradle B, Hook B › Hook lip B) hangs in the air for 15 s: in the air",
+      "floating|Hook C › Hook shank #": "Hook C › Hook shank C (with Hook C › Hook cradle C, Hook C › Hook lip C) hangs in the air for 15 s: in the air",
+      "pop|RearStay": "RearStay disappears from the product, and nothing takes its place",
+      "time|load-seat-tube+load-rear-stay+load-down-tube+load-top-tube+load-head-tube+load-fork-tube": "“Load seat tube” to “Load fork tube” takes 31.7 s, the document says 19.2 s"
+    }
+  },
+  "bmx-first/st3": {
+    "from": "cases/bmx-first/st3",
+    "set": "known faults",
+    "seconds": 2,
+    "faults": {
+      "through|BmxBike|HookConveyor": "HookUnit › Trolley › Trolley body passes 20 mm into HookConveyor › Rail bottom flange",
+      "floating|HookConveyor › Rail top flange": "HookConveyor › Rail top flange (with HookConveyor › Rail bottom flange, HookConveyor › Rail web, HookUnit › Trolley › Trolley body) hangs in the air for 105 s: in the air",
+      "jump|BmxBike": "BmxBike jumps 0.28 m from one frame to the next"
+    }
+  },
+  "bmx-first/st4": {
+    "from": "cases/bmx-first/st4",
+    "set": "known faults",
+    "seconds": 52,
+    "faults": {
+      "through|BmxBike|Hook trolley #": "BmxBike › Hook › Hook rod passes 25 mm into Hook trolley 2 › Trolley body",
+      "through|Arm#|BmxBike": "FrameFork › Frame tubes › Top tube passes 23 mm into Tool › Gripper1 › Gripper body",
+      "through|Hook trolley #|PaintedFrame": "PaintedFrame › Top tube passes 15 mm into Hook trolley 4 › Hanger rod",
+      "through|Arm#|PaintedFrame": "BmxBike › PaintedFrame › Chain stay R passes 72 mm into A2 Upper arm › Upper arm link",
+      "through|PaintedFrame|Stand#": "BmxBike › PaintedFrame › Bottom bracket shell passes 21 mm into Stand1 › Stand cradle",
+      "through|PartsRack#|RearWheel": "RearWheel › Hub passes 17 mm into PartsRack1 › Wheel slot 1 rod 1",
+      "through|FrontWheel|PartsRack#": "FrontWheel › Hub passes 17 mm into PartsRack2 › Wheel slot 2 rod 1",
+      "through|LeftPedal|PartsRack#": "LeftPedal › Pedal body passes 12 mm into PartsRack1 › Lane tray 2",
+      "through|LeftPedal|Stand#": "BmxBike › LeftPedal › Crank arm passes 18 mm into Stand1 › Stand cradle",
+      "through|PartsRack#|RightPedal": "RightPedal › Crank arm passes 15 mm into PartsRack1 › Rack shelf",
+      "through|Chain|PartsRack#": "Chain › Rear sprocket passes 15 mm into PartsRack1 › Rack shelf",
+      "through|Chain|Stand#": "Chain › Chainring passes 16 mm into Stand1 › Stand cradle",
+      "through|PartsRack#|RearBrake": "RearBrake › Brake caliper passes 12 mm into PartsRack1 › Lane tray 3",
+      "through|Arm#|Rack front brake #": "Tool › Driver1 › Driver bit 1 passes 10 mm into Rack front brake 1 › Brake caliper",
+      "through|FrontBrake|PartsRack#": "FrontBrake › Brake caliper passes 12 mm into PartsRack1 › Lane tray 3",
+      "through|FrontBrake|PaintedFrame": "FrontBrake › Brake caliper passes 13 mm into BmxBike › PaintedFrame › Head tube",
+      "through|Arm#|Seat": "BmxBike › Seat › Seat pad passes 64 mm into A4 Forearm › Forearm tube",
+      "through|Arm#|Handlebar": "Handlebar › Bar passes 31 mm into A5 Wrist › Wrist body",
+      "through|Arm#|RearWheel": "BmxBike › RearWheel › Rim passes 74 mm into A2 Upper arm › Upper arm link",
+      "through|Arm#|Chain": "BmxBike › Chain › Chain upper run passes 74 mm into A2 Upper arm › Upper arm link",
+      "through|Arm#|RearBrake": "BmxBike › RearBrake › Brake caliper passes 93 mm into A2 Upper arm › Elbow hub",
+      "through|Handlebar|HookConveyor": "BmxBike › Handlebar › Riser R passes 20 mm into HookConveyor › Rail bracket 2",
+      "through|BmxBike|HookConveyor": "BmxBike › Hook › Hook cradle passes 20 mm into HookConveyor › Rail bracket 3",
+      "through|Arm#|FrontWheel": "BmxBike › FrontWheel › Tire passes 12 mm into Gripper1 › Finger rear › Finger",
+      "through|HookConveyor|RightPedal": "BmxBike › RightPedal › Pedal axle passes 39 mm into HookConveyor › Rail post 4",
+      "through|HookConveyor|Seat": "BmxBike › Seat › Seat pad passes 10 mm into HookConveyor › Rail post 2",
+      "floating|HookConveyor › Rail top flange": "HookConveyor › Rail top flange (with HookConveyor › Rail web, HookConveyor › Rail bottom flange, Hook trolley 3 › Trolley body) hangs in the air for 145 s: in the air",
+      "floating|RearWheel": "RearWheel hangs in the air for 0.8 s: the nearest thing, Gripper2 › Finger rear › Finger pad, is 13 mm away",
+      "floating|FrontWheel": "FrontWheel hangs in the air for 0.4 s: only one end lies on something",
+      "jump|FrontWheel": "FrontWheel races along at 5.0 m/s"
+    }
+  },
+  "bmx-first/st5": {
+    "from": "cases/bmx-first/st5",
+    "set": "known faults",
+    "seconds": 7,
+    "faults": {
+      "through|BikeHoist|PaintedFrame": "BmxBike › BikeFrame › Top tube passes 15 mm into BikeHoist › Hoist hook › Hook bend",
+      "through|BikeFrame|BikeHoist": "BmxBike › BikeFrame › Top tube passes 15 mm into BikeHoist › Hoist hook › Hook bend",
+      "floating|BmxBike": "BmxBike hangs in the air for 4.4 s: the nearest thing, WheelRollers › Roller 2 › Roller drum, is 14 mm away"
+    }
+  },
+  "rim-st1-first": {
+    "from": "cases/rim-st1-first/st1",
+    "set": "known faults",
+    "seconds": 16,
+    "faults": {
+      "floating|InfeedConveyor › Stop pin › Stop pin air cylinder": "InfeedConveyor › Stop pin › Stop pin air cylinder (with InfeedConveyor › Stop pin › Stop pin bracket, InfeedConveyor › Stop pin › Stop pin air line) hangs in the air for ",
+      "floating|SpindleHead › CutterSlide › Cutting spindle": "SpindleHead › CutterSlide › Cutting spindle (with CutterSlide › FaceCutter › Cutter head, CutterSlide › FaceCutter › Cutter insert 1, CutterSlide › FaceCutter › Cutter in"
+    }
+  },
+  "rim-st2-first": {
+    "from": "cases/rim-st2-first/st2",
+    "set": "known faults",
+    "seconds": 9,
+    "faults": {
+      "through|BoothBackWall|PaintRobot": "A3 Elbow › A3 motor passes 53 mm into BoothBackWall › Back wall panel",
+      "through|RimBody|Turntable": "CarRim › RimBody › Rim barrel passes 30 mm into Turntable › Turntable top › Hub spigot"
+    }
+  },
+  "rim-harmful-fix": {
+    "from": "cases/rim-harm-2/st1",
+    "set": "known faults",
+    "seconds": 11,
+    "faults": {
+      "through|CncMachine|RimBody": "CarRim › RimBody › Rim barrel passes 29 mm into CncMachine › Front wall left",
+      "floating|Spindle head › Cutter quill › Cutting spindle": "Spindle head › Cutter quill › Cutting spindle (with Cutter quill › FaceCutter › Cutter head, Cutter quill › FaceCutter › Cutter insert 1, Cutter quill › FaceCutter › Cutt",
+      "floating|Spindle head › Drill quill › Drill spindle": "Spindle head › Drill quill › Drill spindle (with Spindle head › Drill quill › Drill chuck, Spindle head › Drill quill › BoltDrill) hangs in the air for 2.5 s: in the air",
+      "time|stop-pin-raise": "“Stop pin raised” takes 0.1 s, the document says 0.4 s",
+      "time|rim-to-pin": "“Rim travelling to stop pin” takes 3.3 s, the document says 7.8 s"
+    },
+    "right": {
+      "floating|CncMachine › Chips › Chip #": "Chips fly off while it cuts: an effect"
+    }
+  },
+  "miu-01/st1": {
+    "from": "src/station/generated/miu-01-line-opus/st1",
+    "set": "good",
+    "seconds": 1,
+    "faults": {}
+  },
+  "miu-01/st2": {
+    "from": "src/station/generated/miu-01-line-opus/st2",
+    "set": "good",
+    "seconds": 3,
+    "faults": {}
+  },
+  "miu-01/st3": {
+    "from": "src/station/generated/miu-01-line-opus/st3",
+    "set": "saved line",
+    "seconds": 4,
+    "faults": {
+      "through|AssemblyRobot|CarFixture": "AssemblyGripper › Finger rear › Finger passes 8 mm into CarFixture › Stop pin"
+    }
+  },
+  "miu-01/st4": {
+    "from": "src/station/generated/miu-01-line-opus/st4",
+    "set": "good",
+    "seconds": 2,
+    "faults": {}
+  },
+  "miu-01/st5": {
+    "from": "src/station/generated/miu-01-line-opus/st5",
+    "set": "saved line",
+    "seconds": 7,
+    "faults": {
+      "through|Carton|CartonErector": "Carton › Flap long far › Flap long far board passes 9 mm into CartonErector › Forming frame › Forming frame top bar",
+      "through|Carton|FlapFolder": "Carton › Flap short right › Flap short right board passes 10 mm into FlapFolder › End paddle right › End paddle right plate"
+    }
+  },
+  "miu-01/st6": {
+    "from": "src/station/generated/miu-01-line-opus/st6",
+    "set": "saved line",
+    "seconds": 21,
+    "faults": {
+      "through|Carton#|CartonBelt": "Carton01 › Carton01 contents › Carton01 box passes 80 mm into CartonBelt › CartonBelt piece 1 › Belt"
+    }
+  },
+  "miu-01/st7": {
+    "from": "src/station/generated/miu-01-line-opus/st7",
+    "set": "saved line",
+    "seconds": 15,
+    "faults": {
+      "through|PalletJack|WrappedPallet": "Pallet › WoodPallet › Stringer board 2 passes 8 mm into PalletJack › JackForks › Fork far tip plate"
+    }
+  },
+  "miu-01/st8": {
+    "from": "src/station/generated/miu-01-line-opus/st8",
+    "set": "saved line",
+    "seconds": 3,
+    "faults": {
+      "through|PalletJack|WoodPallet": "Pallet › WoodPallet › Bottom board 1 passes 26 mm into PalletJack › Jack lift › Fork left",
+      "floating|PalletJack › Jack lift › Fork left": "PalletJack › Jack lift › Fork left (with PalletJack › Jack lift › Fork right, PalletJack › Jack lift › Jack chassis, PalletJack › Jack lift › Handle pivot) hangs in the a"
+    },
+    "right": {
+      "through|MiuCar|PalletJack": "Only the flat shipping label touches the jack"
+    }
+  },
+  "dining-table/st1": {
+    "from": "src/station/generated/dining-table-line-sonnet/st1",
+    "set": "good",
+    "seconds": 4,
+    "faults": {}
+  },
+  "dining-table/st2": {
+    "from": "src/station/generated/dining-table-line-sonnet/st2",
+    "set": "saved line",
+    "seconds": 11,
+    "faults": {
+      "through|FlipCradle|RollerConveyor": "Swing arm › Clamp pad › Pad plate passes 22 mm into RollerConveyor › Roller 15",
+      "through|FlipCradle|Tabletop": "DiningTable › Tabletop passes 18 mm into Swing arm › Clamp pad › Hold-down tab",
+      "through|LegArm|Leg_#": "Leg 2 › Leg 2 body passes 47 mm into A5 Wrist › Wrist hub",
+      "through|LegArm|RollerConveyor": "A2 Upper arm › Upper arm link passes 8 mm into RollerConveyor › Front side rail",
+      "through|FlipCradle|Leg_#": "Leg 2 › Leg 2 body passes 14 mm into Cradle carriage › Swing arm › Pad bracket"
+    }
+  },
+  "dining-table/st3": {
+    "from": "src/station/generated/dining-table-line-sonnet/st3",
+    "set": "saved line",
+    "seconds": 10,
+    "faults": {
+      "through|SprayArmFront|SprayArmRear": "A5 Wrist › Wrist hub passes 25 mm into A5 Wrist › Wrist hub",
+      "through|DiverterGate|TableTop": "DiningTable › TableTop passes 13 mm into DiverterGate › Pusher rod",
+      "floating|RejectLane › Reject lane rollers": "RejectLane › Reject lane rollers hangs in the air for 120 s: in the air",
+      "jump|DiningTable": "DiningTable races along at 7.1 m/s"
+    }
+  },
+  "bmx/st1": {
+    "from": "src/station/generated/bmx-bike-line-sonnet/st1",
+    "set": "good",
+    "seconds": 6,
+    "faults": {}
+  },
+  "bmx/st2": {
+    "from": "src/station/generated/bmx-bike-line-sonnet/st2",
+    "set": "saved line",
+    "seconds": 65,
+    "faults": {
+      "through|StationBase|WeldArm#": "A3 Elbow › Elbow housing passes 71 mm into StationBase › GuardFence › Fence post 6",
+      "through|EmptyTrayLift|SeatTube": "J4 › Tool › SeatTube passes 10 mm into EmptyTrayLift › Lift side",
+      "through|DownTube|EmptyTrayLift": "J4 › Tool › DownTube passes 9 mm into EmptyTrayLift › Lift side",
+      "through|EmptyTrayLift|TopTube": "J4 › Tool › TopTube passes 9 mm into EmptyTrayLift › Lift side",
+      "through|EmptyTrayLift|ForkLegR": "J4 › Tool › ForkLegR passes 10 mm into EmptyTrayLift › Lift side",
+      "through|EmptyTrayLift|ForkLegL": "J4 › Tool › ForkLegL passes 10 mm into EmptyTrayLift › Lift side",
+      "through|SeatStayR|SeatTube": "SeatStayR swings 13 mm through the seat tube while it is set down, and ends 21 mm beside it"
+    }
+  },
+  "bmx/st3": {
+    "from": "src/station/generated/bmx-bike-line-sonnet/st3",
+    "set": "good",
+    "seconds": 2,
+    "faults": {}
+  },
+  "bmx/st4": {
+    "from": "src/station/generated/bmx-bike-line-sonnet/st4",
+    "set": "saved line",
+    "seconds": 88,
+    "faults": {
+      "through|Arm#|StationBase": "A3 Elbow › Elbow housing passes 100 mm into StationBase › GuardFence › Fence post 3",
+      "through|Arm#|PaintedFrame": "BmxBike › PaintedFrame › Top tube passes 14 mm into Tool › Gripper1 › Finger rail"
+    }
+  },
+  "bmx/st5": {
+    "from": "src/station/generated/bmx-bike-line-sonnet/st5",
+    "set": "saved line",
+    "seconds": 6,
+    "faults": {
+      "through|Pedals|TestStand": "Pedals › RightPedal › Pedal body passes 16 mm into Frame clamp › Clamp rear › Clamp rear cylinder",
+      "floating|BmxBike": "BmxBike hangs in the air for 4.4 s: the nearest thing, WheelRollers › Roller 2 › Roller drum, is 14 mm away"
+    }
+  },
+  "rim/st1": {
+    "from": "src/station/generated/rim-line-sonnet/st1",
+    "set": "saved line",
+    "seconds": 9,
+    "faults": {
+      "through|CncMachine|RimBody": "CarRim › RimBody › Rim barrel passes 29 mm into CncMachine › Front wall left",
+      "floating|Spindle head › Cutter quill › Cutting spindle": "Spindle head › Cutter quill › Cutting spindle (with Cutter quill › FaceCutter › Cutter head, Cutter quill › FaceCutter › Cutter insert 1, Cutter quill › FaceCutter › Cutt"
+    },
+    "right": {
+      "floating|CncMachine › Chips › Chip #": "Chips fly off while it cuts: an effect"
+    }
+  },
+  "rim/st2": {
+    "from": "src/station/generated/rim-line-sonnet/st2",
+    "set": "saved line",
+    "seconds": 11,
+    "faults": {
+      "through|RimBody|Turntable": "CarRim › RimBody › Rim barrel passes 30 mm into Turntable › Turntable top › Hub spigot"
+    }
+  }
+}

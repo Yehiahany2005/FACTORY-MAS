@@ -15,15 +15,19 @@ const roots = [];
 afterAll(() => { roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })); });
 
 /** One script to its end; several run at the same time, each in its own folder. */
-const runScript = (args, options) => new Promise((resolve) => {
-  const child = spawn('/bin/bash', args, options);
+const runScript = (args, options, stopAt = null) => new Promise((resolve) => {
+  // As the server starts and stops it: a group of its own.
+  const child = spawn('/bin/bash', args, { ...options, detached: true });
   const out = { stdout: '', stderr: '' };
-  for (const name of ['stdout', 'stderr']) child[name].on('data', (chunk) => { out[name] += chunk; });
+  for (const name of ['stdout', 'stderr']) child[name].on('data', (chunk) => {
+    out[name] += chunk;
+    if (stopAt?.test(out[name])) { stopAt = null; setTimeout(() => process.kill(-child.pid, 'SIGTERM'), 1500); }
+  });
   child.on('close', (status) => resolve({ ...out, status }));
 });
 
 /** Runs the loop on a small station; `plan`: what each container does (testing/docker). */
-async function loop(plan, env = {}, { product = false, before = null } = {}) {
+async function loop(plan, env = {}, { product = false, before = null, stopAt = null } = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'twingen loop-')); // a space in the path, as in this repository's
   roots.push(root);
   const station = path.join(root, product ? 'lines/test-line/st1' : 'lines/test-station');
@@ -42,7 +46,7 @@ async function loop(plan, env = {}, { product = false, before = null } = {}) {
   if (before) before(root, env);
   const run = await runScript([path.join(HERE, 'run-loop.sh'), 'test-station', 'sonnet', 'opus'], {
     env: { ...process.env, PATH: `${path.join(HERE, 'testing')}:${process.env.PATH}`, FAKE_STATE: path.join(root, 'state'), TWINGEN_LINES_DIR: path.join(root, 'lines'), REVIEW_LOOPS: path.join(root, 'loops'), TWINGEN_PILOT_TOKEN: path.join(root, 'token.env'), STEP_WAIT: '0', SANDBOX_WAIT: '0', ...env },
-  });
+  }, stopAt);
   const calls = path.join(root, 'state/calls.txt');
   const events = readLoop(run.stdout);
   return {
@@ -107,10 +111,11 @@ describe.concurrent('the review loop', { timeout: 60_000 }, () => {
     expect(JSON.parse(readFileSync(path.join(run.root, 'state/asked-3.json'), 'utf8')).shots[0].skip).toEqual(['front', 'left', 'back']);
   });
 
-  it('asks the user what nobody can see, and does not call the station finished', async ({ expect }) => {
+  it('says what two looks could not see, and holds nothing up for it', async ({ expect }) => {
     const run = await loop({ review: ['fix'], look: ['cantSee'] });
-    expect(run.last).toMatchObject({ kind: 'end', accepted: false, reason: 'open', counts: { questions: 1, open: 0 } });
-    expect(by(run, 'P1')).toMatchObject({ state: 'found', ask: 'look' });
+    expect(run.last).toMatchObject({ kind: 'end', accepted: true, counts: { questions: 0, open: 0 } });
+    expect(run.calls.filter((call) => call.startsWith('fix'))).toEqual([]);
+    expect(by(run, 'P1')).toMatchObject({ state: 'notShown' });
   });
 
   it('asks the user, not the fixer, when the document is wrong', async ({ expect }) => {
@@ -136,7 +141,7 @@ describe.concurrent('the review loop', { timeout: 60_000 }, () => {
   });
 
   it('hands over with the problem still open when two tries were not enough, and goes on from the same list', async ({ expect }) => {
-    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }], fix: ['a', 'b', 'c'] });
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }], fix: ['a', 'b', 'c'] }, { MAX_FIX_ROUNDS: '2' });
     expect(run.last).toMatchObject({ accepted: false, reason: 'open', fixRounds: 2, counts: { found: 1, open: 1 } });
     expect(by(run, 'P1')).toMatchObject({ state: 'open', tries: [{}, {}] });
     // The last try: the same record, no new review, the stronger model.
@@ -145,6 +150,40 @@ describe.concurrent('the review loop', { timeout: 60_000 }, () => {
     expect(again.calls[0]).toMatch(/opus/);
     expect(again.last).toMatchObject({ accepted: true });
     expect(by(run, 'P1')).toMatchObject({ state: 'fixed', tries: [{}, {}, {}] });
+  });
+
+  it('goes on while problems get fewer, each time another way, and stops when a different way does not help', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }], fix: ['a', 'b', 'c', 'd', 'e'] }, { LOOP_FEW: '60' });
+    expect(run.calls.filter((call) => call.startsWith('fix')), run.output).toEqual(['fix sonnet a', 'fix opus b', 'fix opus c']);
+    expect(readFileSync(path.join(run.record(), 'fix3/PROMPT.md'), 'utf8')).toMatch(/build that component again/);
+    expect(readFileSync(path.join(run.record(), 'fix2/PROMPT.md'), 'utf8')).not.toMatch(/build that component again/);
+    expect(run.output).toMatch(/the best version stays/);
+  });
+
+  it('starts no second fix when the time is over', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }], fix: ['a'] }, { LOOP_FEW: '2' });
+    expect(run.calls.filter((call) => call.startsWith('fix'))).toHaveLength(1);
+    expect(run.output).toMatch(/the time is over/);
+    expect(run.last).toMatchObject({ kind: 'end', accepted: false, counts: { open: 1 } });
+  });
+
+  it('mends a station that does not open, and reviews it once it does', async ({ expect }) => {
+    const run = await loop({ shots: ['wontOpen', 'wontOpen', 'ok'], review: ['ok'], fix: ['good'] });
+    expect(run.calls.map((call) => call.split(' ')[0]), run.output).toEqual(['shots', 'shots', 'fix', 'shots', 'shots', 'review']);
+    expect(run.told(1)[0].what).toMatch(/doesn't open: part is not defined/);
+    expect(run.last).toMatchObject({ accepted: true, counts: { fixed: 1 } });
+  });
+
+  it('mends what was measured when the reviewer gives no answer, and says so', async ({ expect }) => {
+    const run = await loop({ shots: [{ contact: [{}] }, 'ok'], review: ['noAnswer'], fix: ['good'] });
+    expect(run.last).toMatchObject({ kind: 'end', accepted: false, reason: 'failed', counts: { fixed: 1, open: 0 }, why: expect.stringMatching(/gave no answer/) });
+  });
+
+  it('takes back a fix that is not proven yet when it is stopped', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, 'ok'], fix: ['hang'] }, {}, { stopAt: /^now: fix/m });
+    expect(run.output).toMatch(/taken back/);
+    expect(run.code).toBe(BUILT);
+    expect(by(run, 'P1')).toMatchObject({ state: 'real' });
   });
 
   it('undoes a fix that breaks something, and says so to the next try', async ({ expect }) => {
@@ -173,6 +212,17 @@ describe.concurrent('the review loop', { timeout: 60_000 }, () => {
   it('never calls a contact fixed when it could not be measured again', async ({ expect }) => {
     const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, { contactError: 'out of time' }], fix: ['good'] }, { MAX_FIX_ROUNDS: '1' });
     expect(by(run, 'P1')).toMatchObject({ state: 'open', tries: [{ proofAfter: { text: expect.stringMatching(/Couldn't be measured/) } }] });
+  });
+
+  // The page loads every manifest: a joined line's needs all its stations, and the fixer has one (31 December 2026).
+  it('gives the fixer of one station a joined line without the line\'s own scene', async ({ expect }) => {
+    const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }, 'ok'], fix: ['good'] }, {}, {
+      product: true,
+      before: (root) => ['manifest.js', 'line-spec.json'].forEach((name) => writeFileSync(path.join(root, 'lines/test-line/line', name), BUILT)),
+    });
+    expect(JSON.parse(readFileSync(path.join(run.root, 'state/line-folder.json'), 'utf8')), run.output).toEqual(['line-spec.json']);
+    expect(existsSync(path.join(run.root, 'lines/test-line/line/manifest.js'))).toBe(true);
+    expect(run.last).toMatchObject({ accepted: true });
   });
 
   it('gives a problem only the product can solve to a fixer of the product', async ({ expect }) => {
@@ -230,7 +280,7 @@ describe.concurrent('the review loop', { timeout: 60_000 }, () => {
 
   it('takes no new pictures when the fixer changed no code', async ({ expect }) => {
     const run = await loop({ review: ['ok'], shots: [{ contact: [{}] }], fix: ['unchanged'] });
-    expect(run.calls.map((call) => call.split(' ')[0]), run.output).toEqual(['shots', 'review', 'fix', 'fix']);
+    expect(run.calls.map((call) => call.split(' ')[0]), run.output).toEqual(['shots', 'review', 'fix', 'fix', 'fix']);
     expect(run.last).toMatchObject({ kind: 'end', accepted: false, fixRounds: 0, reason: 'open' });
   });
 

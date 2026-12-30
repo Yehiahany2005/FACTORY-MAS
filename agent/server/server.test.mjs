@@ -14,7 +14,7 @@ import { applyPreset, defaultCrew, MODEL_ROLES, PRESETS, presetOf, ROLES, valida
 import recordings from './test-data/recordings/manifest.json';
 import { MockSpecWriter, addRecordings, mockAnalystCall, mockClarifierEngine, mockLineCalls, mockSets, mockSimCalls, offeredSets, onOfferedSets } from './mock.mjs';
 import { MAX_WHAT_IFS, Simulation, applySettings, checkSettings, playable, settleSimulation, simulationRefusal, simulationView } from './simulation.mjs';
-import { newList, readList, writeList } from '../review/problems.mjs';
+import { newList, writeList } from '../review/problems.mjs';
 import { LineBuild, lineSteps, reviewSettings, simSettings } from './line-build.mjs';
 import { modelAndValidate } from '../sim/modeller.mjs';
 import { loadLine } from '../sim/params.mjs';
@@ -859,7 +859,7 @@ describe('a line build', () => {
          * A live build that stops where the plan says. `loops.ST2`: what each loop of that station
          * leaves on its list, in order; a loop writes a real problems.json in the temporary folder.
          */
-        const stopping = async (loops = {}, { stops = true } = {}) => {
+        const stopping = async (loops = {}, { stops = true, tune = () => {} } = {}) => {
           const dirs = temp(false);
           roots.push(dirs.root);
           const { build } = freshLine(dirs);
@@ -878,7 +878,11 @@ describe('a line build', () => {
             record.end = { kind: 'end', accepted: problems.every(({ state }) => state === 'fixed'), fixRounds: 1 };
             return 0;
           };
-          const line = () => standIn(pipeline, build, dirs, calls);
+          const line = () => {
+            const made = standIn(pipeline, build, dirs, calls);
+            tune(made, { build, pipeline, calls });
+            return made;
+          };
           await line().live();
           return { build, dirs, calls, envs, line, pipeline, record: build.build, steps: build.build.steps };
         };
@@ -908,8 +912,31 @@ describe('a line build', () => {
           expect(run.record).toMatchObject({ status: 'waiting', waits: { key: 'product', plan: [1, 2, 3, 4] } });
         });
 
-        it('gives an open problem one last try before the line is joined, from its own list', async () => {
-          const run = await stopping({ ST2: [[tube('open')], [tube('fixed')]] }, { stops: false });
+        it('goes on with the best version when a problem stays open: the line is joined, nothing waits', async () => {
+          const run = await stopping({ ST2: [[tube('open')]] });
+          await run.line().goOn(LineBuild.goOnStart(run.build));
+          const st2 = run.steps[2];
+          expect(run.calls).not.toContain(`review ${st2.id} on`);
+          expect(run.record).toMatchObject({ status: 'passed', waits: null });
+          expect(st2.review).toMatchObject({ status: 'handedOver', counts: { open: 1 } });
+          expect(run.calls.at(-1)).toBe('verify');
+        });
+
+        it('tries what you added meanwhile once before the line is joined, from its own list', async () => {
+          const run = await stopping({ ST2: [[tube('open')], [tube('fixed')]] }, {
+            stops: false,
+            // You say something about ST2 while ST3 is being built.
+            tune: (line, { build }) => {
+              const pilot = line.pilot;
+              line.pilot = async (step, ...rest) => {
+                if (step.code === 'ST3') {
+                  await new Promise((resolve) => setTimeout(resolve, 5));
+                  LineBuild.tell(build, { step: build.build.steps[2].key, do: 'words', id: 'P1', text: 'Lower the ramp' });
+                }
+                return pilot(step, ...rest);
+              };
+            },
+          });
           const st2 = run.steps[2];
           expect(run.calls.indexOf(`review ${st2.id} on`)).toBeGreaterThan(run.calls.indexOf('ST3'));
           expect(run.calls.indexOf(`review ${st2.id} on`)).toBeLessThan(run.calls.indexOf('verify'));
@@ -917,20 +944,67 @@ describe('a line build', () => {
           expect(st2.review).toMatchObject({ status: 'accepted', counts: { fixed: 1, open: 0 }, lastTry: true });
         });
 
-        it('waits before the line when the last try did not help, takes the words of the user, and goes on', async () => {
-          const run = await stopping({ ST2: [[tube('open')], [tube('open')], [tube('fixed')]] });
-          await run.line().goOn(LineBuild.goOnStart(run.build));
-          expect(run.record).toMatchObject({ status: 'waiting', waits: { key: 'line', plan: [4], why: 'ST2 has 1 open problem. The line waits for you.' } });
-          expect(run.calls).not.toContain('verify');
+        /** ST2 fails its build check; measured again after the loop it `mended`, or it didn't. */
+        const failing = (mended) => (line, { pipeline }) => {
+          pipeline.compactReport = (report) => ({ passed: report.passed, problems: report.problems, criteria: [{ id: 'AC-1', result: report.passed ? 'pass' : 'fail' }] });
+          const pilot = line.pilot;
+          line.pilot = async (step, ...rest) => {
+            const result = await pilot(step, ...rest);
+            if (step.code === 'ST2') writeFileSync(path.join(line.generated, 'toy-car-test/st2/manifest.js'), 'export {};');
+            if (step.code === 'ST2') writeFileSync(path.join(result.runDir, 'verify-out', step.id, 'report.json'), JSON.stringify({ passed: false, problems: ['AC-1 failed'] }));
+            return result;
+          };
+          line.recheckStation = async () => ({ passed: mended, problems: [], criteria: [] });
+        };
+
+        it.each([[true, 'passed'], [false, 'failed']])('mends a station that failed its checks in the same loop (mended: %s)', async (mended, status) => {
+          const run = await stopping({}, { stops: false, tune: failing(mended) });
           const st2 = run.steps[2];
-          LineBuild.tell(run.build, { step: st2.key, do: 'words', id: 'P1', text: 'Lower the ramp' });
-          expect(readList(path.join(REPO_ROOT, st2.review.loop, 'problems.json')).problems[0].words).toMatchObject([{ text: 'Lower the ramp' }]);
-          expect(LineBuild.reviewRefusal(run.build, st2.key, { on: true })).toBeNull();
-          LineBuild.retryStart(run.build, st2.key, { review: true });
-          await run.line().retry();
-          expect(run.record).toMatchObject({ status: 'waiting', waits: { why: expect.stringMatching(/Every station is finished/) } });
-          await run.line().goOn(LineBuild.goOnStart(run.build));
+          expect(run.calls.indexOf(`review ${st2.id}`)).toBe(run.calls.indexOf('ST2') + 1);
+          expect(st2).toMatchObject({ status, repaired: mended });
+          expect(run.calls).toContain('ST3');
+        });
+
+        it.each([
+          ['changes the document when that is what is wrong, once, and the fixer goes on from it', { ok: true, lines: ['The belt runs at 0.99 m'], revision: 2 }, 'accepted'],
+          ['leaves it as a question when the document can\'t change without you', { ok: false, why: 'That is for you to decide.' }, 'handedOver'],
+        ])('%s', async (_, change, status) => {
+          const asked = [];
+          const run = await stopping({ ST2: [[tube('found', { ask: 'document' })], [tube('fixed')]] }, {
+            stops: false,
+            tune: (line, { pipeline }) => {
+              pipeline.changeStationDocument = async (__, key, what) => { asked.push([key, what]); return change; };
+              line.recheckStation = async () => ({ passed: true, problems: [], contact: { findings: [] } });
+            },
+          });
+          const st2 = run.steps[2];
+          expect(asked).toEqual([[st2.key, expect.stringContaining('The tube floats above the ramp')]]);
+          expect(st2).toMatchObject({ documentChange: change, review: { status } });
+          expect(run.calls.filter((call) => call === `review ${st2.id} on`)).toHaveLength(change.ok ? 1 : 0);
           expect(run.record.status).toBe('passed');
+        });
+
+        it('skips a review when you say so: the build goes on, and what code measures still counts', async () => {
+          const measured = { kind: 'through', where: 'Gripper', with: 'Axle', what: 'Gripper passes 9 mm into Axle', time: 4, from: 3, to: 5, mm: 9, confirmed: true };
+          const run = await stopping({}, {
+            stops: false,
+            tune: (line, { build, pipeline }) => {
+              const loop = pipeline.runReviewLoop;
+              pipeline.runReviewLoop = async (...args) => {
+                const step = build.build.steps[1];
+                if (args[3] !== step.id) return loop(...args);
+                expect(() => LineBuild.skipStart(build, build.build.steps[2].key)).toThrow(/Nothing is being reviewed/);
+                LineBuild.skipStart(build, step.key);
+                return 143;
+              };
+              line.recheckStation = async () => ({ passed: true, problems: [], contact: { findings: [measured] } });
+            },
+          });
+          const { review } = run.steps[1];
+          expect(review).toMatchObject({ status: 'skipped', byYou: expect.any(String), why: 'Accepted by you, not reviewed', counts: { open: 1 } });
+          expect(run.steps[2].review.status).toBe('accepted');
+          expect(run.record.status).toBe('passed');
+          expect(() => LineBuild.skipStart(run.build, run.steps[1].key)).toThrow(/Nothing is being reviewed/);
         });
 
         it('lets the user say it is fine, reopen it, or add one; never on a station being reviewed', async () => {
@@ -1011,6 +1085,49 @@ describe('a line build', () => {
         }
       });
     });
+  });
+});
+
+describe('a document changed during the build, for one station', () => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'twingen-document-'));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+  /** The approved toy car line on a pipeline whose document writer answers with `reply`. */
+  const changing = async (reply) => {
+    const pipeline = new Pipeline({ store: { save: () => {}, folder: () => folder }, hub: { emit: () => {} }, pool: null, crew: null });
+    const build = newBuild('Wooden toy car line');
+    build.clarifier.state = { brief: toyCarClarifier.log.at(-1).turn.brief };
+    build.spec = { kind: 'line', runsOn: 'local', thread: [], line: structuredClone(toyCarSpecs.line), current: structuredClone(toyCarSpecs.line), stations: toyCarSpecs.stations.map(({ id, code, spec }) => ({ id, code, current: structuredClone(spec) })), history: [], requests: {} };
+    const sent = [];
+    const call = async (text) => { sent.push(text); return { output: JSON.stringify(reply), costUsd: 0.02, ms: 5 }; };
+    const real = pipeline.lineWriter.bind(pipeline);
+    pipeline.lineWriter = (one) => real(one, one.spec, { call, callLine: async () => { throw new Error('the line writer was asked'); } });
+    const before = structuredClone(build.spec);
+    const id = build.spec.stations[1].id;
+    return { build, before, id, sent, result: await pipeline.changeStationDocument(build, id, '- The belt is 80 mm too low') };
+  };
+
+  it('takes a change of how the station works as the next approved revision, and pays for one call', async () => {
+    const { build, before, id, sent, result } = await changing({ kind: 'changes', message: 'Another name for it.', patch: [{ op: 'replace', path: '/meta/name', value: 'Axles in from the side' }] });
+    expect(result).toMatchObject({ ok: true, revision: before.current.meta.revision + 1, lines: [expect.stringMatching(/^ST2 › /)] });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain('The belt is 80 mm too low');
+    expect(build.spec.current.meta).toMatchObject({ status: 'approved', revision: result.revision });
+    expect(build.spec.stations.find((station) => station.id === id).current.meta.name).toBe('Axles in from the side');
+    expect(build.spec.thread.at(-1)).toMatchObject({ outcome: 'accepted', byBuild: true });
+    expect(build.ledger.at(-1).costUsd).toBe(0.02);
+    expect(JSON.parse(readFileSync(path.join(folder, 'line-spec.approved.json'), 'utf8')).meta.revision).toBe(result.revision);
+  });
+
+  it('changes nothing when it touches the time per unit, or when nothing can be changed', async () => {
+    const at = toyCarSpecs.stations[1].spec.kpis.findIndex((kpi) => kpi.id === 'unitInterval');
+    const target = toyCarSpecs.stations[1].spec.kpis[at].target;
+    const longer = await changing({ kind: 'changes', message: 'Slower.', patch: [{ op: 'replace', path: `/kpis/${at}/target`, value: typeof target === 'number' ? target * 2 : { ...target, max: 999 } }] });
+    expect(longer.result).toMatchObject({ ok: false, why: expect.any(String) });
+    expect(longer.build.spec.current).toEqual(longer.before.current);
+    expect(longer.build.spec.stations).toEqual(longer.before.stations);
+    const none = await changing({ kind: 'changes', message: 'It can only be solved with another product.', patch: [] });
+    expect(none.result).toEqual({ ok: false, why: expect.stringContaining('another product') });
+    expect(none.build.spec.stations).toEqual(none.before.stations);
   });
 });
 
@@ -1357,5 +1474,25 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         rmSync(folder, { recursive: true, force: true });
       }
     }, 60_000);
+  });
+});
+
+describe('the pictures of a review, for the page', () => {
+  it('gives one of each thing the reviewer judged first, only what is there, and none for a loop without any', () => {
+    const loop = path.join(REPO_ROOT, `agent/review/runs/loop/pictures-test-${process.pid}`);
+    const shots = path.join(loop, 'find/shots/x');
+    mkdirSync(shots, { recursive: true });
+    try {
+      expect(LineBuild.readPictures(path.relative(REPO_ROOT, loop))).toBeNull();
+      ['a1', 'a2', 'b1'].forEach((name) => writeFileSync(path.join(shots, `${name}.png`), ''));
+      const shot = (name, cam) => ({ time: 5, cam, file: `verify-out/x/${name}.png` });
+      writeFileSync(path.join(shots, 'report.json'), JSON.stringify({ review: [{ id: 'A', text: 'It cuts', screenshots: [shot('a1', 'iso'), shot('a2', 'top')] }, { id: 'B', text: 'It lies flat', screenshots: [shot('b1', 'front'), shot('gone', 'top'), shot('a1', 'iso')] }] }));
+      const found = LineBuild.readPictures(path.relative(REPO_ROOT, loop));
+      expect(found.map(({ file }) => path.basename(file))).toEqual(['a1.png', 'b1.png', 'a2.png']);
+      expect(found[1]).toMatchObject({ time: 5, cam: 'front', what: 'It lies flat' });
+      expect(path.isAbsolute(found[0].file)).toBe(false);
+    } finally {
+      rmSync(loop, { recursive: true, force: true });
+    }
   });
 });

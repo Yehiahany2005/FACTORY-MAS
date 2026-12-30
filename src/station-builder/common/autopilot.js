@@ -5,11 +5,10 @@
 // unchanged, so autopilot can't approve a spec the checks refuse: it asks the Spec writer to fix
 // the problems (twice at most), then pauses and hands back to you. It works while the page is
 // open; when you come back, it picks up where the build is.
+import { FIX_REQUEST, askedWords, fixRequest } from './check-words.js';
 import { changesOf, lastTurn, questionsOf } from './model.js';
 
 const KEY = 'twingen.agent.approvals';
-/** What autopilot sends the Spec writer when the checks find problems in its spec. */
-export const FIX_REQUEST = 'Fix every problem the checks found, and change nothing else.';
 const MAX_FIXES = 2;
 
 export const approvalsMode = () => (localStorage.getItem(KEY) === 'auto' ? 'auto' : 'manual');
@@ -53,10 +52,10 @@ export function autopilotNext(build) {
     if (s.approvable && changesOf(s).some((change) => change.decide)) return { pause: 'Something in the brief can’t physically work as asked, and the result is different. Read the change in the documents, then approve it or ask for another way.' };
     if (s.approvable) return { key: `${rev}:approve`, label: 'Approving the spec', action: 'specApprove' };
     if ((s.problems ?? []).length) {
-      const asked = (s.thread ?? []).filter((t) => t.request === FIX_REQUEST).length;
+      const asked = (s.thread ?? []).filter((t) => askedWords(t.request) === FIX_REQUEST).length;
       if (s.runsOn === 'mock') return { pause: 'The saved spec doesn’t pass its checks for this brief, and a replayed Spec writer can’t fix it. Put every agent on the same saved run in Meet the crew, or review the documents yourself.' };
       if (asked >= MAX_FIXES) return { pause: `The checks still find problems in the spec after ${MAX_FIXES} fixes. Review the documents and ask for the change yourself.` };
-      return { key: `${rev}:fix`, label: 'Asking the Spec writer to fix what the checks found', action: 'specChange', arg: FIX_REQUEST };
+      return { key: `${rev}:fix`, label: 'Asking the Spec writer to fix what the checks found', action: 'specChange', arg: fixRequest(s.problems) };
     }
     return null;
   }

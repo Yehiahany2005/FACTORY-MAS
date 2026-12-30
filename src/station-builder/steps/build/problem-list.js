@@ -13,12 +13,15 @@ import { problemCountsText, problemGroups, problemProof } from '../../common/mod
 /** What is typed and not sent yet, by build, step and problem: the page redraws while a build runs. */
 const drafts = new Map();
 
+/** The reviewer names its pictures by file; here they stand under its words. */
+const withoutFiles = (text) => String(text).replace(/\b[\w./-]+\.(?:png|jpe?g)\b/g, 'the picture').replace(/^the picture/, 'The picture');
+
 const SOURCE = { contact: 'measured', check: 'checked by code', reviewer: 'seen by the reviewer', you: 'you saw it' };
 
 export function problemList({ step, review, record, state, actions, onShow = null }) {
   const problems = review?.problems;
   if (!problems) return null;
-  const { questions, open, fixed, closed } = problemGroups(problems);
+  const { questions, open, fixed, closed, notShown } = problemGroups(problems);
   // Nothing can be said while the loop works on this list, or on a saved run (no fixer behind it).
   const quiet = review.status === 'running' || record.runsOn === 'mock';
   const with_ = { step, review, state, actions, onShow, quiet };
@@ -28,6 +31,7 @@ export function problemList({ step, review, record, state, actions, onShow = nul
     open.length > 0 && h('ul', { class: 'ag-pl-list' }, open.map((one) => problemRow(one, with_))),
     fixed.length > 0 && folded('shield-check', `${fixed.length} fixed`, 'fixed', fixed, with_),
     closed.length > 0 && folded('eye-off', `${closed.length} checked and closed: not real`, 'closed', closed, with_),
+    notShown.length > 0 && folded('scan-eye', `${notShown.length} not shown clearly`, 'notShown', notShown, with_),
     !quiet && addRow(with_));
 }
 
@@ -51,16 +55,17 @@ function problemRow(problem, { step, review, state, actions, onShow, quiet }) {
       h('strong', {}, problem.what),
       onShow && problem.time != null && h('button', { type: 'button', class: 'ag-link ag-pl-show', onclick: () => onShow(problem) }, icon('crosshair', 13), 'Show in 3D')),
     h('p', { class: 'ag-pl-meta' }, [SOURCE[problem.source], problem.time != null && `at ${problem.time} s`, problem.size === 'small' && 'small', problem.product && 'in the product itself', checking && 'being checked a second time'].filter(Boolean).join(' · ')),
-    question && h('p', {}, problem.ask === 'document' ? 'The scene and the document disagree, and the document looks wrong. Which one is right?' : 'Nobody could see this clearly, even from other sides. Is it a problem?'),
-    before?.text && before.text !== problem.what && h('p', { class: 'ag-pl-proof' }, before.text),
-    problem.state === 'notReal' && problem.closed?.text && h('p', { class: 'ag-pl-proof' }, 'Closed: ', problem.closed.text),
-    tries.length > 0 && h('p', { class: 'ag-pl-proof' }, `${tries.length === 1 ? 'Tried once' : `Tried ${tries.length} times`}: ${tries.at(-1).did.replace(/[.\s]*$/, '')}.`, after?.text && ` ${problem.state === 'fixed' ? 'Proof' : 'Result'}: ${after.text}`),
+    question && h('p', {}, problem.ask === 'document' ? 'The scene and the document disagree, and the document looks wrong. Which one is right?' : 'This was seen once and not checked a second time. Is it a problem?'),
+    before?.text && before.text !== problem.what && h('p', { class: 'ag-pl-proof' }, withoutFiles(before.text)),
+    problem.state === 'notShown' && h('p', { class: 'ag-pl-proof' }, 'No picture shows this clearly, even from other sides, so it counts as no problem. Look yourself if you like.'),
+    problem.state === 'notReal' && problem.closed?.text && h('p', { class: 'ag-pl-proof' }, 'Closed: ', withoutFiles(problem.closed.text)),
+    tries.length > 0 && h('p', { class: 'ag-pl-proof' }, `${tries.length === 1 ? 'Tried once' : `Tried ${tries.length} times`}: ${tries.at(-1).did.replace(/[.\s]*$/, '')}.`, after?.text && ` ${problem.state === 'fixed' ? 'Proof' : 'Result'}: ${withoutFiles(after.text)}`),
     (problem.words ?? []).length > 0 && h('p', { class: 'ag-pl-proof' }, 'Your words: ', problem.words.map(({ text }) => `“${text}”`).join(' ')),
     pictures.length > 0 && review.loop && shotStrip(pictures.map((shot) => ({ src: fileUrl(`${review.loop}/${shot}`), alt: problem.what })), { small: true }),
     !quiet && question && h('div', { class: 'ag-pl-actions' },
       small('Yes, fix it', 'wrench', () => say('reopen'), 'It joins the problems the fixer works on'),
       small('No, it is fine', 'check', () => say('fine'), 'It is closed')),
-    !quiet && ['fixed', 'notReal'].includes(problem.state) && h('div', { class: 'ag-pl-actions' }, small('This is still a problem', 'rotate-ccw', () => say('reopen'), 'Opens it again for the fixer')),
+    !quiet && ['fixed', 'notReal', 'notShown'].includes(problem.state) && h('div', { class: 'ag-pl-actions' }, small(problem.state === 'notShown' ? 'It is a problem' : 'This is still a problem', 'rotate-ccw', () => say('reopen'), 'Opens it again for the fixer')),
     !quiet && ['open', 'real'].includes(problem.state) && wordsBox({ step, state, id: problem.id, label: `What should change: ${problem.what}`, placeholder: 'Say it in your words, for the next try', send: 'Add', onSend: (text) => say('words', { text }), more: small('It is fine', 'check', () => say('fine'), 'Closes it: you looked, and it is no problem') }));
 }
 

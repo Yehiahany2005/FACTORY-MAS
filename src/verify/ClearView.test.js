@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { findClearView, hiddenNames, seenShare } from './ClearView.js';
+import { fadeMeshes, findClearView, hiddenNames, seenShare } from './ClearView.js';
 
 const box = (parent, name, size, at, material = new THREE.MeshBasicMaterial()) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -53,5 +53,20 @@ describe('a clear view', () => {
     box(one.root, 'Glass', [3, 3, 0.02], [0, 1, 0.5], new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2 }));
     box(one.root, 'Foam', [0.4, 0.01, 0.4], [0, 1.202, 0]);
     expect(view(one)).toMatchObject({ share: 1, hidden: [] });
+  });
+
+  it('fades what is in the way for the X-ray, and gives it its own look back', () => {
+    const one = scene();
+    const shared = new THREE.MeshBasicMaterial();
+    const hood = box(one.root, 'Hood', [1, 1, 1], [0, 1, 0], shared);
+    const other = box(one.root, 'Other', [1, 1, 1], [5, 1, 0], shared);
+    const restore = fadeMeshes([hood]);
+    expect(hood.material).toMatchObject({ transparent: true });
+    expect(hood.material.opacity).toBeLessThan(0.3);
+    // Another part with the same material stays solid.
+    expect(other.material).toBe(shared);
+    expect(shared).toMatchObject({ transparent: false, opacity: 1 });
+    restore();
+    expect(hood.material).toBe(shared);
   });
 });

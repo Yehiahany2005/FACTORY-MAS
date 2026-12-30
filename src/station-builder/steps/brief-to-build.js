@@ -197,6 +197,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     buildGoOn: ({ stops } = {}) => post('build/go-on', stops === undefined ? {} : { stops }),
     /** What you say about a station's problems: { step, do: words | reopen | fine | add, id, text, where, time }. */
     problemSay: (body) => post('build/problem', body),
+    /** Ends the review that is running; the station is used as it is, its checks by code still count. */
+    reviewSkip: (step) => post('build/skip-review', { step }),
     buildStop: () => post('build/stop'),
     /** The version of the line in use from now on; a saved run's next runs play with it too. */
     useVersion: async (n) => {

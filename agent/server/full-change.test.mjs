@@ -74,8 +74,14 @@ const PRODUCT = [
   { file: 'product/index.js', old: '[[0.6, 0.395, -0.25], [-0.6, 0.395, -0.25], [0.6, 0.395, 0.25], [-0.6, 0.395, 0.25]]', new: '[[0.7, 0.395, -0.3], [-0.7, 0.395, -0.3], [0.7, 0.395, 0.3], [-0.7, 0.395, 0.3]]' },
   { file: 'product/index.js', old: '[[-0.74, 0.355, 0.34], [0.74, 0.355, 0.34], [-0.74, 0.355, -0.34], [0.74, 0.355, -0.34]]', new: '[[-0.7, 0.355, 0.3], [0.7, 0.355, 0.3], [-0.7, 0.355, -0.3], [0.7, 0.355, -0.3]]' },
 ];
-const ARM = [['Leg 1', '-0.85, 0.735, 0.98], end: [0.6, 0.395, -0.25]'], ['Leg 2', '-1.0, 0.735, 0.98], end: [-0.6, 0.395, -0.25]'], ['Leg 3', '-1.15, 0.735, 0.98], end: [0.6, 0.395, 0.25]'], ['Leg 4', '-1.3, 0.735, 0.98], end: [-0.6, 0.395, 0.25]']]
-  .map(([, old]) => ({ file: 'st2/LegAssemblyDefinition.js', old, new: old.replace(/0\.6, 0\.395/, '0.7, 0.395').replace('0.25]', '0.3]') }));
+// Leg 1 and Leg 3 also change places in the rack: from the outer place at the back, the gripper would go
+// for its third leg right through the cradle's swing arm.
+const ARM = [
+  ['-0.85, 0.735, 0.98], end: [0.6, 0.395, -0.25]', '-1.15, 0.735, 0.98], end: [0.7, 0.395, -0.3]'],
+  ['-1.0, 0.735, 0.98], end: [-0.6, 0.395, -0.25]', '-1.0, 0.735, 0.98], end: [-0.7, 0.395, -0.3]'],
+  ['-1.15, 0.735, 0.98], end: [0.6, 0.395, 0.25]', '-0.85, 0.735, 0.98], end: [0.7, 0.395, 0.3]'],
+  ['-1.3, 0.735, 0.98], end: [-0.6, 0.395, 0.25]', '-1.3, 0.735, 0.98], end: [-0.7, 0.395, 0.3]'],
+].map(([old, now]) => ({ file: 'st2/LegAssemblyDefinition.js', old, new: now }));
 
 /** An agent that calls the bench over its own address, as Claude Code does. */
 function agent(rounds, said) {

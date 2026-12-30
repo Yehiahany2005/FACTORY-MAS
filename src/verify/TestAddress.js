@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getBuiltInScene } from '../station/registry.js';
-import { findClearView, hiddenNames } from './ClearView.js';
+import { fadeMeshes, findClearView, hiddenNames } from './ClearView.js';
 import { sceneFacts } from './SceneFacts.js';
 import { StationRun, budgetFor } from './StationChecks.js';
 
@@ -23,10 +23,14 @@ import { StationRun, budgetFor } from './StationChecks.js';
  *   seek(t)                run to time t (going back restarts the cycle)
  *   setView(cam)           one of the cam values above; false if the object isn't found
  *   clearView(cam, more)   the same for a close-up, from a side that really sees the object
- *                          (src/verify/ClearView.js): { from, share, hidden }, or false. What had to
- *                          be hidden is shown again by the next view. more: { near: [x, y, z] picks
+ *                          (src/verify/ClearView.js): { from, share, seen, hidden }, or false. When no
+ *                          side sees enough, `hidden` names what is in the way; it stays as it is
+ *                          until xray() fades it to a ghost, and the next view gives it its own look
+ *                          back. share: seen in the X-ray, seen: without it. more: { near: [x, y, z] picks
  *                          the object of that name nearest to there, skip: sides not to use,
- *                          size: metres round `near` to frame instead of the whole object }
+ *                          size: metres round `near` to frame instead of the whole object,
+ *                          pad: metres more round the object, to show where it is }
+ *   xray()                 fades what is in the way of the last clearView; false when nothing is
  *   facts(names)           is each there now, where, how big, which colours (src/verify/SceneFacts.js)
  *   settled()              resolves once what is on screen is final (loading screen gone, the
  *                          Factory Hall compiled, a frame drawn)
@@ -112,6 +116,9 @@ function fitDistance(bounds, center, back, camera) {
   return distance;
 }
 
+/** Metres: no close-up shows less than this. */
+const SMALLEST = 0.25;
+
 const nextFrame = () => new Promise((resolve) => { requestAnimationFrame(() => resolve()); });
 
 export class StationProbe {
@@ -130,6 +137,7 @@ export class StationProbe {
       seek: (time) => this.seek(time),
       setView: (cam) => this.setView(cam),
       clearView: (cam, more) => this.clearView(cam, more),
+      xray: () => this.xray(),
       facts: (names) => { this.showAgain(); return this.runtime ? sceneFacts(this.runtime.root, names) : []; },
       settled: () => this.settled(),
       report: () => this.run?.report() ?? null,
@@ -178,14 +186,21 @@ export class StationProbe {
   }
 
   showAgain() {
-    this.hidden?.forEach((object) => { object.visible = true; });
+    this.unfade?.();
+    this.unfade = null;
     this.hidden = [];
   }
 
-  clearView(cam, { near = null, size = null, skip = [] } = {}) {
+  xray() {
+    if (!this.hidden?.length) return false;
+    this.unfade ??= fadeMeshes(this.hidden);
+    return true;
+  }
+
+  clearView(cam, { near = null, size = null, skip = [], pad = 0 } = {}) {
     this.showAgain();
     const root = this.runtime?.root;
-    if (!root || !cam.startsWith('focus:')) return this.setView(cam) ? { from: cam, share: 1, hidden: [] } : false;
+    if (!root || !cam.startsWith('focus:')) return this.setView(cam) ? { from: cam, share: 1, seen: 1, hidden: [] } : false;
     root.updateMatrixWorld(true);
     const name = cam.slice('focus:'.length);
     const spot = near && root.localToWorld(new THREE.Vector3(...near));
@@ -200,6 +215,9 @@ export class StationProbe {
     });
     if (!target) return false;
     let bounds = visibleBounds(target);
+    // A small part is shown with what is around it: a close-up of a spigot was taken from inside the rim on it.
+    const extent = bounds.getSize(new THREE.Vector3());
+    bounds.expandByScalar(Math.max(pad, (SMALLEST - Math.max(extent.x, extent.y, extent.z)) / 2, 0));
     if (spot && size) bounds = new THREE.Box3().setFromCenterAndSize(spot, new THREE.Vector3(size, size, size));
     const turn = root.getWorldQuaternion(new THREE.Quaternion());
     const { camera } = this.cameraManager;
@@ -210,10 +228,9 @@ export class StationProbe {
     };
     const view = findClearView(root, target, { place, first: VIEWS.iso, skip });
     if (!view) return false;
-    view.hidden.forEach((object) => { object.visible = false; });
     this.hidden = view.hidden;
     this.look(place(view.back, view.closer), centre, bounds);
-    return { from: view.name, share: view.share, hidden: hiddenNames(view.hidden, root) };
+    return { from: view.name, share: view.share, seen: view.seen, hidden: hiddenNames(view.hidden, root) };
   }
 
   setView(cam) {

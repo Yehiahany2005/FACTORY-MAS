@@ -414,6 +414,14 @@ export class Pipeline {
     writer.approve(); // refuses while the checks still list problems
     this.saveWriter(build, writer);
     record.approvedAt = new Date().toISOString();
+    this.approvedFiles(build);
+    this.ledger(build, { role: 'you', what: `approved revision ${record.current.meta.revision}`, runsOn: 'local', costUsd: 0 });
+    this.publish(build);
+  }
+
+  /** The approved documents as files, for the builder. */
+  approvedFiles(build) {
+    const record = build.spec;
     if (record.kind === 'line') {
       // The line spec, and each station's spec by its id: what the line builder (step 1.4) starts from.
       writeFileSync(path.join(this.store.folder(build.id), 'line-spec.approved.json'), `${JSON.stringify(record.current, null, 2)}\n`);
@@ -421,8 +429,6 @@ export class Pipeline {
     } else {
       writeFileSync(path.join(this.store.folder(build.id), 'spec.approved.json'), `${JSON.stringify(record.current, null, 2)}\n`);
     }
-    this.ledger(build, { role: 'you', what: `approved revision ${record.current.meta.revision}`, runsOn: 'local', costUsd: 0 });
-    this.publish(build);
   }
 
   // ---- Builder (the pilot, D28) ------------------------------------------------------------
@@ -507,6 +513,44 @@ export class Pipeline {
   tellProblem(build, body) {
     if (build.build?.kind !== 'line') throw new Error('Only the stations of a line have a list of problems.');
     LineBuild.tell(build, body);
+    this.publish(build);
+  }
+
+  /**
+   * The document writer changes one station's approved document during a build, because it can't be
+   * built as it says (LineBuild.mendDocument). Only how the station works may change: with a change of
+   * the line, another station, the product or the time per unit, or a document that fails its checks,
+   * everything stays as it was. { ok, lines, message, revision } or { ok: false, why }.
+   */
+  async changeStationDocument(build, id, what) {
+    const writer = this.lineWriter(build);
+    const from = writer.log.length;
+    const request = `The station was built from this document and measured. This can't be built as the document says:\n${what}\n\nChange only the method: how this station does it. The product, the other stations, the time per unit and the result stay as they are.`;
+    const before = new Map(writer.writers.map((one) => [one.id, structuredClone(one.spec)]));
+    const line = JSON.stringify(writer.line);
+    const result = await writer.weigh({ request, message: '', line: writer.line, lineChecked: { problems: [], warnings: [] }, asked: new Map([[id, request]]) });
+    this.ledgerCalls(build, writer, from);
+    const { proposal } = writer;
+    const kept = (spec) => JSON.stringify([spec.products, spec.kpis?.find((kpi) => kpi.id === 'unitInterval')?.target ?? null, spec.connections ?? null]);
+    const others = proposal && [...before].filter(([other, spec]) => other !== id && JSON.stringify(spec) !== JSON.stringify(proposal.stations[other]));
+    const why = !proposal ? result.message || 'The document writer found nothing to change.'
+      : result.problems.length ? `The changed document fails its checks: ${result.problems[0]}`
+        : JSON.stringify(proposal.line) !== line || others.length || kept(before.get(id)) !== kept(proposal.stations[id]) ? 'It can only be solved by changing the product, another station or the time per unit: that is for you to decide.' : null;
+    if (why) return { ok: false, why };
+    writer.accept();
+    writer.approve();
+    this.saveWriter(build, writer);
+    const record = build.spec;
+    const revision = record.current.meta.revision;
+    record.thread.push({ at: new Date().toISOString(), request: `Found while the station was built:\n${what}`, kind: 'changes', message: result.message, lines: result.lines, problems: [], warnings: result.warnings ?? [], outcome: 'accepted', revision, byBuild: true });
+    this.approvedFiles(build);
+    return { ok: true, lines: result.lines, message: result.message, revision };
+  }
+
+  /** "Skip review": the loop is stopped; it takes back a fix that isn't proven, and the build goes on. */
+  reviewSkip(build, key) {
+    LineBuild.skipStart(build, key);
+    this.endScript(build, 'build');
     this.publish(build);
   }
 
@@ -993,12 +1037,19 @@ export class Pipeline {
     if (record?.status !== 'running') throw new Error('Nothing is running.');
     record.status = 'stopped';
     record.finishedAt = new Date().toISOString();
-    const child = this.children.get(`${build.id}:${stage}`);
-    if (child) {
-      try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
-      for (const name of stage === 'review' ? ['twingen-fix'] : ['twingen-pilot', 'twingen-pilot-check', 'twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
-    }
+    this.endScript(build, stage);
     this.publish(build);
+  }
+
+  /** Ends the script a build runs, with its containers. */
+  endScript(build, stage) {
+    const child = this.children.get(`${build.id}:${stage}`);
+    if (!child) return;
+    try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
+    // The reviewer and the browser have nothing to save; their names end in a number of their own.
+    const names = String(spawnSync('docker', ['ps', '--format', '{{.Names}}'], { encoding: 'utf8' }).stdout ?? '').split('\n').filter((name) => /^twingen-(review|shots)-/.test(name));
+    if (names.length) spawnSync('docker', ['rm', '-f', ...names], { stdio: 'ignore' });
+    for (const name of stage === 'review' ? ['twingen-fix'] : ['twingen-pilot', 'twingen-pilot-check', 'twingen-fix']) spawnSync('docker', ['stop', '-t', '20', name], { stdio: 'ignore' });
   }
 
   // ---- Review loop (D32) -------------------------------------------------------------------

@@ -16,6 +16,70 @@ const MAX_POINTS = 1200;
 const MAX_CLOSE = 250;
 const shapes = new WeakMap();
 
+/** Triangles in a leaf of the tree. */
+const LEAF = 6;
+
+/**
+ * A tree over a shape's triangles, so that a question to it skips what is far away: `order` holds the
+ * triangles, and node n is nodes[n * 3] = first, + 1 = count (0: not a leaf), + 2 = its second child
+ * (the first one follows it). It is made once; its boxes are measured where the mesh stands (boxesOf).
+ */
+function treeOf(corners) {
+  const count = corners.length / 9;
+  const middle = (t, axis) => corners[t * 9 + axis] + corners[t * 9 + 3 + axis] + corners[t * 9 + 6 + axis];
+  const nodes = [];
+  const split = (list) => {
+    const at = nodes.length;
+    nodes.push(0, 0, 0);
+    if (list.length <= LEAF) {
+      nodes[at] = order.length;
+      nodes[at + 1] = list.length;
+      order.push(...list);
+      return;
+    }
+    let axis = 0;
+    let widest = -1;
+    for (let each = 0; each < 3; each += 1) {
+      let [low, high] = [Infinity, -Infinity];
+      for (const t of list) { const value = middle(t, each); if (value < low) low = value; if (value > high) high = value; }
+      if (high - low > widest) { widest = high - low; axis = each; }
+    }
+    list.sort((m, n) => middle(m, axis) - middle(n, axis) || m - n);
+    split(list.slice(0, list.length >> 1));
+    nodes[at + 2] = nodes.length / 3;
+    split(list.slice(list.length >> 1));
+  };
+  const order = [];
+  if (count) split(Array.from({ length: count }, (_, t) => t));
+  return { nodes: Int32Array.from(nodes), order: Int32Array.from(order) };
+}
+
+/** The box of every node, for triangles that stand at `corners`. */
+function boxesOf({ nodes, order }, corners) {
+  const boxes = new Float64Array(nodes.length * 2);
+  for (let n = nodes.length / 3 - 1; n >= 0; n -= 1) {
+    const [first, count, second] = [nodes[n * 3], nodes[n * 3 + 1], nodes[n * 3 + 2]];
+    for (let axis = 0; axis < 3; axis += 1) {
+      let [low, high] = [Infinity, -Infinity];
+      if (count) {
+        for (let i = first; i < first + count; i += 1) {
+          for (let corner = 0; corner < 9; corner += 3) {
+            const value = corners[order[i] * 9 + corner + axis];
+            if (value < low) low = value;
+            if (value > high) high = value;
+          }
+        }
+      } else {
+        low = Math.min(boxes[(n + 1) * 6 + axis], boxes[second * 6 + axis]);
+        high = Math.max(boxes[(n + 1) * 6 + 3 + axis], boxes[second * 6 + 3 + axis]);
+      }
+      boxes[n * 6 + axis] = low;
+      boxes[n * 6 + 3 + axis] = high;
+    }
+  }
+  return boxes;
+}
+
 /** A geometry's triangles, and points spread evenly over them, in its own space. */
 function shapeOf(geometry) {
   if (shapes.has(geometry)) return shapes.get(geometry);
@@ -53,7 +117,7 @@ function shapeOf(geometry) {
   // The corners too: an edge often is what touches.
   const every = Math.max(1, Math.floor(count / MAX_POINTS));
   for (let i = 0; i < count; i += every) points.push(corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2]);
-  const shape = { corners, points: Float64Array.from(points) };
+  const shape = { corners, points: Float64Array.from(points), tree: treeOf(corners) };
   shapes.set(geometry, shape);
   return shape;
 }
@@ -77,9 +141,12 @@ export function solid(mesh) {
   const matrix = mesh.matrixWorld.clone();
   let corners = null;
   let points = null;
+  let boxes = null;
   return {
     mesh,
     box,
+    get tree() { return shapeOf(mesh.geometry).tree; },
+    get boxes() { boxes ??= boxesOf(this.tree, this.corners); return boxes; },
     get corners() { corners ??= moved(shapeOf(mesh.geometry).corners, matrix); return corners; },
     get points() { points ??= moved(shapeOf(mesh.geometry).points, matrix); return points; },
   };
@@ -97,48 +164,82 @@ function setTriangle(corners, t) {
   triangle.c.fromArray(corners, t + 6);
 }
 
-function distanceTo(corners, limit) {
+const waiting = new Int32Array(128); // the nodes still to look at
+
+/** Metres from `point` to the nearest triangle of `to`, or `limit` when none is nearer. */
+function distanceTo(to, limit) {
+  const { corners, boxes, tree: { nodes, order } } = to;
+  const { x: px, y: py, z: pz } = point;
   let best = limit;
-  for (let t = 0; t < corners.length; t += 9) {
-    // Far triangles are skipped by their box, which is most of them.
-    let apart = false;
-    for (let axis = 0; axis < 3 && !apart; axis += 1) {
-      const p = point.getComponent(axis);
-      const [a, b, c] = [corners[t + axis], corners[t + 3 + axis], corners[t + 6 + axis]];
-      apart = p < Math.min(a, b, c) - best || p > Math.max(a, b, c) + best;
+  const away = (n) => {
+    const at = n * 6;
+    const dx = Math.max(boxes[at] - px, 0, px - boxes[at + 3]);
+    const dy = Math.max(boxes[at + 1] - py, 0, py - boxes[at + 4]);
+    const dz = Math.max(boxes[at + 2] - pz, 0, pz - boxes[at + 5]);
+    return dx * dx + dy * dy + dz * dz;
+  };
+  let left = 0;
+  if (nodes.length) waiting[left++] = 0;
+  while (left) {
+    const n = waiting[--left];
+    if (away(n) > best * best) continue;
+    const count = nodes[n * 3 + 1];
+    if (!count) {
+      // The nearer half first: it makes the other one easier to skip.
+      const [one, two] = [n + 1, nodes[n * 3 + 2]];
+      const oneFirst = away(one) <= away(two);
+      waiting[left++] = oneFirst ? two : one;
+      waiting[left++] = oneFirst ? one : two;
+      continue;
     }
-    if (apart) continue;
-    setTriangle(corners, t);
-    triangle.closestPointToPoint(point, closest);
-    // A triangle without a surface (the tip of a lathe) has no nearest point.
-    const distance = closest.distanceTo(point);
-    if (distance < best) best = distance;
+    for (let i = nodes[n * 3]; i < nodes[n * 3] + count; i += 1) {
+      setTriangle(corners, order[i] * 9);
+      triangle.closestPointToPoint(point, closest);
+      // A triangle without a surface (the tip of a lathe) has no nearest point.
+      const distance = closest.distanceTo(point);
+      if (distance < best) best = distance;
+    }
   }
   return best;
 }
 
 /** Inside a closed shape: a ray out crosses its surface an odd number of times, whichever way it goes. */
-function isInside(corners) {
+function isInside({ corners, boxes, tree: { nodes, order } }) {
   const { x: px, y: py, z: pz } = point;
   return DIRECTIONS.every(({ x: dx, y: dy, z: dz }) => {
     const crossings = new Set();
-    // Möller and Trumbore's test, written out: this is where nearly all the time of a check goes.
-    for (let t = 0; t < corners.length; t += 9) {
-      const ax = corners[t]; const ay = corners[t + 1]; const az = corners[t + 2];
-      const e1x = corners[t + 3] - ax; const e1y = corners[t + 4] - ay; const e1z = corners[t + 5] - az;
-      const e2x = corners[t + 6] - ax; const e2y = corners[t + 7] - ay; const e2z = corners[t + 8] - az;
-      const hx = dy * e2z - dz * e2y; const hy = dz * e2x - dx * e2z; const hz = dx * e2y - dy * e2x;
-      const det = e1x * hx + e1y * hy + e1z * hz;
-      if (det === 0) continue;
-      const sx = px - ax; const sy = py - ay; const sz = pz - az;
-      const u = (sx * hx + sy * hy + sz * hz) / det;
-      if (u < 0 || u > 1) continue;
-      const qx = sy * e1z - sz * e1y; const qy = sz * e1x - sx * e1z; const qz = sx * e1y - sy * e1x;
-      const v = (dx * qx + dy * qy + dz * qz) / det;
-      if (v < 0 || u + v > 1) continue;
-      const far = (e2x * qx + e2y * qy + e2z * qz) / det;
-      // One crossing on the edge of two triangles is found twice, at one distance.
-      if (far >= 0) crossings.add(Math.round(far * 1e6));
+    let left = 0;
+    if (nodes.length) waiting[left++] = 0;
+    while (left) {
+      const n = waiting[--left];
+      const at = n * 6;
+      // Does the ray meet the node's box at all?
+      const x1 = (boxes[at] - 1e-7 - px) / dx; const x2 = (boxes[at + 3] + 1e-7 - px) / dx;
+      const y1 = (boxes[at + 1] - 1e-7 - py) / dy; const y2 = (boxes[at + 4] + 1e-7 - py) / dy;
+      const z1 = (boxes[at + 2] - 1e-7 - pz) / dz; const z2 = (boxes[at + 5] + 1e-7 - pz) / dz;
+      const enter = Math.max(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2), 0);
+      if (enter > Math.min(Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2))) continue;
+      const count = nodes[n * 3 + 1];
+      if (!count) { waiting[left++] = nodes[n * 3 + 2]; waiting[left++] = n + 1; continue; }
+      // Möller and Trumbore's test, written out: this is where nearly all the time of a check goes.
+      for (let i = nodes[n * 3]; i < nodes[n * 3] + count; i += 1) {
+        const t = order[i] * 9;
+        const ax = corners[t]; const ay = corners[t + 1]; const az = corners[t + 2];
+        const e1x = corners[t + 3] - ax; const e1y = corners[t + 4] - ay; const e1z = corners[t + 5] - az;
+        const e2x = corners[t + 6] - ax; const e2y = corners[t + 7] - ay; const e2z = corners[t + 8] - az;
+        const hx = dy * e2z - dz * e2y; const hy = dz * e2x - dx * e2z; const hz = dx * e2y - dy * e2x;
+        const det = e1x * hx + e1y * hy + e1z * hz;
+        if (det === 0) continue;
+        const sx = px - ax; const sy = py - ay; const sz = pz - az;
+        const u = (sx * hx + sy * hy + sz * hz) / det;
+        if (u < 0 || u > 1) continue;
+        const qx = sy * e1z - sz * e1y; const qy = sz * e1x - sx * e1z; const qz = sx * e1y - sy * e1x;
+        const v = (dx * qx + dy * qy + dz * qz) / det;
+        if (v < 0 || u + v > 1) continue;
+        const far = (e2x * qx + e2y * qy + e2z * qz) / det;
+        // One crossing on the edge of two triangles is found twice, at one distance.
+        if (far >= 0) crossings.add(Math.round(far * 1e6));
+      }
     }
     return crossings.size % 2 === 1;
   });
@@ -149,7 +250,6 @@ export function between(a, b, near = 0.01, where = null) {
   const result = { gap: Infinity, depth: 0, at: null, into: [0, 0] };
   if (!b.box.clone().expandByScalar(near).intersectsBox(a.box)) return result;
   [[a, b], [b, a]].forEach(([from, to], side) => {
-    const { corners } = to;
     const limits = to.box.clone().expandByScalar(near);
     // Only the points that can matter, and of those a spread when there are many.
     const close = [];
@@ -157,17 +257,17 @@ export function between(a, b, near = 0.01, where = null) {
     const every = Math.max(1, close.length / (near ? MAX_CLOSE : MAX_CLOSE / 3));
     for (let n = 0; n < close.length; n += every) {
       point.fromArray(from.points, close[Math.floor(n)]);
-      if (to.box.containsPoint(point) && isInside(corners)) {
-        const depth = distanceTo(corners, 1);
+      if (to.box.containsPoint(point) && isInside(to)) {
+        const depth = distanceTo(to, 1);
         result.into[side] = Math.max(result.into[side], depth);
         if (depth > result.depth) Object.assign(result, { depth, at: point.toArray() });
         result.gap = 0;
         where?.expandByPoint(point);
       } else if (near && where) {
-        const gap = distanceTo(corners, near);
+        const gap = distanceTo(to, near);
         result.gap = Math.min(result.gap, gap);
         if (gap < near) where.expandByPoint(point);
-      } else if (near && result.gap > 0) result.gap = Math.min(result.gap, distanceTo(corners, Math.min(near, result.gap)));
+      } else if (near && result.gap > 0) result.gap = Math.min(result.gap, distanceTo(to, Math.min(near, result.gap)));
     }
   });
   if (result.gap >= near && !result.depth) result.gap = Infinity;
@@ -192,7 +292,7 @@ export function joined(a, b, near, { all = false } = {}) {
     return false;
   });
   // Near a surface is quick to find; deep inside, away from every surface, is rare and asked last.
-  return some((to) => distanceTo(to.corners, near) < near) || some((to) => to.box.containsPoint(point) && isInside(to.corners));
+  return some((to) => distanceTo(to, near) < near) || some((to) => to.box.containsPoint(point) && isInside(to));
 }
 
 const closed = new WeakMap();

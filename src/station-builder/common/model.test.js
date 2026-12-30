@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../../agent/server/crew.mjs';
 import { buildParts, finishedStage,
-  FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
+  BUILD_STAGES, FLOW, GROUPS, buildNowText, buildStage, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
   changesOf, guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, liveCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, reviewOutcome, simOutcome, problemGroups, problemProof, problemCountsText,
 } from './model.js';
 
@@ -188,6 +188,14 @@ describe('the build and the review', () => {
     const whole = buildProgress(saved.events);
     expect(whole.finished).toBe(true);
     expect(whole.at).toBeGreaterThanOrEqual(2);
+  });
+
+  it('says the builder’s work as building, then checking, without its files or commands', () => {
+    const at = (text) => buildProgress([{ kind: 'tool', text }]);
+    expect([at('Read kit/HANDBOOK.md'), at('Wrote St1.js'), at('Ran npm run verify -- x'), at('Wrote NOTES.md')].map(buildStage)).toEqual([0, 0, 1, 1]);
+    expect(buildNowText(at('Wrote St1.js'))).toBe('Making the machines and their movements…');
+    expect(buildNowText(at('Wrote Product.js'), true)).toBe('Making the parts…');
+    expect(Object.values(BUILD_STAGES).map((stages) => stages.length)).toEqual([2, 3, 3]);
   });
 
   it('splits the criteria into code ones and the visual review’s', () => {
@@ -438,7 +446,7 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     const rows = lineBuildRows(record);
     expect(rows.map((row) => row.took)).toEqual(['0:50', '1:00', null, null]);
     expect(rows[0].outcome).toBe('Checked: 3 stages made, named and disposed');
-    expect(rows[1].outcome).toBe('1 of 2 code criteria pass, 1 check problem');
+    expect(rows[1].outcome).toBe('1 of 2 checks passed, 1 check problem');
     expect(rows[2].outcome).toBeNull();
     expect(lineBuildRows(null)).toEqual([]);
   });
@@ -484,12 +492,18 @@ describe('a line build (the Build step of a line, step 1.4)', () => {
     expect(reviewOutcome({ status: 'accepted', end: { fixRounds: 1 } }).text).toBe('Review accepted after 1 fix round');
     expect(reviewOutcome({ status: 'handedOver', end: { fixRounds: 2 } }).text).toBe('Built, but the review still sees problems after 2 fix rounds');
     const counts = { found: 7, fixed: 6, open: 1, questions: 0, notReal: 2, finished: false };
-    expect(reviewOutcome({ status: 'handedOver', counts }).text).toBe('7 found, 6 fixed, 1 open');
+    expect(reviewOutcome({ status: 'handedOver', counts }).text).toBe('The best version is used. 1 thing is left: 7 found, 6 fixed, 1 open');
     expect(reviewOutcome({ status: 'accepted', counts: { ...counts, fixed: 7, open: 0, finished: true } }).text).toBe('Looked at and finished: 7 found, 7 fixed');
     expect(reviewOutcome({ status: 'accepted', counts: { found: 0, fixed: 0, open: 0, questions: 0, notReal: 2, finished: true } }).text).toBe('Looked at and finished: nothing real found (2 checked and closed)');
     expect(reviewOutcome({ status: 'failed', why: 'Claude\'s limit is reached.', counts }).text).toBe('Claude\'s limit is reached. So far: 7 found, 6 fixed, 1 open');
     expect(reviewOutcome({ status: 'running', now: { what: 'Fixing 3 of 7: the tube floats above the ramp' } }).text).toBe('Fixing 3 of 7: the tube floats above the ramp');
     expect(reviewOutcome({ status: 'skipped', why: 'The reviewer is on Saved Runs.' }).text).toBe('Not reviewed: The reviewer is on Saved Runs.');
+
+    // "Skip review": what code measured is still said, and what no picture shows is no problem.
+    const you = { status: 'skipped', byYou: '2026-12-31T00:00:00.000Z' };
+    expect(reviewOutcome(you).text).toBe('Accepted by you, not reviewed');
+    expect(reviewOutcome({ ...you, counts: { ...counts, found: 1, fixed: 0, open: 1 } }).text).toBe('Accepted by you, not reviewed. Measured by code: 1 found, 0 fixed, 1 open');
+    expect(reviewOutcome({ status: 'accepted', counts: { found: 0, fixed: 0, open: 0, questions: 0, notReal: 0, notShown: 1, finished: true } }).text).toBe('Looked at and finished: nothing found, 1 not shown clearly');
 
     // A built station under review is the step at work.
     const reviewing = { kind: 'line', status: 'running', runsOn: 'local', steps: [

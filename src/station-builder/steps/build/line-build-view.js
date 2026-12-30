@@ -22,7 +22,7 @@ import { fileUrl, money } from '../../common/api.js';
 import { botHead } from '../../common/bots.js';
 import { h, icon } from '../../common/dom.js';
 import { shotStrip } from '../../common/gallery.js';
-import { BUILD_STEPS, buildNowText, buildProgress, criteriaOf, finishedStage, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, sandboxProblem, simOutcome } from '../../common/model.js';
+import { BUILD_STAGES, buildNowText, buildProgress, buildStage, criteriaOf, finishedStage, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, sandboxProblem, simOutcome } from '../../common/model.js';
 import { arriving, buildFloor, mmss, works } from './build-floor.js';
 import { problemList } from './problem-list.js';
 import { openLook, syncLook } from '../look/look-room.js';
@@ -65,15 +65,15 @@ const HOW = [
   ['route', 'All stations, joined', 'Plain code places the stations and lays the belts from the specs, and the whole run must reach the end.'],
   ['chart-network', 'The simulation model', 'The Sim modeller writes the line\'s SimPy model. Plain code runs it five times against the specs and the 3D line; the Sim fixer mends what it finds, at most twice.'],
 ];
-const JOINING = [
-  ['boxes', 'The stations, placed', 'Where the line\'s document puts them'],
-  ['waypoints', 'The belts between them', 'Or what the document says instead'],
-  ['shield-check', 'One full run', 'From the first unit to the last'],
-];
 const SIM_NODE = { key: 'sim', code: 'Sim', name: 'SimPy model', kind: 'sim' };
 const kindOf = (key) => (key === 'product' || key === 'line' ? key : 'station');
 const stripOf = (list, at = null) => list.map(([ic, title, text], i) => ({ icon: ic, title, text, state: at === null ? 'fact' : i < at ? 'done' : i === at ? 'now' : 'next' }));
-const buildStrip = (key, at = null) => stripOf(BUILD_STEPS.map(([, ic, title, text], i) => [ic, key === 'product' && i === 1 ? 'Writing the product' : title, key === 'product' && i === 1 ? 'Its parts and its stages, as the line\'s document says' : key === 'product' && i === 2 ? 'Every stage of the product made, named and cleaned up' : text]), at);
+/**
+ * What a step goes through, high level: built, checked, reviewed. `at` is the stage at work (null: a
+ * plan, nothing lit). Without a review (reviews are off, or a saved run) the last one is left out.
+ */
+const stagesOf = (key, at = null, { review = true, doing = null } = {}) => stripOf(BUILD_STAGES[kindOf(key)].slice(0, review ? 3 : 2).map(([ic, title, text], i) => [ic, title, i === at && doing ? doing : text]), at);
+const willReview = (record) => record.runsOn !== 'mock' && record.reviews?.on !== false;
 /** What the user chose to look at on this build, or null: the floor follows the build then. */
 const chosen = (state) => (state.floorPick?.build === state.build.id ? state.floorPick.key : null);
 
@@ -91,7 +91,7 @@ function lineLaunch(state, actions) {
     if (!step) {
       return { title: 'The line\'s SimPy model', sub: 'The simulation crew writes the line\'s simulation engine and proves it matches the specs and the 3D line', text: sim?.mock ? 'Under a minute on Saved Runs' : 'A few minutes, after the line', tone: 'sim', strip: stripOf(SIM_PHASES.map(([, ...one]) => one)) };
     }
-    return { title: step.key === 'product' ? `The product: ${step.name}` : step.name, sub: step.does, text: builder?.mock ? null : TYPICAL[kindOf(key)], strip: key === 'line' ? stripOf(JOINING) : buildStrip(key) };
+    return { title: step.key === 'product' ? `The product: ${step.name}` : step.name, sub: step.does, text: builder?.mock ? null : TYPICAL[kindOf(key)], strip: stagesOf(key, null, { review: !builder?.mock }) };
   };
   const floor = buildFloor({ label: 'The steps of the build', onPick: (key) => { state.floorPick = { build: b.id, key }; draw(); } });
   const draw = () => {
@@ -147,7 +147,7 @@ function lineRun(state, actions) {
       h('div', {},
         h('div', { class: 'ag-spec-meta' },
           h('span', { class: `ag-chip ${replay ? 'is-soon' : 'is-quiet'}` }, icon(replay ? 'flask-conical' : 'bot', 12), replay ? 'Replay of a saved build, $0' : `Built by the crew on ${MODEL_NAME[record.model] ?? record.model}`),
-          h('code', {}, `src/station/generated/${record.line}/`)),
+          ),
         h('h1', {}, b.spec.current.meta.name),
         parts.status),
       parts.buttons),
@@ -318,17 +318,17 @@ const stagesStrip = ({ state }) => state.build.spec.current.product.stages.map((
 function building(step, all) {
   const { record } = all;
   if (step.key === 'line') {
-    return { key: 'at:line', tone: 'live', bot: 'scene', title: 'Joining the line', sub: 'Plain code, no model', text: record.lines?.at(-1) ?? 'Writing the line from the specs, then running it in a headless browser…', since: sinceOf(step.startedAt), picture: scaffold(step, all), strip: stripOf(JOINING) };
+    return { key: 'at:line', tone: 'live', bot: 'scene', title: 'Joining your stations', sub: 'Every station in its place, then one whole run', text: 'Placing the stations, then running the whole line…', since: sinceOf(step.startedAt), picture: scaffold(step, all), strip: stagesOf('line', 0, { review: willReview(record) }) };
   }
   const p = buildProgress(record.events ?? []);
   return {
     key: `at:${step.key}`, tone: 'live', bot: 'scene', title: titleOf(step), sub: record.runsOn === 'mock' ? 'Replaying a saved build' : `${MODEL_NAME[record.model] ?? record.model} in the sandbox`,
-    text: buildNowText(p), since: sinceOf(step.startedAt), picture: scaffold(step, all), strip: buildStrip(step.key, p.at),
+    text: buildNowText(p, step.key === 'product'), since: sinceOf(step.startedAt), picture: scaffold(step, all), strip: stagesOf(step.key, buildStage(p), { review: willReview(record) }),
   };
 }
 
-/** What the loop does, in order; it names its phases itself (run-loop.sh, `now`). */
-const PHASES = [[['pictures', 'review'], 'camera', 'Looking for problems', 'Pictures with a clear view, and every contact measured over the whole cycle'], [['confirm'], 'scan-eye', 'Checking each one again', 'Only what is real goes on'], [['fix'], 'wrench', 'Fixing', 'Problem by problem, the worst first, each one proved'], [['recheck'], 'shield-check', 'Measuring again', 'Only what was open or touched']];
+/** What the review does, in order; it names its phases itself (run-loop.sh, `now`). */
+const PHASES = { pictures: 'Looking for problems', review: 'Looking for problems', confirm: 'Checking again that each problem is real', fix: 'Fixing what is real', recheck: 'Checking the fixes' };
 
 /** A built step under review: what is being done now with its clock, and the list as it grows. */
 function reviewing(step, all) {
@@ -336,12 +336,13 @@ function reviewing(step, all) {
   const { review } = step;
   const name = { sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' };
   const doing = review.now;
-  const at = PHASES.findIndex(([phases]) => phases.includes(doing?.phase));
   return {
     key: `review:${step.key}`, tone: 'live', bot: 'simulation', title: step.key === 'line' ? 'Reviewing the whole line' : `Reviewing ${step.name}`,
     sub: `${name[review.reviewer] ?? review.reviewer} reviews, ${name[review.fixer] ?? review.fixer} fixes`,
     text: doing?.what ?? 'Starting…', since: Date.parse(doing?.at ?? review.startedAt ?? '') || sinceOf(step.finishedAt), limit: doing?.minutes ? `of ${doing.minutes} min at most` : null,
-    picture: finishedPicture(step, all), strip: stripOf(PHASES.map(([, ...one]) => one), at),
+    picture: finishedPicture(step, all), strip: stagesOf(step.key, 2, { doing: PHASES[doing?.phase] }),
+    actionsKey: JSON.stringify(['review', step.key, Boolean(review.byYou), state.sending]),
+    actions: record.runsOn !== 'mock' && [h('button', { type: 'button', class: 'ag-btn is-small', disabled: state.sending || Boolean(review.byYou), title: 'The station is used as it is. A fix that isn’t proven yet is taken back; the checks by code still count.', onclick: () => actions.reviewSkip(step.key) }, icon('skip-forward', 14), review.byYou ? 'Skipping…' : 'Skip review')],
     body: {
       key: JSON.stringify(['review', step.key, review.problems, review.counts, review.rounds?.length, state.busy]),
       make: () => (review.problems?.length ? problemList({ step, review, record, state, actions }) : [...(review.rounds ?? [])].reverse().map((round) => roundCard(round, review))),
@@ -365,7 +366,7 @@ function waitBoard(step, all) {
       plan.length > 1 && h('button', { type: 'button', class: 'ag-btn is-ghost', disabled: state.busy || !ready, title: 'The build never waits for you again', onclick: () => actions.buildGoOn({ stops: false }) }, icon('chevrons-down', 16), 'Go on without stopping'),
     ],
     picture: product && ready ? finishedPicture(step, all) : scaffold(step, all, true),
-    strip: product && ready ? stagesStrip(all) : stripOf(JOINING),
+    strip: product && ready ? stagesStrip(all) : stagesOf(key, null, { review: willReview(record) }),
     body: {
       key: JSON.stringify(['wait', key, left.map(({ review }) => [review.problems, review.counts]), state.busy]),
       make: () => left.map((one) => h('section', { class: 'ag-lb-review' }, h('h3', {}, `${one.code} · ${one.name}`), problemList({ step: one, review: one.review, record, state, actions, onShow: (problem) => openLook(state, actions, { at: placeOf(record, one), problem }) }))),
@@ -382,7 +383,7 @@ function notYet(row, all) {
     key: `not:${row.key}:${row.status}`, tone: ['failed', 'stopped'].includes(row.status) ? 'wrong' : 'later', title: titleOf(row), sub: row.does,
     text: waiting ? `Waits its turn${record.runsOn === 'mock' ? '' : `: ${TYPICAL[kindOf(row.key)]}`}` : result?.why ?? row.outcome ?? (record.status === 'stopped' ? 'The build was stopped before it' : 'A step before it didn\'t finish'),
     actionsKey: JSON.stringify([row.key, row.status, state.busy]), actions: [lineRetryable(record, row.key) && retryButton(record, row, state, actions)],
-    picture: scaffold(row, all, true), strip: row.key === 'line' ? stripOf(JOINING) : buildStrip(row.key),
+    picture: scaffold(row, all, true), strip: stagesOf(row.key, null, { review: willReview(record) }),
   };
 }
 
@@ -394,12 +395,13 @@ function doneBoard(row, all) {
   const ok = row.status === 'passed';
   const c = criteriaOf(report);
   const belts = result.data?.belts ?? [];
-  const reviewed = row.reviewed && { icon: REVIEW_ICON[row.reviewed.status], title: 'Visual review', text: row.reviewed.text };
-  const size = report.triangles && { icon: 'boxes', title: `${report.triangles.toLocaleString()} triangles`, text: `${report.meshes ?? '?'} meshes, ${report.consoleErrors ?? 0} console errors` };
-  const time = row.took && { icon: 'timer', title: `Built in ${row.took}`, text: record.runsOn === 'mock' ? (result.recordedCostUsd ? `Replayed; it cost ${money(result.recordedCostUsd)} live` : 'Replayed from the saved run') : row.costUsd > 0 ? money(row.costUsd) : 'Free' };
-  const strip = row.key === 'product' ? stagesStrip(all)
-    : row.key === 'line' ? [{ icon: ok ? 'shield-check' : 'triangle-alert', title: ok ? 'The whole run' : 'The run has problems', text: row.outcome }, belts.length > 0 && { icon: 'waypoints', title: `${belts.length} between the stations`, text: `Room for ${belts.reduce((sum, belt) => sum + belt.capacity, 0)} units` }, size, reviewed]
-      : [{ icon: ok ? 'shield-check' : 'triangle-alert', title: 'Automatic checks', text: row.outcome }, reviewed, size, time];
+  const checks = row.key === 'line'
+    ? { icon: ok ? 'shield-check' : 'triangle-alert', state: ok ? 'good' : 'bad', title: ok ? 'The whole run works' : 'The run has problems', text: ok && report.line?.finished ? `${report.line.completed} of ${report.line.runSize} done${report.line.rejected ? `, ${report.line.rejected} rejected` : ''}, within ${spanOf(report.line.seconds)}` : row.outcome }
+    : { icon: ok ? 'shield-check' : 'triangle-alert', state: ok ? 'good' : 'bad', title: ok ? `All ${c.code.length} checks passed` : 'The checks found problems', text: ok ? 'Times, order, places and names, measured on a whole run' : row.outcome };
+  const reviewed = row.reviewed && { icon: REVIEW_ICON[row.reviewed.status], state: row.reviewed.status === 'accepted' ? 'good' : row.reviewed.status === 'skipped' ? 'fact' : 'bad', title: row.reviewed.status === 'skipped' ? (row.review.byYou ? 'Accepted by you' : 'Not reviewed') : 'Visual review', text: row.reviewed.status === 'skipped' && record.runsOn === 'mock' ? 'This saved run has no review' : row.reviewed.text.replace(/^(?:Not reviewed|Accepted by you, not reviewed)(?:: |\. |$)/, '').replace(/^[a-z]/, (letter) => letter.toUpperCase()) };
+  const time = row.took && { icon: 'timer', title: `Built in ${record.runsOn === 'mock' && result.summary?.minutes ? `${result.summary.minutes} min` : row.took}`, text: record.runsOn === 'mock' ? (result.recordedCostUsd ? `${money(result.recordedCostUsd)} when it was made. This replay is free` : 'A free replay of the saved run') : row.costUsd > 0 ? money(row.costUsd) : 'Free' };
+  const between = belts.length > 0 && { icon: 'waypoints', title: `${belts.length} link${belts.length === 1 ? '' : 's'} between the stations`, text: `Room for ${belts.reduce((sum, belt) => sum + belt.capacity, 0)} units` };
+  const strip = row.key === 'product' ? stagesStrip(all) : row.key === 'line' ? [checks, between, reviewed] : [checks, reviewed, time];
   return {
     key: `done:${row.key}:${row.status}`, tone: ok ? 'done' : 'wrong',
     title: row.key === 'line' ? (ok ? 'The line runs from the first unit to the last' : 'The line check found problems') : titleOf(row),
@@ -417,6 +419,7 @@ function doneBoard(row, all) {
         ...(row.key === 'line' ? lineBody(result) : stepBody(row, c)),
         // The product has no review of its own.
         row.key !== 'product' && reviewSection(row, record, state, actions),
+        ...(row.key === 'line' ? [] : [checkedFold(row, c)]),
       ],
     },
   };
@@ -430,54 +433,55 @@ function lineBody(result) {
   const kinds = belts.some(({ kind }) => kind);
   const name = (id) => stations.find((station) => station.id === id)?.code ?? id;
   return [
-    correctedNote(result),
-    (report.problems ?? []).length > 0 && h('ul', { class: 'ag-findings' }, report.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), `${p.check}: ${p.message}`))),
+    (report.problems ?? []).length > 0 && h('ul', { class: 'ag-findings' }, report.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), h('span', {}, p.message ?? String(p))))),
     belts.length > 0 && h('div', { class: 'ag-lb-belts' },
-      h('h3', {}, kinds ? 'What stands between the stations' : 'The belts between the stations', h('small', {}, 'the buffers in line.json, for the simulation model')),
+      h('h3', {}, kinds ? 'What stands between the stations' : 'The belts between the stations'),
       h('table', { class: 'ag-diff' },
         h('thead', {}, h('tr', {}, h('th', {}, 'From'), h('th', {}, 'To'), kinds && h('th', {}, 'What'), h('th', {}, 'Length'), h('th', {}, 'Holds'), h('th', {}, 'Travel'))),
         h('tbody', {}, belts.map((belt) => h('tr', {}, h('td', {}, name(belt.from)), h('td', {}, name(belt.to)), kinds && h('td', {}, JOIN_WORDS[belt.kind] ?? 'Belt'), h('td', {}, `${belt.length} m`), h('td', {}, `${belt.capacity} unit${belt.capacity === 1 ? '' : 's'}`), h('td', {}, `${belt.travelSeconds} s`)))))),
-    (result.shots ?? []).length > 0 && shotStrip(result.shots.map((shot) => ({ src: fileUrl(shot.file), alt: `The line at ${shot.time} s, ${shot.cam} view`, caption: `${shot.time} s · ${shot.cam}` }))),
-    result.replayOf && h('p', { class: 'ag-muted' }, `A replay of the saved ${result.replayOf} build: its real line check.`),
   ];
 }
 
-/** A finished step's own results: the product's check, or a station's criteria, pictures and notes. */
+/** A finished step's own results: what isn't right. */
 function stepBody(row, c) {
   const { result } = row;
   const { report } = result;
+  if (row.key === 'product') return [report.problems.length > 0 && h('ul', { class: 'ag-findings' }, report.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), h('span', {}, p))))];
+  const wrong = c.code.filter(({ result: came }) => came !== 'pass');
   return [
-    correctedNote(result),
-    row.key === 'product' && report.problems.length > 0 && h('ul', { class: 'ag-findings' }, report.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), p))),
-    row.key !== 'product' && (result.shots ?? []).length > 0 && shotStrip(result.shots.map((shot) => ({ src: fileUrl(shot.file), alt: `${row.code} at ${shot.time} s, ${shot.cam} view`, caption: `${shot.time} s · ${shot.cam}${shot.criterion ? ` · ${shot.criterion}` : ''}` })), { small: true }),
-    row.key === 'product' && result.doc && fold(row, 'doc', 'file-text', 'PRODUCT.md, what the stations read', h('pre', { class: 'ag-json ag-notes-text' }, result.doc)),
-    row.key !== 'product' && fold(row, 'criteria', 'list-checks', `Acceptance criteria: ${c.passed} of ${c.code.length} code criteria pass, ${c.reviewer.length} for a visual review`,
-      h('table', { class: 'ag-diff ag-criteria' }, h('tbody', {}, [...c.code, ...c.reviewer].map((x) => h('tr', { class: `is-${x.result}` },
-        h('td', {}, h('span', { class: `ag-verdict is-${x.result}` }, x.result)),
-        h('td', {}, h('code', {}, x.id), h('div', {}, x.text), x.detail && h('small', { class: 'ag-muted' }, x.detail))))))),
-    result.notes && fold(row, 'notes', 'file-text', 'The Builder’s notes (NOTES.md)', h('pre', { class: 'ag-json ag-notes-text' }, result.notes)),
-    row.run && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, row.run)),
+    // What a check found beside its criteria, said once.
+    wrong.length > 0 && h('section', { class: 'bf-wrong' }, h('h3', {}, 'What isn’t right yet'), checkList(wrong)),
+    !wrong.length && (report.problems ?? []).length > 0 && h('ul', { class: 'ag-findings' }, report.problems.map((p) => h('li', { class: 'is-error' }, icon('circle-alert', 13), h('span', {}, p.message ?? String(p))))),
   ];
 }
 
+const checkList = (all) => h('ul', { class: 'bf-checks' }, all.map((one) => h('li', { class: `is-${one.result}` }, icon({ pass: 'check', fail: 'x' }[one.result] ?? 'scan-eye', 14), h('div', {}, h('span', {}, one.text), one.result === 'fail' && one.detail && h('small', {}, one.detail)))));
+
+/** Everything that was measured and is right, folded. */
+const checkedFold = (row, c) => row.key !== 'product' && c.passed > 0 && fold(row, 'criteria', 'list-checks', c.passed < c.code.length ? `What passed (${c.passed})` : `What was checked (${c.passed})`, checkList(c.code.filter(({ result }) => result === 'pass')));
+
 const fold = ({ key }, id, ic, title, body) => h('details', { class: 'ag-station-notes', 'data-keep': `${key}:${id}` }, h('summary', {}, icon(ic, 14), title), body);
+
+const SIDES = { top: 'from above', iso: 'from the corner', front: 'from the front', back: 'from behind', left: 'from the left', right: 'from the right', side: 'from the side' };
+/** 95.3 → '95 s', 19512 → '5 h 25 min'. */
+const spanOf = (seconds) => (seconds < 600 ? `${Math.round(seconds)} s` : seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`);
+const seenFrom = ({ time, cam }) => [time != null && `At ${spanOf(time)}`, SIDES[cam] ?? 'close up'].filter(Boolean).join(', ');
 
 /** A step's review, on its board: what it came to, and its rounds (folded), the newest first. */
 function reviewSection(row, record, state, actions) {
   const review = row.review;
-  if (!review || !row.reviewed) return null;
+  const saw = review?.pictures ?? [];
+  if (!row.reviewed || review.status === 'skipped' && !review.problems?.length || !(saw.length || review.problems || review.rounds?.length)) return null;
   return h('section', { class: 'ag-lb-review' },
-    h('h3', {}, icon(REVIEW_ICON[review.status], 14), 'The visual review', h('small', {}, row.reviewed.text), review.costUsd > 0 && h('small', {}, money(review.costUsd + (review.earlierCostUsd ?? 0)))),
+    h('h3', {}, icon('scan-eye', 14), saw.length ? 'What the reviewer saw' : 'The visual review', !review.problems && h('small', {}, row.reviewed.text), saw.length > 0 && review.counts?.fixed > 0 && h('small', {}, 'before the fixes'), review.costUsd > 0 && h('small', {}, money(review.costUsd + (review.earlierCostUsd ?? 0)))),
+    saw.length > 0 && h('div', { class: 'bf-saw' },
+      shotStrip(saw.map((shot) => ({ src: fileUrl(shot.file), alt: shot.what ?? 'What the reviewer looked at', caption: seenFrom(shot) })))),
     review.problems && problemList({ step: row, review, record, state, actions, onShow: row.status === 'passed' && review.status !== 'running' ? (problem) => openLook(state, actions, { at: placeOf(record, row), problem }) : null }),
     // A review from before the list of problems: its rounds.
     !review.problems && (review.rounds ?? []).length > 0 && h('details', { class: 'ag-station-notes' },
       h('summary', {}, icon('scan-eye', 14), `${review.rounds.length} review round${review.rounds.length === 1 ? '' : 's'}, the newest first: what the reviewer found, with its screenshots, and the fixes`),
-      h('div', { class: 'ag-lb-review-rounds' }, [...review.rounds].reverse().map((round) => roundCard(round, review)))),
-    review.loop && h('p', { class: 'ag-muted ag-lb-run' }, icon('folder', 12), h('code', {}, review.loop)));
+      h('div', { class: 'ag-lb-review-rounds' }, [...review.rounds].reverse().map((round) => roundCard(round, review)))));
 }
-
-/** What was corrected by hand after a saved run was recorded. */
-const correctedNote = ({ fixedAfter }) => fixedAfter && h('p', { class: 'ag-muted' }, h('strong', {}, 'Corrected by hand after the run: '), fixedAfter);
 
 /** What stands between two stations, in the page's words (src/spec/lineJoins.js). */
 const JOIN_WORDS = { rollers: 'Rollers', overhead: 'Overhead rail with hooks', carried: 'Shuttle, one at a time', direct: 'Nothing: the next station takes it itself' };
@@ -601,7 +605,7 @@ function reviewAgainButton(record, row, state, actions) {
   const reviewed = row.review?.status !== 'skipped';
   const onclick = () => {
     const spent = (row.review?.costUsd ?? 0) + (row.review?.earlierCostUsd ?? 0);
-    const ask = `${open ? `Fix the ${open} open problem${open === 1 ? '' : 's'} of ${what}? The fixer works on ${open === 1 ? 'it' : 'them'} in the sandbox, with your words, and each fix is measured again.` : `Review ${what}${reviewed ? ' again' : ''}? Pictures and measurements, the visual reviewer, then the fixer for what is confirmed.`} At most 2 fix rounds, paid.${spent ? ` Its review so far cost $${spent.toFixed(2)}.` : ''}`
+    const ask = `${open ? `Fix the ${open} open problem${open === 1 ? '' : 's'} of ${what}? The fixer works on ${open === 1 ? 'it' : 'them'} in the sandbox, with your words, and each fix is measured again.` : `Review ${what}${reviewed ? ' again' : ''}? Pictures and measurements, the visual reviewer, then the fixer for what is confirmed.`} It goes on while problems get fewer, 15 minutes at most, paid.${spent ? ` Its review so far cost $${spent.toFixed(2)}.` : ''}`
       + (row.key === 'line' ? '' : ' If something changes, the line is checked again (free).');
     if (!window.confirm(ask)) return;
     actions.stepRetry(row.key, { review: true });

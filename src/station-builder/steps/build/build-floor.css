@@ -163,6 +163,22 @@
 .bf-body .ag-lb-simmore { gap: 10px; padding: 0; }
 .bf-body .ag-station-notes { margin: 0; }
 
+/* What a finished step came to: colour only on the mark. */
+.bf-strip .is-good .bf-cell-mark { border-color: var(--live-border); background: var(--live-soft); color: var(--live); }
+.bf-strip .is-bad .bf-cell-mark { border-color: rgba(240, 180, 41, 0.4); background: var(--warn-soft); color: var(--warn); }
+.bf-saw { margin-bottom: 12px; }
+.bf-saw .ag-shots { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.bf-saw .ag-shot { gap: 7px; color: var(--muted); }
+.bf-saw .ag-shot small { font-size: 12.5px; }
+.bf-wrong h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.bf-checks { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.5; }
+.ag-station-notes > .bf-checks { padding: 4px 14px 14px; color: var(--muted); }
+.bf-checks li { display: flex; align-items: flex-start; gap: 10px; }
+.bf-checks .ag-icon { flex: none; margin-top: 3px; color: var(--live); }
+.bf-checks .is-fail .ag-icon { color: var(--danger); }
+.bf-checks span { display: block; max-width: 75ch; overflow-wrap: anywhere; }
+.bf-checks small { display: block; color: var(--muted); font-size: 12.5px; }
+
 /* ---------- before the build ---------- */
 .bf-how { margin-top: 44px; }
 .bf-how h2 { margin: 0 0 18px; font-size: 22px; font-weight: 620; letter-spacing: -0.02em; }
@@ -192,6 +208,7 @@
   .bf-body { padding: 20px; }
   .bf-how ol { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
   .bf-crew .ag-link { margin-left: 0; }
+  .bf-saw .ag-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bf *, .bf *::before, .bf *::after { animation: none !important; transition-duration: 0.01ms !important; }

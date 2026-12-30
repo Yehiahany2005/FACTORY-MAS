@@ -1,6 +1,7 @@
 // What the Station Builder page shows, worked out from what the agent server sends (agent/server/):
 // plain functions, no DOM, so they are tested on their own (model.test.js). The screens draw these;
 // the server stays the one source of truth for the crew, the builds and the spec.
+import { askedWords } from './check-words.js';
 
 // ---------- the crew ----------
 
@@ -327,7 +328,7 @@ function stepOutcome(step) {
   const c = criteriaOf(result.report);
   if (!result.report) return 'No verify report';
   const problems = result.report.problems?.length ?? 0;
-  return `${c.passed} of ${c.code.length} code criteria pass${problems ? `, ${problems} check problem${problems === 1 ? '' : 's'}` : ''}`;
+  return `${c.failed ? `${c.passed} of ${c.code.length}` : `All ${c.code.length}`} checks passed${problems ? `, ${problems} check problem${problems === 1 ? '' : 's'}` : ''}`;
 }
 
 const PACKED = /box|carton|pallet|pack|wrap|crate|bag|stor/i;
@@ -363,8 +364,9 @@ const reviewsOff = (review) => review?.why === 'Reviews are off for this line.';
 export function reviewOutcome(review) {
   if (!review || reviewsOff(review)) return null;
   const counted = review.counts && review.status !== 'running' ? problemCountsText(review.counts) : null;
+  if (review.byYou && review.status !== 'running') return { status: 'skipped', text: `Accepted by you, not reviewed${review.counts?.open ? `. Measured by code: ${problemCountsText(review.counts)}` : ''}` };
   if (review.status === 'running' && review.now?.what) return { status: 'running', text: review.now.what };
-  if (counted && ['accepted', 'handedOver'].includes(review.status)) return { status: review.status, text: review.counts.finished ? `Looked at and finished: ${counted}` : counted[0].toUpperCase() + counted.slice(1) };
+  if (counted && ['accepted', 'handedOver'].includes(review.status)) return { status: review.status, text: review.counts.finished ? `Looked at and finished: ${counted}` : review.counts.open ? `The best version is used. ${review.counts.open} thing${review.counts.open === 1 ? ' is' : 's are'} left: ${counted}` : counted[0].toUpperCase() + counted.slice(1) };
   if (counted && review.counts.found) return { status: review.status, text: `${review.why ?? (review.status === 'stopped' ? 'Review stopped.' : 'The review stopped early.')} So far: ${counted}` };
   const rounds = review.end?.fixRounds ?? Math.max(0, (review.rounds?.length ?? 1) - 1);
   const fixes = `${rounds} fix round${rounds === 1 ? '' : 's'}`;
@@ -380,16 +382,16 @@ export function reviewOutcome(review) {
 }
 
 /** "7 found, 6 fixed, 1 open", as agent/review/problems.mjs countsText says it. */
-export function problemCountsText({ found, fixed, open, questions, notReal }, running = false) {
-  if (!found) return notReal ? `nothing real found (${notReal} checked and closed)` : 'nothing found';
-  return [`${found} found`, `${fixed} fixed`, open && `${open} open`, questions && (running ? `${questions} not checked yet` : `${questions} question${questions === 1 ? '' : 's'} for you`)].filter(Boolean).join(', ');
+export function problemCountsText({ found, fixed, open, questions, notReal, notShown = 0 }, running = false) {
+  if (!found) return [notReal ? `nothing real found (${notReal} checked and closed)` : 'nothing found', notShown && `${notShown} not shown clearly`].filter(Boolean).join(', ');
+  return [`${found} found`, `${fixed} fixed`, open && `${open} open`, questions && (running ? `${questions} not checked yet` : `${questions} question${questions === 1 ? '' : 's'} for you`), notShown && `${notShown} not shown clearly`].filter(Boolean).join(', ');
 }
 
 /** A step's problems the way the page groups them: what needs the user first, then what is done with. */
 export function problemGroups(problems = []) {
   const of = (...states) => problems.filter((one) => states.includes(one.state));
   const big = (list) => [...list].sort((a, b) => Number(b.size === 'big') - Number(a.size === 'big'));
-  return { questions: of('found'), open: big(of('open', 'real')), fixed: of('fixed'), closed: of('notReal') };
+  return { questions: of('found'), open: big(of('open', 'real')), fixed: of('fixed'), closed: of('notReal'), notShown: of('notShown') };
 }
 
 /** What is shown as proof under a problem: before the fix, then after the last try. */
@@ -708,7 +710,7 @@ export function changeRow(line) {
 export function specThread(spec) {
   const items = spec.message ? [{ from: 'specWriter', text: spec.message }] : [];
   for (const entry of spec.thread ?? []) {
-    items.push({ from: 'you', text: entry.request });
+    items.push({ from: 'you', text: askedWords(entry.request) });
     const outcome = entry.outcome === 'accepted' ? ` (applied as revision ${entry.revision})` : entry.outcome === 'rejected' ? ' (discarded)' : '';
     items.push({ from: 'specWriter', text: `${entry.message ?? ''}${outcome}` });
   }
@@ -739,14 +741,28 @@ export function nodeOf(build) {
 
 export const nodeIndex = (node) => STAGE_ORDER.indexOf(node);
 
-/** The builder's work in steps, lit from what it has done so far (its transcript's events). */
-export const BUILD_STEPS = [
-  ['read', 'book-open', 'Reading the handbook and the spec', 'The kit’s building blocks, the example stations, the approved spec'],
-  ['write', 'pencil-ruler', 'Writing the station code', 'The station’s own code, on top of the kit'],
-  ['verify', 'shield-check', 'Running the automatic checks', 'Screenshots, scene checks and the code criteria'],
-  ['notes', 'scroll-text', 'Writing its notes', 'What it built, what it found unclear in the spec or the handbook'],
-];
+/**
+ * What a step of the build goes through, said for the user: [icon, title, text]. The product has no
+ * review of its own; the line is joined by the program.
+ */
+export const BUILD_STAGES = {
+  product: [
+    ['package', 'Building your product parts', 'Every part, at every stage of the work'],
+    ['shield-check', 'Checking them', 'Each stage is made and measured'],
+  ],
+  station: [
+    ['hammer', 'Building your 3D station', 'The machines, their movements and your product'],
+    ['shield-check', 'Checking it', 'It runs, and everything is measured'],
+    ['scan-eye', 'Reviewing it', 'Looked at like a customer would, and fixed'],
+  ],
+  line: [
+    ['route', 'Joining your stations', 'Each in its place, with what stands between them'],
+    ['shield-check', 'Checking the whole line', 'It runs from the first unit to the last'],
+    ['scan-eye', 'Reviewing it', 'Looked at like a customer would, and fixed'],
+  ],
+};
 
+/** How far the builder is, from what it has done so far (its transcript's events): 0 read, 1 write, 2 verify, 3 notes. */
 export function buildProgress(events = []) {
   let at = 0;
   for (const event of events) {
@@ -763,10 +779,13 @@ export function buildProgress(events = []) {
  * What the Builder is doing now, said for the user: the phase it is in, never its raw transcript
  * (the commands it ran and the sandbox's file paths are system detail).
  */
-export function buildNowText(progress) {
-  if (!progress?.last) return 'Starting the sandbox…';
-  return `${BUILD_STEPS[Math.min(progress.at, BUILD_STEPS.length - 1)][2]}…`;
+export function buildNowText(progress, product = false) {
+  if (!progress?.last) return 'Getting ready…';
+  return ['Reading your documents…', product ? 'Making the parts…' : 'Making the machines and their movements…', 'Checking it…', 'Checking it…'][Math.min(progress.at, 3)];
 }
+
+/** Which of BUILD_STAGES that is. */
+export const buildStage = (progress) => (progress.at >= 2 ? 1 : 0);
 
 /** The code criteria and the ones left to the visual reviewer, from the verify report. */
 export function criteriaOf(report) {

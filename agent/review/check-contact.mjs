@@ -11,16 +11,26 @@
  *   pop       a part appears on, or disappears from, the product or thin air
  *   idle      a robot stands still for more than 15 s while another one works. Code can't tell whether
  *             there was work for it, so this is only a hint for the reviewer, never confirmed
+ * and against the document (timetable-watch.mjs):
+ *   time      a step takes longer or shorter than the document says
+ *   place     the product isn't where the document puts it when a step starts or ends
+ *   held      what should hold it then doesn't touch it
+ *   size      the product, a part or a machine isn't as big as the document says
  * Below the floor, out of reach and arm flips are already in src/verify/StationChecks.js.
  *
  * Right as they are, and not reported: parts of one machine in each other (a rod in its cylinder),
  * things that always touch (a trolley on its rail, a gun on its wrist), parts of the finished
  * product in each other (an axle in its fork), a cutting tool in its work, fingers on the part they
- * hold, and what bends or is only an effect (curtains, hoses, sparks).
+ * hold, what the document itself says goes into or presses on the product (a piece's `enters`, `holds`), and what bends or is only an effect (curtains, hoses, sparks).
  *
- * Every finding is measured again in finer steps (0.1 s) before it is reported as confirmed: more
- * than 4 mm deep in at least two steps running. The generated code runs in this process, so on a
- * build this script only runs inside the sandbox (scripts/verify-station.mjs --review starts it).
+ * Every contact is looked at twice a second, and what moves (a part, a robot) at every 25 mm of its
+ * way in between, so that nothing passes through something unseen between two looks.
+ *
+ * Every finding is measured again in finer steps (0.0125 s) before it is reported as confirmed: more
+ * than 4 mm deep in at least two steps running. However short it is, it is settled there.
+ *
+ * The generated code runs in this process, so on a build this script only runs inside the sandbox
+ * (scripts/verify-station.mjs --review starts it).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -29,14 +39,17 @@ import * as THREE from 'three';
 import { robotOf } from '../../src/station/kit/Robots.js';
 import { between, isClosed, joined, solid } from '../editor/contact.mjs';
 import { openStation } from '../editor/run-line.mjs';
+import { TimetableWatch } from './timetable-watch.mjs';
 
 export const LIMITS = Object.freeze({
   step: 0.05, // seconds an update moves the station
   look: 0.5, // seconds between two looks at every contact
-  fine: 0.1, // the same, when a finding is measured again
+  stride: 0.025, // metres something moves before it is looked at again, between two of those looks
+  fine: 0.0125, // seconds between two looks when a finding is measured again; the station moves in these steps too
   found: 6, // mm deep: looked at again
   confirmed: 4, // mm deep in the finer look: real
   held: 12, // mm a finger may close into the part it holds (a shaped jaw)
+  fit: 10, // mm two parts of the product that end up joined may be in each other
   touch: 8, // mm: a part nearer than this to something touches it
   joined: 35, // mm: two pieces of equipment nearer than this count as joined
   joints: 2.5, // seconds between two looks at what the equipment hangs together with
@@ -49,7 +62,7 @@ export const LIMITS = Object.freeze({
 });
 
 // Effects and markings have no body, and curtains and hoses bend out of the way.
-const NO_BODY = /\b(weld|bead|glow|arc|spark|flame|spray cone|cone|mist|light|beam ray|laser|led|lamp|marking|outline|label|sticker|decal|stripes?|curtain|hose|cable|brush|film|foil|smoke|steam|droplets?|drops?|drip|solution|liquid|water|fluid|bath|granulate|powder|fitting)s?\b/i;
+const NO_BODY = /\b(weld|bead|glow|arc|spark|flame|spray cone|cone|mist|light|beam ray|laser|led|lamp|marking|outline|label|sticker|decal|stripes?|curtain|hose|cable|brush|film|foil|smoke|steam|chips?|swarf|shavings?|sawdust|droplets?|drops?|drip|solution|liquid|water|fluid|bath|granulate|powder|fitting)s?\b/i;
 // Put on the product by a step, not brought from somewhere.
 const APPLIED = /text|print|tape|film|label|sticker|wrap|seal|glue|coat|paint|stripe|tag|logo|mask|weld|bead|hole|mark/i;
 const CUTS = /\b(blade|saw|drill|mill|cutter|reamer|needle|punch|knife|bit)\b/i;
@@ -61,6 +74,8 @@ const TRACKS = /rail|beam|track|guide/i;
 const FLOOR = 0.02; // metres: standing on the floor
 
 const seconds = (value) => Number(value.toFixed(1));
+/** ShippingLabel → Shipping Label: each word of a name counts by itself. */
+const apart = (name) => name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
 const spoken = (name) => name.replace(/_/g, ' ');
 
 /** The names the spec gives the product, its parts and what carries them. */
@@ -74,6 +89,8 @@ class Scene {
     this.root = root;
     this.products = productNames(spec);
     this.whole = new Set((spec?.products ?? []).map(({ id }) => id));
+    this.fits = new Map((spec?.equipment ?? []).flatMap(({ pieces = [] }) => pieces).filter(({ enters, holds }) => enters || holds === 'clamps' || holds === 'nests').map((piece) => [piece.id, piece]));
+    this.steps = new Map(); // a part → how far it moved in the last update
     this.known = new Map();
   }
 
@@ -103,10 +120,27 @@ class Scene {
       name: names[0] ?? '?',
       path: names.slice(0, 3).reverse().join(' › '),
       hollow: Array.isArray(mesh.material) && mesh.material.some((one) => !one.visible || one.opacity === 0),
-      noBody: names.slice(0, 2).some((name) => NO_BODY.test(name)) || Boolean(mesh.userData.floor),
+      noBody: names.slice(0, 2).some((name) => NO_BODY.test(apart(name))) || Boolean(mesh.userData.floor),
     };
     this.known.set(mesh, chain);
     return chain;
+  }
+
+  /**
+   * A contact the document asks for: a jaw on the part it clamps, a spigot in its hole. A piece that
+   * enters may only do so along the way the document gives: a rim pushed sideways through its spigot is a fault.
+   */
+  isFit(a, b, depth) {
+    const [part, other] = a.kind === 'part' ? [a, b] : [b, a];
+    if (!this.fits.size || part.kind !== 'part' || other.kind === 'part') return false;
+    const piece = other.nodes.map((node) => this.fits.get(node.name)).find(Boolean);
+    if (!piece) return false;
+    if (piece.enters && part.nodes.some((node) => node.name === piece.enters.what)) {
+      const step = part.nodes.map((node) => this.steps.get(node)).find(Boolean) ?? [0, 0, 0];
+      const across = Math.hypot(...step.filter((_, axis) => axis !== { x: 0, y: 1, z: 2 }[piece.enters.along]));
+      return across <= Math.max(0.001, Math.hypot(...step) * 0.2);
+    }
+    return Boolean(piece.holds) && depth <= LIMITS.held;
   }
 
   instance(object, at) {
@@ -161,6 +195,17 @@ function nearPairs(solids, near, visit) {
   }
 }
 
+/** The same, only for the pairs with one of `movers` in them: few things move, and many stand still. */
+function nearMovers(solids, movers, visit) {
+  const meets = (a, b) => a.min.x <= b.max.x && b.min.x <= a.max.x && a.min.y <= b.max.y && b.min.y <= a.max.y && a.min.z <= b.max.z && b.min.z <= a.max.z;
+  // First what comes near them all together, then one by one.
+  const around = new THREE.Box3();
+  movers.forEach(({ box }) => around.union(box));
+  const near = solids.filter(({ box }) => meets(box, around));
+  const list = [...movers];
+  list.forEach((a, i) => near.forEach((b) => { if (a.info.body !== b.info.body && meets(a.box, b.box) && !(movers.has(b) && list.indexOf(b) < i)) visit(a, b); }));
+}
+
 /** The name findings are kept under: the same fault on machine A, B and C, or 1, 2 and 3, is one. */
 const family = (name) => name.replace(/(?<=[a-z_ ])[A-H]$|\d+/g, '#');
 
@@ -191,7 +236,10 @@ class ContactRun {
     this.together = new Map(); // two bodies → how often both were there, and touching
     this.seen = new Map(); // a body → how often it was there
     this.floating = new Map();
+    this.joinedParts = new Set(); // names of two parts that touch each other at a regular look, neither in a hand
     this.looks = 0;
+    this.kept = new Map(); // mesh → where it stood at the last look, and its solid: most things never move
+    this.lookedAt = new Map(); // a part or a robot → where its points were when it was last looked at
   }
 
   /** How deep two meshes are in each other. Measured again only when one moved against the other. */
@@ -212,23 +260,63 @@ class ContactRun {
   }
 
   solids(options) {
-    return this.scene.meshes(options).map((mesh) => Object.assign(solid(mesh), { info: this.scene.of(mesh.of ?? mesh), pose: poseOf(mesh) }));
+    return this.scene.meshes(options).map((mesh) => {
+      const { elements } = mesh.matrixWorld;
+      let known = this.kept.get(mesh);
+      if (!known || known.geometry !== mesh.geometry || !known.at.every((value, i) => value === elements[i])) {
+        known = { at: [...elements], geometry: mesh.geometry, one: Object.assign(solid(mesh), { pose: poseOf(mesh) }) };
+        this.kept.set(mesh, known);
+      }
+      known.one.info = this.scene.of(mesh.of ?? mesh);
+      return known.one;
+    });
   }
 
-  /** `only`: the names of the pairs to measure, in the finer run; all of them otherwise. */
-  look(time, step, only = null) {
-    this.looks += 1;
-    const solids = this.solids();
+  /** What moved a stride since it was last looked at: the parts that stand by themselves, and each robot's joints. */
+  moved(objects) {
+    const found = new Set();
+    objects.forEach((object) => {
+      const e = object.matrixWorld.elements;
+      // Its origin, and a point 0.3 m out along two of its axes: a turn counts too.
+      const now = [e[12], e[13], e[14], e[12] + e[0] * 0.3, e[13] + e[1] * 0.3, e[14] + e[2] * 0.3, e[12] + e[8] * 0.3, e[13] + e[9] * 0.3, e[14] + e[10] * 0.3];
+      const before = this.lookedAt.get(object);
+      if (before && ![0, 3, 6].some((i) => Math.hypot(now[i] - before[i], now[i + 1] - before[i + 1], now[i + 2] - before[i + 2]) >= LIMITS.stride)) return;
+      this.lookedAt.set(object, now);
+      if (before) found.add(object);
+    });
+    return found;
+  }
+
+  /** A look in between, only at what moved. */
+  lookAtMoving(time, step, objects) {
+    const movers = this.moved(objects);
+    if (movers.size) this.look(time, step, null, movers);
+  }
+
+  /** `only`: the names of the pairs to measure, in the finer run; all of them otherwise. `movers`: a look in between, at these only. */
+  look(time, step, only = null, movers = null) {
+    if (!movers) this.looks += 1;
+    // In the finer run only what is to be measured again; the rest needn't be looked at.
+    const names = only && new Set([...only].flatMap((pair) => pair.split('|')));
+    const solids = names ? this.solids().filter(({ info }) => names.has(family(nameOf(info)))) : this.solids();
     const touching = new Set();
-    nearPairs(solids, 0, (a, b) => {
+    const pairs = movers
+      ? (visit) => nearMovers(solids, new Set(solids.filter(({ info }) => info.nodes.some((node) => movers.has(node)))), visit)
+      : (visit) => nearPairs(solids, 0, visit);
+    pairs((a, b) => {
       if (a.info.body === b.info.body) return;
       if (only && !only.has(sorted(`${family(nameOf(a.info))}|${family(nameOf(b.info))}`))) return;
       const contact = this.depth(a, b);
+      if (!movers && a.info.kind === 'part' && b.info.kind === 'part' && !a.info.inHand && !b.info.inHand) {
+        const names = sorted(`${family(nameOf(a.info))}|${family(nameOf(b.info))}`);
+        if (!this.joinedParts.has(names) && (contact.depth > 0 || this.gap(a, b, LIMITS.touch / 1000).gap < LIMITS.touch / 1000)) this.joinedParts.add(names);
+      }
       if (contact.depth < 1) return;
       touching.add(bodyKey(a.info.body, b.info.body));
-      if (contact.depth < LIMITS.found || rightAsItIs(a.info, b.info, contact.depth)) return;
-      this.noteThrough(a.info, b.info, contact, time, step);
+      if (contact.depth < LIMITS.found || rightAsItIs(a.info, b.info, contact.depth) || this.scene.isFit(a.info, b.info, contact.depth)) return;
+      this.noteThrough(a.info, b.info, contact, time, step, !movers);
     });
+    if (movers) return;
     touching.forEach((key) => { this.together.set(key, (this.together.get(key) ?? 0) + 1); });
     new Set(solids.map(({ info }) => info.body)).forEach((body) => { this.seen.set(body, (this.seen.get(body) ?? 0) + 1); });
   }
@@ -344,13 +432,14 @@ class ContactRun {
     return result;
   }
 
-  noteThrough(a, b, contact, time, step) {
+  noteThrough(a, b, contact, time, step, regular) {
     const [first, second] = [a, b].sort((x, y) => rank(x) - rank(y) || nameOf(x).localeCompare(nameOf(y)));
     const key = `${first.body.id}|${second.body.id}`;
-    const known = this.through.get(key) ?? { first, second, from: time, mm: 0, pairs: new Set(), meshes: new Set(), looks: 0, last: null };
+    const known = this.through.get(key) ?? { first, second, from: time, mm: 0, pairs: new Set(), meshes: new Set(), looks: 0, regular: 0, last: null, lastRegular: null };
     known.to = time;
     if (known.last !== time) known.looks += 1;
     known.last = time;
+    if (regular && known.lastRegular !== time) { known.regular += 1; known.lastRegular = time; }
     known.meshes.add(sorted(`${family(first.name)}|${family(second.name)}`));
     known.pairs.add(`${first.path} × ${second.path}`);
     if (contact.depth > known.mm) Object.assign(known, { mm: contact.depth, at: contact.at, time, step, parts: [first.path, second.path], first, second });
@@ -407,6 +496,7 @@ class PartWatch {
     this.scene = scene;
     this.last = null;
     this.gone = [];
+    this.standing = [];
     this.came = [];
     this.jumps = new Map();
     this.pops = [];
@@ -438,15 +528,17 @@ class PartWatch {
     now.forEach((info, object) => {
       info.at = new THREE.Vector3().setFromMatrixPosition(object.matrixWorld);
       const before = this.last?.get(object);
+      this.scene.steps.set(object, before ? info.at.clone().sub(before.at).toArray() : [0, 0, 0]);
       if (before) {
         info.box = before.box;
         // Judged on a mesh that is still there: the origin, or the content, may change unseen.
         const probe = before.probe && shownIn(before.probe, object) ? before.probe : null;
         const moved = probe ? before.probeAt.distanceTo(middleOf(probe)) : 0;
+        info.moved = moved;
         // Through the ports the line, or the station's own supply, sets the product down.
         if (moved > LIMITS.jump && !info.other && !info.whole && !this.atPort(before.at) && !this.atPort(info.at)) {
           const known = this.jumps.get(object.name) ?? { mm: 0, from: time };
-          if (moved * 1000 > known.mm) Object.assign(known, { mm: moved * 1000, time, step, at: info.at.toArray() });
+          if (moved * 1000 > known.mm) Object.assign(known, { mm: moved * 1000, time, step, at: info.at.toArray(), races: (before.moved ?? 0) > moved / 2 });
           known.to = time;
           this.jumps.set(object.name, known);
         }
@@ -461,6 +553,8 @@ class PartWatch {
       now.forEach((info, object) => { if (!this.last.has(object)) this.came.push({ ...info, name: object.name, time, step, there: info.whole && this.last.has(info.whole) }); });
     }
     this.last = now;
+    // The parts nothing else of the product carries: what moves them moves them alone.
+    this.standing = [...now.keys()].filter((object) => { for (let up = object.parent; up; up = up.parent) if (now.has(up)) return false; return true; });
   }
 
   /** What came with nothing there before, on a product that was there already; and the other way round. */
@@ -476,6 +570,8 @@ class RobotWatch {
   constructor(root) {
     this.robots = [];
     root.traverse((object) => { const robot = robotOf(object); if (robot?.state) this.robots.push({ name: object.name, robot, pose: '', since: 0, busy: 0, spells: [] }); });
+    // The last joints say enough: they move whenever the arm does.
+    this.joints = this.robots.map(({ robot }) => robot.tool).filter(Boolean);
   }
 
   look(time, status) {
@@ -502,6 +598,7 @@ async function play(folder, { limit, windows = null, near = null, only = null, l
   const contacts = new ContactRun(scene);
   const parts = new PartWatch(scene, spec);
   const robots = new RobotWatch(runtime.root);
+  const timetable = new TimetableWatch(runtime.root, spec);
   runtime.start();
   let time = 0;
   let next = 0;
@@ -509,16 +606,20 @@ async function play(folder, { limit, windows = null, near = null, only = null, l
   let nextJoints = 0;
   let left = 0;
   while (time < limit) {
-    runtime.update(LIMITS.step);
-    time += LIMITS.step;
+    // Near a finding the station itself moves in the finer steps, so that a short contact has many of them.
+    const inside = windows?.some(([from, to]) => time >= from && time <= to);
+    const by = inside ? LIMITS.fine : LIMITS.step;
+    runtime.update(by);
+    time += by;
     const status = read();
     if (near && !near.some(([from, to]) => time >= from && time <= to)) {
       parts.last = null;
       continue;
     }
+    if (!windows || scene.fits.size) parts.look(time, status.step);
     if (!windows) {
-      parts.look(time, status.step);
       robots.look(time, status);
+      if (!near) timetable.look(time, status);
     }
     if (time >= next - 1e-9) {
       next = time + look;
@@ -526,14 +627,14 @@ async function play(folder, { limit, windows = null, near = null, only = null, l
         contacts.look(time, status.step, only);
         onLook?.(contacts);
       }
-    }
+    } else if (!windows) contacts.lookAtMoving(time, status.step, [...parts.standing, ...robots.joints]);
     if (!windows && time >= nextParts - 1e-9) { nextParts = time + LIMITS.support; contacts.lookAtParts(time, status.step); }
     if (!windows && time >= nextJoints - 1e-9) { nextJoints = time + LIMITS.joints; contacts.lookAtEquipment(time, status.step); }
     left = Math.max(left, Number(status.completed) || 0);
     if (!windows && left >= Math.max(LIMITS.units, machinesOf(status)) && time >= 20) break;
   }
   parts.finish();
-  return { contacts, parts, robots, time, left, spec };
+  return { contacts, parts, robots, timetable, time, left, spec };
 }
 
 const sorted = (names) => names.split('|').sort().join('|');
@@ -551,7 +652,7 @@ export async function checkContact(folder, { limit = 900, near = null } = {}) {
   const pairName = (one) => [one.first, one.second].map((info) => family(nameOf(info))).join('|');
   // Parts that stay in each other in the product are its design (an axle in its fork).
   const fits = new Set();
-  contacts.through.forEach((one) => { if (one.first.kind === 'part' && one.second.kind === 'part' && one.looks >= 4) { fits.add(sorted(pairName(one))); one.meshes.forEach((pair) => fits.add(pair)); } });
+  contacts.through.forEach((one) => { if (one.first.kind === 'part' && one.second.kind === 'part' && one.regular >= 4) { fits.add(sorted(pairName(one))); one.meshes.forEach((pair) => fits.add(pair)); } });
   const found = [];
   const merged = new Map();
   contacts.through.forEach((one) => {
@@ -566,6 +667,9 @@ export async function checkContact(folder, { limit = 900, near = null } = {}) {
       merged.set(key, { ...keep, from: Math.min(known.from, one.from), to: Math.max(known.to, one.to), others: [...known.others, `${nameOf(other.first)} × ${nameOf(other.second)}`] });
     }
   });
+
+  // Two parts that end up joined: the one being set down may brush the other's edge.
+  merged.forEach((one, key) => { if (one.mm <= LIMITS.fit && one.first.kind === 'part' && one.second.kind === 'part' && contacts.joinedParts.has(sorted(key))) merged.delete(key); });
 
   // The finer look, around each finding's worst moment: it has to be there in two steps running.
   const windows = [...merged.values()].map(({ time }) => [time - 0.6, time + 0.6]);
@@ -609,7 +713,7 @@ export async function checkContact(folder, { limit = 900, near = null } = {}) {
     found.push({ kind: 'floating', where: name, with: null, what: `${spoken(name)}${others.length ? ` (with ${others.join(', ')})` : ''} hangs in the air for ${seconds(worst.to - worst.from)} s: ${worst.fault}`, time: seconds((worst.from + worst.to) / 2), from: seconds(worst.from), to: seconds(worst.to), step: worst.step, at: place(worst.at), part: info.kind === 'part', confirmed: true });
   });
 
-  parts.jumps.forEach((one, name) => found.push({ kind: 'jump', where: name, with: null, what: `${spoken(name)} jumps ${(one.mm / 1000).toFixed(2)} m from one frame to the next`, time: seconds(one.time), from: seconds(one.from), to: seconds(one.to), step: one.step, mm: mm(one.mm), at: place(one.at), confirmed: true }));
+  parts.jumps.forEach((one, name) => found.push({ kind: 'jump', where: name, with: null, what: one.races ? `${spoken(name)} races along at ${(one.mm / 1000 / LIMITS.step).toFixed(1)} m/s` : `${spoken(name)} jumps ${(one.mm / 1000).toFixed(2)} m from one frame to the next`, time: seconds(one.time), from: seconds(one.from), to: seconds(one.to), step: one.step, mm: mm(one.mm), at: place(one.at), confirmed: true }));
   const pops = new Map();
   parts.pops.forEach((one) => { const key = `${one.way}|${family(one.name)}`; if (!pops.has(key)) pops.set(key, one); });
   pops.forEach((one) => found.push({ kind: 'pop', where: one.name, with: null, what: one.way === 'in' ? `${spoken(one.name)} appears on the product out of nothing` : `${spoken(one.name)} disappears from the product, and nothing takes its place`, time: seconds(one.time), from: seconds(one.time), to: seconds(one.time), step: one.step, at: place(one.at.toArray()), confirmed: true }));
@@ -619,7 +723,9 @@ export async function checkContact(folder, { limit = 900, near = null } = {}) {
     const worst = idle.reduce((most, one) => (one.busy > most.busy ? one : most));
     found.push({ kind: 'idle', where: name, with: null, what: `${spoken(name)} stands still for ${mm(worst.to - worst.from)} s while another robot works`, time: seconds((worst.from + worst.to) / 2), from: seconds(worst.from), to: seconds(worst.to), step: null, confirmed: false });
   });
-  return { seconds: seconds(first.time), units: first.left, looks: contacts.looks, tookSeconds: seconds((Date.now() - started) / 1000), findings: found };
+  const { findings: against, steps, unchecked, timeline } = first.timetable.finish();
+  found.push(...against);
+  return { steps, unchecked, timeline, seconds: seconds(first.time), units: first.left, looks: contacts.looks, tookSeconds: seconds((Date.now() - started) / 1000), findings: found };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
