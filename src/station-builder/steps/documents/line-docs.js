@@ -10,7 +10,7 @@
 //   A station     its spec in the four tabs of spec-cards.js, read only here
 import { h, icon } from '../../common/dom.js';
 import { thread } from '../../common/thread.js';
-import { previousRevision, specThread } from '../../common/model.js';
+import { changesOf, previousRevision, specThread } from '../../common/model.js';
 import { docFacts, docSet } from './doc-set.js';
 import { lineSketch } from './line-sketch.js';
 import { checksNote, historyMenu, pendingCard, renderSpec } from './spec-cards.js';
@@ -58,6 +58,8 @@ export function renderLineDocs(state, actions) {
       h('div', {}, h('p', {}, h('strong', {}, `The checks found ${s.problems.length} problem${s.problems.length === 1 ? '' : 's'}, so the line cannot be approved yet. `), 'Each names its document. Ask the Spec writer to fix them.'),
         h('ul', {}, s.problems.slice(0, 8).map((p) => h('li', {}, p)), s.problems.length > 8 && h('li', {}, `…and ${s.problems.length - 8} more, under each document.`)))),
 
+    changedNote(changesOf(s), pick),
+
     checksNote(s.checked),
 
     s.proposal && pendingCard(s, state, actions),
@@ -68,6 +70,18 @@ export function renderLineDocs(state, actions) {
     doc && (doc.doc === 'line'
       ? lineOverview(doc, docs, pick)
       : h('div', { class: 'ag-line-station' }, renderSpec(state, actions, { doc: { ...doc, history: [], proposal: null }, embedded: true }))));
+}
+
+/** The stations where something is done another way than asked; each station's page says what and why. */
+function changedNote(changes, pick) {
+  if (!changes.length) return null;
+  const docs = [...new Map(changes.map((c) => [c.doc, c])).values()];
+  const decide = changes.some((c) => c.decide);
+  return h('div', { class: `ag-banner ag-changed-note${decide ? ' is-decide' : ''}` }, icon('git-compare-arrows', 16),
+    h('div', {},
+      h('p', {}, h('strong', {}, changes.length === 1 ? 'One thing is done another way than you asked. ' : `${changes.length} things are done another way than you asked. `),
+        decide ? 'What you asked can’t physically work, and for some of it the result is different. Read this before you approve.' : 'What you asked can’t physically work that way; the result stays the same. Read this before you approve.'),
+      h('p', { class: 'ag-changed-links' }, docs.map((c) => h('button', { type: 'button', class: 'ag-link-btn', onclick: () => pick(c.doc) }, `Read it in ${c.code}`)))));
 }
 
 const itemOf = (d) => ({ key: d.doc, code: d.code, name: d.name, state: 'done', note: null, problems: d.problems.length, facts: docFacts(d) });

@@ -14,7 +14,7 @@ const LAYOUTS = { straight: 'Straight', L: 'L-shaped', U: 'U-shaped' };
 
 /** The few numbers a finished document is known by. */
 export function docFacts({ doc, current, assumptions }) {
-  const guesses = [String(assumptions?.length ?? 0), 'guesses'];
+  const guesses = [String((assumptions ?? []).filter((a) => !a.change).length), 'guesses'];
   if (doc === 'line') return [[LAYOUTS[current.layout?.template] ?? '–', 'layout'], [`${current.belt?.height ?? '–'} m`, 'belt height'], [String(current.product?.stages?.length ?? '–'), 'product stages'], guesses];
   const cycle = (current.acceptance ?? []).find((c) => c.check?.kind === 'unitInterval')?.check?.target;
   return [[cycle ? `${cycle} s` : '–', 'a unit'], [String(current.equipment?.length ?? '–'), 'machines'], guesses];

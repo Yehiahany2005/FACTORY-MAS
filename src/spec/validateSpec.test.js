@@ -165,7 +165,7 @@ describe('cross-checks', () => {
 
   it('read a pose on equipment in the station frame', () => {
     const motor = st2.products[0].parts.findIndex((part) => part.id === 'Motor_Z');
-    const onConveyor = changed((spec) => { spec.products[0].parts[motor].start = { place: 'MainConveyor', at: [0.6, 0.9, -0.2] }; });
+    const onConveyor = changed((spec) => { spec.products[0].parts[motor].start = { place: 'MainConveyor', at: [0.6, 0.885, -0.24] }; });
     expect(onConveyor.errors).toEqual([]);
     const outOfReach = changed((spec) => { spec.products[0].parts[motor].start = { place: 'MainConveyor', at: [1.15, 0.9, 0] }; });
     expect(errorAt(outOfReach, `/products/0/parts/${motor}/start/at`).message).toBe("Motor_Z's start pose is out of reach: x = 1.150 is outside AssemblyGantry's x range [-0.75, 0.75]");

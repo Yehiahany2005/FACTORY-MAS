@@ -140,7 +140,8 @@ agent changes it and saves a new version of the line. `PartEditor.js` is the con
 
 ### `src/spec/` and `src/verify/`
 `spec/`: the JSON schemas of a station spec and a line spec, and the validators the Spec writer,
-the server and the page all use. `verify/`: `StationChecks.js` (automatic checks: names, triangle
+the server and the page all use. `checkMovement.js` walks the product through a station's steps
+and finds what can't physically happen; `timetable.js` says the same steps in plain words. `verify/`: `StationChecks.js` (automatic checks: names, triangle
 budget, the line finishes its run…), `SpecChecks.js` (a spec's code-checkable acceptance
 criteria), `TestAddress.js` (the `?station=` address and `window.__station`).
 

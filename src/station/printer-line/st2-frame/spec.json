@@ -18,7 +18,8 @@
       "Approved 2026-12-10, assumptions included (reviewed by Claude at the user's request; see docs/architecture/STATION_BUILDER_AGENT.md section 20).",
       "Revision 2 (2026-12-10): AC-no-clipping's 'side' view (which the test address doesn't have) became 'right'; AC-names added.",
       "Revision 3 (2026-12-10, from the pilot, step 9): every part's origin and bounding box stated (positions are origins, not box centres); colours in the looks; the screw presenter moved to x 1.72 on a 1.1 × 0.36 m table (it stood in a gantry post, a sign post and the fence); the uprights' foot screws at z ±0.034 (the screwdriver's spindle passed through the extrusion); close views (focus:Printer, focus:Gripper) for the reviewer criteria; the feeder drives under the bowls on a 0.75 m table (they were inside the bowls). The hand-written station and the kit changed with it.",
-      "Revision 4 (2026-12-10, from the visual reviewer, step 10): the feed hoses run to a junction on the gantry's right rear post and on into the rail beam (they ended in mid-air); the kit's screwdriver now draws its feed tube from the nose up the ram. The hand-written station and the kit changed with it."
+      "Revision 4 (2026-12-10, from the visual reviewer, step 10): the feed hoses run to a junction on the gantry's right rear post and on into the rail beam (they ended in mid-air); the kit's screwdriver now draws its feed tube from the nose up the ram. The hand-written station and the kit changed with it.",
+      "2026-12-30: movement and solid pieces written in (how the carrier moves, what holds it), so that the check of the movement can read this example. Nothing else changed."
     ]
   },
 
@@ -315,6 +316,12 @@
       "position": [0, 0, 0],
       "size": [4.4, 0.9, 0.7],
       "options": { "start": -2.2, "end": 2.2, "beltHeight": 0.85, "strandZ": 0.24, "strandWidth": 0.06, "carrierLength": 1.2, "stopX": 0 },
+      "pieces": [
+        { "id": "BeltRear", "name": "Rear belt", "shape": "box", "size": [4.4, 0.08, 0.06], "at": [0, 0.81, -0.24], "holds": "rests", "carries": { "how": "over", "along": ["x"] } },
+        { "id": "BeltFront", "name": "Front belt", "shape": "box", "size": [4.4, 0.08, 0.06], "at": [0, 0.81, 0.24], "holds": "rests", "carries": { "how": "over", "along": ["x"] } },
+        { "id": "StopPin", "name": "Carrier stop pin", "shape": "box", "size": [0.03, 0.06, 0.08], "at": [0.63, 0.805, 0], "position": "down", "positions": [{ "id": "up", "at": [0.63, 0.865, 0] }] },
+        { "id": "LocatePlate", "name": "Lift-and-locate plate", "shape": "box", "size": [0.6, 0.02, 0.3], "at": [0, 0.84, 0], "holds": "nests", "carries": { "how": "with", "along": ["y"] } }
+      ],
       "details": ["Twin-strand belt conveyor. At the work position: a pneumatic stop and a lift-and-locate plate that raises the carrier 8 mm onto two index pins."]
     },
     {
@@ -324,6 +331,10 @@
       "kit": "createLiftUnit",
       "position": [-1.6, 0, 0],
       "size": [1.32, 1.03, 0.76],
+      "pieces": [
+        { "id": "InputLiftRear", "name": "Rear lift frame", "shape": "box", "size": [1.32, 1.03, 0.06], "at": [-1.6, 0.515, -0.35] },
+        { "id": "InputLiftFront", "name": "Front lift frame", "shape": "box", "size": [1.32, 1.03, 0.06], "at": [-1.6, 0.515, 0.35] }
+      ],
       "details": ["Yellow lift frame. Alone, it raises each new carrier 0.5 m from the return line to the belt in 0.9 s."]
     },
     {
@@ -333,6 +344,10 @@
       "kit": "createLiftUnit",
       "position": [1.6, 0, 0],
       "size": [1.32, 1.03, 0.76],
+      "pieces": [
+        { "id": "OutputLiftRear", "name": "Rear lift frame", "shape": "box", "size": [1.32, 1.03, 0.06], "at": [1.6, 0.515, -0.35] },
+        { "id": "OutputLiftFront", "name": "Front lift frame", "shape": "box", "size": [1.32, 1.03, 0.06], "at": [1.6, 0.515, 0.35] }
+      ],
       "details": ["Alone, it lowers each finished carrier 0.5 m to the return line in 0.9 s."]
     },
     {
@@ -411,16 +426,16 @@
     },
     "steps": [
       { "id": "carrier-rise", "phase": "intake", "state": "INFEED", "name": "Carrier rising from return line", "action": "lift", "duration": 0.9, "standAloneOnly": true, "equipment": ["InputLift"], "status": { "conveyor": "LIFT" } },
-      { "id": "stop-raise", "phase": "intake", "state": "INFEED", "name": "Stop raised · carrier indexing", "action": "stop", "duration": 0.3, "equipment": ["MainConveyor"], "status": { "conveyor": "STARTING" } },
-      { "id": "carrier-in", "phase": "intake", "state": "INFEED", "name": "Carrier transport to work position", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" } },
-      { "id": "locate", "phase": "intake", "state": "INFEED", "name": "Lift & locate carrier", "action": "locate", "duration": 0.4, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" } },
+      { "id": "stop-raise", "phase": "intake", "state": "INFEED", "name": "Stop raised · carrier indexing", "action": "stop", "duration": 0.3, "equipment": ["MainConveyor"], "status": { "conveyor": "STARTING" }, "movement": { "what": "WorkCarrier", "from": [-1.6, 0.85, 0], "heldBy": { "start": ["BeltRear", "BeltFront"] } }, "pieceMoves": [{ "piece": "StopPin", "to": "up", "when": "before" }] },
+      { "id": "carrier-in", "phase": "intake", "state": "INFEED", "name": "Carrier transport to work position", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" }, "movement": { "what": "WorkCarrier", "from": [-1.6, 0.85, 0], "to": [0, 0.85, 0], "movedBy": ["BeltRear", "BeltFront"], "heldBy": { "start": ["BeltRear", "BeltFront"] } } },
+      { "id": "locate", "phase": "intake", "state": "INFEED", "name": "Lift & locate carrier", "action": "locate", "duration": 0.4, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" }, "movement": { "what": "WorkCarrier", "from": [0, 0.85, 0], "to": [0, 0.858, 0], "movedBy": ["LocatePlate"], "heldBy": { "start": ["BeltRear", "BeltFront"], "way": ["LocatePlate"] } } },
 
-      { "id": "rfid", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "RFID read · build order P1 frame", "action": "inspect", "duration": 0.3, "status": { "installed": 0, "screws": 0, "fastening": "IDLE" } },
+      { "id": "rfid", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "RFID read · build order P1 frame", "action": "inspect", "duration": 0.3, "status": { "installed": 0, "screws": 0, "fastening": "IDLE" }, "movement": { "what": "WorkCarrier", "from": [0, 0.858, 0], "heldBy": { "start": ["LocatePlate"] } } },
       { "id": "install-motor-z", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install Z motor assy", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Motor_Z" },
       { "id": "screw-motor-z", "phase": "work", "state": "FASTENING", "name": "Screw Z motor assy", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Motor_Z" },
       { "id": "install-motor-y", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install Y motor assy", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Motor_Y" },
       { "id": "screw-motor-y", "phase": "work", "state": "FASTENING", "name": "Screw Y motor assy", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Motor_Y" },
-      { "id": "y-belt", "phase": "work", "state": "ADJUSTING", "name": "Y belt looped on motor pulley · tensioned", "action": "adjust", "duration": 0.6, "part": "Motor_Y", "status": { "fastening": "BELT" }, "details": ["From the end of this step the Y belt is shown engaged on the pulley."] },
+      { "id": "y-belt", "phase": "work", "state": "ADJUSTING", "name": "Y belt looped on motor pulley · tensioned", "action": "adjust", "duration": 0.6, "part": "Motor_Y", "status": { "fastening": "BELT" }, "movement": { "what": "WorkCarrier", "from": [0, 0.858, 0], "heldBy": { "start": ["LocatePlate"] } }, "details": ["From the end of this step the Y belt is shown engaged on the pulley."] },
       { "id": "install-bed", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install bed assy", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Bed" },
       { "id": "screw-bed", "phase": "work", "state": "FASTENING", "name": "Screw bed assy", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Bed" },
       { "id": "install-upright-l", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install left upright", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Upright_L" },
@@ -428,16 +443,16 @@
       { "id": "install-upright-r", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install right upright", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "Upright_R" },
       { "id": "screw-upright-r", "phase": "work", "state": "FASTENING", "name": "Screw right upright", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "Upright_R" },
       { "id": "install-x-gantry", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install X-axis assy", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "XGantry" },
-      { "id": "eccentrics", "phase": "work", "state": "ADJUSTING", "name": "Setting V-wheel eccentric nuts", "action": "adjust", "duration": 0.5, "part": "XGantry", "status": { "fastening": "ECCENTRICS" } },
+      { "id": "eccentrics", "phase": "work", "state": "ADJUSTING", "name": "Setting V-wheel eccentric nuts", "action": "adjust", "duration": 0.5, "part": "XGantry", "status": { "fastening": "ECCENTRICS" }, "movement": { "what": "WorkCarrier", "from": [0, 0.858, 0], "heldBy": { "start": ["LocatePlate"] } } },
       { "id": "install-lead-screw", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install Z lead screw", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "LeadScrew", "details": ["Turns 5 times while it is lowered into place."] },
-      { "id": "coupler", "phase": "work", "state": "ADJUSTING", "name": "Tightening Z coupler set screws", "action": "adjust", "duration": 0.4, "part": "LeadScrew", "status": { "fastening": "COUPLER" } },
+      { "id": "coupler", "phase": "work", "state": "ADJUSTING", "name": "Tightening Z coupler set screws", "action": "adjust", "duration": 0.4, "part": "LeadScrew", "work": "screw", "status": { "fastening": "COUPLER" }, "movement": { "what": "WorkCarrier", "from": [0, 0.858, 0], "heldBy": { "start": ["LocatePlate"] } } },
       { "id": "install-top-bar", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Install top bar", "action": "pickPlace", "duration": 3.2, "robot": "AssemblyGantry", "tool": "Gripper", "part": "TopBar" },
       { "id": "screw-top-bar", "phase": "work", "state": "FASTENING", "name": "Screw top bar", "action": "driveScrews", "duration": 2.4, "count": 2, "robot": "AssemblyGantry", "tool": "Screwdriver", "part": "TopBar" },
-      { "id": "squareness", "phase": "work", "state": "ADJUSTING", "name": "Frame squareness check · uprights 90°", "action": "inspect", "duration": 0.5, "status": { "fastening": "DONE" } },
-      { "id": "home", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Gantry returning home", "action": "toolMove", "duration": 0.7, "robot": "AssemblyGantry", "status": { "robot": "HOME", "gripper": "OPEN" } },
+      { "id": "squareness", "phase": "work", "state": "ADJUSTING", "name": "Frame squareness check · uprights 90°", "action": "inspect", "duration": 0.5, "status": { "fastening": "DONE" }, "movement": { "what": "WorkCarrier", "from": [0, 0.858, 0], "heldBy": { "start": ["LocatePlate"] } } },
+      { "id": "home", "phase": "work", "state": "FRAME_ASSEMBLY", "name": "Gantry returning home", "action": "toolMove", "duration": 0.7, "robot": "AssemblyGantry", "status": { "robot": "HOME", "gripper": "OPEN" }, "movement": { "what": "WorkCarrier", "from": [0, 0.858, 0], "heldBy": { "start": ["LocatePlate"] } } },
 
-      { "id": "release", "phase": "output", "state": "OUTPUT", "name": "Releasing carrier", "action": "release", "duration": 0.35, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" } },
-      { "id": "carrier-out", "phase": "output", "state": "OUTPUT", "name": "Transport to output port", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" } },
+      { "id": "release", "phase": "output", "state": "OUTPUT", "name": "Releasing carrier", "action": "release", "duration": 0.35, "equipment": ["MainConveyor"], "status": { "conveyor": "STOPPED" }, "movement": { "what": "WorkCarrier", "from": [0, 0.858, 0], "to": [0, 0.85, 0], "movedBy": ["LocatePlate"], "heldBy": { "start": ["LocatePlate"], "end": ["BeltRear", "BeltFront"] } }, "pieceMoves": [{ "piece": "StopPin", "to": "down", "when": "after" }] },
+      { "id": "carrier-out", "phase": "output", "state": "OUTPUT", "name": "Transport to output port", "action": "conveyorTravel", "distance": 1.6, "duration": 3.9, "equipment": ["MainConveyor"], "status": { "conveyor": "RUNNING" }, "movement": { "what": "WorkCarrier", "from": [0, 0.85, 0], "to": [1.6, 0.85, 0], "movedBy": ["BeltRear", "BeltFront"], "heldBy": { "start": ["BeltRear", "BeltFront"] } } },
       { "id": "carrier-lower", "phase": "output", "state": "OUTPUT", "name": "Carrier lowering to return line", "action": "lift", "duration": 0.9, "standAloneOnly": true, "equipment": ["OutputLift"], "status": { "conveyor": "LIFT" } }
     ],
     "details": [

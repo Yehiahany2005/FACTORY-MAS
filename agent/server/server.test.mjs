@@ -235,7 +235,7 @@ describe('the brief the spec writer gets', () => {
     const brief = toyCarClarifier.log.at(-1).turn.brief;
     const mock = mockLineCalls({ setId: 'toy-car-line', delayMs: 0 });
     expect(mock.setId).toBe('toy-car-line');
-    const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [] });
+    const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [], movement: false });
     await writer.write();
     expect(writer.documents().map((doc) => doc.code)).toEqual(['Line', 'ST1', 'ST2', 'ST3']);
     expect(writer.problems).toEqual([]);
@@ -248,7 +248,7 @@ describe('the brief the spec writer gets', () => {
     const brief = diningClarifier.log.at(-1).turn.brief;
     const mock = mockLineCalls({ setId: 'dining-table-line', delayMs: 0 });
     expect(mock.setId).toBe('dining-table-line');
-    const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [] });
+    const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [], movement: false });
     await writer.write();
     expect(writer.documents().map((doc) => doc.code)).toEqual(['Line', 'ST1', 'ST2', 'ST3']);
     expect(writer.problems).toEqual([]);
@@ -270,7 +270,7 @@ describe('the brief the spec writer gets', () => {
 
     const brief = JSON.parse(readFileSync(path.join(REPO_ROOT, 'agent/mock/clarifier/miu-01-line.json'), 'utf8')).log.at(-1).turn.brief;
     const mock = mockLineCalls({ setId: 'miu-01-line', delayMs: 0 });
-    const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [] });
+    const writer = new LineSpecWriter({ call: mock.call, callLine: mock.callLine, brief, stations: [], movement: false });
     await writer.write();
     expect(writer.documents()).toHaveLength(9);
     expect(writer.problems).toEqual([]);

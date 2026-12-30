@@ -61,7 +61,8 @@ the line spec, some stations, or both.
    hyphenated: `body`, `drilled`, `axled`, `checked`). The first station `takes` the first stage;
    each station takes what the one before it `gives`; a station that only checks or inspects
    gives the same stage it takes. The last station gives the last stage. `carrier` is the pallet
-   or fixture the product rides on, or `null` when it rides loose on the belt.
+   or fixture the product rides on, or `null` when it rides loose on the belt. Every station measures
+   the product from the middle of its underside: don't name another point in its `description`.
 4. **Ids.** `meta.id` is a new, lowercase, hyphenated id for the line (`toy-car-line`). Each
    station's `id` is new too, and is that station's folder and its spec's `meta.id`: start it with
    the line's id (`toy-car-line-drill`). None of them may be taken (taken: {{TAKEN_IDS}}), and they

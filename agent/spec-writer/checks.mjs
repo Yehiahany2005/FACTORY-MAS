@@ -2,11 +2,15 @@
  * The plain-code checks on every spec the spec writer returns (D27, D35). The model writes the
  * spec; this file decides whether it may go to the user. Same rules for every model and provider.
  *
- *   checkSpec(spec, { brief, mode, before, stations, line }) → { problems, warnings, validation }
+ *   checkSpec(spec, { brief, mode, before, stations, line, movement }) → { problems, warnings, validation }
  *
  *   line       optional: the line spec (src/spec/line-spec.schema.json) when the station is written
  *              as part of a line (D40). Its other stations are written in the same run, so they
  *              don't exist yet; they still count as neighbours.
+ *
+ *   movement   true for a new document: it has to say how its product moves and what is solid. Older
+ *              documents don't, so a replayed run leaves it out; a change to a document that says it
+ *              has to go on saying it
  *
  *   problems   must be fixed (sent back to the writer; a spec with problems can't be approved)
  *   warnings   the validator's warnings: shown, sent back once, never blocking
@@ -17,10 +21,13 @@
  *      unless an assumption points at the value and says why it differs;
  *   3. testable: the acceptance criteria the builder loop needs are there;
  *   4. honest guesses: every topic the clarifier assumed has an assumption in the spec;
- *   5. ownership: the station id is new and never changes; neighbours are stations that exist,
+ *   5. movement: a new document says how the product moves (src/spec/checkMovement.js; whether that
+ *      can physically happen is checked in layer 1, whenever a document says it);
+ *   6. ownership: the station id is new and never changes; neighbours are stations that exist,
  *      or stations of the same line.
  */
 import { validateSpec, resolvePointer } from '../../src/spec/validateSpec.js';
+import { missingMovement, tracksMovement } from '../../src/spec/checkMovement.js';
 import { CHECKLIST } from '../clarifier/checklist.mjs';
 
 /** Fields only the program sets (it resets them after every reply). meta.id is fixed once a spec exists. */
@@ -242,7 +249,7 @@ export function checkOwnership(spec, { mode, before = null, stations = null, lin
  * All checks. `mode` is 'write' (a new spec from the brief: the brief must be kept) or 'change'
  * (a patch the user asked for: the user's change may override the brief).
  */
-export function checkSpec(spec, { brief = null, mode = 'write', before = null, stations = null, line = null } = {}) {
+export function checkSpec(spec, { brief = null, mode = 'write', before = null, stations = null, line = null, movement = false } = {}) {
   const validation = validateSpec(spec);
   const problems = validation.errors.map((error) => `${error.path || '/'}: ${error.message}`);
   // The other layers read the spec's structure, so they wait for a spec of the right shape.
@@ -254,6 +261,9 @@ export function checkSpec(spec, { brief = null, mode = 'write', before = null, s
       if (mode === 'write' && brief) {
         problems.push(...checkBriefKept(spec, brief));
         problems.push(...checkGuessesListed(spec, brief));
+      }
+      if (mode === 'write' ? movement : before && tracksMovement(before)) {
+        problems.push(...missingMovement(spec).map(({ path, message }) => `${path}: ${message}.`));
       }
     } catch (error) {
       problems.push(`/: the spec could not be read (${error.message}); check its structure against the schema.`);

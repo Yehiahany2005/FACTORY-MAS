@@ -34,6 +34,10 @@ describe('autopilot', () => {
     expect(autopilotNext(done)).toBeNull(); // the Spec writer starts by itself
     expect(autopilotNext({ ...done, spec: spec() }).action).toBe('specApprove');
     expect(autopilotNext({ ...done, spec: spec({ approvable: false, proposal: { request: FIX_REQUEST } }) }).action).toBe('specAccept');
+    // What can't work as asked, and gives another result, is the user's to decide.
+    const changed = (result) => spec({ documents: [{ doc: 's2', code: 'ST2', assumptions: [{ change: { asked: 'a', why: 'b', used: 'c', result } }] }] });
+    expect(autopilotNext({ ...done, spec: changed('same') }).action).toBe('specApprove');
+    expect(autopilotNext({ ...done, spec: changed('different') }).pause).toMatch(/can’t physically work as asked/);
     const broken = spec({ approvable: false, problems: ['/layout/footprint: …'] });
     expect(autopilotNext({ ...done, spec: broken })).toMatchObject({ action: 'specChange', arg: FIX_REQUEST });
     const twice = { ...broken, thread: [{ request: FIX_REQUEST }, { request: FIX_REQUEST }] };

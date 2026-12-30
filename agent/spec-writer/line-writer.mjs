@@ -246,13 +246,15 @@ function byStation(proposal, line) {
 // ---- The writer -----------------------------------------------------------------------------------
 
 export class LineSpecWriter {
-  constructor({ call, callLine = call, brief, stations = null, onEvent = () => {}, maxRepairs = MAX_REPAIRS }) {
+  constructor({ call, callLine = call, brief, stations = null, onEvent = () => {}, maxRepairs = MAX_REPAIRS, movement = true }) {
     this.call = call;
     this.callLine = callLine;
     this.brief = upgradeBrief(brief);
     this.stations = stations;
     this.onEvent = onEvent;
     this.maxRepairs = maxRepairs;
+    /** Every new station document says how its product moves (SpecWriter); off for a saved run's old answers. */
+    this.movement = movement;
     this.line = null;
     this.lineProblems = [];
     this.lineWarnings = [];
@@ -387,6 +389,7 @@ export class LineSpecWriter {
       brief: stationBrief(brief, brief.stations.find((station) => station.code === code).id),
       stations: this.stations,
       maxRepairs: this.maxRepairs,
+      movement: this.movement,
       onEvent: (event) => this.onEvent({ ...event, doc: id, code }),
       line,
       context: () => `${wrap('line_spec', writer.line)}\n\n${wrap('line_station', lineStation(writer.line, place()))}`,
@@ -443,18 +446,18 @@ export class LineSpecWriter {
       const laidOut = await this.repairLine(this.line, { mode: 'write', doc: 'layout' });
       if (laidOut.repairs.length || laidOut.problems.length) this.attempted('layout', laidOut);
       repairs += laidOut.repairs.length;
+      const passed = new Set(this.writers.filter((writer) => !writer.problems.length));
       this.setLine(laidOut.spec);
       this.lineProblems = laidOut.problems;
       this.lineWarnings = laidOut.warnings;
       // A layout fix that moved something the stations take from the line (the belt height) can
-      // leave a station with a problem: its writer gets one more round of repairs.
-      if (laidOut.repairs.length) {
-        for (const writer of this.writers.filter((item) => item.problems.length)) {
-          const again = await writer.repair(writer.spec, { mode: 'write' });
-          writer.attempted('layout', 0, again);
-          Object.assign(writer, { spec: again.spec, problems: again.problems, warnings: again.warnings });
-          repairs += again.repairs.length;
-        }
+      // leave a station with a problem: its writer gets one more round of repairs. So does a station
+      // that passed when it was written, and doesn't now that the ones after it are there.
+      for (const writer of this.writers.filter((item) => item.problems.length && (laidOut.repairs.length || passed.has(item)))) {
+        const again = await writer.repair(writer.spec, { mode: 'write' });
+        writer.attempted('layout', 0, again);
+        Object.assign(writer, { spec: again.spec, problems: again.problems, warnings: again.warnings });
+        repairs += again.repairs.length;
       }
       this.onEvent({ type: 'doc', doc: 'layout', code: 'Layout', status: 'done', spec: this.line, problems: this.problems.length });
     }
@@ -578,8 +581,8 @@ export class LineSpecWriter {
    * its documents come back through proposeDocs. Its calls count here.
    */
   scratch() {
-    const { call, callLine, brief, stations, onEvent, maxRepairs, log, attempts } = this;
-    const copy = LineSpecWriter.fromRecord(structuredClone({ ...this.toRecord(), proposal: null }), { call, callLine, brief, stations, onEvent, maxRepairs });
+    const { call, callLine, brief, stations, onEvent, maxRepairs, movement, log, attempts } = this;
+    const copy = LineSpecWriter.fromRecord(structuredClone({ ...this.toRecord(), proposal: null }), { call, callLine, brief, stations, onEvent, maxRepairs, movement });
     [copy, ...copy.writers].forEach((writer) => Object.assign(writer, { log, attempts }));
     return copy;
   }

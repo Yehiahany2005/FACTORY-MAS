@@ -1,14 +1,17 @@
 import Ajv2020 from 'ajv/dist/2020.js';
+import { checkMovement } from './checkMovement.js';
 import { machinesAt, unitSeconds } from './rates.js';
+import { reachProblem } from './reach.js';
 import schema from './station-spec.schema.json';
 
 /*
- * Checks a station spec in two layers:
+ * Checks a station spec in three layers:
  *   1. its shape, against station-spec.schema.json (types, ranges, required fields);
  *   2. the cross-checks a schema can't express: every reference points at something that exists,
  *      parts lie within the robot's reach and on the equipment they are placed on, grippers open
  *      wide enough for their parts, equipment stands inside the footprint, the simulation
- *      never asks for faster motion than the 3D cycle shows, and the stated totals add up.
+ *      never asks for faster motion than the 3D cycle shows, and the stated totals add up;
+ *   3. for a document that says how the product moves: that it can physically happen (checkMovement.js).
  *
  *   validateSpec(spec) → { valid, errors: [{ path, message }], warnings: [{ path, message }] }
  *
@@ -26,8 +29,6 @@ const PHASES = ['intake', 'work', 'output'];
 const TIME_SLACK = 0.05;
 /** How far the simulated cycle may be from the one the station is accepted at. */
 const RATE_SLACK = 0.1;
-/** Metres a tool may be outside its stated workspace (the kit robots allow the same). */
-const REACH_SLACK = 0.05;
 /** Metres a part's origin may stand outside the envelope of the equipment it lies on. */
 const ON_SLACK = 0.01;
 /** The kit's default finger opening per robot kind (`maxGap`), when the spec gives none. */
@@ -58,6 +59,7 @@ export function validateSpec(spec) {
   checkAcceptance(spec, index, report);
   checkSimulation(spec, index, report);
   checkAssumptions(spec, report);
+  checkMovement(spec, report);
   return { valid: errors.length === 0, errors, warnings };
 }
 
@@ -263,21 +265,6 @@ function atWork(product, point) {
 /** Station-frame position of a part pose: poses on equipment are already in the station frame. */
 function poseInStation(product, pose, index) {
   return index.equipment.has(pose.place) ? pose.at : atWork(product, pose.at);
-}
-
-function reachProblem(robot, point) {
-  const { workspace } = robot;
-  if (!workspace) return null;
-  const axes = [['x', 0], ['y', 1], ['z', 2]];
-  for (const [axis, i] of axes) {
-    const range = workspace[axis];
-    if (range && (point[i] < range[0] - REACH_SLACK || point[i] > range[1] + REACH_SLACK)) return `${axis} = ${point[i].toFixed(3)} is outside ${robot.id}'s ${axis} range [${range.join(', ')}]`;
-  }
-  if (workspace.reach != null) {
-    const distance = Math.hypot(point[0] - robot.position[0], point[2] - robot.position[2]);
-    if (distance > workspace.reach + REACH_SLACK) return `${distance.toFixed(3)} m from ${robot.id}'s base, beyond its reach of ${workspace.reach} m`;
-  }
-  return null;
 }
 
 /**

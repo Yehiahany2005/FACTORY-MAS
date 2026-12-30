@@ -512,6 +512,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .ag-tl-code { font: 500 12px var(--font-mono); color: var(--accent); }
 .ag-tl-what strong { display: block; font-size: 14px; font-weight: 600; }
 .ag-tl-what span { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.ag-tl-says { margin: 4px 0 0; color: var(--text); font-size: 13px; line-height: 1.5; }
 .ag-tl-bar { position: relative; height: 10px; }
 .ag-tl-bar span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--muted); transform-origin: left; animation: ag-grow 0.7s var(--ease) both; animation-delay: calc(var(--i) * 60ms + 120ms); }
 .ag-tl-row.is-slow .ag-tl-bar span { background: var(--accent); }
@@ -1304,6 +1305,19 @@ body.ag-preview-open { overflow: hidden; }
 .ag-strip span { min-width: 3px; border-radius: 2px; background: var(--accent); opacity: 0.5; }
 .ag-strip span:nth-child(3n + 2) { opacity: 0.75; }
 .ag-strip span:nth-child(3n) { opacity: 1; }
+
+/* What is done another way than asked. */
+.ag-changed { margin: 16px 0; border-color: rgba(240, 180, 41, 0.3); }
+.ag-changed.is-decide, .ag-banner.ag-changed-note.is-decide { border-color: rgba(255, 107, 107, 0.4); }
+.ag-changed h2 .ag-icon { color: var(--warn); }
+.ag-changed section + section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+.ag-changed-facts { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; line-height: 1.55; }
+.ag-changed-facts dt { color: var(--muted); }
+.ag-changed-facts dd { margin: 0; max-width: 75ch; }
+.ag-changed-facts dd.is-used { font-weight: 600; }
+.ag-changed-decide { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; color: var(--danger); font-size: 13.5px; }
+.ag-changed-links { display: flex; flex-wrap: wrap; gap: 14px; }
+@media (max-width: 720px) { .ag-changed-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; } .ag-changed-facts dd + dt { margin-top: 10px; } }
 
 /* Guesses. */
 .ag-guesses-tab { display: grid; gap: 18px; }

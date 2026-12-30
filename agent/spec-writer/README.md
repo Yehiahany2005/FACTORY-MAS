@@ -5,7 +5,7 @@ The second role of the Station Builder: it turns the clarifier's **brief** into 
 built, and changes it when the user asks (D12). See `docs/architecture/STATION_BUILDER_AGENT.md`, section 24.
 
 - **The model writes; plain code decides.** After every reply, `checks.mjs` runs the validator
-  (`src/spec/validateSpec.js`) and four more layers. **The brief kept:** the cycle time, floor
+  (`src/spec/validateSpec.js`) and five more layers. **The brief kept:** the cycle time, floor
   size, robot kinds, product size, screw count and scrap rate the brief settled are in the spec,
   unless an assumption points at the value and says why. **Testable:** the code criteria the build
   loop needs are there, plus a reviewer criterion and a part-placement check. **Guesses listed:**
@@ -53,6 +53,9 @@ step shows them under "How the checks went".
 | a phase faster than the machine's own steps, times out of order, repairs longer than the time between breakdowns, a scrap rate of 1, outcomes that don't add up to 1 | `src/spec/validateSpec.js` |
 | overlapping stations, a line off its floor, a product far wider than its belt, breaks that leave no shift, a target no shift reaches once its scrap is counted (`src/spec/rates.js`) | `src/spec/validateLineSpec.js` |
 | missing links, loops, stages that don't fit | `src/spec/lineLinks.js` |
+| a way that can't physically happen: the product goes through something, stands on nothing, jumps, is moved by something that can't, is worked on loose, meets a closed door; one robot with two jobs and no tool change (`shapes.js`, `reach.js`) | `src/spec/checkMovement.js` |
+| two stations that measure the product from different points | `src/spec/validateLineSpec.js` |
+| a new document that doesn't say how its product moves (`movement`, `pieces`, `work`; older documents and saved runs are left alone) | `checks.mjs` |
 
 ## Running it
 

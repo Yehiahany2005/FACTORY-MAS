@@ -226,6 +226,13 @@
         "name": { "$ref": "#/$defs/shortText" },
         "description": { "$ref": "#/$defs/text" },
         "size": { "description": "Overall size when finished.", "$ref": "#/$defs/size3" },
+        "center": { "description": "Centre of that size, measured from the product's origin: [0, half its height, 0] when the origin is the middle of its underside (also when left out).", "$ref": "#/$defs/vec3" },
+        "pieces": {
+          "description": "The product's real outline in a few simple shapes (product frame), when one box of its size would be too crude: a round product, a bicycle.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/outline" }
+        },
         "madeHere": { "description": "true: made at this station (e.g. a shipping carton), not passed in from upstream; 'arrives' is how it first appears.", "type": "boolean" },
         "arrives": { "$ref": "#/$defs/productStage" },
         "leaves": { "$ref": "#/$defs/productStage" },
@@ -290,6 +297,7 @@
         "size": { "$ref": "#/$defs/size3" },
         "looks": { "description": "What it is made of and looks like, in plain words.", "$ref": "#/$defs/text" },
         "handledHere": { "description": "false: it only rides along (already fitted, or fitted by another station).", "type": "boolean" },
+        "center": { "description": "Centre of the part's size, measured from its origin, when the origin is not that centre.", "$ref": "#/$defs/vec3" },
         "start": { "description": "Pose on arrival (in the product frame), or where the station holds it ready (on equipment, in the station frame).", "$ref": "#/$defs/partPose" },
         "end": { "description": "Pose on leaving, in the product frame (or on equipment, in the station frame).", "$ref": "#/$defs/partPose" },
         "grasp": { "description": "Part-local point the gripper holds.", "$ref": "#/$defs/vec3" },
@@ -339,6 +347,12 @@
         "size": { "description": "Envelope, centred on the position in x and z (or on envelopeCenter), for layout checks.", "$ref": "#/$defs/size3" },
         "envelopeCenter": { "description": "Floor point [x, z] the envelope is centred on, when that is not the position (e.g. a kit gantry built from absolute ranges, its origin at the station origin).", "$ref": "#/$defs/vec2" },
         "options": { "description": "Numbers passed to the kit builder, by its option names.", "type": "object" },
+        "pieces": {
+          "description": "The solid pieces of this equipment that the product, a part or a tool can meet, and those that hold or move the product. Decoration stays in 'details'.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/piece" }
+        },
         "workspace": {
           "description": "Robots: where the tool can go, station frame.",
           "type": "object",
@@ -368,11 +382,77 @@
               "name": { "$ref": "#/$defs/shortText" },
               "kind": { "enum": ["parallelGripper", "vacuumGripper", "screwdriver", "custom"] },
               "openGap": { "$ref": "#/$defs/length" },
+              "holds": { "description": "true: this custom tool grips and carries things (the two gripper kinds always do).", "type": "boolean" },
+              "size": { "description": "The tool's envelope, standing on its tool point: checked against everything solid on its way.", "$ref": "#/$defs/size3" },
               "details": { "$ref": "#/$defs/details" }
             }
           }
         },
         "details": { "$ref": "#/$defs/details" }
+      }
+    },
+
+    "axis": { "enum": ["x", "y", "z"] },
+    "outline": {
+      "description": "A simple solid shape.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shape", "size", "at"],
+      "properties": {
+        "shape": { "enum": ["box", "cylinder"] },
+        "size": { "description": "Overall [x, y, z]; a cylinder's two equal numbers are its diameter.", "$ref": "#/$defs/size3" },
+        "axis": { "description": "Cylinders: the direction of the axis; y (upright) when left out.", "$ref": "#/$defs/axis" },
+        "at": { "description": "Its centre.", "$ref": "#/$defs/vec3" },
+        "yaw": { "$ref": "#/$defs/angle" }
+      }
+    },
+    "piece": {
+      "description": "One solid piece of a machine: a belt's top, a jaw, a post, a door.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "shape", "size", "at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "$ref": "#/$defs/shortText" },
+        "shape": { "enum": ["box", "cylinder"] },
+        "size": { "description": "Overall [x, y, z]; a cylinder's two equal numbers are its diameter.", "$ref": "#/$defs/size3" },
+        "axis": { "description": "Cylinders: the direction of the axis; y (upright) when left out.", "$ref": "#/$defs/axis" },
+        "at": { "description": "Its centre in the station frame, when a cycle starts.", "$ref": "#/$defs/vec3" },
+        "yaw": { "$ref": "#/$defs/angle" },
+        "position": { "description": "Pieces that move: the name of the position 'at' gives ('open').", "$ref": "#/$defs/id" },
+        "positions": {
+          "description": "Pieces that move: the other positions they go to. A step's 'pieceMoves' names them.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "at"],
+            "properties": { "id": { "$ref": "#/$defs/id" }, "at": { "$ref": "#/$defs/vec3" } }
+          }
+        },
+        "holds": {
+          "description": "How it holds the product, if it does. rests: the product stands on its top. nests: a pocket, pins or a cradle that also stops it sliding. clamps: it presses on it. hangs: the product hangs from it.",
+          "enum": ["rests", "nests", "clamps", "hangs"]
+        },
+        "grips": { "description": "Clamps that move: the name of the position in which it presses on the product ('closed').", "$ref": "#/$defs/id" },
+        "carries": {
+          "description": "How it moves the product, if it does. over: it stays and the product runs along on it (a belt, driven rollers). with: it goes along with the product (a lift, a hook, a pusher). along: the directions it can do that in.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["how", "along"],
+          "properties": {
+            "how": { "enum": ["over", "with"] },
+            "along": { "type": "array", "items": { "$ref": "#/$defs/axis" }, "minItems": 1, "maxItems": 3 }
+          }
+        },
+        "enters": {
+          "description": "An intended fit: this piece goes into the product or part 'what' by design (a spigot into its hole, a pin into its bushing). They may only slide into and out of each other along this direction.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["what", "along"],
+          "properties": { "what": { "$ref": "#/$defs/id" }, "along": { "$ref": "#/$defs/axis" } }
+        }
       }
     },
 
@@ -474,7 +554,7 @@
         "phase": { "description": "intake → work → output; the simulation times each phase.", "enum": ["intake", "work", "output"] },
         "state": { "description": "One of states.list.", "type": "string" },
         "name": { "$ref": "#/$defs/shortText" },
-        "action": { "enum": ["conveyorTravel", "lift", "stop", "locate", "release", "pickPlace", "driveScrews", "toolMove", "adjust", "inspect", "wait", "custom"] },
+        "action": { "enum": ["conveyorTravel", "lift", "stop", "locate", "release", "pickPlace", "driveScrews", "toolMove", "toolChange", "adjust", "inspect", "wait", "custom"] },
         "duration": { "description": "Expected seconds for the whole step (recipe steps: the recipe's total).", "$ref": "#/$defs/duration" },
         "standAloneOnly": { "description": "Only when the station runs without neighbours (e.g. the return-line lifts).", "type": "boolean" },
         "equipment": { "type": "array", "items": { "$ref": "#/$defs/id" } },
@@ -484,9 +564,55 @@
         "distance": { "$ref": "#/$defs/length" },
         "count": { "type": "integer", "minimum": 1 },
         "insert": { "description": "pickPlace only, the kit recipe's 'insert': the part is lowered to its end pose plus this station-frame offset, then slides into place (adds one more 'place' time).", "$ref": "#/$defs/vec3" },
+        "movement": { "$ref": "#/$defs/movement" },
+        "pieceMoves": {
+          "description": "The moving pieces that change position in this step (a door opens, jaws close), before or after the product's own movement in it.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["piece", "to", "when"],
+            "properties": {
+              "piece": { "$ref": "#/$defs/id" },
+              "to": { "description": "The name of one of its positions.", "$ref": "#/$defs/id" },
+              "when": { "enum": ["before", "after"] }
+            }
+          }
+        },
+        "toolPath": { "description": "The points the tool passes when it moves without carrying anything (station frame, tool point).", "type": "array", "items": { "$ref": "#/$defs/vec3" }, "minItems": 1, "maxItems": 64 },
+        "work": { "description": "What is done to the product in this step. none: the step's name sounds like work, but nothing is done to it.", "enum": ["cut", "drill", "weld", "screw", "press", "glue", "paint", "none"] },
         "onlyFor": { "description": "Only units with this outcome (process.outcomes) go through this step.", "$ref": "#/$defs/id" },
         "status": { "description": "Status fields this step sets when it starts.", "type": "object" },
         "details": { "$ref": "#/$defs/details" }
+      }
+    },
+
+    "holders": {
+      "description": "Ids of pieces or tools ('worker' for a person), or the carrier the product stands on.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "minItems": 1
+    },
+    "movement": {
+      "description": "Where the product (or a part, or its carrier) is in this step and what holds it. Together the steps make a timetable. Positions are of its origin, in the station frame (a carrier's origin is the middle of its underside). A pickPlace step may leave it out: the part's start, end and travelHeight say it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["what", "from", "heldBy"],
+      "properties": {
+        "what": { "description": "Id of the product, its carrier or a part.", "$ref": "#/$defs/id" },
+        "from": { "description": "Where it is when the step starts: exactly where the step before left it.", "$ref": "#/$defs/vec3" },
+        "to": { "description": "Where it is when the step ends. Leave it out when it stays.", "$ref": "#/$defs/vec3" },
+        "via": { "description": "The points it passes in between, when the way isn't straight.", "type": "array", "items": { "$ref": "#/$defs/vec3" }, "maxItems": 64 },
+        "movedBy": { "description": "What moves it: tools, or pieces that carry ('worker' for a person, 'gravity' for a chute). Left out only when it stays.", "$ref": "#/$defs/holders" },
+        "grasp": { "description": "Moved by a tool: the tool point, measured from the origin of 'what'. A part's own 'grasp' when left out, else the middle of its top.", "$ref": "#/$defs/vec3" },
+        "heldBy": {
+          "description": "What holds it at the start, on the way and at the end. 'way' left out: as at the start. 'end' left out: as on the way.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start"],
+          "properties": { "start": { "$ref": "#/$defs/holders" }, "way": { "$ref": "#/$defs/holders" }, "end": { "$ref": "#/$defs/holders" } }
+        }
       }
     },
 
@@ -825,6 +951,18 @@
           "description": "JSON Pointers to the values this assumption covers, e.g. /simulation/breakdowns/0.",
           "type": "array",
           "items": { "type": "string", "pattern": "^(/[^/]*)+$" }
+        },
+        "change": {
+          "description": "Only when the brief asked for something that can't physically work and this document does it another way. Shown to the user as a change, before the guesses.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["asked", "why", "used", "result"],
+          "properties": {
+            "asked": { "description": "What the brief asked for.", "$ref": "#/$defs/text" },
+            "why": { "description": "Why it can't work, with the numbers.", "$ref": "#/$defs/text" },
+            "used": { "description": "What is done instead.", "$ref": "#/$defs/text" },
+            "result": { "description": "same: only the method changed. different: the product, the stations, the cycle time or the result is no longer as asked, so the user must decide.", "enum": ["same", "different"] }
+          }
         },
         "confirmed": { "description": "true once the user has checked it.", "type": "boolean" }
       }

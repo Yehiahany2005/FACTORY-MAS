@@ -317,6 +317,53 @@ describe('the writer loop', () => {
     expect(writer.attempts).toMatchObject([{ stage: 'write', outcome: 'clean' }, { stage: 'change', retries: 1, repairs: 0, outcome: 'clean' }]);
   });
 
+  /** ST2 as documents were before they had to say how the product moves. */
+  const older = () => {
+    const spec = draft();
+    spec.equipment.forEach((item) => delete item.pieces);
+    spec.process.steps.forEach((step) => { delete step.movement; delete step.pieceMoves; });
+    return spec;
+  };
+
+  it('sends a new spec back that does not say how the product moves, and one where that is impossible', async () => {
+    const at = draft().process.steps.findIndex((step) => step.id === 'stop-raise');
+    const { pieceMoves } = draft().process.steps[at];
+    const early = draft();
+    // The stop pin comes up only when the carrier is over it.
+    delete early.process.steps[at].pieceMoves;
+    early.process.steps[at + 1].pieceMoves = [{ ...pieceMoves[0], when: 'before' }];
+    early.equipment.find((item) => item.id === 'MainConveyor').pieces.find((piece) => piece.id === 'StopPin').positions[0].at = [0.4, 0.865, 0];
+    const { call, sent } = fake([
+      { message: 'Spec.', spec: older() },
+      { kind: 'changes', message: '', patch: [{ op: 'replace', path: '/process', value: early.process }, { op: 'replace', path: '/equipment', value: early.equipment }] },
+      { kind: 'changes', message: '', patch: [{ op: 'replace', path: '/process', value: draft().process }, { op: 'replace', path: '/equipment', value: draft().equipment }] },
+    ]);
+    const writer = new SpecWriter({ call, brief: brief(), stations });
+    await writer.write();
+    expect(sent[1]).toMatch(/'Carrier transport to work position' doesn't say where the product is and what holds it/);
+    expect(sent[2]).toMatch(/Work carrier \(pallet\) \(WorkCarrier\) goes through Carrier stop pin/);
+    expect(writer.approvable).toBe(true);
+  });
+
+  it('cannot approve a spec whose movement stays impossible', async () => {
+    const floating = draft();
+    floating.process.steps.find((step) => step.id === 'carrier-in').movement.to = [0, 1.2, 0];
+    const stuck = { kind: 'changes', message: 'Tried.', patch: [] };
+    const { call } = fake([{ message: 'Spec.', spec: floating }, stuck, stuck, stuck]);
+    const writer = new SpecWriter({ call, brief: brief(), stations });
+    await writer.write();
+    expect(() => writer.approve()).toThrow(/can't be approved/);
+  });
+
+  it('leaves older specs alone: a saved run, and a change to one', () => {
+    expect(checkSpec(older(), { brief: brief(), stations }).problems).toEqual([]);
+    expect(checkSpec(older(), { mode: 'change', before: older(), stations }).problems).toEqual([]);
+    // One that says how the product moves has to go on saying it.
+    const cut = draft();
+    delete cut.process.steps.find((step) => step.id === 'locate').movement;
+    expect(checkSpec(cut, { mode: 'change', before: draft(), stations }).problems.join('\n')).toMatch(/'Lift & locate carrier' doesn't say where the product is/);
+  });
+
   it('sets owned fields on a bare spec', () => {
     const spec = ownFields({ meta: { id: 'x' }, assumptions: [{ id: 'a', confirmed: true }] });
     expect(spec).toMatchObject({ format: 'twingen-station-spec', formatVersion: 1, meta: { status: 'draft', revision: 1 }, assumptions: [{ confirmed: false }] });

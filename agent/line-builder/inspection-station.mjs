@@ -64,7 +64,10 @@ export function inspectionSpec({ line, index, like = null }) {
   const move = round(s.rideSeconds + CHECK.stop);
   const cycle = round(2 * move + work, 2);
   const stop = [0, belt.height, 0];
-  const belts = (id, name, action, duration, phase, conveyor, extra = {}) => ({ id, phase, state: phase === 'intake' ? 'INFEED' : 'OUTPUT', name, action, ...extra, duration, equipment: ['LineBelt'], status: { conveyor } });
+  const [first, last] = [[-s.ride, belt.height, 0], [s.ride, belt.height, 0]];
+  const way = (id) => ({ 'ride-in': { from: first, to: stop, movedBy: ['BeltTop'] }, 'ride-out': { to: last, movedBy: ['BeltTop'] } })[id] ?? {};
+  const waits = { movement: { what: line.product.id, from: stop, heldBy: { start: ['BeltTop'] } } };
+  const belts = (id, name, action, duration, phase, conveyor, extra = {}) => ({ id, phase, state: phase === 'intake' ? 'INFEED' : 'OUTPUT', name, action, ...extra, duration, equipment: ['LineBelt'], movement: { what: line.product.id, from: stop, ...way(id), heldBy: { start: ['BeltTop'] } }, status: { conveyor } });
   return {
     $schema: '../../../spec/station-spec.schema.json',
     format: 'twingen-station-spec',
@@ -86,13 +89,18 @@ export function inspectionSpec({ line, index, like = null }) {
     products: [productOf(line, entry, like)],
     equipment: [
       { id: 'StationBase', name: 'Floor slab', kind: 'floor', kit: 'createStationBase', position: [0, 0, round((s.minZ + s.maxZ) / 2)], size: [round(2 * s.half), 0.02, round(s.maxZ - s.minZ)], options: { bounds: { minX: -s.half, maxX: s.half, minZ: s.minZ, maxZ: s.maxZ }, walkwayZ: s.walkwayZ } },
-      { id: 'LineBelt', name: 'Belt conveyor', kind: 'beltConveyor', kit: 'createLineConveyor', position: [0, 0, 0], size: [round(2 * s.half), belt.height, round(belt.width + 0.06)], options: { beltHeight: belt.height, width: belt.width }, details: ['It stops while a unit is looked at.'] },
+      { id: 'LineBelt', name: 'Belt conveyor', kind: 'beltConveyor', kit: 'createLineConveyor', position: [0, 0, 0], size: [round(2 * s.half), belt.height, round(belt.width + 0.06)], options: { beltHeight: belt.height, width: belt.width }, pieces: [{ id: 'BeltTop', name: 'Belt top', shape: 'box', size: [round(2 * s.half), 0.05, belt.width], at: [0, round(belt.height - 0.025), 0], holds: 'rests', carries: { how: 'over', along: ['x'] } }], details: ['It stops while a unit is looked at.'] },
       { id: 'StationSign', name: 'Station sign', kind: 'sign', kit: 'createStationSign', position: [0, 0, round(s.minZ + 0.45)], size: [2, 3.33, 0.08], options: { code: entry.code, title: entry.name, color: COLOR } },
       { id: 'ControlPanel', name: 'Operator panel (HMI)', kind: 'controlPanel', kit: 'createControlPanel', position: [round(0.5 - s.half), 0, round(s.side + 0.6)], size: [0.62, 1.44, 0.46] },
       { id: 'StackLight', name: 'Stack light', kind: 'stackLight', kit: 'createStackLight', position: [round(s.half - 0.25), 0, round(-(s.side + 0.35))], size: [0.12, 2.11, 0.12] },
       {
         id: 'CameraGate', name: 'Camera on a gate', kind: 'custom', position: [0, 0, 0], size: [0.2, round(s.beam + 0.03), round(2 * s.post + 0.2)],
         tools: [{ id: 'InspectionCamera', name: 'Inspection camera with ring light', kind: 'custom', details: ['Hangs under the middle of the beam, looking straight down; its ring light is on while it looks.'] }],
+        pieces: [
+          ...[-1, 1].map((side) => ({ id: side < 0 ? 'GatePostRear' : 'GatePostFront', name: 'Gate post', shape: 'box', size: [0.06, s.beam, 0.06], at: [0, round(s.beam / 2), round(side * s.post)] })),
+          { id: 'GateBeam', name: 'Gate beam', shape: 'box', size: [0.06, 0.06, round(2 * s.post + 0.06)], at: [0, s.beam, 0] },
+          { id: 'CameraBody', name: 'Camera with its ring light', shape: 'box', size: [0.12, 0.15, 0.12], at: [0, round(s.beam - 0.105), 0] },
+        ],
         details: [`Two grey posts either side of the belt carry a beam ${s.beam} m up; the camera is ${round(s.lens - belt.height - line.product.size[1], 2)} m above the unit.`],
       },
     ],
@@ -108,8 +116,8 @@ export function inspectionSpec({ line, index, like = null }) {
       steps: [
         belts('ride-in', 'Unit rides in', 'conveyorTravel', s.rideSeconds, 'intake', 'RUNNING', { distance: s.ride }),
         belts('stop', 'Belt stopped, unit in place', 'stop', CHECK.stop, 'intake', 'STOPPED'),
-        { id: 'look', phase: 'work', state: 'CHECKING', name: 'Camera looks at the unit', action: 'inspect', duration: CHECK.imaging, equipment: ['CameraGate'], tool: 'InspectionCamera', status: { camera: 'IMAGING' } },
-        { id: 'record', phase: 'work', state: 'CHECKING', name: 'Result recorded', action: 'inspect', duration: CHECK.result, equipment: ['CameraGate'], tool: 'InspectionCamera', status: { camera: 'RESULT' } },
+        { id: 'look', phase: 'work', state: 'CHECKING', name: 'Camera looks at the unit', action: 'inspect', duration: CHECK.imaging, equipment: ['CameraGate'], tool: 'InspectionCamera', ...waits, status: { camera: 'IMAGING' } },
+        { id: 'record', phase: 'work', state: 'CHECKING', name: 'Result recorded', action: 'inspect', duration: CHECK.result, equipment: ['CameraGate'], tool: 'InspectionCamera', ...waits, status: { camera: 'RESULT' } },
         belts('release', 'Belt restarts', 'release', CHECK.release, 'output', 'STARTING'),
         belts('ride-out', 'Unit rides out', 'conveyorTravel', s.rideSeconds, 'output', 'RUNNING', { distance: s.ride }),
       ],

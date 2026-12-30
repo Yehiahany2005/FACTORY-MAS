@@ -150,7 +150,7 @@ export function ownFields(spec, { revision = 1, status = 'draft', before = null 
 }
 
 export class SpecWriter {
-  constructor({ call, brief, stations = null, onEvent = () => {}, maxRepairs = MAX_REPAIRS, line = null, context = null, fill = null, extraChecks = null }) {
+  constructor({ call, brief, stations = null, onEvent = () => {}, maxRepairs = MAX_REPAIRS, line = null, context = null, fill = null, extraChecks = null, movement = true }) {
     this.call = call;
     this.brief = brief;
     this.stations = stations;
@@ -158,6 +158,8 @@ export class SpecWriter {
     this.context = context;
     this.fill = fill;
     this.extraChecks = extraChecks;
+    /** A new document has to say how its product moves (checks.mjs); off for a saved run's old answers. */
+    this.movement = movement;
     /** Put before every call's purpose in the log ('ST2 write'), when several writers share one log. */
     this.label = null;
     this.onEvent = onEvent;
@@ -196,7 +198,7 @@ export class SpecWriter {
 
   /** checkSpec, plus the line's cross-checks for this station. */
   check(spec, { mode, before = null }) {
-    const checked = checkSpec(spec, { brief: this.brief, mode, before, stations: this.stations, line: this.line });
+    const checked = checkSpec(spec, { brief: this.brief, mode, before, stations: this.stations, line: this.line, movement: this.movement });
     let extra;
     try {
       extra = this.extraChecks?.(spec) ?? [];

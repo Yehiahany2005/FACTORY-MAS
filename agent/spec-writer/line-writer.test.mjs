@@ -347,6 +347,21 @@ describe('changing, undoing and approving a line', () => {
     expect(() => broken.writer.approve()).toThrow(/problem/);
   });
 
+  it('sends a wrong measuring point to the station that is wrong, also when it was written first', async () => {
+    // ST1 measures the carrier 0.05 m above its underside; ST2 and ST3 measure it right.
+    const high = stationSpec();
+    const lift = (point) => [point[0], point[1] + 0.05, point[2]];
+    high.process.steps.forEach(({ movement }) => { if (movement) Object.assign(movement, { from: lift(movement.from), ...(movement.to ? { to: lift(movement.to) } : {}) }); });
+    high.equipment.forEach((item) => (item.id === 'MainConveyor' ? item.pieces.forEach((piece) => { piece.at = lift(piece.at); piece.positions?.forEach((position) => { position.at = lift(position.at); }); }) : item));
+    high.equipment.find((item) => item.id === 'MainConveyor').size[1] = 0.95;
+    const right = stationSpec();
+    const fix = [{ op: 'replace', path: '/process', value: right.process }, { op: 'replace', path: '/equipment', value: right.equipment }];
+    const { writer, stationCalls } = await writeLine({ station: [written(high), written(stationSpec()), written(stationSpec()), { kind: 'changes', message: '', patch: fix }] });
+    expect(stationCalls.sent).toHaveLength(4);
+    expect(stationCalls.sent[3]).toMatch(/ST2 and ST1 measure WorkCarrier from different points/);
+    expect(writer.approvable).toBe(true);
+  });
+
   it('goes on from its stored record', async () => {
     const { writer, lineCalls } = await writeLine();
     const record = JSON.parse(JSON.stringify(writer.toRecord()));

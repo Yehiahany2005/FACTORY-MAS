@@ -5,7 +5,7 @@
 // unchanged, so autopilot can't approve a spec the checks refuse: it asks the Spec writer to fix
 // the problems (twice at most), then pauses and hands back to you. It works while the page is
 // open; when you come back, it picks up where the build is.
-import { lastTurn, questionsOf } from './model.js';
+import { changesOf, lastTurn, questionsOf } from './model.js';
 
 const KEY = 'twingen.agent.approvals';
 /** What autopilot sends the Spec writer when the checks find problems in its spec. */
@@ -49,6 +49,8 @@ export function autopilotNext(build) {
   if (s.current.meta?.status !== 'approved') {
     const rev = `${b.id}:spec:${s.current.meta?.revision}:${s.thread?.length ?? 0}`;
     if (s.proposal) return { key: `${rev}:accept`, label: 'Accepting the Spec writer’s fix', action: 'specAccept' };
+    // The writer kept to the brief as far as it can work; what no longer can is the user's to decide.
+    if (s.approvable && changesOf(s).some((change) => change.decide)) return { pause: 'Something in the brief can’t physically work as asked, and the result is different. Read the change in the documents, then approve it or ask for another way.' };
     if (s.approvable) return { key: `${rev}:approve`, label: 'Approving the spec', action: 'specApprove' };
     if ((s.problems ?? []).length) {
       const asked = (s.thread ?? []).filter((t) => t.request === FIX_REQUEST).length;

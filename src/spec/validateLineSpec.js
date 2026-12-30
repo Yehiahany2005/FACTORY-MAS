@@ -1,9 +1,10 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import schema from './line-spec.schema.json';
 import { linkProblems } from './lineLinks.js';
+import { handOver } from './checkMovement.js';
 import { LEAST_WORK, mostPerShift, scrapText, USUAL_SHIFT } from './rates.js';
 import { resolvePointer } from './validateSpec.js';
-import { joinAt } from './lineJoins.js';
+import { joinAfter, joinAt } from './lineJoins.js';
 import { layoutOptions, layoutStations } from './lineLayout.js';
 import { LINE_TEMPLATES, layoutLine } from '../station/kit/LineLayout.js';
 
@@ -31,6 +32,8 @@ export { bufferAfter, fitsOn, footprintBox, layoutOptions, layoutStations } from
  * specs that are not finished yet. Plain code, no three.js: it runs in Node and in the browser.
  */
 
+/** Metres two stations may differ in where the product's measuring point is at their hand-over. */
+const POINT_SLACK = 0.01;
 const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, strict: true, strictRequired: false });
 const checkShape = ajv.compile(schema);
 
@@ -198,8 +201,31 @@ function checkLinks(line, stations, { error }) {
     .forEach(({ message, fix }) => error('/stations', message, fix));
 }
 
+/**
+ * One product, one measuring point: where it is handed over, both stations have it at the same height
+ * above the port. The fault goes to the station that doesn't measure from the top of the belt or the rollers
+ * between them, and to the later one when that says nothing (a product that hangs). A shuttle may set it down
+ * at another height, and a port that isn't at the line's height is told apart. Documents that don't say how
+ * the product moves (older ones) are left alone.
+ */
+function checkMeasuringPoint(line, stations, { error }) {
+  line.stations.slice(1).forEach((entry, i) => {
+    const before = line.stations[i];
+    const join = joinAfter(line, before.id);
+    if (join?.kind === 'carried') return;
+    const [given, taken] = [stations[before.id] && handOver(stations[before.id], 'output'), stations[entry.id] && handOver(stations[entry.id], 'input')];
+    if ([stations[before.id]?.layout?.ports?.output, stations[entry.id]?.layout?.ports?.input].some((port) => Math.abs((port?.at?.[1] ?? NaN) - line.belt.height) > POINT_SLACK)) return;
+    if (!given || !taken || given.what !== taken.what || Math.abs(given.above - taken.above) <= POINT_SLACK) return;
+    const above = (value) => (value === 0 ? 'at the port\'s height' : `${Math.abs(value)} m ${value > 0 ? 'above' : 'below'} the port's height`);
+    const top = ['belt', 'rollers'].includes(join?.kind ?? 'belt') ? (join?.height ?? line.belt.height) - line.belt.height : NaN;
+    const wrong = Math.abs(taken.above - top) <= POINT_SLACK ? i : i + 1;
+    error(`/stations/${wrong}`, `${entry.code} and ${before.code} measure ${given.what} from different points: where ${before.code} hands it over its origin is ${above(given.above)}, and where ${entry.code} takes it ${above(taken.above)}`, `measure it from the same point in both: the middle of its underside, which is at the top of the belt or the rollers it stands on`);
+  });
+}
+
 function checkStationSpecs(line, stations, { error }) {
   checkLinks(line, stations, { error });
+  checkMeasuringPoint(line, stations, { error });
   const beltHeight = line.belt.height;
   line.stations.forEach((entry, i) => {
     const at = `/stations/${i}`;

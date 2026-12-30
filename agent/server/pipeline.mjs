@@ -223,6 +223,8 @@ export class Pipeline {
       callLine: mock?.callLine ?? call(lineSpecWriterPrompt()),
       brief,
       stations: existingStations(),
+      // A saved run's documents are from before they had to say how the product moves.
+      movement: !mock,
       onEvent: (event) => {
         if (event.type === 'station') this.progress(build, `Writing ${event.code} ${event.name}'s spec (${event.index + 1} of ${brief.stations.length}).`);
         if (event.type === 'repair') this.progress(build, `The checks found ${event.problems.length} problem${event.problems.length === 1 ? '' : 's'} in ${event.doc === 'line' ? 'the line spec' : `${event.code}'s spec`}; fixing ${event.problems.length === 1 ? 'it' : 'them'}.`);

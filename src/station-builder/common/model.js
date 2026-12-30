@@ -893,9 +893,21 @@ export function guessSubject(label) {
   return rest.at(-1);
 }
 
+/**
+ * What the Spec writer does another way than the brief asked, because that can't physically work:
+ * { doc, code, asked, why, used, decide } (`decide`: the result is no longer as asked, so the user has to
+ * choose). `spec` is the build's spec record: one station's, or a line's with its `documents`.
+ */
+export function changesOf(spec) {
+  const docs = spec?.documents?.length ? spec.documents : [spec];
+  return docs.flatMap((d) => (d?.assumptions ?? d?.current?.assumptions ?? []).filter((a) => a.change)
+    .map(({ change }) => ({ doc: d.doc ?? null, code: d.code ?? null, asked: change.asked, why: change.why, used: change.used, decide: change.result === 'different' })));
+}
+
 /** The Spec writer's guesses, each with its section and the few things it is about. */
 export function guessesOf(assumptions = []) {
-  return assumptions.map((g, index) => {
+  // A changed way of working is told on its own (changesOf), not as one guess among many.
+  return assumptions.filter((g) => !g.change).map((g, index) => {
     const labels = g.refLabels ?? [];
     const section = String(labels[0] ?? '').split('›')[0].trim() || 'Other';
     const subjects = [...new Set(labels.map(guessSubject).filter(Boolean))];

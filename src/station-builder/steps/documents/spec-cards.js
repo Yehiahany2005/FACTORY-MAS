@@ -1,14 +1,17 @@
 // The station spec (D27), read in four tabs so it never arrives as one long page:
 //   Overview   the headline figures, the top view with its numbered legend, and a way into the rest
 //   Guesses    what the Spec writer had to guess, as cards by section (the part to read before approving)
-//   Process    the steps in order, by phase, each bar where it falls in the cycle
+//   Process    the steps in order, by phase, each bar where it falls in the cycle, and under each what
+//              happens to the product: where it goes, what holds it (newer documents say it)
 //   Everything else  the products, targets, equipment, acceptance criteria and the raw spec
+// Above the tabs: every way of working the writer changed because what was asked can't work.
 // Two buttons: Approve and Change something. A change asked in chat comes back from the Spec
 // writer as a before / after you apply or discard; the history keeps every revision, and Undo goes
 // back one (D12, as a new revision).
 import { h, icon } from '../../common/dom.js';
 import { thread } from '../../common/thread.js';
-import { changeRow, guessSections, guessesOf, layoutPlan, phasesOf, previousRevision, specNumbers, specThread, timelineOf } from '../../common/model.js';
+import { changeRow, changesOf, guessSections, guessesOf, layoutPlan, phasesOf, previousRevision, specNumbers, specThread, timelineOf } from '../../common/model.js';
+import { timetableOf } from '../../../spec/timetable.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...children) => {
@@ -88,11 +91,30 @@ export function renderSpec(state, actions, { doc = null, embedded = false } = {}
     !embedded && s.proposal && pendingCard(s, state, actions),
     !embedded && changing && !approved && h('div', { class: 'ag-change' }, thread(specThread(s).slice(-8), state, { placeholder: 'Say what to change, e.g. "make it faster: one unit every 15 seconds"', onSend: actions.specChange, typing: 'specWriter', suggestion: s.suggestion, draftKey: 'specDraft' })),
 
+    changesCard(changesOf(s)),
+
     h('nav', { class: 'ag-tabs', role: 'tablist', 'aria-label': 'Spec sections' }, TABS.map((x) => h('button', {
       type: 'button', role: 'tab', class: `ag-tab${x.id === tab ? ' is-on' : ''}`, 'aria-selected': String(x.id === tab), onclick: () => go(x.id),
     }, icon(x.icon, 15), x.label, counts[x.id] != null && h('b', { class: x.id === 'guesses' && counts.guesses ? 'is-warn' : '' }, String(counts[x.id]))))),
     h('div', { class: `ag-tab-body${fresh ? ' is-fresh' : ''}`, role: 'tabpanel' }, body),
     s.warnings?.length > 0 && h('div', { class: 'ag-notes' }, icon('info', 14), h('div', {}, s.warnings.map((w) => h('p', {}, w)))));
+}
+
+// ---------- what was changed ----------
+
+/** The ways of working the writer changed: what was asked, why it can't work, what is done instead. */
+function changesCard(changes) {
+  if (!changes.length) return null;
+  const decide = changes.some((c) => c.decide);
+  return h('article', { class: `ag-card ag-changed${decide ? ' is-decide' : ''}` },
+    h('header', {}, h('h2', {}, icon('git-compare-arrows', 16), changes.length === 1 ? 'One thing is done another way than you asked' : `${changes.length} things are done another way than you asked`),
+      h('span', { class: 'ag-card-sub' }, 'You approve this with the document')),
+    changes.map((c) => h('section', {},
+      c.decide && h('p', { class: 'ag-changed-decide' }, icon('circle-alert', 14), 'The result is different from what you asked. Approve it only if that is fine, or use Change something.'),
+      h('dl', { class: 'ag-changed-facts' },
+        h('dt', {}, 'You asked'), h('dd', {}, c.asked),
+        h('dt', {}, 'Why it can’t work'), h('dd', {}, c.why),
+        h('dt', {}, 'Used instead'), h('dd', { class: 'is-used' }, c.used)))));
 }
 
 // ---------- overview ----------
@@ -300,6 +322,7 @@ function guessesTab(guesses, state, actions) {
 function processTab(spec, t) {
   const span = Math.max(t.total, t.cycle ?? 0, 1);
   const phases = phasesOf(t);
+  const table = timetableOf(spec);
   let index = 0;
   return h('article', { class: 'ag-card ag-card-process' },
     h('header', {}, h('h2', {}, icon('workflow', 16), 'Process'),
@@ -312,7 +335,8 @@ function processTab(spec, t) {
           index += 1;
           return h('li', { class: `ag-tl-row${st.branch ? ' is-slow' : ''}`, style: { '--i': index }, title: st.branch ? `Only for ${st.onlyFor}: another path, outside the cycle` : null },
             h('span', { class: 'ag-tl-code' }, String(index)),
-            h('div', { class: 'ag-tl-what' }, h('strong', {}, st.name), h('span', {}, [st.state, st.branch && `only for ${st.onlyFor}`].filter(Boolean).join(' · '))),
+            h('div', { class: 'ag-tl-what' }, h('strong', {}, st.name), h('span', {}, [st.state, st.branch && `only for ${st.onlyFor}`, table && !st.branch && `from ${r2(st.start)} s`].filter(Boolean).join(' · ')),
+              table?.[st.index].says.length > 0 && h('p', { class: 'ag-tl-says' }, table[st.index].says.join(' '))),
             h('div', { class: 'ag-tl-bar' }, h('span', { style: { marginLeft: `${((st.start ?? 0) / span) * 100}%`, width: `${Math.max(0.8, (st.duration / span) * 100)}%` } })),
             h('span', { class: 'ag-tl-secs' }, `${st.duration} s`));
         })))),

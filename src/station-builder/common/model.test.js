@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROLES, RUNS_ON, PRESETS, EFFORTS, defaultCrew } from '../../../agent/server/crew.mjs';
 import { buildParts, finishedStage,
   FLOW, GROUPS, answersMessage, crewMakeup, modelLineup, modelLook, buildProgress, builtStation, changeRow, clarifierThread, clock, criteriaOf, crewMembers,
-  guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, liveCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, reviewOutcome, simOutcome, problemGroups, problemProof, problemCountsText,
+  changesOf, guessSections, guessSubject, guessesOf, layoutPlan, mockAllCrew, mockMode, mockProblems, mockScenarios, nodeOf, liveCrew, phasesOf, preparingNote, previousRevision, questionsOf, replyIntro, topicGroups, briefSections, questionLimit, reachOf, roleChoices, roundProblems, sandboxProblem, specNumbers, timelineOf, topicCounts, withRole, writingNow, writingRows, lineBuildNow, lineBuildRows, lineRetryable, lineRetryPlan, lineRetryQuestion, lineReviewable, lineSimAgain, reviewOutcome, simOutcome, problemGroups, problemProof, problemCountsText,
 } from './model.js';
 
 const json = (file) => JSON.parse(readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8'));
@@ -263,6 +263,16 @@ describe('reading the brief and the spec', () => {
     expect(before).toEqual(['Clear.']);
     expect(after).toEqual(['I assumed the rest.']);
     expect(replyIntro('Just this.').before).toEqual(['Just this.']);
+  });
+
+  it('tells a changed way of working apart from the guesses', () => {
+    const change = { asked: 'The belt carries the rim onto the table.', why: 'The spigot stands in its way.', used: 'A robot sets it down.', result: 'same' };
+    const assumptions = [{ text: 'a guess' }, { text: 'a change', change }];
+    expect(guessesOf(assumptions).map((g) => g.text)).toEqual(['a guess']);
+    const { result, ...said } = change;
+    expect(result).toBe('same');
+    expect(changesOf({ assumptions })).toEqual([{ doc: null, code: null, ...said, decide: false }]);
+    expect(changesOf({ documents: [{ doc: 'line', code: 'Line', assumptions: [] }, { doc: 's2', code: 'ST2', assumptions }] })).toMatchObject([{ doc: 's2', code: 'ST2' }]);
   });
 
   it('names what each guess is about, without the field names', () => {
