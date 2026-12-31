@@ -69,9 +69,13 @@ src/station-builder/
 │   ├── brief-to-build.js     STEPS 2–4 for one build: Brief, Documents and Build, on the server's build record
 │   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents), check-notices.js (what the checks found, in plain words, with "Try to fix again" and "Tell it how"), line-sketch.js / line-plan.js (the whole line from above)
 │   ├── build/                STEP 4 · run-view.js (one station: build, checks, review), line-build-view.js (a line, station by station)
-│   └── simulation/           STEP 5 · sim-view.js (KPIs, Analyst, settings), lab.js (what-ifs, results, upgrades), optimizer.js (the Optimizer), sim-theatre.js (one shift played in 3D),
-│                             edit-line.js (change the line, its versions), sim-model.js / lab-model.js / optimizer-model.js / theatre-model.js / versions-model.js / source-model.js
-│                             (their logic, unit-tested), editor-hud.js (the Part editor's HUD)
+│   └── simulation/           STEP 5 · sim-view.js (the frame: the line's name on its sign, the places, the notices), places.js (the way between them), workspace.css, improve.css, art.js (the drawings).
+│                             Line: line-home.js, line-map.js (the stations as one line), kpi-cards.js (the four figures), why-charts.js · Improve: improve-view.js, lab.js (change it yourself: the workbench), bench-values.js (its sliders),
+│                             analyst-view.js, optimizer.js · Compare: compare-view.js, output-chart.js · config-shelf.js (My configurations, at the foot) ·
+│                             Versions: edit-line.js · Settings: settings-view.js · 3D view: theatre-room.js (the room), sim-theatre.js (what plays, on one clock),
+│                             theatre-view.js (one 3D view; two are the split), theatre-numbers.js, theatre-timeline.js, theatre.css, shift-data.js (whole shifts, kept).
+│                             Their logic, unit-tested: workspace-model.js, sim-model.js, lab-model.js, optimizer-model.js, theatre-model.js, versions-model.js,
+│                             source-model.js · editor-hud.js (the Part editor's HUD)
 └── test-data/                saved server responses the tests read
 ```
 
@@ -106,7 +110,7 @@ Plain Three.js plumbing both pages and the stations build on. Nothing in here kn
 
 | Folder | What it holds |
 |---|---|
-| `scene/` | renderer, camera, lights, the CAD / **Holo** view (`DigitalTwinViewManager.js`), Studio / **Factory hall** (`EnvironmentManager.js`, `FactoryHall.js`), floor fitting, selection outline, viewport picking |
+| `scene/` | renderer, camera, lights, the CAD / **Holo** view (`HoloView.js`: what hides a robot or the product fades), Studio / **Factory hall** (`EnvironmentManager.js`, `FactoryHall.js`), floor fitting, selection outline, viewport picking |
 | `loaders/` | `ModelLoader.js` reads GLB, STEP/IGES (through the OpenCascade worker), STL, OBJ… |
 | `motion/` | `Rig.js` (how a robot's joints are described), `InverseKinematics.js` (reach a point), `MotionPlayer.js` |
 | `rigs/` | ready-made rigs for the ABB robot the stations use |
@@ -131,10 +135,11 @@ SimPy (in `sim/`) says how a line **performs**; this folder makes the 3D line **
 `ShiftStage.js` (the theatre's 3D stage), `ShiftPlayer.js` / `SimLineDriver.js` (play a SimPy log
 on the 3D stations), `TwinRecorder.js` (record what the 3D line does, in the same log format),
 `conformance.js` (SimPy vs 3D: do they match?), `headless.js` (run a line in Node, no browser),
-`twinlog.schema.json` (the shared event-log format).
+`twinlog.schema.json` (the shared event-log format), `improvement-groups.js` (which improvement is
+tuning, better equipment or an extra machine; the page, the server and the scripts share it).
 
 ### `src/part-editor/`
-Click a part of a line in the Simulation step's theatre and say how it should look; the Editor
+Click a part of a line in Line Edits and say how it should look; the Editor
 agent changes it and saves a new version of the line. `PartEditor.js` is the controller;
 `editorApi.js` talks to `agent/editor/` through the server.
 

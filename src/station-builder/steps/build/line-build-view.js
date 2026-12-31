@@ -35,11 +35,11 @@ const TYPICAL = { product: 'about 15 min', station: '25–35 min, then its revie
 const REVIEW_ICON = { running: 'scan-eye', accepted: 'shield-check', handedOver: 'triangle-alert', failed: 'circle-alert', stopped: 'circle-stop', skipped: 'minus' };
 /** The simulation's phases, in order, as its live card lists them. */
 const SIM_PHASES = [
-  ['params', 'file-text', 'params.json', 'Plain code: every number of the model, from line.json and the approved specs'],
-  ['recording', 'box', 'The 3D line\'s own run', 'The line runs once without drawing and records what it did, for the comparison. A long line takes several minutes'],
-  ['modelling', 'chart-network', 'The Sim modeller', 'Writes model.py on the twinsim library'],
-  ['validating', 'shield-check', 'The Sim validator', 'Plain code: the lint, five runs (one a whole shift), every log checked, SimPy against 3D'],
-  ['fixing', 'bandage', 'The Sim fixer', 'Corrects model.py from the problems, at most 2 rounds'],
+  ['params', 'file-text', 'Collecting the numbers', 'Times, stock and staff from your documents'],
+  ['recording', 'box', 'Watching the 3D line', 'One whole run, to compare with'],
+  ['modelling', 'chart-network', 'Building the simulation', 'Your line as a model that runs whole shifts'],
+  ['validating', 'shield-check', 'Checking it', 'It must match your 3D line'],
+  ['fixing', 'bandage', 'Fixing it', 'Only if something doesn’t match'],
 ];
 
 export function renderLineBuild(state, actions) {
@@ -62,8 +62,8 @@ function plannedSteps(b) {
 const HOW = [
   ['package', 'The product', 'Every station imports it, so the build waits for you when it is ready: look at it, change it, and go on.'],
   ['hammer', 'Each station on its own', 'It sees the product but can\'t change it. Code measures its whole cycle, the visual reviewer looks once, and the fixer proves each fix.'],
-  ['route', 'All stations, joined', 'Plain code places the stations and lays the belts from the specs, and the whole run must reach the end.'],
-  ['chart-network', 'The simulation model', 'The Sim modeller writes the line\'s SimPy model. Plain code runs it five times against the specs and the 3D line; the Sim fixer mends what it finds, at most twice.'],
+  ['route', 'All stations, joined', 'Every station is put in its place and joined, and the whole run must reach the end.'],
+  ['chart-network', 'The simulation model', 'Your line becomes a simulation that runs whole shifts. It is checked against the 3D line, and fixed when something doesn’t match.'],
 ];
 const SIM_NODE = { key: 'sim', code: 'Sim', name: 'SimPy model', kind: 'sim' };
 const kindOf = (key) => (key === 'product' || key === 'line' ? key : 'station');

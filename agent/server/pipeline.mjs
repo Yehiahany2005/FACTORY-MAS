@@ -724,12 +724,6 @@ export class Pipeline {
     this.rememberEdits(build);
   }
 
-  /** Deterministic or seeds: each mode keeps its own results, so switching is quick and no job. */
-  simMode(build, body) {
-    this.assertIdle(build);
-    this.simulation(build).setMode(body);
-  }
-
   /** The KPI cards and charts: the base case, each investment and the run without breakdowns. */
   simExperiment(build) {
     this.assertIdle(build);

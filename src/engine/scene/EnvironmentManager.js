@@ -260,11 +260,9 @@ export class EnvironmentManager {
     this.targetBounds.max.set(x + width / 2 - CLEARANCE, height - 1, z + depth / 2 - CLEARANCE);
   }
 
-  // The hall and its lights step aside while Digital Twin View is on (it has its own look).
   syncVisibility() {
-    const shown = this.isHall && !this.viewManager.isDigitalTwin;
-    this.lights.visible = shown;
-    if (this.hall) this.hall.visible = shown && this.hallReady;
+    this.lights.visible = this.isHall;
+    if (this.hall) this.hall.visible = this.isHall && this.hallReady;
   }
 
   // Every frame, after the orbit controls: in the hall the camera can't go under the floor,

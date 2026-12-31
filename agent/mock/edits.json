@@ -4,7 +4,6 @@
     "folder": "agent/builds/d5cfb79a",
     "line": "miu-01-line-opus",
     "simulation": {
-      "mode": "deterministic",
       "settings": {
         "operations": null,
         "economics": null,
@@ -77,7 +76,6 @@
     "folder": "agent/builds/ad3ab84b",
     "line": "dining-table-line-sonnet",
     "simulation": {
-      "mode": "deterministic",
       "settings": {
         "operations": null,
         "economics": null,
@@ -269,435 +267,223 @@
               {
                 "name": "Comparison",
                 "ok": true,
-                "text": "Run beside the original: one exact shift, and 30 shifts with the same seeds."
+                "text": "Run beside the original: the shift 30 times on the same seeds."
               }
             ],
             "model": "parent",
             "lostLooks": [],
             "ms": 61902,
             "compare": {
-              "deterministic": {
-                "source": {
-                  "run": "9b96d26434",
-                  "line": "dining-table-line-sonnet-v2",
-                  "version": {
-                    "n": 2,
-                    "name": "Version 2"
-                  },
-                  "documentRevision": 2,
-                  "configuration": {
-                    "name": "Base case",
-                    "set": {}
-                  },
-                  "mode": "deterministic",
-                  "seeds": null,
-                  "shift": {
-                    "lengthHours": 8,
-                    "plannedMinutes": 450,
-                    "breaks": 1,
-                    "start": "empty"
-                  },
-                  "units": {
-                    "before": 0,
-                    "started": 443,
-                    "good": 422,
-                    "scrapped": 13,
-                    "inLine": 8
-                  },
-                  "model": "24488a7a34",
-                  "params": "40156b0939",
-                  "commit": "e095afe2fc",
-                  "changed": true,
-                  "runsIn": "local",
-                  "file": "agent/builds/ad3ab84b/versions/v2/sim/params.json",
-                  "at": "2026-12-29T21:39:10.486Z"
+              "source": {
+                "run": "8a4b4e5d63",
+                "line": "dining-table-line-sonnet-v2",
+                "version": {
+                  "n": 2,
+                  "name": "Version 2"
                 },
-                "currency": "EUR",
-                "target": {
-                  "perShift": 382,
-                  "assumed": true
+                "documentRevision": 2,
+                "configuration": {
+                  "name": "Base case",
+                  "set": {}
                 },
-                "bottleneck": [
-                  "dining-table-line-paint-inspect",
-                  "dining-table-line-paint-inspect"
-                ],
-                "rows": [
-                  {
-                    "key": "output",
-                    "name": "Good units a shift",
-                    "unit": "units",
-                    "before": {
-                      "n": 1,
-                      "mean": 421,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 421,
-                      "max": 421
-                    },
-                    "after": {
-                      "n": 1,
-                      "mean": 422,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 422,
-                      "max": 422
-                    }
-                  },
-                  {
-                    "key": "throughputPerHour",
-                    "name": "Units an hour",
-                    "unit": "1/h",
-                    "before": {
-                      "n": 1,
-                      "mean": 56.1333,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 56.1333,
-                      "max": 56.1333
-                    },
-                    "after": {
-                      "n": 1,
-                      "mean": 56.2667,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 56.2667,
-                      "max": 56.2667
-                    }
-                  },
-                  {
-                    "key": "oee",
-                    "name": "OEE",
-                    "unit": "%",
-                    "before": {
-                      "n": 1,
-                      "mean": 0.9356,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 0.9356,
-                      "max": 0.9356
-                    },
-                    "after": {
-                      "n": 1,
-                      "mean": 0.9378,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 0.9378,
-                      "max": 0.9378
-                    }
-                  },
-                  {
-                    "key": "scrap",
-                    "name": "Scrapped units",
-                    "unit": "units",
-                    "before": {
-                      "n": 1,
-                      "mean": 13,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 13,
-                      "max": 13
-                    },
-                    "after": {
-                      "n": 1,
-                      "mean": 13,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 13,
-                      "max": 13
-                    }
-                  },
-                  {
-                    "key": "wipMean",
-                    "name": "Units in the line",
-                    "unit": "units",
-                    "before": {
-                      "n": 1,
-                      "mean": 7.6519,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 7.6519,
-                      "max": 7.6519
-                    },
-                    "after": {
-                      "n": 1,
-                      "mean": 7.8923,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 7.8923,
-                      "max": 7.8923
-                    }
-                  },
-                  {
-                    "key": "leadTimeMean",
-                    "name": "Time through the line",
-                    "unit": "s",
-                    "before": {
-                      "n": 1,
-                      "mean": 504.0742,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 504.0742,
-                      "max": 504.0742
-                    },
-                    "after": {
-                      "n": 1,
-                      "mean": 518.8533,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 518.8533,
-                      "max": 518.8533
-                    }
-                  },
-                  {
-                    "key": "contribution",
-                    "name": "Contribution a shift",
-                    "unit": "money",
-                    "before": {
-                      "n": 1,
-                      "mean": 2079,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 2079,
-                      "max": 2079
-                    },
-                    "after": {
-                      "n": 1,
-                      "mean": 2084,
-                      "sd": null,
-                      "low": null,
-                      "high": null,
-                      "min": 2084,
-                      "max": 2084
-                    }
-                  }
-                ]
+                "seeds": {
+                  "first": 1,
+                  "last": 30,
+                  "count": 30
+                },
+                "shift": {
+                  "lengthHours": 8,
+                  "plannedMinutes": 450,
+                  "breaks": 1,
+                  "start": "empty"
+                },
+                "units": {
+                  "before": 0,
+                  "started": 13254,
+                  "good": 12658,
+                  "scrapped": 358,
+                  "inLine": 238
+                },
+                "model": "24488a7a34",
+                "params": "0974ccc56d",
+                "commit": "e095afe2fc",
+                "changed": true,
+                "runsIn": "local",
+                "file": "agent/builds/ad3ab84b/versions/v2/sim/params.json",
+                "at": "2026-12-29T21:39:29.397Z"
               },
-              "seeds": {
-                "source": {
-                  "run": "8a4b4e5d63",
-                  "line": "dining-table-line-sonnet-v2",
-                  "version": {
-                    "n": 2,
-                    "name": "Version 2"
+              "currency": "EUR",
+              "target": {
+                "perShift": 382,
+                "assumed": true
+              },
+              "bottleneck": [
+                "dining-table-line-paint-inspect",
+                "dining-table-line-paint-inspect"
+              ],
+              "rows": [
+                {
+                  "key": "output",
+                  "name": "Good units a shift",
+                  "unit": "units",
+                  "before": {
+                    "n": 30,
+                    "mean": 419.5667,
+                    "sd": 6.7194,
+                    "low": 417.0579,
+                    "high": 422.0755,
+                    "min": 398,
+                    "max": 428
                   },
-                  "documentRevision": 2,
-                  "configuration": {
-                    "name": "Base case",
-                    "set": {}
-                  },
-                  "mode": "seeds",
-                  "seeds": {
-                    "first": 1,
-                    "last": 30,
-                    "count": 30
-                  },
-                  "shift": {
-                    "lengthHours": 8,
-                    "plannedMinutes": 450,
-                    "breaks": 1,
-                    "start": "empty"
-                  },
-                  "units": {
-                    "before": 0,
-                    "started": 13254,
-                    "good": 12658,
-                    "scrapped": 358,
-                    "inLine": 238
-                  },
-                  "model": "24488a7a34",
-                  "params": "0974ccc56d",
-                  "commit": "e095afe2fc",
-                  "changed": true,
-                  "runsIn": "local",
-                  "file": "agent/builds/ad3ab84b/versions/v2/sim/params.json",
-                  "at": "2026-12-29T21:39:29.397Z"
-                },
-                "currency": "EUR",
-                "target": {
-                  "perShift": 382,
-                  "assumed": true
-                },
-                "bottleneck": [
-                  "dining-table-line-paint-inspect",
-                  "dining-table-line-paint-inspect"
-                ],
-                "rows": [
-                  {
-                    "key": "output",
-                    "name": "Good units a shift",
-                    "unit": "units",
-                    "before": {
-                      "n": 30,
-                      "mean": 419.5667,
-                      "sd": 6.7194,
-                      "low": 417.0579,
-                      "high": 422.0755,
-                      "min": 398,
-                      "max": 428
-                    },
-                    "after": {
-                      "n": 30,
-                      "mean": 421.9333,
-                      "sd": 6.491,
-                      "low": 419.5098,
-                      "high": 424.3568,
-                      "min": 400,
-                      "max": 432
-                    }
-                  },
-                  {
-                    "key": "throughputPerHour",
-                    "name": "Units an hour",
-                    "unit": "1/h",
-                    "before": {
-                      "n": 30,
-                      "mean": 55.9422,
-                      "sd": 0.8959,
-                      "low": 55.6077,
-                      "high": 56.2767,
-                      "min": 53.0667,
-                      "max": 57.0667
-                    },
-                    "after": {
-                      "n": 30,
-                      "mean": 56.2578,
-                      "sd": 0.8655,
-                      "low": 55.9346,
-                      "high": 56.5809,
-                      "min": 53.3333,
-                      "max": 57.6
-                    }
-                  },
-                  {
-                    "key": "oee",
-                    "name": "OEE",
-                    "unit": "%",
-                    "before": {
-                      "n": 30,
-                      "mean": 0.9324,
-                      "sd": 0.0149,
-                      "low": 0.9268,
-                      "high": 0.9379,
-                      "min": 0.8844,
-                      "max": 0.9511
-                    },
-                    "after": {
-                      "n": 30,
-                      "mean": 0.9376,
-                      "sd": 0.0144,
-                      "low": 0.9323,
-                      "high": 0.943,
-                      "min": 0.8889,
-                      "max": 0.96
-                    }
-                  },
-                  {
-                    "key": "scrap",
-                    "name": "Scrapped units",
-                    "unit": "units",
-                    "before": {
-                      "n": 30,
-                      "mean": 11.8,
-                      "sd": 3.3363,
-                      "low": 10.5543,
-                      "high": 13.0457,
-                      "min": 5,
-                      "max": 18
-                    },
-                    "after": {
-                      "n": 30,
-                      "mean": 11.9333,
-                      "sd": 3.237,
-                      "low": 10.7248,
-                      "high": 13.1419,
-                      "min": 5,
-                      "max": 18
-                    }
-                  },
-                  {
-                    "key": "wipMean",
-                    "name": "Units in the line",
-                    "unit": "units",
-                    "before": {
-                      "n": 30,
-                      "mean": 7.5321,
-                      "sd": 0.1789,
-                      "low": 7.4653,
-                      "high": 7.5988,
-                      "min": 7.1533,
-                      "max": 7.7732
-                    },
-                    "after": {
-                      "n": 30,
-                      "mean": 7.8502,
-                      "sd": 0.0469,
-                      "low": 7.8327,
-                      "high": 7.8677,
-                      "min": 7.6949,
-                      "max": 7.9093
-                    }
-                  },
-                  {
-                    "key": "leadTimeMean",
-                    "name": "Time through the line",
-                    "unit": "s",
-                    "before": {
-                      "n": 30,
-                      "mean": 499.1737,
-                      "sd": 13.2467,
-                      "low": 494.2279,
-                      "high": 504.1196,
-                      "min": 476.7,
-                      "max": 536.1237
-                    },
-                    "after": {
-                      "n": 30,
-                      "mean": 516.7841,
-                      "sd": 7.9657,
-                      "low": 513.81,
-                      "high": 519.7583,
-                      "min": 505.0288,
-                      "max": 546.9146
-                    }
-                  },
-                  {
-                    "key": "contribution",
-                    "name": "Contribution a shift",
-                    "unit": "money",
-                    "before": {
-                      "n": 30,
-                      "mean": 2074.2333,
-                      "sd": 37.0449,
-                      "low": 2060.4021,
-                      "high": 2088.0646,
-                      "min": 1966,
-                      "max": 2125
-                    },
-                    "after": {
-                      "n": 30,
-                      "mean": 2085.8,
-                      "sd": 35.789,
-                      "low": 2072.4377,
-                      "high": 2099.1623,
-                      "min": 1976,
-                      "max": 2150
-                    }
+                  "after": {
+                    "n": 30,
+                    "mean": 421.9333,
+                    "sd": 6.491,
+                    "low": 419.5098,
+                    "high": 424.3568,
+                    "min": 400,
+                    "max": 432
                   }
-                ]
-              }
+                },
+                {
+                  "key": "throughputPerHour",
+                  "name": "Units an hour",
+                  "unit": "1/h",
+                  "before": {
+                    "n": 30,
+                    "mean": 55.9422,
+                    "sd": 0.8959,
+                    "low": 55.6077,
+                    "high": 56.2767,
+                    "min": 53.0667,
+                    "max": 57.0667
+                  },
+                  "after": {
+                    "n": 30,
+                    "mean": 56.2578,
+                    "sd": 0.8655,
+                    "low": 55.9346,
+                    "high": 56.5809,
+                    "min": 53.3333,
+                    "max": 57.6
+                  }
+                },
+                {
+                  "key": "oee",
+                  "name": "OEE",
+                  "unit": "%",
+                  "before": {
+                    "n": 30,
+                    "mean": 0.9324,
+                    "sd": 0.0149,
+                    "low": 0.9268,
+                    "high": 0.9379,
+                    "min": 0.8844,
+                    "max": 0.9511
+                  },
+                  "after": {
+                    "n": 30,
+                    "mean": 0.9376,
+                    "sd": 0.0144,
+                    "low": 0.9323,
+                    "high": 0.943,
+                    "min": 0.8889,
+                    "max": 0.96
+                  }
+                },
+                {
+                  "key": "scrap",
+                  "name": "Scrapped units",
+                  "unit": "units",
+                  "before": {
+                    "n": 30,
+                    "mean": 11.8,
+                    "sd": 3.3363,
+                    "low": 10.5543,
+                    "high": 13.0457,
+                    "min": 5,
+                    "max": 18
+                  },
+                  "after": {
+                    "n": 30,
+                    "mean": 11.9333,
+                    "sd": 3.237,
+                    "low": 10.7248,
+                    "high": 13.1419,
+                    "min": 5,
+                    "max": 18
+                  }
+                },
+                {
+                  "key": "wipMean",
+                  "name": "Units in the line",
+                  "unit": "units",
+                  "before": {
+                    "n": 30,
+                    "mean": 7.5321,
+                    "sd": 0.1789,
+                    "low": 7.4653,
+                    "high": 7.5988,
+                    "min": 7.1533,
+                    "max": 7.7732
+                  },
+                  "after": {
+                    "n": 30,
+                    "mean": 7.8502,
+                    "sd": 0.0469,
+                    "low": 7.8327,
+                    "high": 7.8677,
+                    "min": 7.6949,
+                    "max": 7.9093
+                  }
+                },
+                {
+                  "key": "leadTimeMean",
+                  "name": "Time through the line",
+                  "unit": "s",
+                  "before": {
+                    "n": 30,
+                    "mean": 499.1737,
+                    "sd": 13.2467,
+                    "low": 494.2279,
+                    "high": 504.1196,
+                    "min": 476.7,
+                    "max": 536.1237
+                  },
+                  "after": {
+                    "n": 30,
+                    "mean": 516.7841,
+                    "sd": 7.9657,
+                    "low": 513.81,
+                    "high": 519.7583,
+                    "min": 505.0288,
+                    "max": 546.9146
+                  }
+                },
+                {
+                  "key": "contribution",
+                  "name": "Contribution a shift",
+                  "unit": "money",
+                  "before": {
+                    "n": 30,
+                    "mean": 2074.2333,
+                    "sd": 37.0449,
+                    "low": 2060.4021,
+                    "high": 2088.0646,
+                    "min": 1966,
+                    "max": 2125
+                  },
+                  "after": {
+                    "n": 30,
+                    "mean": 2085.8,
+                    "sd": 35.789,
+                    "low": 2072.4377,
+                    "high": 2099.1623,
+                    "min": 1976,
+                    "max": 2150
+                  }
+                }
+              ]
             },
             "mismatches": 0,
             "compared": 48,
@@ -1325,7 +1111,7 @@
     }
   },
   "rim-line": {
-    "folder": "agent/builds/fff93477",
+    "folder": "agent/builds/809274c8",
     "line": "rim-line-sonnet",
     "versions": {
       "default": 2,
@@ -1361,15 +1147,63 @@
       ]
     },
     "simulation": {
-      "mode": "deterministic",
       "settings": {
         "operations": null,
         "economics": null,
-        "line": null
+        "line": {
+          "/stations/0/powerKw": 12,
+          "/stations/1/powerKw": 12
+        },
+        "upgrades": {
+          "repair-st2": {
+            "price": 1000,
+            "amount": 2,
+            "equipment": "Spare parts and tools at the station"
+          }
+        }
       },
       "saved": [],
       "n": 2
     },
-    "at": "2026-12-30T11:24:19.353Z"
+    "at": "2026-12-31T18:52:22.713Z"
+  },
+  "bmx-bike-line": {
+    "folder": "agent/builds/e078d9ff",
+    "line": "bmx-bike-line-sonnet",
+    "versions": {
+      "default": 1,
+      "next": 2,
+      "list": [],
+      "history": []
+    },
+    "simulation": {
+      "settings": {
+        "operations": {
+          "lengthHours": 8,
+          "breaks": [
+            {
+              "name": "Break",
+              "afterHours": 4,
+              "minutes": 30
+            }
+          ],
+          "shiftsPerWeek": 10,
+          "start": "empty",
+          "target": 127
+        },
+        "economics": {
+          "currency": "EUR",
+          "marginPerUnit": 5,
+          "scrapCostPerUnit": 22,
+          "downtimeCostPerHour": 200,
+          "runningCostPerHour": 130,
+          "prices": {}
+        },
+        "line": null
+      },
+      "saved": [],
+      "n": 1
+    },
+    "at": "2026-12-31T15:32:45.041Z"
   }
 }

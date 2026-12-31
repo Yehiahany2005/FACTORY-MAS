@@ -1,10 +1,10 @@
 // What the Simulation step (step 5) shows, from results.json as the server sends it. The numbers
-// are the toy car line's (30 shifts, seeds 1–30, default settings), cut down to what is read.
+// are the toy car line's (30 runs, seeds 1–30, default settings), cut down to what is read.
 import { describe, expect, it } from 'vitest';
 import {
-  analystNow, assertSameMode, cash, downtimeRows, investmentRows, lossSteps, markUnknown, num, numberCheckBadge, overviewStale, pct, planScenarios,
-  runningFigures, shiftsWord,
-  shiftStrip, signed, simCards, stationRows, versus,
+  analystNow, cash, downtimeRows, investmentRows, lossSteps, markUnknown, num, numberCheckBadge, overviewStale, pct, planScenarios,
+  runningFigures,
+  shiftStrip, signed, stationRows, versus,
 } from './sim-model.js';
 
 const range = (mean, low = mean, high = mean) => ({ n: 30, mean, low, high });
@@ -46,16 +46,7 @@ describe('the numbers as the page writes them', () => {
   });
 });
 
-describe('the KPI cards and charts', () => {
-  it('gives the five cards of the base case, with ranges and what is assumed', () => {
-    const cards = simCards(results, stations);
-    expect(cards.map((c) => [c.id, c.value])).toEqual([['output', '1,666'], ['oee', '92.6 %'], ['contribution', '€8,155'], ['breakdowns', '€181'], ['bottleneck', 'ST3']]);
-    expect(cards[0]).toMatchObject({ range: '95 % range 1,658–1,674', note: 'Target 1,530 (assumed): 100 % of shifts reach it', tone: 'good' });
-    expect(cards[1].note).toBe('Availability 98.9 % × performance 98.5 % × quality 95.0 %');
-    expect(cards[2].note).toMatch(/€81,549 a week \(10 shifts\), rates assumed/);
-    expect(cards[4]).toMatchObject({ range: 'limits the line 100 % of the time', note: 'Check wheels' });
-  });
-
+describe('the charts', () => {
   it('walks the bottleneck\'s capacity down to the good output, each loss in turn', () => {
     const { capacity, rows } = lossSteps(results);
     expect(capacity).toBeCloseTo(1800.0, 0);
@@ -80,41 +71,11 @@ describe('the KPI cards and charts', () => {
   });
 });
 
-describe('an exact shift (deterministic mode)', () => {
-  const only = (mean) => ({ n: 1, mean, low: null, high: null });
-  const exactKpis = Object.fromEntries(Object.entries(kpis).map(([key, stats]) => [key, only(stats.mean)]));
-  const [base, invest] = results.scenarios;
-  const exact = {
-    ...results, mode: 'deterministic', runs: 1,
-    scenarios: [{ ...base, kpis: { ...exactKpis, output: only(1670) }, perRun: [{ seed: 1, output: 1670 }] }, { ...invest, vsBase: { output: only(423), contribution: only(2070) } }],
-  };
-
-  it('has no range on any card, and says whether the target is reached', () => {
-    const cards = simCards(exact, stations);
-    expect(cards.slice(0, 3).map((c) => c.range)).toEqual([null, null, null]);
-    expect(cards[0]).toMatchObject({ value: '1,670', note: 'Target 1,530 (assumed): reached, with 140 to spare' });
-    const short = { ...exact, target: { perShift: 1700 }, scenarios: [{ ...exact.scenarios[0], kpis: { ...exact.scenarios[0].kpis, hit: only(0) } }] };
-    expect(simCards(short, stations)[0]).toMatchObject({ note: 'Target 1,700: missed by 30', tone: 'bad' });
-  });
-
-  it('takes any difference as the change\'s own', () => {
-    const [row] = investmentRows(exact);
-    expect(row).toMatchObject({ exact: true, verdict: 'better', low: null, text: '+423 units a shift, +25.3 %; +€2,070 contribution a shift.' });
-    const none = versus({ id: 'w', name: 'w', kind: 'custom', kpis: exactKpis, vsBase: { output: only(0) } }, exact.scenarios[0], 'EUR');
-    expect(none).toMatchObject({ verdict: 'same', text: 'No change in good units a shift.' });
-    expect(versus({ id: 'w', name: 'w', kind: 'custom', kpis: exactKpis, vsBase: { output: only(-1) } }, exact.scenarios[0], 'EUR').verdict).toBe('worse');
-  });
-
-  it('is never set beside random shifts', () => {
-    expect(() => assertSameMode(exact, results)).toThrow(/not compared/);
-    expect(() => assertSameMode(exact, exact)).not.toThrow();
-    expect(() => assertSameMode(results, null)).not.toThrow();
-    expect([shiftsWord('deterministic'), shiftsWord('seeds')]).toEqual(['one exact shift', '30 shifts']);
-  });
-
-  it('gives the profit once there is a running cost, and the electricity once every power is known', () => {
-    expect(runningFigures(exact)).toEqual({ profit: null, energy: null });
-    const more = { ...exact, scenarios: [{ ...exact.scenarios[0], kpis: { ...exactKpis, profit: only(7000), runningCost: only(1200), energyKwh: only(80), energyPerUnit: only(0.05) } }] };
+describe('the running figures', () => {
+  it('give the profit once there is a running cost, and the electricity once every power is known', () => {
+    expect(runningFigures(results)).toEqual({ profit: null, energy: null });
+    const [base] = results.scenarios;
+    const more = { ...results, scenarios: [{ ...base, kpis: { ...kpis, profit: range(7000), runningCost: range(1200), energyKwh: range(80), energyPerUnit: range(0.05) } }] };
     expect(runningFigures(more)).toEqual({ profit: { mean: 7000, cost: 1200 }, energy: { kwh: 80, perUnit: 0.05 } });
   });
 });
@@ -131,6 +92,11 @@ describe('a change against the base case', () => {
     const row = versus({ id: 'w', name: 'w', kind: 'custom', kpis, vsBase: { output: range(0.33, -1.2, 1.9) } }, results.scenarios[0], 'EUR');
     expect(row.verdict).toBe('same');
     expect(row.text).toMatch(/^No clear change: \+0\.3 units a shift, and the 95 % range \(−1\.2 to \+1\.9\) includes 0\./);
+  });
+
+  it('says plainly when nothing changed in any run', () => {
+    const row = versus({ id: 'w', name: 'w', kind: 'custom', kpis, vsBase: { output: range(0) } }, results.scenarios[0], 'EUR');
+    expect(row).toMatchObject({ verdict: 'same', text: 'No change in good units a shift.' });
   });
 
   it('runs the overview again only when the settings changed since', () => {

@@ -91,7 +91,7 @@ describe('the checklist, by code', () => {
 describe('what a plan may change and buy', () => {
   const docs = loadLine(path.join(GENERATED, 'toy-car-line-sonnet'));
   const base = { question: 'q', type: 'whatif', kpis: ['output'], horizon: 'shift', assumptions: ['The money rates are placeholders.'] };
-  const check = (scenarios, more = {}, options = {}) => checkPlan({ ...base, ...more, scenarios }, params, { mode: 'deterministic', docs, ...options });
+  const check = (scenarios, more = {}, options = {}) => checkPlan({ ...base, ...more, scenarios }, params, { docs, ...options });
 
   it('takes upgrades and changes in one scenario, with the catalogue\'s price and what the line would need', () => {
     const { plan, problems } = check([{ id: 'both', name: 'Camera and queue', why: 'ST3 limits the line.', upgrades: ['camera-st3'], changes: [{ target: 'toy-car-line-drill', field: 'mttr:0', to: 15 }] }]);

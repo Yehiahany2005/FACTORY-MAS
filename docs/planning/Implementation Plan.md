@@ -189,7 +189,7 @@ Ask Antoni about design note D39 / issue #49 before starting, to avoid doing the
 - **Search** (`sim/twinsim/optimize.py`), plain code: try all combinations when few, guided search when many → deterministic first → best five on seeds 1–30 → the winner against the current line on fresh, paired seeds 101–130 with 95% ranges. If the fresh seeds don't confirm a gain, say so.
 - **The agent's part:** an LLM may turn a sentence into settings, which the user confirms, and may explain the result. It never chooses the winner.
 - **Screen:** goal, levers, limits, progress, stop; then the winner, gain, cost, runners-up and why they lost. Call it "best configuration found within your choices and limits". Add "Explain this result" (opens the Analyst), "Save as trial" and "Build this version".
-- It can start from any version. The four-way comparison (current, current optimized, upgraded, upgraded + optimized) separates tuning gains from machine gains.
+- It can start from any version. The four-way comparison (current, current optimized, upgraded, upgraded + optimized) separates tuning gains from machine gains. *Changed on 31 December 2026:* it tests an extra machine at the slowest station by default, never a repair or a belt (those are tuning), and gives each part its own 95% range and cost: tuning = tuned − current, machine = both − tuned. See "Decided on 31 December" in `HANDOFF 31 Dec - Simulation page look.md`.
 
 **Done when:** a small search matches a brute-force check; the same search gives the same winner; no result misses the target; the winner has fresh-seed ranges; an optimized version can be made the default.
 

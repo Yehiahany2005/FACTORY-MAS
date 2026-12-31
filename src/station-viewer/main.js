@@ -17,7 +17,8 @@ import { CameraNavigation } from '../engine/scene/CameraNavigation.js';
 import { CameraManager } from '../engine/scene/CameraManager.js';
 import { LightingManager } from '../engine/scene/LightingManager.js';
 import { RendererManager } from '../engine/scene/RendererManager.js';
-import { DigitalTwinViewManager } from '../engine/scene/DigitalTwinViewManager.js';
+import { HoloView } from '../engine/scene/HoloView.js';
+import { robotOf } from '../station/kit/Robots.js';
 import { EnvironmentManager } from '../engine/scene/EnvironmentManager.js';
 import { fitEnvironment } from '../engine/scene/fitEnvironment.js';
 import { ModelTemplates } from '../engine/models/ModelTemplates.js';
@@ -72,11 +73,11 @@ floor.position.y = -0.005;
 floor.receiveShadow = true;
 sceneManager.add(floor);
 
-const viewManager = new DigitalTwinViewManager({
+const viewManager = new HoloView({
   scene: sceneManager.scene,
-  robot: null,
+  camera: cameraManager.camera,
   floor,
-  lightingGroup,
+  isRobot: (object) => Boolean(robotOf(object)),
   toggleButton: $('[data-view-toggle]'),
   modeElement: $('[data-view-mode]'),
 });
@@ -93,12 +94,12 @@ const environment = new EnvironmentManager({
   modeElement: $('[data-environment-mode]'),
   onChange: () => { if (lastRoot) fitTo(lastRoot); },
 });
-const lightGroups = [lightingGroup, viewManager.digitalLights, environment.lights];
+const lightGroups = [lightingGroup, environment.lights];
 
 /** Floor, fog, grid and lights sized to the scene; shadows fitted to it so they stay crisp. */
 function fitTo(root) {
   lastRoot = root;
-  fitEnvironment({ model: root, scene: sceneManager.scene, floor, grid: viewManager.grid, lightGroups });
+  fitEnvironment({ model: root, scene: sceneManager.scene, floor, lightGroups });
   environment.fit(root);
   const radius = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius;
   lightGroups.forEach((group) => group.traverse((light) => {
@@ -143,8 +144,7 @@ const builtIn = new BuiltInScenes({
     status: $('[data-run-status]'),
   },
   onShown: (root) => {
-    // The Holo tint follows the running scene: new products and swapped materials included.
-    viewManager.replaceRobot(root, { force: true });
+    viewManager.watch(root);
     fitTo(root);
     drawTogether(root);
   },

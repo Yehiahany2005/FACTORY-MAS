@@ -9,7 +9,7 @@ def test_loads_the_toy_car_params(toy_params):
     assert [s['code'] for s in params.stations] == ['ST1', 'ST2', 'ST3']
     assert params.run_size == 20
     assert params.belt_between(params.stations[0]['id'], params.stations[1]['id'])['id'] == 'belt-1'
-    assert params.options == {'variability': True, 'breakdowns': True, 'scrap': True, 'mode': 'seeds'}
+    assert params.options == {'variability': True, 'breakdowns': True, 'scrap': True}
 
 
 def test_overrides_change_a_copy_and_the_hash():

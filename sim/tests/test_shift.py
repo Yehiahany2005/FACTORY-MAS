@@ -1,10 +1,12 @@
 """Shifts, the industrial KPIs and experiments (sim/KPIS.md): the toy-car line's nominal shift
 worked out by hand, the shift rules, the statistics on known samples, and common random numbers."""
+import json
+
 import pytest
 
 from conftest import TOY
 from twinsim import Params, ParamsError
-from twinsim.experiment import _read_scenarios, default_scenarios, experiment
+from twinsim.experiment import _read_scenarios, default_scenarios, experiment, main
 from twinsim.kpis import ideal_cycle, kpis, unit_balance
 from twinsim.run import simulate
 from twinsim.shift import Calendar, CalendarError
@@ -191,12 +193,11 @@ def test_a_scenarios_file_brings_its_own_kind_and_price(tmp_path):
 
 # ---- The unit balance --------------------------------------------------------------------------
 
-@pytest.mark.parametrize('mode', ['deterministic', 'seeds'])
 @pytest.mark.parametrize('start', ['empty', 'running'])
-def test_every_unit_is_accounted_for_in_both_modes(toy_params, mode, start):
+def test_every_unit_is_accounted_for(toy_params, start):
     toy_params['operations']['start'] = start
     for seed in (1, 2):
-        log, k, _ = shift_run(toy_params, seed=seed, mode=mode)
+        log, k, _ = shift_run(toy_params, seed=seed)
         units = k['units']
         assert units['ok'] and units['good'] == k['output']['good'] and units['scrapped'] == k['output']['scrap']
         assert (units['before'] > 0) == (start == 'running') and units['inLine'] > 0
@@ -212,6 +213,15 @@ def test_a_lost_or_invented_unit_breaks_the_balance(toy_params):
     assert not unit_balance(twice)['ok']  # one unit finished twice
     unborn = {**log, 'events': [event for event in log['events'] if not (event['kind'] == 'release' and event['unit'] == unit)]}
     assert not unit_balance(unborn)['ok']  # a unit nobody started
+
+
+def test_the_command_line_needs_two_runs_for_a_range(tmp_path):
+    out = tmp_path / 'results.json'
+    args = [str(MODEL), str(TOY / 'params.json'), '--no-reference', '--workers', '1', '--out', str(out)]
+    assert main([*args, '--runs', '2']) == 0
+    assert json.loads(out.read_text(encoding='utf-8'))['seeds'] == [1, 2]
+    with pytest.raises(SystemExit, match='at least 2'):
+        main([*args, '--runs', '1'])
 
 
 def test_an_experiment_adds_the_units_up_and_refuses_a_model_that_loses_one(toy_params, tmp_path):

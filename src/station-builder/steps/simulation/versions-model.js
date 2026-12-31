@@ -42,26 +42,24 @@ const WRITE = {
 const LESS = new Set(['scrap', 'leadTimeMean', 'wipMean']);
 
 /**
- * A version beside the one it was made from, in one mode only: the two modes are never compared.
- * → { exact, currency, rows: [{ key, name, before, after, difference, tone, range }] } or null
+ * A version beside the one it was made from, each run 30 times on the same luck.
+ * → { bottleneck, rows: [{ key, name, before, after, difference, tone, range }] } or null
  */
-export function compareRows(compare, mode) {
-  const run = compare?.[mode];
-  if (!run) return null;
-  const exact = mode === 'deterministic';
-  const rows = run.rows.map(({ key, name, unit, before, after }) => {
-    const write = (value) => WRITE[unit](value, run.currency ?? 'EUR');
+export function compareRows(compare) {
+  if (!compare) return null;
+  const rows = compare.rows.map(({ key, name, unit, before, after }) => {
+    const write = (value) => WRITE[unit](value, compare.currency ?? 'EUR');
     const change = after.mean - before.mean;
-    const apart = exact || after.low === null || before.low === null ? Math.abs(change) > 1e-9 : after.low > before.high || after.high < before.low;
+    const apart = after.low > before.high || after.high < before.low;
     const difference = Math.abs(change) < 1e-9 ? 'the same' : unit === '%' ? `${signed(change * 100, 1)} points` : `${change > 0 ? '+' : '−'}${write(Math.abs(change))}`;
     return {
       key, name, before: write(before.mean), after: write(after.mean), difference,
-      // With random shifts, ranges that overlap don't show a real difference.
+      // Ranges that overlap don't show a real difference.
       tone: !apart ? 'same' : (change > 0) !== LESS.has(key) ? 'better' : 'worse',
-      range: exact ? null : [before, after].map((stats) => `${write(stats.low)} to ${write(stats.high)}`),
+      range: [before, after].map((stats) => `${write(stats.low)} to ${write(stats.high)}`),
     };
   });
-  return { exact, bottleneck: run.bottleneck, rows };
+  return { bottleneck: compare.bottleneck, rows };
 }
 
 /** The parts of the form: every station, belt and the line, each with its fields. */

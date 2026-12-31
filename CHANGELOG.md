@@ -4,6 +4,18 @@ Notable project changes are recorded here.
 
 ## Unreleased
 
+- **A new look for the Line and Improve pages.** The line's name hangs as a sign from the emblem, the four
+  figures each have a picture of their own, and Money is a stream you can follow. "Change it myself" is a
+  workbench: pick a station, a belt or the shift on the line itself, then its numbers (as sliders), tuning,
+  better equipment or an extra machine. The Analyst is someone you talk to, and "Find the best settings"
+  opens on its four goals. Nothing that could be done before is gone, and no number changed.
+- **Tuning kept apart from an extra machine.** Under a search's result, "Tuning or an extra machine?" splits
+  the gain in two parts that add up, each with its 95 % range and cost: what better settings give, and what one
+  more machine at the slowest station adds after that. `npm run improve` keeps the same split in its trials.
+  "Change it myself" sorts its upgrades into tuning, better equipment and extra machine.
+- **One kind of result.** The exact shift is gone, and so is its switch: every number is the average of
+  one shift run 30 times, with its 95 % range. The Optimizer searches on 5 runs for each configuration
+  (it was one exact shift) and tries at most 400 of them. Lines saved before keep their 30-run results.
 - **Everything measured, in one table** (`results/`): improvement (as it is, tuned, upgraded, both, on
   two sets of fresh shifts), lines of 3 to 24 stations, and a fixed set of wrong and right inputs. Each
   is one command that keeps its result, and `npm run results-table` puts them in one table. The

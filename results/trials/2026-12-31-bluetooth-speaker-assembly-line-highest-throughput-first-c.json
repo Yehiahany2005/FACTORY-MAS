@@ -1,0 +1,5643 @@
+{
+ "format": "twinsim-trial",
+ "formatVersion": 1,
+ "name": "Bluetooth speaker assembly line, highest throughput, first c",
+ "date": "2026-12-31T16:31:58.876Z",
+ "git": {
+  "commit": "c3c17dd662d467be3179fae802f4d68311a664a0",
+  "changed": true
+ },
+ "line": {
+  "id": "bluetooth-speaker-line-opus",
+  "name": "Bluetooth speaker assembly line",
+  "version": "original",
+  "documentRevision": 1
+ },
+ "source": "generated",
+ "seeds": [
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  118,
+  119,
+  120,
+  121,
+  122,
+  123,
+  124,
+  125,
+  126,
+  127,
+  128,
+  129,
+  130
+ ],
+ "shift": {
+  "start": 0,
+  "end": 28800,
+  "plannedSeconds": 27000,
+  "breaks": [
+   {
+    "name": "Break",
+    "start": 14400,
+    "end": 16200
+   }
+  ],
+  "lengthHours": 8,
+  "startState": "empty",
+  "perWeek": 10,
+  "target": {
+   "perShift": 800,
+   "assumed": false
+  }
+ },
+ "settings": null,
+ "hashes": {
+  "model": "bd806332acc3fbb17585ee5755d919de57c1c1d4b29215de7edcd1e8e766c7d4",
+  "params": "80538255a112a1acbc7747ee028e0409fbae7208dd9293702d6d442352773cf3",
+  "spec": "bbfa4b6a5f213ee3923197cea93d33d844659d139307fb88c03d561d61ec2677"
+ },
+ "agent": {
+  "costUsd": null,
+  "minutes": null
+ },
+ "runMs": 220356,
+ "outcome": "805.7 good units a shift, target 800 reached in 63 % of the runs",
+ "notes": "Made by scripts/improve.mjs. Prices and lever costs are assumptions without a source.",
+ "experiment": {
+  "compare": [],
+  "scenarios": [
+   {
+    "id": "optimized",
+    "name": "Tuned",
+    "kind": "custom",
+    "set": {
+     "/stations/1/breakdowns/0/mttr": 120
+    }
+   },
+   {
+    "id": "upgraded",
+    "name": "Second ST2 Cap screwing machine",
+    "kind": "investment",
+    "set": {
+     "/stations/1/resources/cell/capacity": 2
+    },
+    "price": 20000
+   },
+   {
+    "id": "both",
+    "name": "Second ST2 Cap screwing machine, tuned",
+    "kind": "investment",
+    "set": {
+     "/stations/1/resources/cell/capacity": 2,
+     "/stations/1/breakdowns/0/mttr": 180
+    },
+    "price": 20000
+   }
+  ],
+  "runs": 30,
+  "firstSeed": 101,
+  "ranIn": "local"
+ },
+ "params": {
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "bluetooth-speaker-line-opus",
+  "name": "Bluetooth speaker assembly line",
+  "runSize": 30,
+  "horizon": 15600,
+  "options": {
+   "variability": true,
+   "breakdowns": true,
+   "scrap": true
+  },
+  "operations": {
+   "shift": {
+    "lengthHours": 8,
+    "breaks": [
+     {
+      "name": "Break",
+      "afterHours": 4,
+      "minutes": 30
+     }
+    ]
+   },
+   "shiftsPerWeek": 10,
+   "start": "empty",
+   "warmupHours": 1,
+   "target": {
+    "perShift": 800,
+    "assumed": false
+   },
+   "assumed": true,
+   "sources": {
+    "shift": "ST3's document: \"Shift for the analysis: 8 h with a 30 min break\"",
+    "target": "ST3's document: Good speakers per shift 800"
+   }
+  },
+  "economics": {
+   "currency": "EUR",
+   "marginPerUnit": 12,
+   "scrapCostPerUnit": 9,
+   "downtimeCostPerHour": 0,
+   "runningCostPerHour": 150,
+   "investments": [
+    {
+     "id": "second-st2",
+     "name": "Second ST2 Cap screwing machine",
+     "price": 20000,
+     "set": {
+      "/stations/1/resources/cell/capacity": 2
+     }
+    }
+   ],
+   "assumed": true,
+   "sources": {
+    "marginPerUnit": "ST3's document: \"A good speaker earns 12 EUR\"",
+    "scrapCostPerUnit": "ST3's document: \"a scrapped one costs 9 EUR in parts\"",
+    "runningCostPerHour": "ST3's document: \"running costs 150 EUR an hour.\""
+   }
+  },
+  "product": {
+   "id": "BluetoothSpeaker",
+   "stages": [
+    "open-housing",
+    "loaded",
+    "capped",
+    "tested"
+   ]
+  },
+  "belt": {
+   "speed": 0.2,
+   "pitch": 0.2,
+   "width": 0.22,
+   "height": 0.9
+  },
+  "stations": [
+   {
+    "id": "bluetooth-speaker-line-st1",
+    "code": "ST1",
+    "name": "Driver & battery placing",
+    "label": "ST1 Driver & battery placing",
+    "takes": "open-housing",
+    "gives": "loaded",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "StationBelt",
+       "TrayStop",
+       "PlacingRobot"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 4,
+      "typical": 4,
+      "max": 4.4
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 14.35,
+      "typical": 14.35,
+      "max": 15.79
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 3.65,
+      "typical": 3.65,
+      "max": 4.02
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Missed pick or empty tray swap",
+      "mtbf": 14400,
+      "mttr": 120,
+      "planned": false,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "PLACING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "bluetooth-speaker-line-st2",
+    "code": "ST2",
+    "name": "Cap screwing",
+    "label": "ST2 Cap screwing",
+    "takes": "loaded",
+    "gives": "capped",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "TrayConveyor",
+       "TrayLocator",
+       "CapGantry",
+       "ScrewFeeder"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 4.3,
+      "typical": 4.3,
+      "max": 4.73
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 21.9,
+      "typical": 21.9,
+      "max": 24.09
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 3.8,
+      "typical": 3.8,
+      "max": 4.18
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Screw feeder jam",
+      "mtbf": 5400,
+      "mttr": 240,
+      "planned": false,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "CHECKING": "work",
+     "CAP_PLACING": "work",
+     "SCREWING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   },
+   {
+    "id": "bluetooth-speaker-line-st3",
+    "code": "ST3",
+    "name": "Sound test & sorting",
+    "label": "ST3 Sound test & sorting",
+    "takes": "capped",
+    "gives": "tested",
+    "resources": {
+     "cell": {
+      "capacity": 1,
+      "equipment": [
+       "MainBelt",
+       "TestArm",
+       "TestBox"
+      ]
+     }
+    },
+    "phases": {
+     "intake": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.5,
+      "typical": 2.5,
+      "max": 2.75
+     },
+     "work": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 20.4,
+      "typical": 20.4,
+      "max": 22.4
+     },
+     "output": {
+      "resource": "cell",
+      "distribution": "triangular",
+      "min": 2.1,
+      "typical": 2.1,
+      "max": 2.3
+     }
+    },
+    "breakdowns": [
+     {
+      "resource": "cell",
+      "name": "Short stop (jam or sensor fault)",
+      "mtbf": 14400,
+      "mttr": 120,
+      "planned": false,
+      "inBreak": false
+     }
+    ],
+    "scrapRate": 0.03,
+    "stateToPhase": {
+     "INFEED": "intake",
+     "LOADING": "work",
+     "TESTING": "work",
+     "SORTING": "work",
+     "OUTPUT": "output"
+    },
+    "powerKw": null
+   }
+  ],
+  "belts": [
+   {
+    "id": "belt-1",
+    "from": "bluetooth-speaker-line-st1",
+    "to": "bluetooth-speaker-line-st2",
+    "length": 9.385,
+    "capacity": 46,
+    "travelSeconds": 46.925,
+    "spacingSeconds": 1,
+    "waiting": "Waiting for ST1 Driver & battery placing"
+   },
+   {
+    "id": "belt-2",
+    "from": "bluetooth-speaker-line-st2",
+    "to": "bluetooth-speaker-line-st3",
+    "length": 4.6,
+    "capacity": 23,
+    "travelSeconds": 23,
+    "spacingSeconds": 1,
+    "waiting": "Waiting for ST2 Cap screwing"
+   }
+  ],
+  "sources": {
+   "lineJson": "src/station/generated/bluetooth-speaker-line-opus/line/line.json",
+   "stationSpecs": [
+    "src/station/generated/bluetooth-speaker-line-opus/line/stations/st1.json",
+    "src/station/generated/bluetooth-speaker-line-opus/line/stations/st2.json",
+    "src/station/generated/bluetooth-speaker-line-opus/line/stations/st3.json"
+   ]
+  }
+ },
+ "model": "\"\"\"Bluetooth speaker assembly line: ST1 places driver and battery, ST2 fits the end cap and\ndrives 4 screws, ST3 runs the sound test and sorts good speakers from rejects. Belts join the\nstations; a full belt holds the station before it. Every number comes from params.json.\"\"\"\nfrom twinsim import Belt, Sink, Source, Station\n\n\ndef build(env, params, rec):\n    placing, screwing, testing = params.stations  # in line order: ST1, ST2, ST3\n\n    supply = Source(env, rec, params)\n    finished = Sink(env, rec)\n\n    to_screwing = Belt(env, rec, params.belt_between(placing['id'], screwing['id']))\n    to_testing = Belt(env, rec, params.belt_between(screwing['id'], testing['id']))\n\n    Station(env, rec, params, placing, inlet=supply, outlet=to_screwing)\n    Station(env, rec, params, screwing, inlet=to_screwing, outlet=to_testing)\n    Station(env, rec, params, testing, inlet=to_testing, outlet=finished)\n",
+ "results": {
+  "format": "twinsim-results",
+  "formatVersion": 1,
+  "line": "bluetooth-speaker-line-opus",
+  "name": "Bluetooth speaker assembly line",
+  "modelHash": "bd806332acc3fbb17585ee5755d919de57c1c1d4b29215de7edcd1e8e766c7d4",
+  "paramsHash": "80538255a112a1acbc7747ee028e0409fbae7208dd9293702d6d442352773cf3",
+  "runs": 30,
+  "seeds": [
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124,
+   125,
+   126,
+   127,
+   128,
+   129,
+   130
+  ],
+  "shift": {
+   "start": 0,
+   "end": 28800,
+   "plannedSeconds": 27000,
+   "breaks": [
+    {
+     "name": "Break",
+     "start": 14400,
+     "end": 16200
+    }
+   ],
+   "lengthHours": 8,
+   "startState": "empty"
+  },
+  "shiftsPerWeek": 10,
+  "target": {
+   "perShift": 800,
+   "assumed": false
+  },
+  "operationsAssumed": true,
+  "economics": {
+   "currency": "EUR",
+   "marginPerUnit": 12,
+   "scrapCostPerUnit": 9,
+   "downtimeCostPerHour": 0,
+   "runningCostPerHour": 150,
+   "assumed": true
+  },
+  "bottleneck": "bluetooth-speaker-line-st2",
+  "week": {
+   "output": {
+    "n": 30,
+    "mean": 8057,
+    "sd": 178.657,
+    "low": 7990.296,
+    "high": 8123.704,
+    "min": 7590,
+    "max": 8370
+   },
+   "scrap": {
+    "n": 30,
+    "mean": 248.333,
+    "sd": 48.713,
+    "low": 230.146,
+    "high": 266.521,
+    "min": 120,
+    "max": 340
+   },
+   "contribution": {
+    "n": 30,
+    "mean": 94449,
+    "sd": 2135.452,
+    "low": 93651.699,
+    "high": 95246.301,
+    "min": 89010,
+    "max": 98010
+   },
+   "downtimeMinutes": {
+    "n": 30,
+    "mean": 247.357,
+    "sd": 121.536,
+    "low": 201.98,
+    "high": 292.735,
+    "min": 30.504,
+    "max": 527.267
+   },
+   "profit": {
+    "n": 30,
+    "mean": 83199,
+    "sd": 2135.452,
+    "low": 82401.699,
+    "high": 83996.301,
+    "min": 77760,
+    "max": 86760
+   }
+  },
+  "breakdownCost": {
+   "unitsPerShift": {
+    "n": 30,
+    "mean": 35.6667,
+    "sd": 18.3554,
+    "low": 28.8134,
+    "high": 42.5199,
+    "min": 3,
+    "max": 82
+   },
+   "lostContributionPerShift": {
+    "n": 30,
+    "mean": 428.0004,
+    "sd": 220.2648,
+    "low": 345.7608,
+    "high": 510.2388,
+    "min": 36,
+    "max": 984
+   },
+   "downtimeCostPerShift": {
+    "n": 30,
+    "mean": 0,
+    "sd": 0,
+    "low": 0,
+    "high": 0,
+    "min": 0,
+    "max": 0
+   },
+   "moneyPerShift": 428,
+   "moneyPerWeek": 4280,
+   "unitsPerWeek": {
+    "n": 30,
+    "mean": 356.667,
+    "sd": 183.554,
+    "low": 288.134,
+    "high": 425.199,
+    "min": 30,
+    "max": 820
+   }
+  },
+  "scenarios": [
+   {
+    "id": "base",
+    "name": "Base case",
+    "kind": "base",
+    "set": {},
+    "kpis": {
+     "output": {
+      "n": 30,
+      "mean": 805.7,
+      "sd": 17.8657,
+      "low": 799.0296,
+      "high": 812.3704,
+      "min": 759,
+      "max": 837
+     },
+     "scrap": {
+      "n": 30,
+      "mean": 24.8333,
+      "sd": 4.8713,
+      "low": 23.0146,
+      "high": 26.6521,
+      "min": 12,
+      "max": 34
+     },
+     "attainment": {
+      "n": 30,
+      "mean": 1.0071,
+      "sd": 0.0223,
+      "low": 0.9988,
+      "high": 1.0154,
+      "min": 0.9487,
+      "max": 1.0462
+     },
+     "hit": {
+      "n": 30,
+      "mean": 0.6333,
+      "sd": 0.4901,
+      "low": 0.4503,
+      "high": 0.8163,
+      "min": 0,
+      "max": 1
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 107.4267,
+      "sd": 2.3821,
+      "low": 106.5373,
+      "high": 108.3161,
+      "min": 101.2,
+      "max": 111.6
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.8952,
+      "sd": 0.0199,
+      "low": 0.8878,
+      "high": 0.9026,
+      "min": 0.8433,
+      "max": 0.93
+     },
+     "availability": {
+      "n": 30,
+      "mean": 0.9583,
+      "sd": 0.0219,
+      "low": 0.9501,
+      "high": 0.9664,
+      "min": 0.9023,
+      "max": 0.9971
+     },
+     "performance": {
+      "n": 30,
+      "mean": 0.963,
+      "sd": 0.0018,
+      "low": 0.9623,
+      "high": 0.9637,
+      "min": 0.9549,
+      "max": 0.9659
+     },
+     "quality": {
+      "n": 30,
+      "mean": 0.9701,
+      "sd": 0.0056,
+      "low": 0.968,
+      "high": 0.9722,
+      "min": 0.9601,
+      "max": 0.9856
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 9444.9,
+      "sd": 213.5452,
+      "low": 9365.1699,
+      "high": 9524.6301,
+      "min": 8901,
+      "max": 9801
+     },
+     "downtimeCost": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "runningCost": {
+      "n": 30,
+      "mean": 1125,
+      "sd": 0,
+      "low": 1125,
+      "high": 1125,
+      "min": 1125,
+      "max": 1125
+     },
+     "profit": {
+      "n": 30,
+      "mean": 8319.9,
+      "sd": 213.5452,
+      "low": 8240.1699,
+      "high": 8399.6301,
+      "min": 7776,
+      "max": 8676
+     },
+     "energyKwh": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "energyPerUnit": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 24.7357,
+      "sd": 12.1536,
+      "low": 20.198,
+      "high": 29.2735,
+      "min": 3.0504,
+      "max": 52.7267
+     },
+     "stops": {
+      "n": 30,
+      "mean": 8,
+      "sd": 2.5864,
+      "low": 7.0343,
+      "high": 8.9657,
+      "min": 2,
+      "max": 13
+     },
+     "wipMean": {
+      "n": 30,
+      "mean": 46.6208,
+      "sd": 0.5504,
+      "low": 46.4153,
+      "high": 46.8264,
+      "min": 45.5952,
+      "max": 48.2502
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": 1568.5618,
+      "sd": 43.0121,
+      "low": 1552.5026,
+      "high": 1584.621,
+      "min": 1492.7226,
+      "max": 1674.514
+     },
+     "leadTimeP95": {
+      "n": 30,
+      "mean": 3354.9998,
+      "sd": 174.6724,
+      "low": 3289.7833,
+      "high": 3420.2162,
+      "min": 3300.9879,
+      "max": 4272.9649
+     },
+     "lossBreakdowns": {
+      "n": 30,
+      "mean": 37.5655,
+      "sd": 19.6735,
+      "low": 30.2201,
+      "high": 44.9109,
+      "min": 2.6224,
+      "max": 87.9707
+     },
+     "lossStarved": {
+      "n": 30,
+      "mean": 2.6769,
+      "sd": 1.496,
+      "low": 2.1183,
+      "high": 3.2354,
+      "min": 2.3015,
+      "max": 10.1235
+     },
+     "lossBlocked": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "lossSpeed": {
+      "n": 30,
+      "mean": 27.6576,
+      "sd": 0.7707,
+      "low": 27.3698,
+      "high": 27.9454,
+      "min": 26.3363,
+      "max": 29.5829
+     },
+     "lossAfterBottleneck": {
+      "n": 30,
+      "mean": 26.4,
+      "sd": 5.0419,
+      "low": 24.5175,
+      "high": 28.2825,
+      "min": 13,
+      "max": 36
+     }
+    },
+    "stations": {
+     "bluetooth-speaker-line-st1": {
+      "units": {
+       "n": 30,
+       "mean": 879.1,
+       "sd": 19.1606,
+       "low": 871.9461,
+       "high": 886.2539,
+       "min": 830,
+       "max": 913
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7163,
+       "sd": 0.0156,
+       "low": 0.7105,
+       "high": 0.7221,
+       "min": 0.6763,
+       "max": 0.7439
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.995,
+       "sd": 0.0068,
+       "low": 0.9925,
+       "high": 0.9975,
+       "min": 0.9767,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7406,
+       "sd": 0.016,
+       "low": 0.7347,
+       "high": 0.7466,
+       "min": 0.7,
+       "max": 0.7696
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.2544,
+       "sd": 0.0183,
+       "low": 0.2475,
+       "high": 0.2612,
+       "min": 0.2255,
+       "max": 0.2989
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 2.2508,
+       "sd": 3.068,
+       "low": 1.1053,
+       "high": 3.3963,
+       "min": 0,
+       "max": 10.497
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.1,
+       "sd": 1.125,
+       "low": 0.68,
+       "high": 1.52,
+       "min": 0,
+       "max": 5
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.0044,
+       "sd": 0.0074,
+       "low": 0.0016,
+       "high": 0.0072,
+       "min": 0.0026,
+       "max": 0.04
+      },
+      "observed": {
+       "stops": 33,
+       "mtbf": 18179.24,
+       "mttr": 122.77
+      }
+     },
+     "bluetooth-speaker-line-st2": {
+      "units": {
+       "n": 30,
+       "mean": 832.1,
+       "sd": 19.1606,
+       "low": 824.9461,
+       "high": 839.2539,
+       "min": 783,
+       "max": 866
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.9246,
+       "sd": 0.0213,
+       "low": 0.9166,
+       "high": 0.9325,
+       "min": 0.87,
+       "max": 0.9622
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9583,
+       "sd": 0.0219,
+       "low": 0.9501,
+       "high": 0.9664,
+       "min": 0.9023,
+       "max": 0.9971
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9553,
+       "sd": 0.0219,
+       "low": 0.9471,
+       "high": 0.9635,
+       "min": 0.8997,
+       "max": 0.9945
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.003,
+       "sd": 0.0017,
+       "low": 0.0024,
+       "high": 0.0036,
+       "min": 0.0026,
+       "max": 0.0112
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 18.7828,
+       "sd": 9.8367,
+       "low": 15.1101,
+       "high": 22.4554,
+       "min": 1.3112,
+       "max": 43.9853
+      },
+      "stops": {
+       "n": 30,
+       "mean": 5.0667,
+       "sd": 2.0998,
+       "low": 4.2827,
+       "high": 5.8507,
+       "min": 1,
+       "max": 10
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.9956,
+       "sd": 0.0074,
+       "low": 0.9928,
+       "high": 0.9984,
+       "min": 0.96,
+       "max": 0.9974
+      },
+      "observed": {
+       "stops": 152,
+       "mtbf": 5090.67,
+       "mttr": 222.43
+      }
+     },
+     "bluetooth-speaker-line-st3": {
+      "units": {
+       "n": 30,
+       "mean": 830.5333,
+       "sd": 19.0801,
+       "low": 823.4095,
+       "high": 837.6572,
+       "min": 782,
+       "max": 864
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.746,
+       "sd": 0.0165,
+       "low": 0.7398,
+       "high": 0.7522,
+       "min": 0.7028,
+       "max": 0.775
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9918,
+       "sd": 0.0087,
+       "low": 0.9885,
+       "high": 0.995,
+       "min": 0.9655,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7941,
+       "sd": 0.0182,
+       "low": 0.7873,
+       "high": 0.8009,
+       "min": 0.7471,
+       "max": 0.8249
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.1977,
+       "sd": 0.0163,
+       "low": 0.1916,
+       "high": 0.2038,
+       "min": 0.1696,
+       "max": 0.2346
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 3.7022,
+       "sd": 3.9108,
+       "low": 2.242,
+       "high": 5.1623,
+       "min": 0,
+       "max": 15.518
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.8333,
+       "sd": 1.2341,
+       "low": 1.3726,
+       "high": 2.2941,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 55,
+       "mtbf": 11694.46,
+       "mttr": 121.16
+      }
+     }
+    },
+    "downtime": [
+     {
+      "station": "bluetooth-speaker-line-st2",
+      "cause": "Screw feeder jam",
+      "minutes": {
+       "n": 30,
+       "mean": 18.7828,
+       "sd": 9.8367,
+       "low": 15.1101,
+       "high": 22.4554,
+       "min": 1.3112,
+       "max": 43.9853
+      },
+      "stops": {
+       "n": 30,
+       "mean": 5.0667,
+       "sd": 2.0998,
+       "low": 4.2827,
+       "high": 5.8507,
+       "min": 1,
+       "max": 10
+      }
+     },
+     {
+      "station": "bluetooth-speaker-line-st3",
+      "cause": "Short stop (jam or sensor fault)",
+      "minutes": {
+       "n": 30,
+       "mean": 3.7022,
+       "sd": 3.9108,
+       "low": 2.242,
+       "high": 5.1623,
+       "min": 0,
+       "max": 15.518
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.8333,
+       "sd": 1.2341,
+       "low": 1.3726,
+       "high": 2.2941,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "bluetooth-speaker-line-st1",
+      "cause": "Missed pick or empty tray swap",
+      "minutes": {
+       "n": 30,
+       "mean": 2.2508,
+       "sd": 3.068,
+       "low": 1.1053,
+       "high": 3.3963,
+       "min": 0,
+       "max": 10.497
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.1,
+       "sd": 1.125,
+       "low": 0.68,
+       "high": 1.52,
+       "min": 0,
+       "max": 5
+      }
+     }
+    ],
+    "balance": {
+     "before": 0,
+     "started": 26403,
+     "good": 24171,
+     "scrapped": 745,
+     "inLine": 1487
+    },
+    "perRun": [
+     {
+      "seed": 101,
+      "output": 799,
+      "oee": 0.8878,
+      "contribution": 9372,
+      "leadTimeMean": 1570.7218,
+      "profit": 8247,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 102,
+      "output": 759,
+      "oee": 0.8433,
+      "contribution": 8901,
+      "leadTimeMean": 1674.514,
+      "profit": 7776,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 103,
+      "output": 827,
+      "oee": 0.9189,
+      "contribution": 9753,
+      "leadTimeMean": 1563.6577,
+      "profit": 8628,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 104,
+      "output": 787,
+      "oee": 0.8744,
+      "contribution": 9246,
+      "leadTimeMean": 1588.964,
+      "profit": 8121,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 105,
+      "output": 837,
+      "oee": 0.93,
+      "contribution": 9801,
+      "leadTimeMean": 1492.7226,
+      "profit": 8676,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 106,
+      "output": 830,
+      "oee": 0.9222,
+      "contribution": 9708,
+      "leadTimeMean": 1525.1359,
+      "profit": 8583,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 107,
+      "output": 793,
+      "oee": 0.8811,
+      "contribution": 9336,
+      "leadTimeMean": 1601.011,
+      "profit": 8211,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 108,
+      "output": 815,
+      "oee": 0.9056,
+      "contribution": 9483,
+      "leadTimeMean": 1550.3997,
+      "profit": 8358,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 109,
+      "output": 789,
+      "oee": 0.8767,
+      "contribution": 9216,
+      "leadTimeMean": 1599.1664,
+      "profit": 8091,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 110,
+      "output": 804,
+      "oee": 0.8933,
+      "contribution": 9387,
+      "leadTimeMean": 1536.5983,
+      "profit": 8262,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 111,
+      "output": 806,
+      "oee": 0.8956,
+      "contribution": 9456,
+      "leadTimeMean": 1559.0276,
+      "profit": 8331,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 112,
+      "output": 815,
+      "oee": 0.9056,
+      "contribution": 9546,
+      "leadTimeMean": 1546.6968,
+      "profit": 8421,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 113,
+      "output": 799,
+      "oee": 0.8878,
+      "contribution": 9417,
+      "leadTimeMean": 1559.3601,
+      "profit": 8292,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 114,
+      "output": 811,
+      "oee": 0.9011,
+      "contribution": 9453,
+      "leadTimeMean": 1533.5568,
+      "profit": 8328,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 115,
+      "output": 812,
+      "oee": 0.9022,
+      "contribution": 9501,
+      "leadTimeMean": 1546.9549,
+      "profit": 8376,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 116,
+      "output": 792,
+      "oee": 0.88,
+      "contribution": 9270,
+      "leadTimeMean": 1619.7931,
+      "profit": 8145,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 117,
+      "output": 819,
+      "oee": 0.91,
+      "contribution": 9522,
+      "leadTimeMean": 1509.5679,
+      "profit": 8397,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 118,
+      "output": 797,
+      "oee": 0.8856,
+      "contribution": 9420,
+      "leadTimeMean": 1604.2714,
+      "profit": 8295,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 119,
+      "output": 819,
+      "oee": 0.91,
+      "contribution": 9720,
+      "leadTimeMean": 1629.5108,
+      "profit": 8595,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 120,
+      "output": 794,
+      "oee": 0.8822,
+      "contribution": 9339,
+      "leadTimeMean": 1603.0411,
+      "profit": 8214,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 121,
+      "output": 803,
+      "oee": 0.8922,
+      "contribution": 9420,
+      "leadTimeMean": 1577.4728,
+      "profit": 8295,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 122,
+      "output": 806,
+      "oee": 0.8956,
+      "contribution": 9438,
+      "leadTimeMean": 1536.5105,
+      "profit": 8313,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 123,
+      "output": 777,
+      "oee": 0.8633,
+      "contribution": 9090,
+      "leadTimeMean": 1623.4921,
+      "profit": 7965,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 124,
+      "output": 819,
+      "oee": 0.91,
+      "contribution": 9540,
+      "leadTimeMean": 1519.7746,
+      "profit": 8415,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 125,
+      "output": 814,
+      "oee": 0.9044,
+      "contribution": 9543,
+      "leadTimeMean": 1553.1552,
+      "profit": 8418,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 126,
+      "output": 770,
+      "oee": 0.8556,
+      "contribution": 8997,
+      "leadTimeMean": 1638.5058,
+      "profit": 7872,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 127,
+      "output": 814,
+      "oee": 0.9044,
+      "contribution": 9525,
+      "leadTimeMean": 1555.0313,
+      "profit": 8400,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 128,
+      "output": 825,
+      "oee": 0.9167,
+      "contribution": 9711,
+      "leadTimeMean": 1537.6249,
+      "profit": 8586,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 129,
+      "output": 820,
+      "oee": 0.9111,
+      "contribution": 9606,
+      "leadTimeMean": 1512.0194,
+      "profit": 8481,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 130,
+      "output": 819,
+      "oee": 0.91,
+      "contribution": 9630,
+      "leadTimeMean": 1588.5947,
+      "profit": 8505,
+      "energyPerUnit": null
+     }
+    ]
+   },
+   {
+    "id": "optimized",
+    "name": "Tuned",
+    "kind": "custom",
+    "set": {
+     "/stations/1/breakdowns/0/mttr": 120
+    },
+    "kpis": {
+     "output": {
+      "n": 30,
+      "mean": 822.9333,
+      "sd": 10.0101,
+      "low": 819.1959,
+      "high": 826.6708,
+      "min": 796,
+      "max": 839
+     },
+     "scrap": {
+      "n": 30,
+      "mean": 25.1667,
+      "sd": 4.9416,
+      "low": 23.3216,
+      "high": 27.0117,
+      "min": 12,
+      "max": 35
+     },
+     "attainment": {
+      "n": 30,
+      "mean": 1.0287,
+      "sd": 0.0125,
+      "low": 1.024,
+      "high": 1.0333,
+      "min": 0.995,
+      "max": 1.0488
+     },
+     "hit": {
+      "n": 30,
+      "mean": 0.9667,
+      "sd": 0.1826,
+      "low": 0.8985,
+      "high": 1.0348,
+      "min": 0,
+      "max": 1
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 109.7244,
+      "sd": 1.3347,
+      "low": 109.2261,
+      "high": 110.2228,
+      "min": 106.1333,
+      "max": 111.8667
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.9144,
+      "sd": 0.0111,
+      "low": 0.9102,
+      "high": 0.9185,
+      "min": 0.8844,
+      "max": 0.9322
+     },
+     "availability": {
+      "n": 30,
+      "mean": 0.9784,
+      "sd": 0.0115,
+      "low": 0.9741,
+      "high": 0.9827,
+      "min": 0.952,
+      "max": 0.9985
+     },
+     "performance": {
+      "n": 30,
+      "mean": 0.9632,
+      "sd": 0.0017,
+      "low": 0.9625,
+      "high": 0.9638,
+      "min": 0.9552,
+      "max": 0.9646
+     },
+     "quality": {
+      "n": 30,
+      "mean": 0.9703,
+      "sd": 0.0057,
+      "low": 0.9682,
+      "high": 0.9725,
+      "min": 0.9593,
+      "max": 0.9859
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 9648.7,
+      "sd": 135.6769,
+      "low": 9598.0431,
+      "high": 9699.3569,
+      "min": 9291,
+      "max": 9936
+     },
+     "downtimeCost": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "runningCost": {
+      "n": 30,
+      "mean": 1125,
+      "sd": 0,
+      "low": 1125,
+      "high": 1125,
+      "min": 1125,
+      "max": 1125
+     },
+     "profit": {
+      "n": 30,
+      "mean": 8523.7,
+      "sd": 135.6769,
+      "low": 8473.0431,
+      "high": 8574.3569,
+      "min": 8166,
+      "max": 8811
+     },
+     "energyKwh": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "energyPerUnit": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 15.7657,
+      "sd": 8.2106,
+      "low": 12.7001,
+      "high": 18.8312,
+      "min": 2.3948,
+      "max": 33.4596
+     },
+     "stops": {
+      "n": 30,
+      "mean": 8.2,
+      "sd": 2.7089,
+      "low": 7.1886,
+      "high": 9.2114,
+      "min": 2,
+      "max": 13
+     },
+     "wipMean": {
+      "n": 30,
+      "mean": 46.5774,
+      "sd": 0.4916,
+      "low": 46.3939,
+      "high": 46.761,
+      "min": 45.497,
+      "max": 47.8448
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": 1535.4098,
+      "sd": 26.3711,
+      "low": 1525.5638,
+      "high": 1545.2558,
+      "min": 1490.3104,
+      "max": 1585.0502
+     },
+     "leadTimeP95": {
+      "n": 30,
+      "mean": 3324.7517,
+      "sd": 35.5439,
+      "low": 3311.4809,
+      "high": 3338.0225,
+      "min": 3278.3181,
+      "max": 3478.1493
+     },
+     "lossBreakdowns": {
+      "n": 30,
+      "mean": 19.4647,
+      "sd": 10.3999,
+      "low": 15.5817,
+      "high": 23.3476,
+      "min": 1.3112,
+      "max": 43.1628
+     },
+     "lossStarved": {
+      "n": 30,
+      "mean": 2.6769,
+      "sd": 1.496,
+      "low": 2.1183,
+      "high": 3.2354,
+      "min": 2.3015,
+      "max": 10.1235
+     },
+     "lossBlocked": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "lossSpeed": {
+      "n": 30,
+      "mean": 28.2251,
+      "sd": 0.4806,
+      "low": 28.0457,
+      "high": 28.4045,
+      "min": 27.3594,
+      "max": 29.1665
+     },
+     "lossAfterBottleneck": {
+      "n": 30,
+      "mean": 26.7,
+      "sd": 4.8718,
+      "low": 24.881,
+      "high": 28.519,
+      "min": 14,
+      "max": 36
+     }
+    },
+    "stations": {
+     "bluetooth-speaker-line-st1": {
+      "units": {
+       "n": 30,
+       "mean": 896.5333,
+       "sd": 10.3282,
+       "low": 892.6772,
+       "high": 900.3895,
+       "min": 874,
+       "max": 915
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7305,
+       "sd": 0.0084,
+       "low": 0.7274,
+       "high": 0.7337,
+       "min": 0.7121,
+       "max": 0.7456
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9948,
+       "sd": 0.0069,
+       "low": 0.9923,
+       "high": 0.9974,
+       "min": 0.9767,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7553,
+       "sd": 0.0087,
+       "low": 0.7521,
+       "high": 0.7586,
+       "min": 0.7359,
+       "max": 0.7705
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.2395,
+       "sd": 0.0114,
+       "low": 0.2352,
+       "high": 0.2438,
+       "min": 0.2167,
+       "max": 0.2641
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 2.3312,
+       "sd": 3.1092,
+       "low": 1.1703,
+       "high": 3.492,
+       "min": 0,
+       "max": 10.497
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.1667,
+       "sd": 1.1167,
+       "low": 0.7497,
+       "high": 1.5836,
+       "min": 0,
+       "max": 5
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.0044,
+       "sd": 0.0074,
+       "low": 0.0016,
+       "high": 0.0072,
+       "min": 0.0026,
+       "max": 0.04
+      },
+      "observed": {
+       "stops": 35,
+       "mtbf": 17480.08,
+       "mttr": 119.89
+      }
+     },
+     "bluetooth-speaker-line-st2": {
+      "units": {
+       "n": 30,
+       "mean": 849.6333,
+       "sd": 10.2166,
+       "low": 845.8188,
+       "high": 853.4478,
+       "min": 827,
+       "max": 868
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.944,
+       "sd": 0.0113,
+       "low": 0.9398,
+       "high": 0.9483,
+       "min": 0.9189,
+       "max": 0.9644
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9784,
+       "sd": 0.0115,
+       "low": 0.9741,
+       "high": 0.9827,
+       "min": 0.952,
+       "max": 0.9985
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9754,
+       "sd": 0.0116,
+       "low": 0.9711,
+       "high": 0.9797,
+       "min": 0.9495,
+       "max": 0.9959
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.003,
+       "sd": 0.0017,
+       "low": 0.0024,
+       "high": 0.0036,
+       "min": 0.0026,
+       "max": 0.0112
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 9.7323,
+       "sd": 5.2,
+       "low": 7.7909,
+       "high": 11.6738,
+       "min": 0.6556,
+       "max": 21.5814
+      },
+      "stops": {
+       "n": 30,
+       "mean": 5.2,
+       "sd": 2.2345,
+       "low": 4.3657,
+       "high": 6.0343,
+       "min": 1,
+       "max": 10
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.9956,
+       "sd": 0.0074,
+       "low": 0.9928,
+       "high": 0.9984,
+       "min": 0.96,
+       "max": 0.9974
+      },
+      "observed": {
+       "stops": 156,
+       "mtbf": 5064.57,
+       "mttr": 112.3
+      }
+     },
+     "bluetooth-speaker-line-st3": {
+      "units": {
+       "n": 30,
+       "mean": 848.1,
+       "sd": 10.3002,
+       "low": 844.2543,
+       "high": 851.9457,
+       "min": 825,
+       "max": 866
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.762,
+       "sd": 0.0093,
+       "low": 0.7585,
+       "high": 0.7654,
+       "min": 0.737,
+       "max": 0.7769
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9918,
+       "sd": 0.0087,
+       "low": 0.9885,
+       "high": 0.995,
+       "min": 0.9655,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.8109,
+       "sd": 0.0097,
+       "low": 0.8073,
+       "high": 0.8145,
+       "min": 0.7885,
+       "max": 0.8271
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.1809,
+       "sd": 0.01,
+       "low": 0.1772,
+       "high": 0.1846,
+       "min": 0.16,
+       "max": 0.1998
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 3.7022,
+       "sd": 3.9108,
+       "low": 2.242,
+       "high": 5.1623,
+       "min": 0,
+       "max": 15.518
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.8333,
+       "sd": 1.2341,
+       "low": 1.3726,
+       "high": 2.2941,
+       "min": 0,
+       "max": 4
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 55,
+       "mtbf": 11941.99,
+       "mttr": 121.16
+      }
+     }
+    },
+    "downtime": [
+     {
+      "station": "bluetooth-speaker-line-st2",
+      "cause": "Screw feeder jam",
+      "minutes": {
+       "n": 30,
+       "mean": 9.7323,
+       "sd": 5.2,
+       "low": 7.7909,
+       "high": 11.6738,
+       "min": 0.6556,
+       "max": 21.5814
+      },
+      "stops": {
+       "n": 30,
+       "mean": 5.2,
+       "sd": 2.2345,
+       "low": 4.3657,
+       "high": 6.0343,
+       "min": 1,
+       "max": 10
+      }
+     },
+     {
+      "station": "bluetooth-speaker-line-st3",
+      "cause": "Short stop (jam or sensor fault)",
+      "minutes": {
+       "n": 30,
+       "mean": 3.7022,
+       "sd": 3.9108,
+       "low": 2.242,
+       "high": 5.1623,
+       "min": 0,
+       "max": 15.518
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.8333,
+       "sd": 1.2341,
+       "low": 1.3726,
+       "high": 2.2941,
+       "min": 0,
+       "max": 4
+      }
+     },
+     {
+      "station": "bluetooth-speaker-line-st1",
+      "cause": "Missed pick or empty tray swap",
+      "minutes": {
+       "n": 30,
+       "mean": 2.3312,
+       "sd": 3.1092,
+       "low": 1.1703,
+       "high": 3.492,
+       "min": 0,
+       "max": 10.497
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.1667,
+       "sd": 1.1167,
+       "low": 0.7497,
+       "high": 1.5836,
+       "min": 0,
+       "max": 5
+      }
+     }
+    ],
+    "balance": {
+     "before": 0,
+     "started": 26926,
+     "good": 24688,
+     "scrapped": 755,
+     "inLine": 1483
+    },
+    "perRun": [
+     {
+      "seed": 101,
+      "output": 821,
+      "oee": 0.9122,
+      "contribution": 9636,
+      "leadTimeMean": 1532.1289,
+      "profit": 8511,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 102,
+      "output": 801,
+      "oee": 0.89,
+      "contribution": 9387,
+      "leadTimeMean": 1585.0502,
+      "profit": 8262,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 103,
+      "output": 837,
+      "oee": 0.93,
+      "contribution": 9873,
+      "leadTimeMean": 1531.2022,
+      "profit": 8748,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 104,
+      "output": 815,
+      "oee": 0.9056,
+      "contribution": 9573,
+      "leadTimeMean": 1536.2143,
+      "profit": 8448,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 105,
+      "output": 839,
+      "oee": 0.9322,
+      "contribution": 9825,
+      "leadTimeMean": 1491.5429,
+      "profit": 8700,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 106,
+      "output": 835,
+      "oee": 0.9278,
+      "contribution": 9768,
+      "leadTimeMean": 1515.567,
+      "profit": 8643,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 107,
+      "output": 813,
+      "oee": 0.9033,
+      "contribution": 9576,
+      "leadTimeMean": 1562.4333,
+      "profit": 8451,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 108,
+      "output": 825,
+      "oee": 0.9167,
+      "contribution": 9603,
+      "leadTimeMean": 1527.7741,
+      "profit": 8478,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 109,
+      "output": 814,
+      "oee": 0.9044,
+      "contribution": 9507,
+      "leadTimeMean": 1552.008,
+      "profit": 8382,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 110,
+      "output": 821,
+      "oee": 0.9122,
+      "contribution": 9591,
+      "leadTimeMean": 1517.4877,
+      "profit": 8466,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 111,
+      "output": 822,
+      "oee": 0.9133,
+      "contribution": 9648,
+      "leadTimeMean": 1533.3585,
+      "profit": 8523,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 112,
+      "output": 828,
+      "oee": 0.92,
+      "contribution": 9702,
+      "leadTimeMean": 1520.9924,
+      "profit": 8577,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 113,
+      "output": 820,
+      "oee": 0.9111,
+      "contribution": 9669,
+      "leadTimeMean": 1517.0071,
+      "profit": 8544,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 114,
+      "output": 824,
+      "oee": 0.9156,
+      "contribution": 9609,
+      "leadTimeMean": 1512.2601,
+      "profit": 8484,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 115,
+      "output": 826,
+      "oee": 0.9178,
+      "contribution": 9660,
+      "leadTimeMean": 1524.4663,
+      "profit": 8535,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 116,
+      "output": 815,
+      "oee": 0.9056,
+      "contribution": 9537,
+      "leadTimeMean": 1579.3256,
+      "profit": 8412,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 117,
+      "output": 826,
+      "oee": 0.9178,
+      "contribution": 9597,
+      "leadTimeMean": 1498.8131,
+      "profit": 8472,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 118,
+      "output": 823,
+      "oee": 0.9144,
+      "contribution": 9723,
+      "leadTimeMean": 1552.6403,
+      "profit": 8598,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 119,
+      "output": 837,
+      "oee": 0.93,
+      "contribution": 9936,
+      "leadTimeMean": 1579.8119,
+      "profit": 8811,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 120,
+      "output": 820,
+      "oee": 0.9111,
+      "contribution": 9651,
+      "leadTimeMean": 1561.1668,
+      "profit": 8526,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 121,
+      "output": 823,
+      "oee": 0.9144,
+      "contribution": 9660,
+      "leadTimeMean": 1539.6513,
+      "profit": 8535,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 122,
+      "output": 823,
+      "oee": 0.9144,
+      "contribution": 9642,
+      "leadTimeMean": 1523.9242,
+      "profit": 8517,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 123,
+      "output": 810,
+      "oee": 0.9,
+      "contribution": 9486,
+      "leadTimeMean": 1564.3749,
+      "profit": 8361,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 124,
+      "output": 826,
+      "oee": 0.9178,
+      "contribution": 9624,
+      "leadTimeMean": 1506.4032,
+      "profit": 8499,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 125,
+      "output": 829,
+      "oee": 0.9211,
+      "contribution": 9723,
+      "leadTimeMean": 1529.3137,
+      "profit": 8598,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 126,
+      "output": 796,
+      "oee": 0.8844,
+      "contribution": 9291,
+      "leadTimeMean": 1578.1969,
+      "profit": 8166,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 127,
+      "output": 821,
+      "oee": 0.9122,
+      "contribution": 9609,
+      "leadTimeMean": 1524.0178,
+      "profit": 8484,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 128,
+      "output": 836,
+      "oee": 0.9289,
+      "contribution": 9843,
+      "leadTimeMean": 1518.786,
+      "profit": 8718,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 129,
+      "output": 830,
+      "oee": 0.9222,
+      "contribution": 9726,
+      "leadTimeMean": 1490.3104,
+      "profit": 8601,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 130,
+      "output": 832,
+      "oee": 0.9244,
+      "contribution": 9786,
+      "leadTimeMean": 1556.0649,
+      "profit": 8661,
+      "energyPerUnit": null
+     }
+    ],
+    "vsBase": {
+     "output": {
+      "n": 30,
+      "mean": 17.2333,
+      "sd": 8.9392,
+      "low": 13.8958,
+      "high": 20.5709,
+      "min": 2,
+      "max": 42
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.0191,
+      "sd": 0.0099,
+      "low": 0.0154,
+      "high": 0.0228,
+      "min": 0.0022,
+      "max": 0.0467
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 2.2978,
+      "sd": 1.1919,
+      "low": 1.8528,
+      "high": 2.7428,
+      "min": 0.2667,
+      "max": 5.6
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 203.8,
+      "sd": 104.3609,
+      "low": 164.8354,
+      "high": 242.7646,
+      "min": 24,
+      "max": 486
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": -8.9701,
+      "sd": 4.7851,
+      "low": -10.7566,
+      "high": -7.1835,
+      "min": -23.2246,
+      "max": -0.6556
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": -33.152,
+      "sd": 18.6337,
+      "low": -40.1091,
+      "high": -26.1948,
+      "min": -89.4638,
+      "max": -1.1797
+     },
+     "profit": {
+      "n": 30,
+      "mean": 203.8,
+      "sd": 104.3609,
+      "low": 164.8354,
+      "high": 242.7646,
+      "min": 24,
+      "max": 486
+     }
+    }
+   },
+   {
+    "id": "upgraded",
+    "name": "Second ST2 Cap screwing machine",
+    "kind": "investment",
+    "set": {
+     "/stations/1/resources/cell/capacity": 2
+    },
+    "price": 20000,
+    "kpis": {
+     "output": {
+      "n": 30,
+      "mean": 993.7333,
+      "sd": 15.974,
+      "low": 987.7692,
+      "high": 999.6974,
+      "min": 962,
+      "max": 1018
+     },
+     "scrap": {
+      "n": 30,
+      "mean": 29.8333,
+      "sd": 5.6022,
+      "low": 27.7417,
+      "high": 31.925,
+      "min": 13,
+      "max": 37
+     },
+     "attainment": {
+      "n": 30,
+      "mean": 1.2422,
+      "sd": 0.02,
+      "low": 1.2347,
+      "high": 1.2496,
+      "min": 1.2025,
+      "max": 1.2725
+     },
+     "hit": {
+      "n": 30,
+      "mean": 1,
+      "sd": 0,
+      "low": 1,
+      "high": 1,
+      "min": 1,
+      "max": 1
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 132.4978,
+      "sd": 2.1298,
+      "low": 131.7026,
+      "high": 133.293,
+      "min": 128.2667,
+      "max": 135.7333
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.9201,
+      "sd": 0.0148,
+      "low": 0.9146,
+      "high": 0.9256,
+      "min": 0.8907,
+      "max": 0.9426
+     },
+     "availability": {
+      "n": 30,
+      "mean": 0.991,
+      "sd": 0.0085,
+      "low": 0.9878,
+      "high": 0.9942,
+      "min": 0.9655,
+      "max": 1
+     },
+     "performance": {
+      "n": 30,
+      "mean": 0.9563,
+      "sd": 0.0108,
+      "low": 0.9523,
+      "high": 0.9604,
+      "min": 0.9297,
+      "max": 0.9648
+     },
+     "quality": {
+      "n": 30,
+      "mean": 0.9708,
+      "sd": 0.0055,
+      "low": 0.9688,
+      "high": 0.9729,
+      "min": 0.9636,
+      "max": 0.9871
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 11656.3,
+      "sd": 210.7268,
+      "low": 11577.6221,
+      "high": 11734.9779,
+      "min": 11241,
+      "max": 12009
+     },
+     "downtimeCost": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "runningCost": {
+      "n": 30,
+      "mean": 1125,
+      "sd": 0,
+      "low": 1125,
+      "high": 1125,
+      "min": 1125,
+      "max": 1125
+     },
+     "profit": {
+      "n": 30,
+      "mean": 10531.3,
+      "sd": 210.7268,
+      "low": 10452.6221,
+      "high": 10609.9779,
+      "min": 10116,
+      "max": 10884
+     },
+     "energyKwh": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "energyPerUnit": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 30.9026,
+      "sd": 14.794,
+      "low": 25.3791,
+      "high": 36.4262,
+      "min": 10.5851,
+      "max": 69.3112
+     },
+     "stops": {
+      "n": 30,
+      "mean": 9.8,
+      "sd": 2.9525,
+      "low": 8.6976,
+      "high": 10.9024,
+      "min": 4,
+      "max": 16
+     },
+     "wipMean": {
+      "n": 30,
+      "mean": 57.4675,
+      "sd": 2.7285,
+      "low": 56.4488,
+      "high": 58.4863,
+      "min": 52.3871,
+      "max": 65.1527
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": 1554.4554,
+      "sd": 84.7053,
+      "low": 1522.8295,
+      "high": 1586.0813,
+      "min": 1445.9498,
+      "max": 1779.8711
+     },
+     "leadTimeP95": {
+      "n": 30,
+      "mean": 3487.3784,
+      "sd": 295.3705,
+      "low": 3377.0976,
+      "high": 3597.6592,
+      "min": 2245.6024,
+      "max": 3730.2714
+     },
+     "lossBreakdowns": {
+      "n": 30,
+      "mean": 9.7077,
+      "sd": 9.2207,
+      "low": 6.265,
+      "high": 13.1504,
+      "min": 0,
+      "max": 37.2431
+     },
+     "lossStarved": {
+      "n": 30,
+      "mean": 13.3816,
+      "sd": 11.7516,
+      "low": 8.994,
+      "high": 17.7693,
+      "min": 4.929,
+      "max": 41.717
+     },
+     "lossBlocked": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "lossSpeed": {
+      "n": 30,
+      "mean": 33.344,
+      "sd": 0.8645,
+      "low": 33.0212,
+      "high": 33.6667,
+      "min": 31.2482,
+      "max": 35.071
+     },
+     "lossAfterBottleneck": {
+      "n": 30,
+      "mean": 29.8333,
+      "sd": 5.6022,
+      "low": 27.7417,
+      "high": 31.925,
+      "min": 13,
+      "max": 37
+     }
+    },
+    "stations": {
+     "bluetooth-speaker-line-st1": {
+      "units": {
+       "n": 30,
+       "mean": 1090.7,
+       "sd": 17.9869,
+       "low": 1083.9843,
+       "high": 1097.4157,
+       "min": 1050,
+       "max": 1113
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.8887,
+       "sd": 0.0146,
+       "low": 0.8833,
+       "high": 0.8942,
+       "min": 0.8556,
+       "max": 0.9069
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9944,
+       "sd": 0.0072,
+       "low": 0.9917,
+       "high": 0.997,
+       "min": 0.9767,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9187,
+       "sd": 0.0152,
+       "low": 0.9131,
+       "high": 0.9244,
+       "min": 0.8854,
+       "max": 0.9369
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0756,
+       "sd": 0.015,
+       "low": 0.07,
+       "high": 0.0812,
+       "min": 0.0501,
+       "max": 0.1133
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 2.5434,
+       "sd": 3.2504,
+       "low": 1.3298,
+       "high": 3.7569,
+       "min": 0,
+       "max": 10.497
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3,
+       "sd": 1.2905,
+       "low": 0.8182,
+       "high": 1.7818,
+       "min": 0,
+       "max": 6
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.1303,
+       "sd": 0.1943,
+       "low": 0.0578,
+       "high": 0.2029,
+       "min": 0.0046,
+       "max": 0.55
+      },
+      "observed": {
+       "stops": 39,
+       "mtbf": 19081.24,
+       "mttr": 117.39
+      }
+     },
+     "bluetooth-speaker-line-st2": {
+      "units": {
+       "n": 30,
+       "mean": 1045.2,
+       "sd": 17.2894,
+       "low": 1038.7447,
+       "high": 1051.6553,
+       "min": 1002,
+       "max": 1066
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.5807,
+       "sd": 0.0096,
+       "low": 0.5771,
+       "high": 0.5842,
+       "min": 0.5567,
+       "max": 0.5922
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.946,
+       "sd": 0.0301,
+       "low": 0.9347,
+       "high": 0.9572,
+       "min": 0.8654,
+       "max": 0.9862
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.6002,
+       "sd": 0.01,
+       "low": 0.5965,
+       "high": 0.604,
+       "min": 0.575,
+       "max": 0.6127
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.0453,
+       "sd": 0.0136,
+       "low": 0.0402,
+       "high": 0.0504,
+       "min": 0.0118,
+       "max": 0.0689
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.3012,
+       "sd": 0.029,
+       "low": 0.2904,
+       "high": 0.312,
+       "min": 0.224,
+       "max": 0.3602
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 24.3144,
+       "sd": 13.5412,
+       "low": 19.2586,
+       "high": 29.3702,
+       "min": 6.2308,
+       "max": 60.5699
+      },
+      "stops": {
+       "n": 30,
+       "mean": 6.4,
+       "sd": 2.4997,
+       "low": 5.4667,
+       "high": 7.3333,
+       "min": 3,
+       "max": 12
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.0043,
+       "sd": 0.0116,
+       "low": 0,
+       "high": 0.0087,
+       "min": 0,
+       "max": 0.0591
+      },
+      "observed": {
+       "stops": 192,
+       "mtbf": 5064.46,
+       "mttr": 227.95
+      }
+     },
+     "bluetooth-speaker-line-st3": {
+      "units": {
+       "n": 30,
+       "mean": 1023.5667,
+       "sd": 15.4645,
+       "low": 1017.7928,
+       "high": 1029.3406,
+       "min": 989,
+       "max": 1042
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.9201,
+       "sd": 0.0148,
+       "low": 0.9146,
+       "high": 0.9256,
+       "min": 0.8907,
+       "max": 0.9426
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.991,
+       "sd": 0.0085,
+       "low": 0.9878,
+       "high": 0.9942,
+       "min": 0.9655,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9786,
+       "sd": 0.0148,
+       "low": 0.9731,
+       "high": 0.9842,
+       "min": 0.9465,
+       "max": 0.9954
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.0124,
+       "sd": 0.0109,
+       "low": 0.0083,
+       "high": 0.0165,
+       "min": 0.0046,
+       "max": 0.0386
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 4.0449,
+       "sd": 3.842,
+       "low": 2.6104,
+       "high": 5.4793,
+       "min": 0,
+       "max": 15.518
+      },
+      "stops": {
+       "n": 30,
+       "mean": 2.1,
+       "sd": 1.2959,
+       "low": 1.6162,
+       "high": 2.5838,
+       "min": 0,
+       "max": 5
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.8653,
+       "sd": 0.1964,
+       "low": 0.792,
+       "high": 0.9386,
+       "min": 0.4473,
+       "max": 0.9954
+      },
+      "observed": {
+       "stops": 63,
+       "mtbf": 12582.27,
+       "mttr": 115.57
+      }
+     }
+    },
+    "downtime": [
+     {
+      "station": "bluetooth-speaker-line-st2",
+      "cause": "Screw feeder jam",
+      "minutes": {
+       "n": 30,
+       "mean": 24.3144,
+       "sd": 13.5412,
+       "low": 19.2586,
+       "high": 29.3702,
+       "min": 6.2308,
+       "max": 60.5699
+      },
+      "stops": {
+       "n": 30,
+       "mean": 6.4,
+       "sd": 2.4997,
+       "low": 5.4667,
+       "high": 7.3333,
+       "min": 3,
+       "max": 12
+      }
+     },
+     {
+      "station": "bluetooth-speaker-line-st3",
+      "cause": "Short stop (jam or sensor fault)",
+      "minutes": {
+       "n": 30,
+       "mean": 4.0449,
+       "sd": 3.842,
+       "low": 2.6104,
+       "high": 5.4793,
+       "min": 0,
+       "max": 15.518
+      },
+      "stops": {
+       "n": 30,
+       "mean": 2.1,
+       "sd": 1.2959,
+       "low": 1.6162,
+       "high": 2.5838,
+       "min": 0,
+       "max": 5
+      }
+     },
+     {
+      "station": "bluetooth-speaker-line-st1",
+      "cause": "Missed pick or empty tray swap",
+      "minutes": {
+       "n": 30,
+       "mean": 2.5434,
+       "sd": 3.2504,
+       "low": 1.3298,
+       "high": 3.7569,
+       "min": 0,
+       "max": 10.497
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3,
+       "sd": 1.2905,
+       "low": 0.8182,
+       "high": 1.7818,
+       "min": 0,
+       "max": 6
+      }
+     }
+    ],
+    "balance": {
+     "before": 0,
+     "started": 32751,
+     "good": 29812,
+     "scrapped": 895,
+     "inLine": 2044
+    },
+    "perRun": [
+     {
+      "seed": 101,
+      "output": 971,
+      "oee": 0.8991,
+      "contribution": 11409,
+      "leadTimeMean": 1483.5816,
+      "profit": 10284,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 102,
+      "output": 975,
+      "oee": 0.9028,
+      "contribution": 11430,
+      "leadTimeMean": 1522.9265,
+      "profit": 10305,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 103,
+      "output": 1010,
+      "oee": 0.9352,
+      "contribution": 11922,
+      "leadTimeMean": 1656.5089,
+      "profit": 10797,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 104,
+      "output": 962,
+      "oee": 0.8907,
+      "contribution": 11301,
+      "leadTimeMean": 1739.595,
+      "profit": 10176,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 105,
+      "output": 1009,
+      "oee": 0.9343,
+      "contribution": 11811,
+      "leadTimeMean": 1477.4051,
+      "profit": 10686,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 106,
+      "output": 991,
+      "oee": 0.9176,
+      "contribution": 11595,
+      "leadTimeMean": 1615.1131,
+      "profit": 10470,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 107,
+      "output": 1012,
+      "oee": 0.937,
+      "contribution": 11919,
+      "leadTimeMean": 1506.6407,
+      "profit": 10794,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 108,
+      "output": 994,
+      "oee": 0.9204,
+      "contribution": 11595,
+      "leadTimeMean": 1580.9482,
+      "profit": 10470,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 109,
+      "output": 990,
+      "oee": 0.9167,
+      "contribution": 11574,
+      "leadTimeMean": 1622.2709,
+      "profit": 10449,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 110,
+      "output": 1008,
+      "oee": 0.9333,
+      "contribution": 11826,
+      "leadTimeMean": 1445.9498,
+      "profit": 10701,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 111,
+      "output": 999,
+      "oee": 0.925,
+      "contribution": 11745,
+      "leadTimeMean": 1559.2084,
+      "profit": 10620,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 112,
+      "output": 1009,
+      "oee": 0.9343,
+      "contribution": 11856,
+      "leadTimeMean": 1462.2247,
+      "profit": 10731,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 113,
+      "output": 968,
+      "oee": 0.8963,
+      "contribution": 11382,
+      "leadTimeMean": 1634.5083,
+      "profit": 10257,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 114,
+      "output": 991,
+      "oee": 0.9176,
+      "contribution": 11577,
+      "leadTimeMean": 1518.5383,
+      "profit": 10452,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 115,
+      "output": 994,
+      "oee": 0.9204,
+      "contribution": 11613,
+      "leadTimeMean": 1517.9763,
+      "profit": 10488,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 116,
+      "output": 963,
+      "oee": 0.8917,
+      "contribution": 11241,
+      "leadTimeMean": 1655.4207,
+      "profit": 10116,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 117,
+      "output": 1001,
+      "oee": 0.9269,
+      "contribution": 11679,
+      "leadTimeMean": 1470.9394,
+      "profit": 10554,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 118,
+      "output": 1018,
+      "oee": 0.9426,
+      "contribution": 12009,
+      "leadTimeMean": 1512.6253,
+      "profit": 10884,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 119,
+      "output": 996,
+      "oee": 0.9222,
+      "contribution": 11835,
+      "leadTimeMean": 1607.164,
+      "profit": 10710,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 120,
+      "output": 988,
+      "oee": 0.9148,
+      "contribution": 11568,
+      "leadTimeMean": 1493.0948,
+      "profit": 10443,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 121,
+      "output": 1015,
+      "oee": 0.9398,
+      "contribution": 11955,
+      "leadTimeMean": 1509.6375,
+      "profit": 10830,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 122,
+      "output": 1009,
+      "oee": 0.9343,
+      "contribution": 11856,
+      "leadTimeMean": 1485.0342,
+      "profit": 10731,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 123,
+      "output": 971,
+      "oee": 0.8991,
+      "contribution": 11373,
+      "leadTimeMean": 1609.605,
+      "profit": 10248,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 124,
+      "output": 988,
+      "oee": 0.9148,
+      "contribution": 11532,
+      "leadTimeMean": 1596.7791,
+      "profit": 10407,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 125,
+      "output": 1004,
+      "oee": 0.9296,
+      "contribution": 11787,
+      "leadTimeMean": 1581.0736,
+      "profit": 10662,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 126,
+      "output": 980,
+      "oee": 0.9074,
+      "contribution": 11427,
+      "leadTimeMean": 1579.161,
+      "profit": 10302,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 127,
+      "output": 997,
+      "oee": 0.9231,
+      "contribution": 11658,
+      "leadTimeMean": 1472.497,
+      "profit": 10533,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 128,
+      "output": 1012,
+      "oee": 0.937,
+      "contribution": 11937,
+      "leadTimeMean": 1477.2211,
+      "profit": 10812,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 129,
+      "output": 998,
+      "oee": 0.9241,
+      "contribution": 11652,
+      "leadTimeMean": 1460.1426,
+      "profit": 10527,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 130,
+      "output": 989,
+      "oee": 0.9157,
+      "contribution": 11625,
+      "leadTimeMean": 1779.8711,
+      "profit": 10500,
+      "energyPerUnit": null
+     }
+    ],
+    "vsBase": {
+     "output": {
+      "n": 30,
+      "mean": 188.0333,
+      "sd": 16.5206,
+      "low": 181.8651,
+      "high": 194.2015,
+      "min": 161,
+      "max": 221
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.0249,
+      "sd": 0.0174,
+      "low": 0.0184,
+      "high": 0.0314,
+      "min": -0.0046,
+      "max": 0.0595
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 25.0711,
+      "sd": 2.2027,
+      "low": 24.2487,
+      "high": 25.8935,
+      "min": 21.4666,
+      "max": 29.4666
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 2211.4,
+      "sd": 200.1354,
+      "low": 2136.6766,
+      "high": 2286.1234,
+      "min": 1887,
+      "max": 2589
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 6.1669,
+      "sd": 7.4871,
+      "low": 3.3715,
+      "high": 8.9623,
+      "min": -8.4746,
+      "max": 28.7107
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": -14.1064,
+      "sd": 80.4821,
+      "low": -44.1555,
+      "high": 15.9428,
+      "min": -151.5875,
+      "max": 191.2764
+     },
+     "profit": {
+      "n": 30,
+      "mean": 2211.4,
+      "sd": 200.1354,
+      "low": 2136.6766,
+      "high": 2286.1234,
+      "min": 1887,
+      "max": 2589
+     }
+    },
+    "payback": {
+     "shifts": 9,
+     "weeks": 0.9
+    }
+   },
+   {
+    "id": "both",
+    "name": "Second ST2 Cap screwing machine, tuned",
+    "kind": "investment",
+    "set": {
+     "/stations/1/resources/cell/capacity": 2,
+     "/stations/1/breakdowns/0/mttr": 180
+    },
+    "price": 20000,
+    "kpis": {
+     "output": {
+      "n": 30,
+      "mean": 997.9333,
+      "sd": 12.5091,
+      "low": 993.2629,
+      "high": 1002.6038,
+      "min": 970,
+      "max": 1018
+     },
+     "scrap": {
+      "n": 30,
+      "mean": 29.8333,
+      "sd": 5.6022,
+      "low": 27.7417,
+      "high": 31.925,
+      "min": 13,
+      "max": 37
+     },
+     "attainment": {
+      "n": 30,
+      "mean": 1.2474,
+      "sd": 0.0156,
+      "low": 1.2416,
+      "high": 1.2533,
+      "min": 1.2125,
+      "max": 1.2725
+     },
+     "hit": {
+      "n": 30,
+      "mean": 1,
+      "sd": 0,
+      "low": 1,
+      "high": 1,
+      "min": 1,
+      "max": 1
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 133.0578,
+      "sd": 1.6679,
+      "low": 132.435,
+      "high": 133.6805,
+      "min": 129.3333,
+      "max": 135.7333
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.924,
+      "sd": 0.0116,
+      "low": 0.9197,
+      "high": 0.9283,
+      "min": 0.8981,
+      "max": 0.9426
+     },
+     "availability": {
+      "n": 30,
+      "mean": 0.9914,
+      "sd": 0.0084,
+      "low": 0.9883,
+      "high": 0.9945,
+      "min": 0.9655,
+      "max": 1
+     },
+     "performance": {
+      "n": 30,
+      "mean": 0.9599,
+      "sd": 0.0068,
+      "low": 0.9574,
+      "high": 0.9625,
+      "min": 0.9435,
+      "max": 0.9648
+     },
+     "quality": {
+      "n": 30,
+      "mean": 0.971,
+      "sd": 0.0054,
+      "low": 0.9689,
+      "high": 0.973,
+      "min": 0.964,
+      "max": 0.9872
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 11706.7,
+      "sd": 174.6634,
+      "low": 11641.4869,
+      "high": 11771.9131,
+      "min": 11325,
+      "max": 12009
+     },
+     "downtimeCost": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "runningCost": {
+      "n": 30,
+      "mean": 1125,
+      "sd": 0,
+      "low": 1125,
+      "high": 1125,
+      "min": 1125,
+      "max": 1125
+     },
+     "profit": {
+      "n": 30,
+      "mean": 10581.7,
+      "sd": 174.6634,
+      "low": 10516.4869,
+      "high": 10646.9131,
+      "min": 10200,
+      "max": 10884
+     },
+     "energyKwh": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "energyPerUnit": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 25.0483,
+      "sd": 11.6416,
+      "low": 20.7017,
+      "high": 29.3949,
+      "min": 8.3736,
+      "max": 49.3148
+     },
+     "stops": {
+      "n": 30,
+      "mean": 9.8333,
+      "sd": 2.9837,
+      "low": 8.7193,
+      "high": 10.9473,
+      "min": 4,
+      "max": 16
+     },
+     "wipMean": {
+      "n": 30,
+      "mean": 57.6078,
+      "sd": 2.4558,
+      "low": 56.6909,
+      "high": 58.5247,
+      "min": 53.5786,
+      "max": 63.3007
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": 1551.0617,
+      "sd": 76.0716,
+      "low": 1522.6593,
+      "high": 1579.4641,
+      "min": 1436.0905,
+      "max": 1715.0655
+     },
+     "leadTimeP95": {
+      "n": 30,
+      "mean": 3507.4452,
+      "sd": 278.3667,
+      "low": 3403.5131,
+      "high": 3611.3774,
+      "min": 2245.6024,
+      "max": 3682.4815
+     },
+     "lossBreakdowns": {
+      "n": 30,
+      "mean": 9.3194,
+      "sd": 9.0274,
+      "low": 5.9489,
+      "high": 12.6899,
+      "min": 0,
+      "max": 37.2431
+     },
+     "lossStarved": {
+      "n": 30,
+      "mean": 9.3822,
+      "sd": 7.3984,
+      "low": 6.62,
+      "high": 12.1445,
+      "min": 4.9251,
+      "max": 27.0585
+     },
+     "lossBlocked": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "lossSpeed": {
+      "n": 30,
+      "mean": 33.5317,
+      "sd": 0.5982,
+      "low": 33.3083,
+      "high": 33.755,
+      "min": 32.3202,
+      "max": 35.071
+     },
+     "lossAfterBottleneck": {
+      "n": 30,
+      "mean": 29.8333,
+      "sd": 5.6022,
+      "low": 27.7417,
+      "high": 31.925,
+      "min": 13,
+      "max": 37
+     }
+    },
+    "stations": {
+     "bluetooth-speaker-line-st1": {
+      "units": {
+       "n": 30,
+       "mean": 1096.7333,
+       "sd": 13.3828,
+       "low": 1091.7367,
+       "high": 1101.73,
+       "min": 1068,
+       "max": 1113
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.8936,
+       "sd": 0.0109,
+       "low": 0.8896,
+       "high": 0.8977,
+       "min": 0.8702,
+       "max": 0.9069
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9944,
+       "sd": 0.0072,
+       "low": 0.9917,
+       "high": 0.997,
+       "min": 0.9767,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9237,
+       "sd": 0.0113,
+       "low": 0.9195,
+       "high": 0.9279,
+       "min": 0.8998,
+       "max": 0.9369
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.0706,
+       "sd": 0.0111,
+       "low": 0.0665,
+       "high": 0.0748,
+       "min": 0.0503,
+       "max": 0.0989
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 2.5434,
+       "sd": 3.2504,
+       "low": 1.3298,
+       "high": 3.7569,
+       "min": 0,
+       "max": 10.497
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3,
+       "sd": 1.2905,
+       "low": 0.8182,
+       "high": 1.7818,
+       "min": 0,
+       "max": 6
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.1185,
+       "sd": 0.1914,
+       "low": 0.047,
+       "high": 0.1899,
+       "min": 0.0046,
+       "max": 0.5333
+      },
+      "observed": {
+       "stops": 39,
+       "mtbf": 19184.85,
+       "mttr": 117.39
+      }
+     },
+     "bluetooth-speaker-line-st2": {
+      "units": {
+       "n": 30,
+       "mean": 1050.8333,
+       "sd": 12.2195,
+       "low": 1046.271,
+       "high": 1055.3957,
+       "min": 1024,
+       "max": 1066
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.5838,
+       "sd": 0.0068,
+       "low": 0.5813,
+       "high": 0.5863,
+       "min": 0.5689,
+       "max": 0.5922
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9586,
+       "sd": 0.0233,
+       "low": 0.9499,
+       "high": 0.9673,
+       "min": 0.8991,
+       "max": 0.9882
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.6035,
+       "sd": 0.007,
+       "low": 0.6009,
+       "high": 0.6062,
+       "min": 0.5886,
+       "max": 0.6126
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.047,
+       "sd": 0.0125,
+       "low": 0.0424,
+       "high": 0.0517,
+       "min": 0.0118,
+       "max": 0.0689
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.3089,
+       "sd": 0.0255,
+       "low": 0.2993,
+       "high": 0.3184,
+       "min": 0.2376,
+       "max": 0.364
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 18.6218,
+       "sd": 10.4742,
+       "low": 14.7111,
+       "high": 22.5326,
+       "min": 5.3067,
+       "max": 45.4274
+      },
+      "stops": {
+       "n": 30,
+       "mean": 6.4333,
+       "sd": 2.5282,
+       "low": 5.4894,
+       "high": 7.3773,
+       "min": 3,
+       "max": 12
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.0019,
+       "sd": 0.0067,
+       "low": -0.0006,
+       "high": 0.0044,
+       "min": 0,
+       "max": 0.0273
+      },
+      "observed": {
+       "stops": 193,
+       "mtbf": 5066.1,
+       "mttr": 173.68
+      }
+     },
+     "bluetooth-speaker-line-st3": {
+      "units": {
+       "n": 30,
+       "mean": 1027.7667,
+       "sd": 11.7288,
+       "low": 1023.3876,
+       "high": 1032.1458,
+       "min": 1000,
+       "max": 1042
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.924,
+       "sd": 0.0116,
+       "low": 0.9197,
+       "high": 0.9283,
+       "min": 0.8981,
+       "max": 0.9426
+      },
+      "availability": {
+       "n": 30,
+       "mean": 0.9914,
+       "sd": 0.0084,
+       "low": 0.9883,
+       "high": 0.9945,
+       "min": 0.9655,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9827,
+       "sd": 0.0112,
+       "low": 0.9785,
+       "high": 0.9868,
+       "min": 0.9563,
+       "max": 0.9954
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.0087,
+       "sd": 0.0069,
+       "low": 0.0061,
+       "high": 0.0112,
+       "min": 0.0046,
+       "max": 0.0251
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 3.8831,
+       "sd": 3.7614,
+       "low": 2.4787,
+       "high": 5.2875,
+       "min": 0,
+       "max": 15.518
+      },
+      "stops": {
+       "n": 30,
+       "mean": 2.1,
+       "sd": 1.2959,
+       "low": 1.6162,
+       "high": 2.5838,
+       "min": 0,
+       "max": 5
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.8796,
+       "sd": 0.1928,
+       "low": 0.8076,
+       "high": 0.9515,
+       "min": 0.4667,
+       "max": 0.9954
+      },
+      "observed": {
+       "stops": 63,
+       "mtbf": 12634.5,
+       "mttr": 110.95
+      }
+     }
+    },
+    "downtime": [
+     {
+      "station": "bluetooth-speaker-line-st2",
+      "cause": "Screw feeder jam",
+      "minutes": {
+       "n": 30,
+       "mean": 18.6218,
+       "sd": 10.4742,
+       "low": 14.7111,
+       "high": 22.5326,
+       "min": 5.3067,
+       "max": 45.4274
+      },
+      "stops": {
+       "n": 30,
+       "mean": 6.4333,
+       "sd": 2.5282,
+       "low": 5.4894,
+       "high": 7.3773,
+       "min": 3,
+       "max": 12
+      }
+     },
+     {
+      "station": "bluetooth-speaker-line-st3",
+      "cause": "Short stop (jam or sensor fault)",
+      "minutes": {
+       "n": 30,
+       "mean": 3.8831,
+       "sd": 3.7614,
+       "low": 2.4787,
+       "high": 5.2875,
+       "min": 0,
+       "max": 15.518
+      },
+      "stops": {
+       "n": 30,
+       "mean": 2.1,
+       "sd": 1.2959,
+       "low": 1.6162,
+       "high": 2.5838,
+       "min": 0,
+       "max": 5
+      }
+     },
+     {
+      "station": "bluetooth-speaker-line-st1",
+      "cause": "Missed pick or empty tray swap",
+      "minutes": {
+       "n": 30,
+       "mean": 2.5434,
+       "sd": 3.2504,
+       "low": 1.3298,
+       "high": 3.7569,
+       "min": 0,
+       "max": 10.497
+      },
+      "stops": {
+       "n": 30,
+       "mean": 1.3,
+       "sd": 1.2905,
+       "low": 0.8182,
+       "high": 1.7818,
+       "min": 0,
+       "max": 6
+      }
+     }
+    ],
+    "balance": {
+     "before": 0,
+     "started": 32932,
+     "good": 29938,
+     "scrapped": 895,
+     "inLine": 2099
+    },
+    "perRun": [
+     {
+      "seed": 101,
+      "output": 987,
+      "oee": 0.9139,
+      "contribution": 11601,
+      "leadTimeMean": 1502.5741,
+      "profit": 10476,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 102,
+      "output": 1004,
+      "oee": 0.9296,
+      "contribution": 11778,
+      "leadTimeMean": 1478.2717,
+      "profit": 10653,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 103,
+      "output": 1012,
+      "oee": 0.937,
+      "contribution": 11946,
+      "leadTimeMean": 1627.3701,
+      "profit": 10821,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 104,
+      "output": 973,
+      "oee": 0.9009,
+      "contribution": 11433,
+      "leadTimeMean": 1681.6854,
+      "profit": 10308,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 105,
+      "output": 1009,
+      "oee": 0.9343,
+      "contribution": 11811,
+      "leadTimeMean": 1479.3224,
+      "profit": 10686,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 106,
+      "output": 991,
+      "oee": 0.9176,
+      "contribution": 11595,
+      "leadTimeMean": 1619.073,
+      "profit": 10470,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 107,
+      "output": 1012,
+      "oee": 0.937,
+      "contribution": 11919,
+      "leadTimeMean": 1529.2392,
+      "profit": 10794,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 108,
+      "output": 995,
+      "oee": 0.9213,
+      "contribution": 11607,
+      "leadTimeMean": 1575.7666,
+      "profit": 10482,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 109,
+      "output": 990,
+      "oee": 0.9167,
+      "contribution": 11574,
+      "leadTimeMean": 1661.2214,
+      "profit": 10449,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 110,
+      "output": 1008,
+      "oee": 0.9333,
+      "contribution": 11826,
+      "leadTimeMean": 1464.5129,
+      "profit": 10701,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 111,
+      "output": 1007,
+      "oee": 0.9324,
+      "contribution": 11841,
+      "leadTimeMean": 1559.5236,
+      "profit": 10716,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 112,
+      "output": 1009,
+      "oee": 0.9343,
+      "contribution": 11856,
+      "leadTimeMean": 1471.2572,
+      "profit": 10731,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 113,
+      "output": 977,
+      "oee": 0.9046,
+      "contribution": 11490,
+      "leadTimeMean": 1635.5282,
+      "profit": 10365,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 114,
+      "output": 991,
+      "oee": 0.9176,
+      "contribution": 11577,
+      "leadTimeMean": 1533.1146,
+      "profit": 10452,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 115,
+      "output": 994,
+      "oee": 0.9204,
+      "contribution": 11613,
+      "leadTimeMean": 1533.3664,
+      "profit": 10488,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 116,
+      "output": 970,
+      "oee": 0.8981,
+      "contribution": 11325,
+      "leadTimeMean": 1683.2282,
+      "profit": 10200,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 117,
+      "output": 1001,
+      "oee": 0.9269,
+      "contribution": 11679,
+      "leadTimeMean": 1474.2997,
+      "profit": 10554,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 118,
+      "output": 1018,
+      "oee": 0.9426,
+      "contribution": 12009,
+      "leadTimeMean": 1526.723,
+      "profit": 10884,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 119,
+      "output": 999,
+      "oee": 0.925,
+      "contribution": 11871,
+      "leadTimeMean": 1611.4027,
+      "profit": 10746,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 120,
+      "output": 988,
+      "oee": 0.9148,
+      "contribution": 11568,
+      "leadTimeMean": 1497.5226,
+      "profit": 10443,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 121,
+      "output": 1015,
+      "oee": 0.9398,
+      "contribution": 11955,
+      "leadTimeMean": 1527.3037,
+      "profit": 10830,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 122,
+      "output": 1009,
+      "oee": 0.9343,
+      "contribution": 11856,
+      "leadTimeMean": 1515.1481,
+      "profit": 10731,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 123,
+      "output": 985,
+      "oee": 0.912,
+      "contribution": 11541,
+      "leadTimeMean": 1563.8206,
+      "profit": 10416,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 124,
+      "output": 988,
+      "oee": 0.9148,
+      "contribution": 11532,
+      "leadTimeMean": 1601.7521,
+      "profit": 10407,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 125,
+      "output": 1004,
+      "oee": 0.9296,
+      "contribution": 11787,
+      "leadTimeMean": 1581.0984,
+      "profit": 10662,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 126,
+      "output": 990,
+      "oee": 0.9167,
+      "contribution": 11547,
+      "leadTimeMean": 1501.5239,
+      "profit": 10422,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 127,
+      "output": 1004,
+      "oee": 0.9296,
+      "contribution": 11742,
+      "leadTimeMean": 1436.0905,
+      "profit": 10617,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 128,
+      "output": 1012,
+      "oee": 0.937,
+      "contribution": 11937,
+      "leadTimeMean": 1501.9736,
+      "profit": 10812,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 129,
+      "output": 1000,
+      "oee": 0.9259,
+      "contribution": 11676,
+      "leadTimeMean": 1443.071,
+      "profit": 10551,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 130,
+      "output": 996,
+      "oee": 0.9222,
+      "contribution": 11709,
+      "leadTimeMean": 1715.0655,
+      "profit": 10584,
+      "energyPerUnit": null
+     }
+    ],
+    "vsBase": {
+     "output": {
+      "n": 30,
+      "mean": 192.2333,
+      "sd": 18.26,
+      "low": 185.4157,
+      "high": 199.051,
+      "min": 161,
+      "max": 245
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.0288,
+      "sd": 0.0195,
+      "low": 0.0215,
+      "high": 0.0361,
+      "min": -0.0046,
+      "max": 0.0863
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 25.6311,
+      "sd": 2.4347,
+      "low": 24.7221,
+      "high": 26.5401,
+      "min": 21.4666,
+      "max": 32.6667
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 2261.8,
+      "sd": 218.9156,
+      "low": 2180.0648,
+      "high": 2343.5352,
+      "min": 1887,
+      "max": 2877
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 0.3126,
+      "sd": 5.5929,
+      "low": -1.7756,
+      "high": 2.4008,
+      "min": -10.65,
+      "max": 16.5047
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": -17.5001,
+      "sd": 77.4278,
+      "low": -46.4089,
+      "high": 11.4087,
+      "min": -196.2423,
+      "max": 126.4708
+     },
+     "profit": {
+      "n": 30,
+      "mean": 2261.8,
+      "sd": 218.9156,
+      "low": 2180.0648,
+      "high": 2343.5352,
+      "min": 1887,
+      "max": 2877
+     }
+    },
+    "payback": {
+     "shifts": 8.8,
+     "weeks": 0.9
+    }
+   },
+   {
+    "id": "no-breakdowns",
+    "name": "No breakdowns (reference)",
+    "kind": "reference",
+    "set": {},
+    "options": {
+     "breakdowns": false
+    },
+    "kpis": {
+     "output": {
+      "n": 30,
+      "mean": 841.3667,
+      "sd": 4.993,
+      "low": 839.5025,
+      "high": 843.2309,
+      "min": 832,
+      "max": 855
+     },
+     "scrap": {
+      "n": 30,
+      "mean": 25.7,
+      "sd": 5.1,
+      "low": 23.7958,
+      "high": 27.6042,
+      "min": 12,
+      "max": 35
+     },
+     "attainment": {
+      "n": 30,
+      "mean": 1.0517,
+      "sd": 0.0062,
+      "low": 1.0494,
+      "high": 1.054,
+      "min": 1.04,
+      "max": 1.0688
+     },
+     "hit": {
+      "n": 30,
+      "mean": 1,
+      "sd": 0,
+      "low": 1,
+      "high": 1,
+      "min": 1,
+      "max": 1
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 112.1822,
+      "sd": 0.6657,
+      "low": 111.9337,
+      "high": 112.4308,
+      "min": 110.9333,
+      "max": 114
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.9349,
+      "sd": 0.0055,
+      "low": 0.9328,
+      "high": 0.9369,
+      "min": 0.9244,
+      "max": 0.95
+     },
+     "availability": {
+      "n": 30,
+      "mean": 1,
+      "sd": 0,
+      "low": 1,
+      "high": 1,
+      "min": 1,
+      "max": 1
+     },
+     "performance": {
+      "n": 30,
+      "mean": 0.9634,
+      "sd": 0.0007,
+      "low": 0.9631,
+      "high": 0.9636,
+      "min": 0.9622,
+      "max": 0.9656
+     },
+     "quality": {
+      "n": 30,
+      "mean": 0.9704,
+      "sd": 0.0059,
+      "low": 0.9682,
+      "high": 0.9726,
+      "min": 0.9596,
+      "max": 0.9862
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 9865.1,
+      "sd": 105.6129,
+      "low": 9825.6679,
+      "high": 9904.5321,
+      "min": 9669,
+      "max": 10152
+     },
+     "downtimeCost": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "runningCost": {
+      "n": 30,
+      "mean": 1125,
+      "sd": 0,
+      "low": 1125,
+      "high": 1125,
+      "min": 1125,
+      "max": 1125
+     },
+     "profit": {
+      "n": 30,
+      "mean": 8740.1,
+      "sd": 105.6129,
+      "low": 8700.6679,
+      "high": 8779.5321,
+      "min": 8544,
+      "max": 9027
+     },
+     "energyKwh": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "energyPerUnit": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "low": null,
+      "high": null,
+      "min": null,
+      "max": null
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "stops": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "wipMean": {
+      "n": 30,
+      "mean": 46.5436,
+      "sd": 0.0354,
+      "low": 46.5304,
+      "high": 46.5568,
+      "min": 46.4607,
+      "max": 46.5934
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": 1501.8236,
+      "sd": 2.5611,
+      "low": 1500.8673,
+      "high": 1502.7798,
+      "min": 1497.1833,
+      "max": 1508.1758
+     },
+     "leadTimeP95": {
+      "n": 30,
+      "mean": 3319.719,
+      "sd": 9.3134,
+      "low": 3316.2417,
+      "high": 3323.1963,
+      "min": 3300.1466,
+      "max": 3339.1373
+     },
+     "lossBreakdowns": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "lossStarved": {
+      "n": 30,
+      "mean": 2.3233,
+      "sd": 0.0122,
+      "low": 2.3187,
+      "high": 2.3278,
+      "min": 2.3015,
+      "max": 2.3486
+     },
+     "lossBlocked": {
+      "n": 30,
+      "mean": 0,
+      "sd": 0,
+      "low": 0,
+      "high": 0,
+      "min": 0,
+      "max": 0
+     },
+     "lossSpeed": {
+      "n": 30,
+      "mean": 28.91,
+      "sd": 0.6254,
+      "low": 28.6765,
+      "high": 29.1435,
+      "min": 27.6793,
+      "max": 30.6698
+     },
+     "lossAfterBottleneck": {
+      "n": 30,
+      "mean": 27.4,
+      "sd": 5.1502,
+      "low": 25.4771,
+      "high": 29.3229,
+      "min": 13,
+      "max": 37
+     }
+    },
+    "stations": {
+     "bluetooth-speaker-line-st1": {
+      "units": {
+       "n": 30,
+       "mean": 915.7667,
+       "sd": 0.6261,
+       "low": 915.5329,
+       "high": 916.0004,
+       "min": 914,
+       "max": 917
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.7462,
+       "sd": 0.0005,
+       "low": 0.746,
+       "high": 0.7464,
+       "min": 0.7447,
+       "max": 0.7472
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.7716,
+       "sd": 0.0005,
+       "low": 0.7714,
+       "high": 0.7717,
+       "min": 0.7705,
+       "max": 0.7726
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0.2284,
+       "sd": 0.0005,
+       "low": 0.2283,
+       "high": 0.2286,
+       "min": 0.2274,
+       "max": 0.2295
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.0026,
+       "sd": 0,
+       "low": 0.0026,
+       "high": 0.0026,
+       "min": 0.0026,
+       "max": 0.0026
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "bluetooth-speaker-line-st2": {
+      "units": {
+       "n": 30,
+       "mean": 868.7667,
+       "sd": 0.6261,
+       "low": 868.5329,
+       "high": 869.0004,
+       "min": 867,
+       "max": 870
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.9653,
+       "sd": 0.0007,
+       "low": 0.965,
+       "high": 0.9656,
+       "min": 0.9633,
+       "max": 0.9667
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.9974,
+       "sd": 0,
+       "low": 0.9974,
+       "high": 0.9974,
+       "min": 0.9974,
+       "max": 0.9974
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.0026,
+       "sd": 0,
+       "low": 0.0026,
+       "high": 0.0026,
+       "min": 0.0026,
+       "max": 0.0026
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0.9974,
+       "sd": 0,
+       "low": 0.9974,
+       "high": 0.9974,
+       "min": 0.9974,
+       "max": 0.9974
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     },
+     "bluetooth-speaker-line-st3": {
+      "units": {
+       "n": 30,
+       "mean": 867.0667,
+       "sd": 0.6397,
+       "low": 866.8278,
+       "high": 867.3055,
+       "min": 866,
+       "max": 869
+      },
+      "oee": {
+       "n": 30,
+       "mean": 0.779,
+       "sd": 0.0046,
+       "low": 0.7773,
+       "high": 0.7808,
+       "min": 0.7704,
+       "max": 0.7917
+      },
+      "availability": {
+       "n": 30,
+       "mean": 1,
+       "sd": 0,
+       "low": 1,
+       "high": 1,
+       "min": 1,
+       "max": 1
+      },
+      "utilisation": {
+       "n": 30,
+       "mean": 0.8292,
+       "sd": 0.001,
+       "low": 0.8288,
+       "high": 0.8296,
+       "min": 0.8267,
+       "max": 0.8305
+      },
+      "starvedShare": {
+       "n": 30,
+       "mean": 0.1708,
+       "sd": 0.001,
+       "low": 0.1704,
+       "high": 0.1712,
+       "min": 0.1695,
+       "max": 0.1733
+      },
+      "blockedShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "downMinutes": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "stops": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "bottleneckShare": {
+       "n": 30,
+       "mean": 0,
+       "sd": 0,
+       "low": 0,
+       "high": 0,
+       "min": 0,
+       "max": 0
+      },
+      "observed": {
+       "stops": 0,
+       "mtbf": null,
+       "mttr": null
+      }
+     }
+    },
+    "downtime": [],
+    "balance": {
+     "before": 0,
+     "started": 27503,
+     "good": 25241,
+     "scrapped": 771,
+     "inLine": 1491
+    },
+    "perRun": [
+     {
+      "seed": 101,
+      "output": 843,
+      "oee": 0.9367,
+      "contribution": 9900,
+      "leadTimeMean": 1500.8894,
+      "profit": 8775,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 102,
+      "output": 841,
+      "oee": 0.9344,
+      "contribution": 9858,
+      "leadTimeMean": 1505.4103,
+      "profit": 8733,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 103,
+      "output": 847,
+      "oee": 0.9411,
+      "contribution": 9993,
+      "leadTimeMean": 1499.4397,
+      "profit": 8868,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 104,
+      "output": 843,
+      "oee": 0.9367,
+      "contribution": 9900,
+      "leadTimeMean": 1502.4335,
+      "profit": 8775,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 105,
+      "output": 840,
+      "oee": 0.9333,
+      "contribution": 9837,
+      "leadTimeMean": 1503.0214,
+      "profit": 8712,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 106,
+      "output": 840,
+      "oee": 0.9333,
+      "contribution": 9828,
+      "leadTimeMean": 1503.6313,
+      "profit": 8703,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 107,
+      "output": 846,
+      "oee": 0.94,
+      "contribution": 9972,
+      "leadTimeMean": 1508.1758,
+      "profit": 8847,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 108,
+      "output": 834,
+      "oee": 0.9267,
+      "contribution": 9711,
+      "leadTimeMean": 1501.9502,
+      "profit": 8586,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 109,
+      "output": 836,
+      "oee": 0.9289,
+      "contribution": 9762,
+      "leadTimeMean": 1500.2765,
+      "profit": 8637,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 110,
+      "output": 840,
+      "oee": 0.9333,
+      "contribution": 9819,
+      "leadTimeMean": 1500.9477,
+      "profit": 8694,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 111,
+      "output": 843,
+      "oee": 0.9367,
+      "contribution": 9900,
+      "leadTimeMean": 1501.1953,
+      "profit": 8775,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 112,
+      "output": 841,
+      "oee": 0.9344,
+      "contribution": 9858,
+      "leadTimeMean": 1499.6847,
+      "profit": 8733,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 113,
+      "output": 848,
+      "oee": 0.9422,
+      "contribution": 10005,
+      "leadTimeMean": 1502.1864,
+      "profit": 8880,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 114,
+      "output": 837,
+      "oee": 0.93,
+      "contribution": 9765,
+      "leadTimeMean": 1497.1833,
+      "profit": 8640,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 115,
+      "output": 838,
+      "oee": 0.9311,
+      "contribution": 9795,
+      "leadTimeMean": 1502.8855,
+      "profit": 8670,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 116,
+      "output": 838,
+      "oee": 0.9311,
+      "contribution": 9795,
+      "leadTimeMean": 1501.4619,
+      "profit": 8670,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 117,
+      "output": 832,
+      "oee": 0.9244,
+      "contribution": 9669,
+      "leadTimeMean": 1497.2512,
+      "profit": 8544,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 118,
+      "output": 849,
+      "oee": 0.9433,
+      "contribution": 10026,
+      "leadTimeMean": 1503.9568,
+      "profit": 8901,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 119,
+      "output": 855,
+      "oee": 0.95,
+      "contribution": 10152,
+      "leadTimeMean": 1502.5202,
+      "profit": 9027,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 120,
+      "output": 845,
+      "oee": 0.9389,
+      "contribution": 9942,
+      "leadTimeMean": 1500.8488,
+      "profit": 8817,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 121,
+      "output": 843,
+      "oee": 0.9367,
+      "contribution": 9900,
+      "leadTimeMean": 1503.4402,
+      "profit": 8775,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 122,
+      "output": 842,
+      "oee": 0.9356,
+      "contribution": 9870,
+      "leadTimeMean": 1499.0111,
+      "profit": 8745,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 123,
+      "output": 842,
+      "oee": 0.9356,
+      "contribution": 9870,
+      "leadTimeMean": 1501.5413,
+      "profit": 8745,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 124,
+      "output": 835,
+      "oee": 0.9278,
+      "contribution": 9732,
+      "leadTimeMean": 1505.0822,
+      "profit": 8607,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 125,
+      "output": 842,
+      "oee": 0.9356,
+      "contribution": 9879,
+      "leadTimeMean": 1499.539,
+      "profit": 8754,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 126,
+      "output": 834,
+      "oee": 0.9267,
+      "contribution": 9711,
+      "leadTimeMean": 1499.6632,
+      "profit": 8586,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 127,
+      "output": 838,
+      "oee": 0.9311,
+      "contribution": 9795,
+      "leadTimeMean": 1507.1438,
+      "profit": 8670,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 128,
+      "output": 845,
+      "oee": 0.9389,
+      "contribution": 9942,
+      "leadTimeMean": 1499.3459,
+      "profit": 8817,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 129,
+      "output": 839,
+      "oee": 0.9322,
+      "contribution": 9825,
+      "leadTimeMean": 1501.4518,
+      "profit": 8700,
+      "energyPerUnit": null
+     },
+     {
+      "seed": 130,
+      "output": 845,
+      "oee": 0.9389,
+      "contribution": 9942,
+      "leadTimeMean": 1503.1382,
+      "profit": 8817,
+      "energyPerUnit": null
+     }
+    ],
+    "vsBase": {
+     "output": {
+      "n": 30,
+      "mean": 35.6667,
+      "sd": 18.3554,
+      "low": 28.8134,
+      "high": 42.5199,
+      "min": 3,
+      "max": 82
+     },
+     "oee": {
+      "n": 30,
+      "mean": 0.0396,
+      "sd": 0.0204,
+      "low": 0.032,
+      "high": 0.0472,
+      "min": 0.0033,
+      "max": 0.0911
+     },
+     "throughputPerHour": {
+      "n": 30,
+      "mean": 4.7556,
+      "sd": 2.4474,
+      "low": 3.8418,
+      "high": 5.6693,
+      "min": 0.4,
+      "max": 10.9333
+     },
+     "contribution": {
+      "n": 30,
+      "mean": 420.2,
+      "sd": 214.5627,
+      "low": 340.09,
+      "high": 500.31,
+      "min": 36,
+      "max": 957
+     },
+     "downtimeMinutes": {
+      "n": 30,
+      "mean": -24.7357,
+      "sd": 12.1536,
+      "low": -29.2735,
+      "high": -20.198,
+      "min": -52.7267,
+      "max": -3.0504
+     },
+     "leadTimeMean": {
+      "n": 30,
+      "mean": -66.7382,
+      "sd": 42.4363,
+      "low": -82.5824,
+      "high": -50.894,
+      "min": -169.1037,
+      "max": 10.2988
+     },
+     "profit": {
+      "n": 30,
+      "mean": 420.2,
+      "sd": 214.5627,
+      "low": 340.09,
+      "high": 500.31,
+      "min": 36,
+      "max": 957
+     }
+    }
+   }
+  ]
+ },
+ "study": {
+  "kind": "improvement",
+  "goal": "throughput",
+  "check": 1,
+  "verdict": {
+   "id": "confirmed",
+   "ok": true,
+   "gain": {
+    "n": 30,
+    "mean": 17.2333,
+    "sd": 8.9392,
+    "low": 13.8958,
+    "high": 20.5709,
+    "min": 2,
+    "max": 42
+   }
+  },
+  "upgrade": "second-st2",
+  "upgrades": [
+   {
+    "id": "robot-st1",
+    "name": "Faster Placing SCARA at ST1",
+    "price": 15000,
+    "output": {
+     "n": 30,
+     "mean": 0.1,
+     "sd": 0.3051,
+     "low": -0.0139,
+     "high": 0.2139,
+     "min": 0,
+     "max": 1
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 1.2,
+     "sd": 3.6615,
+     "low": -0.1671,
+     "high": 2.5671,
+     "min": 0,
+     "max": 12
+    },
+    "paybackShifts": 12500
+   },
+   {
+    "id": "camera-st1",
+    "name": "Faster Inspection camera at ST1",
+    "price": 5000,
+    "output": {
+     "n": 30,
+     "mean": 0.1,
+     "sd": 0.3051,
+     "low": -0.0139,
+     "high": 0.2139,
+     "min": 0,
+     "max": 1
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 1.2,
+     "sd": 3.6615,
+     "low": -0.1671,
+     "high": 2.5671,
+     "min": 0,
+     "max": 12
+    },
+    "paybackShifts": 4166.7
+   },
+   {
+    "id": "second-st1",
+    "name": "Second ST1 Driver & battery placing machine",
+    "price": 20000,
+    "output": {
+     "n": 30,
+     "mean": 0.0333,
+     "sd": 0.1826,
+     "low": -0.0348,
+     "high": 0.1015,
+     "min": 0,
+     "max": 1
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 0.4,
+     "sd": 2.1909,
+     "low": -0.418,
+     "high": 1.218,
+     "min": 0,
+     "max": 12
+    },
+    "paybackShifts": 50000
+   },
+   {
+    "id": "reliable-st1",
+    "name": "More reliable parts at ST1 (Missed pick or empty tray swap)",
+    "price": 3000,
+    "output": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "paybackShifts": null
+   },
+   {
+    "id": "repair-st1",
+    "name": "Quicker repair at ST1 (Missed pick or empty tray swap)",
+    "price": 1500,
+    "output": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "paybackShifts": null
+   },
+   {
+    "id": "robot-st2",
+    "name": "Faster Cap and screw gantry at ST2",
+    "price": 15000,
+    "output": {
+     "n": 30,
+     "mean": 53.1333,
+     "sd": 2.5962,
+     "low": 52.164,
+     "high": 54.1027,
+     "min": 49,
+     "max": 57
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 619,
+     "sd": 42.764,
+     "low": 603.0335,
+     "high": 634.9665,
+     "min": 543,
+     "max": 684
+    },
+    "paybackShifts": 24.2
+   },
+   {
+    "id": "second-st2",
+    "name": "Second ST2 Cap screwing machine",
+    "price": 20000,
+    "output": {
+     "n": 30,
+     "mean": 189.0333,
+     "sd": 17.1132,
+     "low": 182.6439,
+     "high": 195.4228,
+     "min": 158,
+     "max": 223
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 2212.3,
+     "sd": 203.0419,
+     "low": 2136.4914,
+     "high": 2288.1086,
+     "min": 1842,
+     "max": 2631
+    },
+    "paybackShifts": 9
+   },
+   {
+    "id": "reliable-st2",
+    "name": "More reliable parts at ST2 (Screw feeder jam)",
+    "price": 3000,
+    "output": {
+     "n": 30,
+     "mean": 14.2667,
+     "sd": 13.5136,
+     "low": 9.2212,
+     "high": 19.3121,
+     "min": 0,
+     "max": 49
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 166.4,
+     "sd": 156.6031,
+     "low": 107.93,
+     "high": 224.87,
+     "min": 0,
+     "max": 570
+    },
+    "paybackShifts": 18
+   },
+   {
+    "id": "repair-st2",
+    "name": "Quicker repair at ST2 (Screw feeder jam)",
+    "price": 1500,
+    "output": {
+     "n": 30,
+     "mean": 18.4333,
+     "sd": 12.6945,
+     "low": 13.6937,
+     "high": 23.173,
+     "min": 2,
+     "max": 58
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 215.2,
+     "sd": 148.7262,
+     "low": 159.671,
+     "high": 270.729,
+     "min": 6,
+     "max": 678
+    },
+    "paybackShifts": 7
+   },
+   {
+    "id": "robot-st3",
+    "name": "Faster Six-axis sorting arm at ST3",
+    "price": 15000,
+    "output": {
+     "n": 30,
+     "mean": 0.1,
+     "sd": 0.6074,
+     "low": -0.1268,
+     "high": 0.3268,
+     "min": -1,
+     "max": 3
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 1.2,
+     "sd": 7.2891,
+     "low": -1.5215,
+     "high": 3.9215,
+     "min": -12,
+     "max": 36
+    },
+    "paybackShifts": 12500
+   },
+   {
+    "id": "camera-st3",
+    "name": "Faster Sound test box at ST3",
+    "price": 5000,
+    "output": {
+     "n": 30,
+     "mean": 0.3,
+     "sd": 0.7022,
+     "low": 0.0378,
+     "high": 0.5622,
+     "min": -1,
+     "max": 3
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 3.3,
+     "sd": 8.7144,
+     "low": 0.0463,
+     "high": 6.5537,
+     "min": -12,
+     "max": 36
+    },
+    "paybackShifts": 1515.2
+   },
+   {
+    "id": "second-st3",
+    "name": "Second ST3 Sound test & sorting machine",
+    "price": 20000,
+    "output": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "paybackShifts": null
+   },
+   {
+    "id": "reliable-st3",
+    "name": "More reliable parts at ST3 (Short stop (jam or sensor fault))",
+    "price": 3000,
+    "output": {
+     "n": 30,
+     "mean": 0.1,
+     "sd": 0.5477,
+     "low": -0.1045,
+     "high": 0.3045,
+     "min": 0,
+     "max": 3
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 1.2,
+     "sd": 6.5727,
+     "low": -1.254,
+     "high": 3.654,
+     "min": 0,
+     "max": 36
+    },
+    "paybackShifts": 2500
+   },
+   {
+    "id": "repair-st3",
+    "name": "Quicker repair at ST3 (Short stop (jam or sensor fault))",
+    "price": 1500,
+    "output": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "paybackShifts": null
+   },
+   {
+    "id": "tooling-st3",
+    "name": "Better tooling at ST3",
+    "price": 4000,
+    "output": {
+     "n": 30,
+     "mean": 12.4,
+     "sd": 3.7009,
+     "low": 11.0182,
+     "high": 13.7818,
+     "min": 5,
+     "max": 20
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 260.4,
+     "sd": 77.7186,
+     "low": 231.3827,
+     "high": 289.4173,
+     "min": 105,
+     "max": 420
+    },
+    "paybackShifts": 15.4
+   },
+   {
+    "id": "buffer-st1-st2",
+    "name": "Bigger buffer between ST1 and ST2",
+    "price": 2000,
+    "output": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "contribution": {
+     "n": 30,
+     "mean": 0,
+     "sd": 0,
+     "low": 0,
+     "high": 0,
+     "min": 0,
+     "max": 0
+    },
+    "paybackShifts": null
+   }
+  ],
+  "rows": [
+   {
+    "id": "optimized",
+    "name": "Tuned",
+    "texts": [
+     "ST2 Screw feeder jam: MTTR 240 s → 120 s"
+    ],
+    "cost": 500,
+    "price": null,
+    "output": {
+     "mean": 17.2333,
+     "low": 13.8958,
+     "high": 20.5709
+    },
+    "leadTime": {
+     "mean": -33.152,
+     "low": -40.1091,
+     "high": -26.1948
+    },
+    "money": {
+     "mean": 203.8,
+     "low": 164.8354,
+     "high": 242.7646
+    },
+    "equipment": 500,
+    "spread": 500,
+    "net": {
+     "mean": 202.8,
+     "low": 163.84,
+     "high": 241.76
+    }
+   },
+   {
+    "id": "upgraded",
+    "name": "Second ST2 Cap screwing machine",
+    "texts": [
+     "Second ST2 Cap screwing machine"
+    ],
+    "cost": 0,
+    "price": 20000,
+    "output": {
+     "mean": 188.0333,
+     "low": 181.8651,
+     "high": 194.2015
+    },
+    "leadTime": {
+     "mean": -14.1064,
+     "low": -44.1555,
+     "high": 15.9428
+    },
+    "money": {
+     "mean": 2211.4,
+     "low": 2136.6766,
+     "high": 2286.1234
+    },
+    "equipment": 20000,
+    "spread": 500,
+    "net": {
+     "mean": 2171.4,
+     "low": 2096.68,
+     "high": 2246.12
+    }
+   },
+   {
+    "id": "both",
+    "name": "Second ST2 Cap screwing machine, tuned",
+    "texts": [
+     "Second ST2 Cap screwing machine",
+     "ST2 Screw feeder jam: MTTR 240 s → 180 s"
+    ],
+    "cost": 250,
+    "price": 20000,
+    "output": {
+     "mean": 192.2333,
+     "low": 185.4157,
+     "high": 199.051
+    },
+    "leadTime": {
+     "mean": -17.5001,
+     "low": -46.4089,
+     "high": 11.4087
+    },
+    "money": {
+     "mean": 2261.8,
+     "low": 2180.0648,
+     "high": 2343.5352
+    },
+    "equipment": 20250,
+    "spread": 500,
+    "net": {
+     "mean": 2221.3,
+     "low": 2139.56,
+     "high": 2303.04
+    }
+   }
+  ],
+  "split": {
+   "tuning": {
+    "output": {
+     "mean": 17.2333,
+     "low": 13.8923,
+     "high": 20.5744
+    },
+    "leadTimeMean": {
+     "mean": -33.152,
+     "low": -40.1164,
+     "high": -26.1876
+    },
+    "contribution": {
+     "mean": 203.8,
+     "low": 164.7947,
+     "high": 242.8053
+    },
+    "profit": {
+     "mean": 203.8,
+     "low": 164.7947,
+     "high": 242.8053
+    },
+    "cost": 500,
+    "net": {
+     "mean": 202.8,
+     "low": 163.79,
+     "high": 241.81
+    }
+   },
+   "machine": {
+    "output": {
+     "mean": 175,
+     "low": 170.0786,
+     "high": 179.9214
+    },
+    "leadTimeMean": {
+     "mean": 15.6519,
+     "low": -11.4587,
+     "high": 42.7625
+    },
+    "contribution": {
+     "mean": 2058,
+     "low": 1996.8874,
+     "high": 2119.1126
+    },
+    "profit": {
+     "mean": 2058,
+     "low": 1996.8874,
+     "high": 2119.1126
+    },
+    "cost": 19750,
+    "net": {
+     "mean": 2018.5,
+     "low": 1957.39,
+     "high": 2079.61
+    }
+   },
+   "alone": {
+    "output": {
+     "mean": 188.0333,
+     "low": 181.8587,
+     "high": 194.208
+    },
+    "leadTimeMean": {
+     "mean": -14.1064,
+     "low": -44.1869,
+     "high": 15.9741
+    },
+    "contribution": {
+     "mean": 2211.4,
+     "low": 2136.5986,
+     "high": 2286.2014
+    },
+    "profit": {
+     "mean": 2211.4,
+     "low": 2136.5986,
+     "high": 2286.2014
+    },
+    "cost": 20000,
+    "net": {
+     "mean": 2171.4,
+     "low": 2096.6,
+     "high": 2246.2
+    }
+   },
+   "whole": {
+    "output": {
+     "mean": 192.2333,
+     "low": 185.4086,
+     "high": 199.0581
+    },
+    "leadTimeMean": {
+     "mean": -17.5001,
+     "low": -46.439,
+     "high": 11.4389
+    },
+    "contribution": {
+     "mean": 2261.8,
+     "low": 2179.9795,
+     "high": 2343.6205
+    },
+    "profit": {
+     "mean": 2261.8,
+     "low": 2179.9795,
+     "high": 2343.6205
+    },
+    "cost": 20250,
+    "net": {
+     "mean": 2221.3,
+     "low": 2139.48,
+     "high": 2303.12
+    }
+   },
+   "overlap": {
+    "output": {
+     "mean": 13.0333,
+     "low": 10.5204,
+     "high": 15.5463
+    },
+    "leadTimeMean": {
+     "mean": -29.7582,
+     "low": -40.0212,
+     "high": -19.4953
+    },
+    "contribution": {
+     "mean": 153.4,
+     "low": 123.7434,
+     "high": 183.0566
+    },
+    "profit": {
+     "mean": 153.4,
+     "low": 123.7434,
+     "high": 183.0566
+    }
+   }
+  }
+ }
+}

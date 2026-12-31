@@ -8,7 +8,7 @@
  *   line        the recorded line
  *   versions    { default, next, list, history } as in versions.mjs. Each version is a line of its own
  *               in src/station/generated/; one with other numbers or stations brings its model
- *   simulation  { mode, settings, saved, n }: the numbers and scenarios saved on the Simulation page,
+ *   simulation  { settings, saved, n }: the numbers and scenarios saved on the Simulation page,
  *               and the version they were saved on
  * Older files also have `look` (the line with the changed looks) and `off` (play the original): read
  * as a version of that look, and as the original being the one chosen.
@@ -25,6 +25,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync 
 import path from 'node:path';
 import { plainLine } from '../editor/versions.mjs';
 import { GENERATED } from '../sim/params.mjs';
+import { currentSimulation, currentVersions } from './old-records.mjs';
 import { REPO } from './sandbox.mjs';
 
 export const SAVED_EDITS = process.env.TWINGEN_SAVED_EDITS ?? path.join(REPO, 'agent/mock/edits.json');
@@ -48,8 +49,8 @@ export function addLook(versions, { line, parent = versions.default, changes = [
 }
 
 /** An entry as it is written now, from any older file. */
-function current({ look = null, off = false, versions, ...entry }) {
-  const kept = { ...noVersions(), ...(versions ?? {}) };
+function current({ look = null, off = false, versions, simulation = null, ...entry }) {
+  const kept = { ...noVersions(), ...(currentVersions(versions) ?? {}) };
   if (look && !kept.list.some((version) => version.line === look)) {
     const used = kept.default;
     addLook(kept, { line: look, parent: 1, at: entry.at });
@@ -57,7 +58,7 @@ function current({ look = null, off = false, versions, ...entry }) {
     if (used !== 1) kept.default = used;
   } else if (look && kept.default === 1 && !off) kept.default = kept.list.find((version) => version.line === look).n;
   if (off) kept.default = 1;
-  return { ...entry, versions: kept };
+  return { ...entry, versions: kept, simulation: currentSimulation(simulation) };
 }
 
 export class SavedEdits {
@@ -142,7 +143,7 @@ export function snapshot(build, folder) {
   return structuredClone({
     folder: rel(folder), line: record.line,
     versions: { default: kept.default, next: kept.next, list: kept.list, history: kept.history },
-    simulation: simulation ? { mode: simulation.mode, settings: simulation.settings, saved: simulation.saved ?? [], n: kept.default } : null,
+    simulation: simulation ? { settings: simulation.settings, saved: simulation.saved ?? [], n: kept.default } : null,
   });
 }
 

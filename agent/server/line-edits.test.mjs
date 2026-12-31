@@ -166,7 +166,7 @@ describe('the conversation', () => {
     await edits().yes();
     expect(turn()).toMatchObject({ status: 'made', message: null });
     expect(build.versions.draft.test).toMatchObject({ status: 'passed' });
-    expect(build.versions.draft.test.compare.deterministic.rows.length).toBeGreaterThan(4);
+    expect(build.versions.draft.test.compare.rows.length).toBeGreaterThan(4);
     edits().keep();
     expect(build.versions).toMatchObject({ default: 2, draft: null, list: [{ n: 2, kind: 'edit' }] });
     expect(view(build).lineEdits).toMatchObject({ turn: null, log: [{ kind: 'kept', answer: 'Kept as version 2, in use now.' }] });

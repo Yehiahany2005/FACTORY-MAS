@@ -148,17 +148,14 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     const { test, line, n } = build.versions.draft;
     expect(test.checks.filter((check) => !check.ok)).toEqual([]);
     expect(test).toMatchObject({ status: 'passed', diff: { mismatches: 0 }, model: 'parent' });
-    // Each mode on its own: one exact shift has no spread, 30 seeds have one.
-    expect(Object.keys(test.compare)).toEqual(['deterministic', 'seeds']);
-    expect(test.compare.seeds.rows.find((row) => row.key === 'output').after).toMatchObject({ n: 30 });
-    expect(test.compare.deterministic.rows.find((row) => row.key === 'output').after).toMatchObject({ n: 1 });
+    expect(test.compare.rows.find((row) => row.key === 'output').after).toMatchObject({ n: 30 });
 
     versions().keep({ reason: 'less space' });
     expect(existsSync(path.join(folders.drafts, line))).toBe(false);
     expect(kept(line).lineSpec.meta.status).toBe('approved');
     expect(shown()).toMatchObject({ default: n, draft: null, list: [{ n: 1 }, { n, reason: 'less space', documents: expect.arrayContaining([expect.any(String)]), test: { mismatches: 0, matching: { mismatches: 0, checked: 'documents, params, SimPy run and 3D' } } }] });
-    const { source } = shown().list[1].test.compare.seeds;
-    expect(source).toMatchObject({ line, version: { n }, mode: 'seeds', seeds: { first: 1, last: 30, count: 30 } });
+    const { source } = shown().list[1].test.compare;
+    expect(source).toMatchObject({ line, version: { n }, seeds: { first: 1, last: 30, count: 30 } });
     expect(source.units.good + source.units.scrapped + source.units.inLine).toBe(source.units.started);
     expect(existsSync(path.join(REPO, source.file))).toBe(true);
     expect(view(build).simulation).toMatchObject({ line, version: { n } });
@@ -235,7 +232,7 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     await pipeline.simOptimize(build, { settings });
     expect(build.error).toBeNull();
     const { last } = shownSim().optimizer;
-    expect(last).toMatchObject({ status: 'done', version: { n: 1 }, result: { goal: 'leadTime', search: { every: true, mode: 'deterministic' }, check: { mode: 'seeds', seeds: [1, 30] }, fresh: { seeds: [101, 130] }, verdict: { id: 'confirmed', ok: true } } });
+    expect(last).toMatchObject({ status: 'done', version: { n: 1 }, result: { goal: 'leadTime', search: { every: true, seeds: [401, 405] }, check: { seeds: [1, 30] }, fresh: { seeds: [101, 130] }, verdict: { id: 'confirmed', ok: true } } });
     const { winner, verdict } = last.result;
     expect(winner.changes.every((change) => change.source === 'optimizer')).toBe(true);
     expect(verdict.gain.high).toBeLessThan(0);
@@ -244,7 +241,7 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     pipeline.simTrial(build, { name: 'Optimized', optimizer: true });
     const [file] = readdirSync(pipeline.trialsDir);
     const trial = JSON.parse(readFileSync(path.join(pipeline.trialsDir, file), 'utf8'));
-    expect(trial).toMatchObject({ source: 'optimized', mode: 'seeds', seeds: expect.arrayContaining([101, 130]), tried: { by: 'optimizer', search: { goal: 'leadTime', cost: winner.cost } }, experiment: { firstSeed: 101 } });
+    expect(trial).toMatchObject({ source: 'optimized', seeds: expect.arrayContaining([101, 130]), tried: { by: 'optimizer', search: { goal: 'leadTime', cost: winner.cost } }, experiment: { firstSeed: 101 } });
     expect(await rerunTrial(trial, { mode: 'local' })).toMatchObject({ differences: [], same: true });
 
     // The Analyst takes it apart, on Mock.
@@ -254,9 +251,13 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
 
     // Beside an upgrade: what tuning gains and what the machine gains, on the same shifts.
     await pipeline.simOptimizeUpgrade(build, { id: 'repair-st1' });
+    expect(build.error).toMatch(/tunes repairs and belts already/);
+    await pipeline.simOptimizeUpgrade(build, { id: 'second-st3' });
     expect(build.error).toBeNull();
     const { four } = shownSim().optimizer.last;
-    expect(four).toMatchObject({ status: 'done', seeds: [101, 130], rows: [{ id: 'current' }, { id: 'optimized' }, { id: 'upgraded', price: expect.any(Number) }, { id: 'both' }] });
+    expect(four).toMatchObject({ status: 'done', upgrade: { id: 'second-st3', kind: 'machine' }, seeds: [101, 130], rows: [{ id: 'current' }, { id: 'optimized' }, { id: 'upgraded', price: expect.any(Number) }, { id: 'both' }] });
+    expect(four.split.tuning.leadTimeMean.mean + four.split.machine.leadTimeMean.mean).toBeCloseTo(four.rows[3].vsBase.leadTimeMean.mean, 2);
+    expect(four.split.machine.output.low).toBeGreaterThan(100);
     expect(four.rows[1].kpis.leadTimeMean.mean).toBeCloseTo(last.result.fresh.winner.leadTimeMean.mean, 6);
 
     // Built and made the default, like any other change; then it can be tuned again, from either.
@@ -450,7 +451,7 @@ describe('what is saved on a saved run', () => {
     first.build.versions.list.push({ n: 7, name: 'Version 7', kind: 'edit', parent: 2, line: version, sim: `${own}/versions/v7/sim`, runsIn: 'local', stamp: 'a', at: 'a', changes: ['x'] });
     [path.join(folders.generated, version, 'sim'), path.join(REPO, own, 'versions/v7/sim')].forEach((to) => cpSync(path.join(REPO, 'sim/models', TOY), to, { recursive: true }));
     first.versions().makeDefault({ n: 7, reason: 'better' });
-    first.build.simulation = { mode: 'seeds', settings: { operations: null, economics: null, line: null }, saved: [{ id: 's1', name: 'Fast', set: {} }] };
+    first.build.simulation = { settings: { operations: null, economics: null, line: null }, saved: [{ id: 's1', name: 'Fast', set: {} }] };
     first.pipeline.rememberEdits(first.build);
     first.store.remove(first.build.id);
 

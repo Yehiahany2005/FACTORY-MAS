@@ -26,79 +26,11 @@ export const signed = (value, digits = 1) => (value === null || value === undefi
 /** A signed amount of money: +€2,095. */
 export const signedCash = (value, currency) => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${cash(Math.abs(value), currency)}`;
 
-/** Whether results (or a shift, or a timeline) are of the exact mode: one shift from the averages, no chance. */
-export const isExact = (results) => results?.mode === 'deterministic';
-
-/** The two ways to run a shift (sim/KPIS.md, "Two ways to run"), as the page names them. */
-export const RUN_MODES = [
-  { id: 'deterministic', label: 'Exact shift', short: 'Exact shift', hint: 'One shift worked out from the averages: no luck in it, the same every time' },
-  { id: 'seeds', label: '30 random shifts', short: '30 shifts', hint: 'Times, stops and scrap drawn at random over 30 shifts: every number has its 95 % range' },
-];
-export const modeOf = (id) => RUN_MODES.find((mode) => mode.id === id) ?? RUN_MODES[1];
-/** What an experiment in a mode runs, in words: "one exact shift" or "30 shifts". */
-export const shiftsWord = (mode, runs = 30) => (mode === 'deterministic' ? 'one exact shift' : `${runs} shifts`);
-
-/** Refuses to set results of two modes side by side: an exact shift has no luck in it, the other has. */
-export function assertSameMode(a, b) {
-  if (a && b && isExact(a) !== isExact(b)) throw new Error('An exact shift and random shifts are not compared: run both in the same mode.');
-}
-
-/** " (95 % range 3–5)" of a KPI, or null for an exact shift, which has none. */
-const rangeOf = (stats, write) => (stats?.low === null || stats?.low === undefined ? null : `95 % range ${write(stats.low)}–${write(stats.high)}`);
-
-/** Whether the shift reached its target, in words, for an exact shift. */
-function targetNote(output, target) {
-  const over = output - target;
-  return over >= 0 ? `reached, with ${num(over)} to spare` : `missed by ${num(-over)}`;
-}
-
 /** The base case of an experiment's results. */
 export const baseOf = (results) => results?.scenarios?.find((s) => s.kind === 'base') ?? null;
 
 /** A station's code from its id (ST3), as the page names stations. */
 export const codeOf = (stations, id) => stations?.find((s) => s.id === id)?.code ?? id ?? '–';
-
-/**
- * The KPI cards of the base case: what a shift makes against its target, OEE as its three
- * factors, the money, what breakdowns cost, and the bottleneck.
- */
-export function simCards(results, stations) {
-  const base = baseOf(results);
-  if (!base) return [];
-  const k = base.kpis;
-  const currency = results.economics.currency;
-  const target = results.target?.perShift ?? null;
-  const bottleneck = results.bottleneck;
-  const share = base.stations?.[bottleneck]?.bottleneckShare?.mean ?? null;
-  return [
-    {
-      id: 'output', label: 'Good output a shift', value: num(k.output.mean), unit: 'units',
-      range: rangeOf(k.output, num),
-      note: target ? `Target ${num(target)}${results.target.assumed ? ' (assumed)' : ''}: ${isExact(results) ? targetNote(k.output.mean, target) : `${pct(k.hit.mean, 0)} of shifts reach it`}` : null,
-      tone: target ? (k.hit.mean >= 0.9 ? 'good' : k.hit.mean >= 0.5 ? 'warn' : 'bad') : null,
-    },
-    {
-      id: 'oee', label: 'OEE at the bottleneck', value: pct(k.oee.mean), unit: '',
-      range: rangeOf(k.oee, pct),
-      note: `Availability ${pct(k.availability.mean)} × performance ${pct(k.performance.mean)} × quality ${pct(k.quality.mean)}`,
-    },
-    {
-      id: 'contribution', label: 'Contribution a shift', value: cash(k.contribution.mean, currency), unit: '',
-      range: rangeOf(k.contribution, (value) => cash(value, currency)),
-      note: `${cash(results.week?.contribution?.mean, currency)} a week (${results.shiftsPerWeek} shifts)${results.economics.assumed ? ', rates assumed' : ''}`,
-    },
-    {
-      id: 'breakdowns', label: 'What breakdowns cost', value: cash(results.breakdownCost?.moneyPerShift, currency), unit: 'a shift',
-      range: `${num(results.breakdownCost?.unitsPerShift?.mean, 1)} units lost, ${num(k.downtimeMinutes.mean, 1)} min down a shift`,
-      note: `${cash(results.breakdownCost?.moneyPerWeek, currency)} a week: lost margin and downtime cost, against the run without breakdowns`,
-    },
-    {
-      id: 'bottleneck', label: 'Bottleneck', value: codeOf(stations, bottleneck), unit: '',
-      range: share !== null ? `limits the line ${pct(share, 0)} of the time` : null,
-      note: stations?.find((s) => s.id === bottleneck)?.name ?? null,
-    },
-  ];
-}
 
 /**
  * Where the bottleneck's capacity went (sim/KPIS.md, losses): its capacity, each loss taken
@@ -173,32 +105,31 @@ export function downtimeRows(results, stations) {
 
 /**
  * A scenario against the base case (an investment, a what-if, the analyst's): its output, the
- * paired gain with its 95 % range, the change in %, the contribution's gain, the payback. In the
- * exact mode there is no luck to rule out, so any difference is the change's own.
+ * paired gain with its 95 % range, the change in %, the contribution's gain, the payback. A gain
+ * whose range includes 0 may be luck; one that is 0 in every run is no change at all.
  */
 export function versus(scenario, base, currency) {
   if (!scenario?.vsBase) return null;
   const gain = scenario.vsBase.output;
   const money = scenario.vsBase.contribution;
   const before = base?.kpis?.output?.mean ?? null;
-  const exact = gain.low === null || gain.low === undefined;
-  const significant = exact ? Math.abs(gain.mean) > 1e-9 : gain.low > 0 || gain.high < 0;
+  const significant = gain.low > 0 || gain.high < 0;
+  const none = [gain.mean, gain.low, gain.high].every((value) => Math.abs(value) < 1e-9);
   const percent = before ? (gain.mean / before) * 100 : 0;
   const rest = `, ${signed(percent)} %${money ? `; ${signedCash(money.mean, currency)} contribution a shift` : ''}.`;
   return {
     id: scenario.id, name: scenario.name, kind: scenario.kind,
     output: scenario.kpis.output.mean,
-    exact, gain: gain.mean, low: gain.low, high: gain.high,
+    gain: gain.mean, low: gain.low, high: gain.high,
     change: before ? (gain.mean / before) * 100 : null,
     contribution: money ? { mean: money.mean, low: money.low, high: money.high } : null,
     payback: scenario.payback ?? null,
     price: scenario.price ?? null,
     verdict: !significant ? 'same' : gain.mean > 0 ? 'better' : 'worse',
     text: !significant
-      ? exact ? `No change in good units a shift${money && Math.abs(money.mean) >= 0.5 ? `; ${signedCash(money.mean, currency)} contribution a shift` : ''}.`
+      ? none ? `No change in good units a shift${money && Math.abs(money.mean) >= 0.5 ? `; ${signedCash(money.mean, currency)} contribution a shift` : ''}.`
         : `No clear change: ${signed(gain.mean)} units a shift, and the 95 % range (${signed(gain.low)} to ${signed(gain.high)}) includes 0.`
-      : exact ? `${signed(gain.mean, 0)} units a shift${rest}`
-        : `${signed(gain.mean)} units a shift (${signed(gain.low)} to ${signed(gain.high)})${rest}`,
+      : `${signed(gain.mean)} units a shift (${signed(gain.low)} to ${signed(gain.high)})${rest}`,
   };
 }
 
@@ -218,7 +149,7 @@ const ANALYST_STATUS = {
   idle: null,
   thinking: 'The Analyst is reading your question',
   planned: 'The plan is ready: check it, then run it',
-  running: 'Code is running the plan\'s shifts',
+  running: 'I am running the plan\'s experiment',
   writing: 'The Analyst is writing the report; the number check reads it',
   reported: null,
   failed: null,

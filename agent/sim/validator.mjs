@@ -11,20 +11,17 @@
  *
  * 1. The lint (sim/twinsim/lint.py), before anything runs: only simpy, twinsim and math, no file
  *    or code access, a build(env, params, rec), no time or capacity typed in. An error stops here.
- * 2. Seven runs of the model on params.json: seed A twice, seed B, seed A nominal (no
- *    variability, breakdowns or scrap), one shift with seed A (`options.shift`), and the
- *    deterministic shift (`options.mode`) with seeds A and B. In the sandbox for an agent's model
- *    (`mode: 'sandbox'`).
+ * 2. Five runs of the model on params.json: seed A twice, seed B, seed A nominal (no
+ *    variability, breakdowns or scrap) and one shift with seed A (`options.shift`). In the sandbox
+ *    for an agent's model (`mode: 'sandbox'`).
  * 3. Each run's log: (1) twinlog v1, in time order; (2) every unit accounted for, never in two
  *    places; (3) no belt or station over its capacity; (4) every unit through the stations in line
  *    order, each station's phases in order; (5) every phase within the spec's min..max (exactly
- *    typical in the nominal run, the distribution's mean in a deterministic one); (8) breakdowns and rejects only where params has them, each
- *    down repaired; (9) the run finishes; every station and belt used; (12) started = good +
+ *    typical in the nominal run); (8) breakdowns and rejects only where params has them, each down repaired; (9) the run finishes; every station and belt used; (12) started = good +
  *    scrapped + still in the line, where what is still there is counted from the places. The shift run also:
  *    (11) no station starts a new unit during a break, and nothing happens after the shift ends.
- * 4. (6) Determinism: seed A twice gives the same events, seed B other events when anything is
- *    random. The deterministic shift is the same for both seeds. (7) The bottleneck bound: steady throughput never above what the slowest station
- *    could do.
+ * 4. (6) Seeds: seed A twice gives the same events, seed B other events when anything is random.
+ *    (7) The bottleneck bound: steady throughput never above what the slowest station could do.
  * 5. (10) Conformance: the nominal run against the 3D line's own recorded run
  *    (src/sim/conformance.js, within 2 % or 0.6 s). Without a 3D log this is a warning.
  */
@@ -41,17 +38,9 @@ const NOMINAL = { variability: false, breakdowns: false, scrap: false };
 const problem = (check, where, message) => ({ check, where, message });
 const round = (value) => Number(value.toFixed(4));
 
-/** The mean of a phase's distribution: what it takes in deterministic mode (twinsim/params.py mean_time). */
-export function meanTime(phase) {
-  if (phase.distribution === 'triangular') return (phase.min + phase.typical + phase.max) / 3;
-  if (phase.distribution === 'uniform') return (phase.min + phase.max) / 2;
-  return phase.typical;
-}
-
 /** The times a phase may take in a run with these options, and what each end is called. */
 function phaseLimits(phase, options) {
   if (options.variability === false) return { low: phase.typical, high: phase.typical, names: ['typical', 'typical'] };
-  if (options.mode === 'deterministic') return { low: meanTime(phase), high: meanTime(phase), names: ['mean', 'mean'] };
   return { low: phase.min, high: phase.max, names: ['minimum', 'maximum'] };
 }
 
@@ -298,8 +287,6 @@ export async function validateModel({ modelPath, params, twinLog = null, seeds =
     ['seed B', { seed: b }],
     ['nominal', { seed: a, options: NOMINAL, scenario: 'nominal' }],
     ['shift', { seed: a, options: { shift: true }, scenario: 'shift' }],
-    ['deterministic', { seed: a, options: { shift: true, mode: 'deterministic' }, scenario: 'deterministic' }],
-    ['deterministic, seed B', { seed: b, options: { shift: true, mode: 'deterministic' }, scenario: 'deterministic' }],
   ];
   const logs = {};
   for (const [name, settings] of plan) {
@@ -313,12 +300,11 @@ export async function validateModel({ modelPath, params, twinLog = null, seeds =
   }
 
   // 3. Each run's log (seed A again is checked by comparing it).
-  ['seed A', 'seed B', 'nominal', 'shift', 'deterministic'].forEach((name) => problems.push(...checkLog(logs[name], params, { run: name })));
+  ['seed A', 'seed B', 'nominal', 'shift'].forEach((name) => problems.push(...checkLog(logs[name], params, { run: name })));
 
-  // 4. Determinism.
-  if (!sameEvents(logs['seed A'], logs['seed A again'])) problems.push(problem('determinism', 'seed A', `two runs with seed ${a} give different events: draw randomness only from params.rng(name)`));
-  if (hasRandomness(params) && sameEvents(logs['seed A'], logs['seed B'])) problems.push(problem('determinism', 'seed B', `seeds ${a} and ${b} give the same events although params has random times, breakdowns or scrap: use params.sample and params.rng`));
-  if (!sameEvents(logs.deterministic, logs['deterministic, seed B'])) problems.push(problem('determinism', 'deterministic', `in deterministic mode seeds ${a} and ${b} give different events: draw every time with params.sample, params.expovariate and params.first_failure, which give the averages there, and let twinsim's Station decide the scrap`));
+  // 4. Seeds.
+  if (!sameEvents(logs['seed A'], logs['seed A again'])) problems.push(problem('seeds', 'seed A', `two runs with seed ${a} give different events: draw randomness only from params.rng(name)`));
+  if (hasRandomness(params) && sameEvents(logs['seed A'], logs['seed B'])) problems.push(problem('seeds', 'seed B', `seeds ${a} and ${b} give the same events although params has random times, breakdowns or scrap: use params.sample and params.rng`));
 
   // 5. Conformance with the 3D line.
   let conformance = null;

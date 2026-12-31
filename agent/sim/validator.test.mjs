@@ -91,9 +91,7 @@ describe.skipIf(!hasLocalPython())('the Sim validator on real models (Python wit
     expect(result.problems).toEqual([]);
     expect(result.warnings).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(Object.keys(result.runs)).toEqual(['seed A', 'seed A again', 'seed B', 'nominal', 'shift', 'deterministic', 'deterministic, seed B']);
-    // Without chance there is nothing for a seed to change: the two runs are one run.
-    expect(result.runs['deterministic, seed B']).toEqual(result.runs.deterministic);
+    expect(Object.keys(result.runs)).toEqual(['seed A', 'seed A again', 'seed B', 'nominal', 'shift']);
     expect(result.runs.shift).toMatchObject({ finished: true, makespan: 28800 });
     expect(result.conformance.every((row) => row.ok)).toBe(true);
   }, 60_000);

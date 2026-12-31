@@ -7,32 +7,29 @@ number is computed by code from SimPy's events: one shift by `twinsim/kpis.py`, 
 
 ```bash
 npm run sim -- toy-car-line-sonnet --shift            # one shift and its KPIs
-npm run sim -- toy-car-line-sonnet --mode deterministic --compare all   # one exact shift each
-npm run sim -- toy-car-line-sonnet --runs 30          # 30 shifts: every KPI with its 95 % range
+npm run sim -- toy-car-line-sonnet --runs 30          # the shift run 30 times: every KPI with its 95 % range
 npm run sim -- toy-car-line-sonnet --runs 30 --compare all
 npm run sim -- toy-car-line-sonnet --runs 30 --what-if 'faster-repairs={"/stations/1/breakdowns/0/mttr": 15}'
 ```
 
 ---
 
-## Two ways to run
+## Thirty runs of one shift
 
-| | **Exact shift** (`deterministic`) | **30 random shifts** (`seeds`) |
-|---|---|---|
-| A phase's time | the mean of its distribution: triangular (min + typical + max) / 3, uniform (min + max) / 2 | drawn from its distribution |
-| Breakdowns | every MTBF of working time, the first after half of it; each lasts exactly the MTTR | drawn, exponential |
-| Scrap | a running total starts at 0.5 and grows by the scrap rate with each unit; when it reaches 1 that unit is scrapped and 1 is taken off | drawn for each unit |
-| What is run | one shift, once: every seed gives the same events | 30 shifts, on seeds 1 to 30 |
-| A result | one number, no range (`low`, `high` and `sd` are null) | a mean with its 95 % range |
-| A change against the base case | plain subtraction: all of it is the change's | the paired difference, with its 95 % range |
+Every result is **one shift run 30 times**, on seeds 1 to 30. Nothing about the line or the plan
+changes between two runs; only luck does:
 
-- **The Simulation page** starts on the exact shift. The terminal commands and a params.json or a
-  log that names no mode mean `seeds`, so older files and results keep their meaning.
-- **The two are never compared.** Every result says its mode, the page keeps each mode's results
-  apart, and a scenario that changes the mode is refused.
-- **When to use which.** The exact shift answers "what does this change do" quickly and cleanly.
-  The 30 shifts answer "how sure is it, and how bad is a bad shift". The exact shift is close to
-  the 30-shift mean, not equal to it (toy car: 1 670 against 1 666): luck costs a real line output.
+| What | How it is drawn |
+|---|---|
+| A phase's time | from its distribution in the documents, always between its min and max |
+| Breakdowns | the working time to the next one and the length of the repair, exponential around MTBF and MTTR |
+| Scrap | for each unit, with the station's scrap rate as the chance |
+
+- **A result** is the mean of the runs with its 95 % range; a single good or bad shift is never the answer.
+- **A change against the base case** runs on the same seeds, so both have the same luck: the
+  difference is taken run by run, and its 95 % range says whether it is the change or chance.
+- **In 3D** one of the 30 runs is played: the typical one (its good units are closest to the
+  average), the worst, the best, or any by its number.
 
 ---
 
@@ -88,7 +85,7 @@ is ST3 Check wheels, at 15 s a car.
 | **Money** | **contribution** = output × margin per unit − scrap × scrap cost per unit; **downtime cost** = every station's downtime hours × downtime cost per hour; **running cost** = planned hours × running cost per hour, whether the line works or stands; **profit** = contribution − running cost − downtime cost. An hour down is already in the running cost, so the downtime cost per hour is only what a stop costs *on top* (a repair crew, say): that way it is never counted twice. The rates are `economics` in params.json, marked `assumed` until someone sets them or a document says them |
 | **Energy** | each station's `powerKw` × its working hours, added up: kWh a shift and per good unit. Only once every station has a power; it has no price of its own, since the running cost includes it |
 
-**The units add up.** For every run, in both modes: units in the line at the start + started = good +
+**The units add up.** For every run: units in the line at the start + started = good +
 scrapped + still in the line at the end. What is still there is counted from the places (stations and
 belts), not worked out from the others, so the sum is a real check; `experiment.py` stops when it
 fails, and so does the Sim validator (check 12).
@@ -110,10 +107,8 @@ With randomness (seed 7):
 
 ## 3. Many shifts, with ranges (`experiment.py`, `stats.py`)
 
-This is the `seeds` mode; an exact shift gives the same answers without the ranges.
-
 One shift is one draw of random times, breakdowns and scrap. So every answer comes from **30
-shifts** (`--runs`) on seeds 1–30:
+runs** (`--runs`) of the shift, on seeds 1–30:
 
 - **Each KPI** is given as its mean and its **95 % confidence interval**, the range the long-run
   average lies in with 95 % confidence (Student t: mean ± t × sd / √n).
@@ -144,8 +139,8 @@ changes nothing differs by exactly 0 (tested).
 | **Payback** of an investment | price ÷ its mean gain in contribution per shift, in shifts and in weeks; "never" if it gains nothing. The page calls it worth it within 500 shifts, a limit you can change |
 | **What breakdowns cost** | the paired difference to the reference run without breakdowns: units lost per shift and per week; money = those units × margin + the base case's downtime cost |
 
-**The Optimizer** uses both ways to run, one for each stage, and never compares them: exact shifts to
-search, seeds 1–30 to choose, seeds 101–130 to confirm (README.md, "The Optimizer"). CO₂ is the
+**The Optimizer** runs each stage on seeds of its own and never compares two stages: 401–405 to
+search, 1–30 to choose, seeds 101–130 to confirm (README.md, "The Optimizer"). CO₂ is the
 electricity × a factor you can set (0.4 kg a kWh, assumed), shown only when every power is known.
 
 ### The toy-car line, 30 shifts (rates assumed)

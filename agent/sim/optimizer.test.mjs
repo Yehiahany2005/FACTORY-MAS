@@ -122,10 +122,10 @@ describe('"Explain this result"', () => {
   const optimizer = { goal: 'leadTime', changes: [{ target: `belt:${DRILL}`, field: 'capacity', to: 4, text: 'Belt ST1 → ST2: 23 → 4 places' }, { target: CHECK, field: 'mttr:0', to: 60, text: 'ST3 stop: MTTR 120 s → 60 s' }], cost: 600, verdict: 'confirmed' };
 
   it('plans the winner whole and each change alone, and passes the checklist', () => {
-    const reply = planFor('Explain the Optimizer\'s result', { ...toy, mode: 'deterministic', optimizer });
+    const reply = planFor('Explain the Optimizer\'s result', { ...toy, optimizer });
     expect(reply.plan.scenarios.map((scenario) => scenario.id)).toEqual(['optimized', 'alone-1', 'alone-2']);
     expect(reply.plan.kpis[0]).toBe('leadTimeMean');
-    expect(checkPlan({ ...reply.plan, message: reply.message }, params, { mode: 'deterministic', docs }).problems).toEqual([]);
+    expect(checkPlan({ ...reply.plan, message: reply.message }, params, { docs }).problems).toEqual([]);
     expect(planFor('Explain the Optimizer\'s result', { ...toy })).toMatchObject({ reply: 'ask', message: expect.stringContaining('run it first') });
   });
 

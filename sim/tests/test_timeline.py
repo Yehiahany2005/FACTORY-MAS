@@ -93,11 +93,10 @@ def test_the_cli_writes_the_timeline(tmp_path, capsys):
         main([str(MODEL), str(TOY / 'params.json'), '--timeline', str(out)])
 
 
-@pytest.mark.parametrize('mode', ['deterministic', 'seeds'])
-def test_a_line_that_packs_counts_the_same_units_in_the_kpis_the_timeline_and_the_summary(flow_model, mode):
+def test_a_line_that_packs_counts_the_same_units_in_the_kpis_the_timeline_and_the_summary(flow_model):
     # Imported here: the packing line lives with the block tests.
     from test_blocks import packing_line
-    params = Params.from_data(packing_line(scrap=0.05), seed=7, options={'shift': True, 'mode': mode})
+    params = Params.from_data(packing_line(scrap=0.05), seed=7, options={'shift': True})
     log = simulate(flow_model, params)
     shift, minutes = kpis(log, params), shift_timeline(log, params)
     units, good = shift['units'], shift['output']['good']
@@ -112,7 +111,7 @@ def two_booths():
 
 
 def test_two_machines_side_by_side_share_the_stations_time(flow_model):
-    params = Params.from_data(two_booths(), seed=7, options={'shift': True, 'mode': 'deterministic'})
+    params = Params.from_data(two_booths(), seed=7, options={'shift': True})
     log = simulate(flow_model, params)
     shift, minutes = kpis(log, params), shift_timeline(log, params)
     booths = shift['stations']['b']
@@ -136,7 +135,7 @@ def test_the_summary_counts_a_station_of_two_machines_once(flow_model):
 def test_a_station_with_a_free_machine_is_not_the_bottleneck(flow_model):
     # The two machines need 24 s a unit: one every 12 s. The station after them needs 16 s.
     data = line([station('a', 1, 8, 1), station('b', 2, 20, 2, capacity=2), station('c', 1, 14, 1)], run_size=400, horizon=60000)
-    params = Params.from_data(data, seed=7, options={'shift': True, 'mode': 'deterministic'})
+    params = Params.from_data(data, seed=7, options={'shift': True})
     log = simulate(flow_model, params)
     share = kpis(log, params)['bottleneckShare']
     assert share['c'] > 0.9 and share['b'] < 0.1

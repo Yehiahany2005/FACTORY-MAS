@@ -1,12 +1,9 @@
-// What the Analyst tab shows, worked out from view(build).simulation without any DOM (lab.js draws
-// it). One list holds every result, however it was asked for: your what-ifs, the Analyst's
-// experiments and the investments the overview runs by itself. All of it is of the mode the page is
-// on: the server keeps the two modes apart, and results of two modes are never set side by side.
+// The results of the simulation, worked out from view(build).simulation without any DOM (the shelf,
+// Compare and Improve draw them). One list holds every result, however it was asked for: your what-ifs, the Analyst's
+// experiments and the investments the overview runs by itself. All of them
+// were run 30 times on the same luck, so any two can be set side by side.
 import { PAYBACK_LIMIT, worthOf } from '../../../sim/worth.js';
-import { baseOf, cash, num, pct, signed, signedCash, versus } from './sim-model.js';
-
-/** The most results side by side: more would not fit beside the base case. */
-export const MAX_PICKED = 4;
+import { baseOf, num, signed, signedCash, versus } from './sim-model.js';
 
 const sameSet = (a, b) => {
   const flat = (set) => JSON.stringify(Object.entries(set ?? {}).sort(([x], [y]) => x.localeCompare(y)));
@@ -22,14 +19,13 @@ const movesShift = (item) => (item.changes ?? []).some(({ target, field }) => ta
 export function resultRows(sim, results) {
   const { currency } = sim.effective.economics;
   const limit = sim.paybackLimit ?? PAYBACK_LIMIT;
-  const exact = sim.runMode === 'deterministic';
   const made = (entry, scenario, base, set) => {
     const row = versus(scenario, { kpis: base }, currency);
     if (!row) return null;
     const { throughputPerHour: hour, profit } = scenario.vsBase;
     return {
       ...entry, status: 'done', row, scenario, base,
-      price: row.price, worth: worthOf(row, limit), comparable: !entry.stale && row.exact === exact,
+      price: row.price, worth: worthOf(row, limit), comparable: !entry.stale,
       notes: movesShift(entry.item) ? [hour && `${signed(hour.mean)} units an hour`, profit && scenario.kpis.runningCost?.mean > 0 && `${signedCash(profit.mean, currency)} profit a shift`, row.price && 'the other shift is part of this gain'].filter(Boolean) : [],
       build: buildOf(entry.item, entry.label, entry.labelWhy, set),
     };
@@ -64,54 +60,6 @@ export const againOf = (item) => ({
   upgrades: (item.upgrades ?? []).map((upgrade) => upgrade.id),
 });
 
-const MONEY = (value, currency) => cash(value, currency);
-const ROWS = [
-  ['output', 'Good output a shift', (v) => num(v, 1), 1],
-  ['throughputPerHour', 'Good output an hour', (v) => num(v, 1), 1],
-  ['contribution', 'Contribution a shift', MONEY, 1],
-  ['profit', 'Profit after running cost', MONEY, 1],
-  ['oee', 'OEE at the bottleneck', (v) => pct(v), 1, 'points'],
-  ['scrap', 'Scrap a shift', (v) => num(v, 1), -1],
-  ['downtimeMinutes', 'Downtime a shift', (v) => `${num(v, 1)} min`, -1],
-  ['leadTimeMean', 'Time through the line', (v) => `${num(v)} s`, -1],
-  ['energyKwh', 'Electricity a shift', (v) => `${num(v, 1)} kWh`, -1],
-];
-
-/**
- * The picked results beside the base case. → { columns: [name], rows: [{ name, base, cells: [{ text, difference, tone }] }] }
- * On random shifts a difference is coloured only when its paired 95 % range leaves 0 out.
- */
-export function sideBySide(picked, currency) {
-  if (!picked.length) return null;
-  const { base } = picked[0];
-  const has = (key) => base[key]?.mean !== undefined && base[key].mean !== null && (key !== 'profit' || base.runningCost?.mean > 0) && picked.every((entry) => entry.scenario.kpis[key]?.mean !== undefined);
-  const rows = ROWS.filter(([key]) => has(key)).map(([key, name, write, better, points]) => ({
-    name, base: write(base[key].mean, currency),
-    cells: picked.map(({ scenario, row }) => {
-      const after = scenario.kpis[key].mean;
-      const paired = scenario.vsBase[key];
-      const change = paired?.mean ?? after - base[key].mean;
-      const same = write(after, currency) === write(base[key].mean, currency);
-      const real = row.exact || (paired && (paired.low > 0 || paired.high < 0));
-      return {
-        text: write(after, currency),
-        difference: same ? 'the same' : points ? `${signed(change * 100)} points` : `${change > 0 ? '+' : '−'}${write(Math.abs(change), currency)}`,
-        tone: same || !real ? 'same' : change * better > 0 ? 'better' : 'worse',
-      };
-    }),
-  }));
-  if (picked.some((entry) => entry.price)) {
-    const plain = (text, tone = 'same') => ({ text, difference: null, tone });
-    rows.push({ name: 'Price', base: '–', cells: picked.map(({ price, assumed }) => plain(price ? `${cash(price, currency)}${assumed ? ' (assumed)' : ''}` : 'no price')) });
-    rows.push({ name: 'Pays back in', base: '–', cells: picked.map(({ row, price }) => plain(!price ? '–' : row.payback?.shifts ? `${num(row.payback.shifts, 1)} shifts` : 'never')) });
-    rows.push({ name: 'Worth it?', base: '–', cells: picked.map(({ worth }) => plain(worth?.text ?? '–', worth?.ok ? 'better' : 'same')) });
-  }
-  return { columns: picked.map((entry) => entry.item.name), rows };
-}
-
-/** The ids still ticked: results that are gone, or of settings from before, can't be compared. */
-export const pickedOf = (rows, ids = []) => ids.map((id) => rows.find((entry) => entry.id === id)).filter((entry) => entry?.comparable).slice(0, MAX_PICKED);
-
 /** The catalogue by station, the one that limits the line first, the belts last. */
 export function catalogueGroups(sim, bottleneck = null) {
   const stations = sim.stations.map((station) => ({ ...station, limits: station.id === bottleneck, items: sim.upgrades.filter((item) => item.target === station.id) }));
@@ -119,5 +67,16 @@ export function catalogueGroups(sim, bottleneck = null) {
   return [...stations.filter((group) => group.limits), ...stations.filter((group) => !group.limits), belts].filter((group) => group.items.length);
 }
 
-/** A typed change joins the ones waiting; a second value for the same number replaces the first. */
-export const addChange = (changes, change) => [...changes.filter((item) => !(item.target === change.target && item.field === change.field)), change];
+const VALUE = String.raw`(\d[\d.,]*)\s?((?:%|[a-z]+(?: a unit)?)?)`;
+const STEP = new RegExp(`${VALUE} → ${VALUE}`);
+/** What an upgrade moves, read from its own words ("… 25.5 → 20.4 s a unit"): → { before, after, share } or null; share: after ÷ before. */
+export function stepOf(text) {
+  const [, from, fromUnit, to, toUnit] = STEP.exec(text ?? '') ?? [];
+  if (from === undefined) return null;
+  const [a, b] = [from, to].map((value) => Number(value.replace(/,/g, '')));
+  const unit = toUnit || fromUnit;
+  // Long times read better in minutes.
+  if (unit === 's' && Math.max(a, b) >= 120) return { before: `${num(a / 60, a % 60 ? 1 : 0)} min`, after: `${num(b / 60, b % 60 ? 1 : 0)} min`, share: a > 0 ? Number((b / a).toFixed(4)) : null };
+  const write = (value) => `${value}${unit ? ` ${unit}` : ''}`;
+  return { before: write(from), after: write(to), share: a > 0 ? Number((b / a).toFixed(4)) : null };
+}

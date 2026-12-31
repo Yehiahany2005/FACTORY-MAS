@@ -38,9 +38,9 @@ describe('the form', () => {
 });
 
 describe('a search that is running', () => {
-  it('shows its stage, each with its own kind of shift, and how far it is', () => {
+  it('shows its stage, each with its own runs, and how far it is', () => {
     const run = { status: 'running', stage: 'check', done: 0, of: 5, at: 'x' };
-    expect(stagesOf(run).map((stage) => [stage.state, stage.mode])).toEqual([['done', 'deterministic'], ['active', 'seeds'], ['todo', 'seeds']]);
+    expect(stagesOf(run).map((stage) => [stage.state, stage.about])).toEqual([['done', '5 runs for each configuration'], ['active', '30 runs for each of them'], ['todo', '30 new runs']]);
     expect(progressOf({ stage: 'search', done: 400, of: 800 })).toEqual({ share: 0.5, text: '400 of 800 configurations tried' });
     expect(progressOf(run).share).toBeNull();
   });
@@ -54,7 +54,7 @@ describe('a search that is running', () => {
 });
 
 describe('the result', () => {
-  it('says what fresh shifts confirmed, and what they did not', () => {
+  it('says what fresh runs confirmed, and what they did not', () => {
     expect(verdictOf(found('confirmed'), 'EUR')).toMatchObject({ tone: 'ok', text: expect.stringContaining('−500 s') });
     expect(verdictOf(found('limits'), 'EUR')).toMatchObject({ tone: 'warn', text: expect.stringContaining('900') });
     expect(verdictOf(found('luck'), 'EUR').title).toMatch(/luck/);
@@ -82,7 +82,7 @@ describe('the result', () => {
     expect(rows[1].reason).toMatch(/costs more/);
     expect(rows[2].name).toBe('The line as it is');
     expect(rows[3].reason).toMatch(/3 units short/);
-    expect(searchWords(found('confirmed'))).toBe('800 of 2,700 combinations, by a guided search on one exact shift each; 3 on 30 random shifts, beside the line as it is.');
+    expect(searchWords(found('confirmed'))).toBe('800 of 2,700 combinations, by a guided search on 5 runs each; 3 on 30 runs, beside the line as it is.');
   });
 
   it('builds the winner as changes, without what the page shows of them', () => {
@@ -90,17 +90,38 @@ describe('the result', () => {
     expect(buildBody({ result: found('today', { winner: { changes: [] } }) }).refused).toMatch(/nothing to build/);
   });
 
-  it('sets the four side by side, and splits the gain between tuning and the machine', () => {
-    const four = { upgrade: { name: 'Faster camera', assumed: true }, rows: [
-      { id: 'current', name: 'Current', cost: 0, price: null, kpis: kpis(1000, 1200), vsBase: null, payback: null },
-      { id: 'optimized', name: 'Current, optimized', cost: 100, price: null, kpis: kpis(1001, 700), vsBase: vs(1, -500), payback: null },
-      { id: 'upgraded', name: 'Upgraded', cost: 0, price: 5000, kpis: kpis(1100, 1100), vsBase: vs(100, -100), payback: { shifts: 10 } },
-      { id: 'both', name: 'Upgraded and optimized', cost: 100, price: 5000, kpis: kpis(1100, 600), vsBase: vs(100, -600), payback: { shifts: 10 } },
-    ] };
+  const paired = (lead, output, cost) => ({ leadTimeMean: stats(lead, 5), output: stats(output, 0.5), cost, net: stats(output * 5 - cost / 500, 2) });
+  const four = { upgrade: { name: 'Second ST1 machine', kind: 'machine', price: 4600, assumed: true }, rows: [
+    { id: 'current', name: 'Now', texts: [], cost: 0, price: null, kpis: kpis(1000, 1200), vsBase: null, payback: null },
+    { id: 'optimized', name: 'Tuned', texts: ['x'], cost: 100, price: null, kpis: kpis(1001, 700), vsBase: vs(1, -500), payback: null },
+    { id: 'upgraded', name: 'Upgraded', texts: ['y'], cost: 0, price: 5000, kpis: kpis(1100, 1100), vsBase: vs(100, -100), payback: { shifts: 10 } },
+    { id: 'both', name: 'Upgraded, tuned', texts: ['x', 'y'], cost: 100, price: 5000, kpis: kpis(1100, 680), vsBase: vs(100, -520), payback: { shifts: 10 } },
+  ], split: { tuning: paired(-500, 1, 100), machine: paired(-20, 99, 5000), alone: paired(-100, 100, 5000), whole: paired(-520, 100, 5100), overlap: { leadTimeMean: stats(-80, 5), output: stats(1, 2) } } };
+
+  it('sets the four side by side', () => {
     const { columns, rows } = fourWay(four, 'leadTimeMean', 'EUR', 500);
     expect(columns).toHaveLength(4);
     expect(rows[0]).toMatchObject({ name: 'Time through the line', cells: [{ difference: null }, { tone: 'better' }, {}, {}] });
     expect(rows.at(-1).cells.map((cell) => cell.text)).toEqual(['–', '–', 'Worth it', 'Worth it']);
-    expect(splitOf(four, 'leadTimeMean', 'EUR')).toBe('Tuning alone: −500 s. The upgrade alone: −100 s. Both: −600 s.');
+  });
+
+  it('splits the gain between tuning and the machine: two bars that add up, right is better', () => {
+    const split = splitOf(four, 'leadTimeMean', 'EUR');
+    expect(split.words).toBe('Tuning gives −500 s. The extra machine adds −20.0 s.');
+    expect(split.rows.map((item) => [item.id, item.change.text, item.change.tone])).toEqual([['tuning', '−500 s', 'better'], ['machine', '−20.0 s', 'better'], ['whole', '−520 s', 'better'], ['alone', '−100 s', 'better']]);
+    const [tuning, machine] = split.rows.map((item) => item.bars[0]);
+    expect(tuning.left).toBe(0);
+    expect(machine.left).toBeCloseTo(tuning.width, 6);
+    expect(tuning.width + machine.width).toBeCloseTo(1, 6);
+    expect(split.overlap).toMatch(/80\.0 s less/);
+    expect(split.again).toMatch(/€400 more/);
+    // On the units the overlap may be luck, so nothing is said of it.
+    expect(splitOf(four, 'output', 'EUR').overlap).toBeNull();
+  });
+
+  it('says a gain is not clear, and leaves out a split from before it was worked out', () => {
+    const unclear = { ...four, split: { ...four.split, tuning: paired(0, 0, 0) }, rows: four.rows.map((item) => ({ ...item, texts: [] })) };
+    expect(splitOf(unclear, 'output', 'EUR')).toMatchObject({ words: 'Tuning gives no clear gain. The extra machine adds +99.0 units.', rows: [{ about: 'nothing was worth changing', cost: 'free' }, {}, {}, {}] });
+    expect(splitOf({ ...four, split: undefined }, 'output', 'EUR')).toBeNull();
   });
 });

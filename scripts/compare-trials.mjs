@@ -2,8 +2,8 @@
 //
 //   npm run compare-trials -- <earlier.json> <later.json> [--scenario base] [--other optimized] [--json <file>]
 //
-// It says first whether they may be compared at all: never an exact shift with random ones, never two
-// shifts of another length. Same seeds are compared shift by shift. `*` marks a clear difference
+// It says first whether they may be compared at all: never two shifts of
+// another length. Same seeds are compared shift by shift. `*` marks a clear difference
 // (its 95 % range leaves out zero).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { comparable, compareResults, resultsOf } from '../agent/sim/evaluate.mjs';

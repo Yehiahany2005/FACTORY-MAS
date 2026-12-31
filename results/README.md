@@ -13,7 +13,7 @@ Every number in the report and slides should come from here. [RESULTS.md](RESULT
 | `reference/`, `accuracy/` | a published line, and how close a generated one comes to it | `npm run accuracy` (not run yet) |
 
 ```bash
-npm run improve -- toy-car-line-sonnet --goal leadTime     # as it is, tuned, upgraded, both; twice
+npm run improve -- toy-car-line-sonnet --goal leadTime     # as it is, tuned, one more machine, both; twice
 npm run trace -- toy-car-line-sonnet --change belt:ST1:capacity=1
 npm run compare-trials -- results/baseline/toy-car-line-sonnet.json results/trials/<file>.json
 npm run trial -- --check results/trials/<file>.json         # the same numbers again?
@@ -24,12 +24,16 @@ No file is ever written over: a second one of a day gets "-2".
 
 ## How to read them
 
-- **Improvement.** The Optimizer searches on exact shifts and chooses on seeds 1–30; the upgrade is chosen on
-  seeds 1–30 too. What is reported ran on seeds 101–130, and again on 201–230, which nothing was chosen on.
+- **Improvement.** The Optimizer searches first and then chooses on seeds 1–30. (In the results kept from before
+  31 December 2026 the search ran each configuration once on average times; it now runs each 5 times.) Then one more machine is put at the
+  slowest station (or the equipment named with `--upgrade`). What is reported ran on seeds 101–130, and again on 201–230, which nothing was chosen on.
   A gain is the difference on the same seeds, with its 95 % range. "Money after the equipment" takes the
   price off, spread over 500 shifts. **No price has a source yet**: they are round assumptions, so each row
-  also says what is left if the equipment costs half as much or half as much again. The upgrade picked
-  for the speaker line is a quicker repair, which the Optimizer may also tune: there the two gains overlap.
+  also says what is left if the equipment costs half as much or half as much again. "On top of the
+  tuning" is what the machine adds to the tuned line, so it and the "Tuned" row add up to the whole gain.
+  The trials of 27 December took the upgrade that paid back soonest instead, never an extra machine; for the speaker
+  line that was a quicker repair, which the Optimizer tunes too, so there the two gains overlap. For tuning
+  against an extra machine, use the trials of 31 December.
 - **Scalability.** The toy car line with the team's camera stations added at its end, by the code that adds a
   station on the page. The added stations are quick, so the slowest station stays the same: this
   measures the program, not a better factory. A wrong link and a misplaced station are planted at each

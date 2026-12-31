@@ -51,7 +51,6 @@ export const NODE_OF = {
   'sim/analyst/run': 'simulation',
   'sim/analyst/restart': 'simulation',
   'sim/save': 'simulation',
-  'sim/mode': 'simulation',
   'sim/trial': 'simulation',
   'sim/forget': 'simulation',
   'sim/upgrade': 'simulation',

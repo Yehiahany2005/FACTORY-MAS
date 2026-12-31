@@ -3,8 +3,8 @@
 //   npm run scalability [-- --sizes 3,6,12,24] [--no-scene] [--json <file>]
 //
 // Each is the toy car line with the team's camera inspection stations added at its end, through the
-// same code that adds a station on the page. For each size: the time the documents' checks, one exact
-// shift, 30 random shifts (on every core) and the 3D line take; whether the units add up; and what
+// same code that adds a station on the page. For each size: the time the documents' checks, 30 runs of
+// the shift (on every core) and the 3D line take; whether the units add up; and what
 // the matching report finds, wrong links and misplaced stations counted apart. So that "0 found" means
 // something, a wrong link and a misplaced station are also planted, and must be found.
 // The lines are made in src/station/drafts/ (not in git) and removed. The seeds run of each size is
@@ -89,15 +89,14 @@ for (const size of options.sizes) {
   const docs = grown(size);
   const [problems, checkSeconds] = await timed(() => docProblems(docs, { asked: true }));
   const params = completeParams(buildParams({ lineJson: lineData(docs.lineSpec, docs.stationSpecs), ...docs }));
-  const [exact, exactSeconds] = await timed(() => runModel({ modelPath: MODEL, params, options: { shift: true, mode: 'deterministic' }, scenario: 'deterministic' }));
-  const { log } = answer(exact, `${size} stations, one shift`);
+  const { log } = answer(await runModel({ modelPath: MODEL, params, seed: 1, options: { shift: true }, scenario: 'shift' }), `${size} stations, one run`);
   const [seeds, seedsSeconds] = await timed(() => runExperiment({ modelPath: MODEL, params }));
-  const { results } = answer(seeds, `${size} stations, 30 shifts`);
+  const { results } = answer(seeds, `${size} stations, 30 runs`);
   const nominal = answer(await runModel({ modelPath: MODEL, params: applyOverrides(params), scenario: 'nominal', options: { variability: false, breakdowns: false, scrap: false } }), 'nominal').log;
   const [base] = results.scenarios;
   const row = {
-    stations: size, documentProblems: problems.length, refusedBecause: problems[0] ?? null, checkSeconds, exactSeconds, seedsSeconds, events: log.events.length,
-    logProblems: checkLog(log, params, { run: 'deterministic' }).length,
+    stations: size, documentProblems: problems.length, refusedBecause: problems[0] ?? null, checkSeconds, seedsSeconds, events: log.events.length,
+    logProblems: checkLog(log, params, { run: 'shift' }).length,
     output: base.kpis.output, most: idealMaximum(params.stations, params.operations.shift).units, balance: base.balance,
     scene: options.scene ? await scene(size, docs, params, nominal) : null,
   };
@@ -108,7 +107,7 @@ for (const size of options.sizes) {
   row.trial = path.relative(REPO, writeTrial(trial));
   rows.push(row);
   const { scene: s } = row;
-  console.log(`${String(size).padStart(2)} stations · checks ${checkSeconds} s, ${row.refusedBecause ? `refused (${row.refusedBecause})` : 'accepted'} · one shift ${exactSeconds} s (${row.events} events, ${row.logProblems} problems) · 30 shifts ${seedsSeconds} s, ${row.output.mean} good units (most: ${row.most})${s ? ` · 3D built in ${s.buildSeconds} s, run in ${s.runSeconds} s · ${s.mismatches} of ${s.comparisons} differ: ${s.wrongLinks} wrong links, ${s.misplaced} misplaced (planted: ${s.planted.wrongLinks} and ${s.planted.misplaced} found)` : ''}`);
+  console.log(`${String(size).padStart(2)} stations · checks ${checkSeconds} s, ${row.refusedBecause ? `refused (${row.refusedBecause})` : 'accepted'} · one run ${row.events} events, ${row.logProblems} problems · 30 runs ${seedsSeconds} s, ${row.output.mean} good units (most: ${row.most})${s ? ` · 3D built in ${s.buildSeconds} s, run in ${s.runSeconds} s · ${s.mismatches} of ${s.comparisons} differ: ${s.wrongLinks} wrong links, ${s.misplaced} misplaced (planted: ${s.planted.wrongLinks} and ${s.planted.misplaced} found)` : ''}`);
 }
 const date = new Date().toISOString();
 const kept = { format: 'factorymas-scalability', formatVersion: 1, date, git: gitState(), computer: { cpu: os.cpus()[0].model, cores: os.cpus().length, node: process.version }, base: BASE, rows };

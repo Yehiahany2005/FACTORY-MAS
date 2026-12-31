@@ -21,6 +21,14 @@ describe('the results table', () => {
     expect(text).toContain('## Core accuracy\n\nNot measured yet.');
   });
 
+  it('gives what the machine adds to the tuned line a row of its own', () => {
+    const split = { machine: { output: range(40, 2), leadTimeMean: range(-9, 1), net: range(150, 5), cost: 20000 } };
+    const study = { ...trial.data.study, rows: [row(), row({ id: 'upgraded', name: 'Second ST3 machine' })], split };
+    const added = tableRows({ trials: [{ ...trial, data: { ...trial.data, study } }] }).filter(({ what }) => /on top of the tuning/.test(what));
+    expect(added.map(({ value }) => value)).toEqual(['+40', '-9', '+150', '+170 or +130']);
+    expect(added[0]).toMatchObject({ what: 'Second ST3 machine, on top of the tuning (shortest lead time)', equipment: 20000, clear: true });
+  });
+
   it('puts a plain run beside the earlier one of the same line and seeds', () => {
     const rows = tableRows({ trials: [plain], baseline: [{ file: 'baseline/x.json', data: toy }] }).filter(({ area }) => area !== 'theory');
     expect(rows.map(({ area, measure, clear }) => [area, measure, clear])).toEqual([['earlier', 'Good units a shift', false], ['earlier', 'Lead time', false]]);
@@ -46,9 +54,9 @@ describe('the results table', () => {
   });
 
   it('draws the run time of every size', () => {
-    const svg = sizeChart([{ stations: 3, exactSeconds: 0.4, seedsSeconds: 2 }, { stations: 24, exactSeconds: 3.3, seedsSeconds: 22.4 }]);
-    expect(svg.match(/<circle/g)).toHaveLength(4);
-    expect(svg).toContain('30 random shifts, 22.4 s');
+    const svg = sizeChart([{ stations: 3, seedsSeconds: 2 }, { stations: 24, seedsSeconds: 22.4 }]);
+    expect(svg.match(/<circle/g)).toHaveLength(2);
+    expect(svg).toContain('30 runs, 22.4 s');
   });
 
   it('keeps every robustness run, the first ones too', () => {

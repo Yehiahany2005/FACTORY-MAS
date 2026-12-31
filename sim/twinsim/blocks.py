@@ -23,7 +23,6 @@ In shift mode (params.shift) a Station takes no new unit during a break (params.
 finishes the unit it is on, then waits for the break to end. A planned stop marked `inBreak`
 (cleaning, a bit change) is done while it waits.
 """
-import math
 from collections import deque
 
 import simpy
@@ -174,31 +173,7 @@ class _Breakdown:
         self.params = params
         self.rng = rng
         self.busy = 0.0
-        self.next = params.first_failure(self.mtbf, rng)
-
-
-class _Scrap:
-    """Decides which units are scrap. With seeds each has the chance `rate`. In deterministic mode a
-    running total starts at 0.5, grows by `rate` a unit, and the unit that brings it to 1 is scrap
-    (1 is then taken off): exactly the rate, evenly spread, the first one half an interval in."""
-
-    def __init__(self, params, rate, rng):
-        self.rate = rate
-        self.rng = rng
-        self.deterministic = params.deterministic
-        self.units = 0
-
-    def _total(self):
-        # The whole ones of the running total after `units` units, worked out afresh rather than
-        # added up, so rounding never moves a scrapped unit.
-        return math.floor(0.5 + self.units * self.rate + EPS)
-
-    def next(self):
-        if not self.deterministic:
-            return self.rng.random() < self.rate
-        before = self._total()
-        self.units += 1
-        return self._total() > before
+        self.next = params.expovariate(self.mtbf, rng)
 
 
 class Station:
@@ -218,9 +193,6 @@ class Station:
     A station that packs (`packs` N in params) takes N units for each one it hands on. It first gets
     its carton or pallet ready (`prepareSeconds`), then takes units as they come; the phases start
     once all N are there. The first unit stands for the whole pack from then on.
-
-    In deterministic mode (params.mode) nothing is drawn: the averages take the draws' place
-    (params.sample, expovariate, first_failure), and scrap is counted out by `_Scrap`.
     """
 
     def __init__(self, env, rec, params, station, inlet, outlet):
@@ -239,7 +211,8 @@ class Station:
         self.packs = int(station.get('packs', 1))
         self.prepare = float(station.get('prepareSeconds', 0) or 0)
         self.times = params.rng(f'{self.id}/times')
-        self.scrap = _Scrap(params, float(station.get('scrapRate', 0) or 0), params.rng(f'{self.id}/scrap'))
+        self.scrap_rate = float(station.get('scrapRate', 0) or 0)
+        self.scrap = params.rng(f'{self.id}/scrap')
         self.breakdowns = [_Breakdown(entry, params, params.rng(f"{self.id}/breakdown/{entry['name']}"))
                            for entry in station.get('breakdowns', [])]
         self.repaired = None  # an event while the station is down
@@ -274,8 +247,8 @@ class Station:
 
     def serve(self, unit, request):
         rec, env = self.rec, self.env
-        if self.params.options['scrap'] and self.scrap.rate > 0:
-            unit.data['reject'] = self.scrap.next()
+        if self.params.options['scrap'] and self.scrap_rate > 0:
+            unit.data['reject'] = self.scrap.random() < self.scrap_rate
         self.working += 1
         for name, phase in self.phases:
             yield from self.check_breakdowns(phase['resource'])

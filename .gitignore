@@ -63,4 +63,3 @@ agent/edits/
 sim/models/*/analyst/
 sim/models/*/what-ifs/
 sim/models/*/logs/
-sim/models/*/overview-*.params.json

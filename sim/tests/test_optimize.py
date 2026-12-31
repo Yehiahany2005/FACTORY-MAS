@@ -5,7 +5,7 @@ import json
 import pytest
 
 from conftest import line, station
-from twinsim.optimize import FORMAT, Stopped, Study, main, optimize, rank
+from twinsim.optimize import FORMAT, SEARCH_RUNS, SEARCH_SEEDS, Stopped, Study, main, optimize, rank
 from twinsim.kpis import kpis
 from twinsim.params import Params, ParamsError
 from twinsim.run import simulate
@@ -39,9 +39,12 @@ def study(goal='leadTime', levers=None, **more):
     return {'goal': goal, 'levers': levers or [belt(0, [1, 2, 3]), belt(1, [1, 2, 3]), repair(1, [30, 45, 60])], **more}
 
 
-def exact(model, data, sets):
-    params = Params.from_data(data, seed=1, overrides=sets, options={'mode': 'deterministic', 'shift': True})
-    return kpis(simulate(model, params), params)
+def lead_time(model, data, sets):
+    """The average over the seeds the search uses, worked out on its own."""
+    def once(seed):
+        params = Params.from_data(data, seed=seed, overrides=sets, options={'shift': True})
+        return kpis(simulate(model, params), params)['leadTime']['mean']
+    return sum(once(seed) for seed in range(SEARCH_SEEDS, SEARCH_SEEDS + SEARCH_RUNS)) / SEARCH_RUNS
 
 
 @pytest.fixture
@@ -55,9 +58,9 @@ def test_all_combinations_match_a_brute_force_check(flow_model, solve):
     assert result['format'] == FORMAT
     assert result['search']['every'] and result['search']['tried'] == 27
     best = min(
-        exact(flow_model, data, {k: v for option in options for k, v in option['set'].items()})['leadTime']['mean']
+        lead_time(flow_model, data, {k: v for option in options for k, v in option['set'].items()})
         for options in itertools.product(*(lever['options'] for lever in raw['levers'])) if any(option['set'] for option in options))
-    assert result['search']['best'][0]['kpis']['leadTimeMean'] == pytest.approx(best)
+    assert result['search']['best'][0]['kpis']['leadTimeMean'] == pytest.approx(best, abs=1e-3)
 
 
 @pytest.mark.parametrize('goal', ['leadTime', 'throughput', 'profit'])
@@ -77,8 +80,8 @@ def test_the_same_search_gives_the_same_winner(solve):
 
 def test_the_winner_is_checked_on_fresh_paired_seeds(solve):
     result = solve(shift(), study(keepOutput=False))
+    assert result['search']['seeds'] == [SEARCH_SEEDS, SEARCH_SEEDS + SEARCH_RUNS - 1]
     assert result['check']['seeds'] == [1, 30]
-    assert result['fresh']['mode'] == 'seeds'
     assert result['fresh']['seeds'][0] == 101 and len(result['fresh']['seeds']) == 30
     assert [s['set'] for s in result['fresh']['scenarios']] == [{}, result['winner']['set']]
     gain = result['verdict']['gain']

@@ -44,11 +44,11 @@ const GROUPS = [['buffer', 'Belts', 'How many units may wait between two station
 /** The levers in their three groups, empty ones left out. */
 export const leverGroups = (start) => GROUPS.map(([kind, name, about]) => ({ kind, name, about, levers: start.levers.filter((lever) => lever.kind === kind) })).filter((group) => group.levers.length);
 
-/** The three stages of a search, each with the kind of shift it runs: they are never compared. */
+/** The three stages of a search, each on its own runs: their numbers are never set side by side. */
 export const STAGES = [
-  { id: 'search', name: 'Search', about: 'One exact shift for each configuration', mode: 'deterministic' },
-  { id: 'check', name: 'Check the best', about: 'Random shifts 1 to 30', mode: 'seeds' },
-  { id: 'confirm', name: 'Confirm the winner', about: 'Fresh shifts 101 to 130', mode: 'seeds' },
+  { id: 'search', name: 'Search', about: '5 runs for each configuration' },
+  { id: 'check', name: 'Check the best', about: '30 runs for each of them' },
+  { id: 'confirm', name: 'Confirm the winner', about: '30 new runs' },
 ];
 export function stagesOf(run) {
   const at = STAGES.findIndex((stage) => stage.id === run.stage);
@@ -57,7 +57,7 @@ export function stagesOf(run) {
 /** How far a running search is, in words and as a share. */
 export function progressOf(run) {
   if (run.stage === 'search') return { share: run.of ? run.done / run.of : 0, text: run.of ? `${num(run.done)} of ${num(run.of)} configurations tried` : 'Starting' };
-  return { share: null, text: run.stage === 'check' ? 'Running the best ones on random shifts' : 'Running the winner on shifts it was not chosen on' };
+  return { share: null, text: run.stage === 'check' ? 'Running the best ones 30 times' : 'Running the winner 30 more times, on runs it was not chosen on' };
 }
 
 /** A part of the page to repaint by: the bar moves in tenths, not with every batch. */
@@ -91,7 +91,7 @@ function changeOf(key, paired, currency) {
   };
 }
 
-/** The winner beside the line as it is, on the fresh shifts: the goal first. CO₂ only when the power is known. */
+/** The winner beside the line as it is, on the fresh runs: the goal first. CO₂ only when the power is known. */
 export function freshRows(result, currency, co2PerKwh) {
   const { fresh, metric } = result;
   if (!fresh) return [];
@@ -109,15 +109,15 @@ export function verdictOf(result, currency) {
   const goal = KPIS[metric];
   const share = `${plain(result.within * 100)} %`;
   switch (verdict.id) {
-    case 'confirmed': return { id: 'confirmed', tone: 'ok', title: 'Confirmed on fresh shifts', text: `${goal.name}: ${changeOf(metric, verdict.gain, currency).text} on 30 shifts it was not chosen on, and your limits hold.` };
-    case 'limits': return { id: 'limits', tone: 'warn', title: 'Better, but not safely within your limits', text: `The gain is there on fresh shifts too, but an unlucky shift may fall below ${target ? `the target of ${num(target)} units` : 'your limits'} or what the line makes now. Leave it more room, or let more things change.` };
-    case 'luck': return { id: 'luck', tone: 'warn', title: 'Not confirmed: the gain may be luck', text: 'On 30 fresh shifts the 95 % range of the gain includes no gain at all. Don\'t change the line for this.' };
+    case 'confirmed': return { id: 'confirmed', tone: 'ok', title: 'Confirmed on fresh runs', text: `${goal.name}: ${changeOf(metric, verdict.gain, currency).text} on 30 runs it was not chosen on, and your limits hold.` };
+    case 'limits': return { id: 'limits', tone: 'warn', title: 'Better, but not safely within your limits', text: `The gain is there on fresh runs too, but an unlucky run may fall below ${target ? `the target of ${num(target)} units` : 'your limits'} or what the line makes now. Leave it more room, or let more things change.` };
+    case 'luck': return { id: 'luck', tone: 'warn', title: 'Not confirmed: the gain may be luck', text: 'On 30 fresh runs the 95 % range of the gain includes no gain at all. Don\'t change the line for this.' };
     case 'today': return { id: 'today', tone: 'ok', title: 'Keep the line as it is', text: `Nothing within your choices and limits is more than ${share} better for this goal, so no change is worth making.` };
-    default: return { id: 'none', tone: 'bad', title: 'Nothing holds your limits', text: `${target ? `On random shifts no configuration is sure to reach the target of ${num(target)} units` : 'No configuration keeps the output'}. ${result.check.today.ok ? '' : `The line as it is makes ${num(result.check.today.kpis.output.mean)} (${num(result.check.today.kpis.output.low)} to ${num(result.check.today.kpis.output.high)}). `}Let more things change, lower the target, or try an upgrade on the Analyst tab.` };
+    default: return { id: 'none', tone: 'bad', title: 'Nothing holds your limits', text: `${target ? `No configuration is sure to reach the target of ${num(target)} units` : 'No configuration keeps the output'}. ${result.check.today.ok ? '' : `The line as it is makes ${num(result.check.today.kpis.output.mean)} (${num(result.check.today.kpis.output.low)} to ${num(result.check.today.kpis.output.high)}). `}Let more things change, lower the target, or try an upgrade on the Analyst tab.` };
   }
 }
 
-/** The big number of the result: the gain on fresh shifts with its range. */
+/** The big number of the result: the gain on fresh runs with its range. */
 export function gainOf(result, currency) {
   const { gain } = result.verdict;
   if (!gain) return null;
@@ -143,7 +143,7 @@ export function runnerRows(result, currency, levers = []) {
   const best = all.find((row) => row.why === 'winner');
   const say = (row) => {
     if (row.why === 'winner') return row === result.check.today ? 'Best: no change is worth making' : all.some((other) => other.why === 'dearer') ? `Best, or within ${share} of it for less` : 'Best for the goal';
-    if (row.why === 'limits') return `May fall ${num(Math.max(1, row.short))} unit${Math.max(1, Math.round(row.short)) === 1 ? '' : 's'} short of your limits on an unlucky run of shifts`;
+    if (row.why === 'limits') return `May fall ${num(Math.max(1, row.short))} unit${Math.max(1, Math.round(row.short)) === 1 ? '' : 's'} short of your limits when unlucky`;
     if (row.why === 'dearer') return row.cost > (best?.cost ?? 0) ? `No more than ${share} better, and costs more` : `No more than ${share} better, with more to change`;
     return 'Behind the winner on the goal';
   };
@@ -158,7 +158,7 @@ export function runnerRows(result, currency, levers = []) {
 /** How much of what was possible the search has seen, in words. */
 export function searchWords({ search, check }) {
   const seen = search.every ? `All ${num(search.combinations)} combinations` : `${num(search.tried)} of ${num(search.combinations)} combinations, by a guided search`;
-  return `${seen} on one exact shift each; ${check.candidates.length} on 30 random shifts, beside the line as it is.`;
+  return `${seen} on 5 runs each; ${check.candidates.length} on 30 runs, beside the line as it is.`;
 }
 
 /** "Build this version": the winner's changes, or why not now. */
@@ -168,7 +168,7 @@ export function buildBody(last) {
   return { body: { changes: changes.map(({ target, field, from, base, to, source }) => ({ target, field, ...(from === undefined ? {} : { from }), ...(base === undefined ? {} : { base }), to, source })) } };
 }
 
-/** Current, optimized, upgraded, both: { columns, rows }, all on the same fresh shifts. */
+/** Current, optimized, upgraded, both: { columns, rows }, all on the same fresh runs. */
 export function fourWay(four, metric, currency, limit = PAYBACK_LIMIT) {
   const keys = [...new Set([metric, 'output', 'leadTimeMean', 'profit', 'contribution'])].filter((key) => four.rows[0].kpis[key]?.mean != null);
   const money = (row) => (row.price ? worthOf({ price: row.price, contribution: row.vsBase?.contribution, payback: row.payback }, limit)?.text : null);
@@ -183,11 +183,47 @@ export function fourWay(four, metric, currency, limit = PAYBACK_LIMIT) {
   };
 }
 
-/** Which part of the whole gain is tuning's and which the machine's, on the goal; null when it can't be told. */
+/** The money a part leaves a shift once its one-off cost is spread, as text with its tone. */
+function netOf(part, currency) {
+  if (!part.net) return null;
+  return { text: signedCash(part.net.mean, currency), range: `${signedCash(part.net.low, currency)} to ${signedCash(part.net.high, currency)}`, tone: part.net.low > 0 ? 'better' : part.net.high < 0 ? 'worse' : 'same' };
+}
+
+/**
+ * The gain on the goal, split into what tuning gives and what the equipment adds to it; null for a
+ * comparison kept from before it was worked out (agent/sim/evaluate.mjs, splitGains).
+ * → { goal, before, after, again (why the equipment's cost isn't just its price), rows: [{ id, name, about, bars: [{ part, left, width }], change, cost, net }], zero, overlap, words }
+ * Bars are shares of the chart's width; to the right is always better.
+ */
 export function splitOf(four, metric, currency) {
-  const [, tuned, bought, both] = four.rows;
-  const gain = (row) => row.vsBase?.[metric]?.mean ?? 0;
-  if (!both?.vsBase) return null;
-  const say = (value) => (metric === 'profit' ? signedCash(value, currency) : difference(metric, value, currency));
-  return `Tuning alone: ${say(gain(tuned))}. The upgrade alone: ${say(gain(bought))}. Both: ${say(gain(both))}.`;
+  const { split } = four;
+  if (!split?.whole?.[metric]) return null;
+  const { better, name: goal } = KPIS[metric];
+  const what = four.upgrade.kind === 'machine' ? 'The extra machine' : 'The better equipment';
+  const [tuning, machine, alone] = ['tuning', 'machine', 'alone'].map((part) => split[part][metric].mean * better);
+  const points = [0, tuning, tuning + machine, alone];
+  const [low, high] = [Math.min(...points), Math.max(...points)];
+  const at = (value) => (high === low ? 0 : (value - low) / (high - low));
+  const bar = (part, from, to) => ({ part, left: at(Math.min(from, to)), width: Math.abs(at(to) - at(from)) });
+  const row = (id, name, about, bars) => ({ id, name, about, bars, change: changeOf(metric, split[id][metric], currency), cost: split[id].cost ? cash(split[id].cost, currency) : 'free', net: netOf(split[id], currency) });
+  const clear = (range) => range.low > 0 || range.high < 0;
+  const both = split.overlap[metric];
+  const unit = metric === 'output' ? ' units' : '';
+  const size = `${written(metric, Math.abs(both.mean), currency)}${unit}`;
+  const overlap = !clear(both) || Number(both.mean.toFixed(1)) === 0 ? null
+    : both.mean * better > 0 ? `Tuning and the new equipment partly fix the same problem, so together they give ${size} less than their two gains added up. That is why the equipment only gets credit for what it adds after tuning.`
+      : `The two help each other: together they give ${size} more than their two gains added up.`;
+  const part = (range, said) => (clear(range) ? `${said} ${difference(metric, range.mean, currency)}${unit}` : `${said} no clear gain`);
+  const again = split.machine.cost - four.upgrade.price;
+  return {
+    goal, zero: at(0), before: written(metric, four.rows[0].kpis[metric].mean, currency), after: written(metric, four.rows[3].kpis[metric].mean, currency), overlap,
+    again: Math.abs(again) < 0.5 ? null : `Tuned again with the new equipment, the settings cost ${cash(Math.abs(again), currency)} ${again > 0 ? 'more' : 'less'}: that is counted with the equipment.`,
+    words: `${part(split.tuning[metric], 'Tuning gives')}. ${part(split.machine[metric], `${what} adds`)}.`,
+    rows: [
+      row('tuning', 'Tuning', four.rows[1].texts.length ? 'better settings, no new equipment' : 'nothing was worth changing', [bar('tuning', 0, tuning)]),
+      row('machine', four.upgrade.name, 'on top of the tuning', [bar('machine', tuning, tuning + machine)]),
+      row('whole', 'Both together', 'the two added up', [bar('tuning', 0, tuning), bar('machine', tuning, tuning + machine)]),
+      row('alone', 'The same, without tuning', 'to compare', [bar('alone', 0, alone)]),
+    ],
+  };
 }

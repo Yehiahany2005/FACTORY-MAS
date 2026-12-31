@@ -26,11 +26,10 @@ export function playsNote(record) {
 function result(item, list) {
   const before = nameOf(list, item.parent);
   if (item.kind === 'looks') return h('p', { class: 'yc-same' }, `The numbers stay those of ${before}: only how it looks changed.`);
-  const mode = item.test?.compare?.seeds ? 'seeds' : 'deterministic';
-  const rows = compareRows(item.test?.compare, mode)?.rows ?? [];
+  const rows = compareRows(item.test?.compare)?.rows ?? [];
   if (!rows.length) return null;
   const differ = rows.filter((row) => row.tone !== 'same');
-  if (!differ.length) return h('p', { class: 'yc-same' }, `One shift gives the same as ${before}${mode === 'seeds' ? ', over 30 random shifts' : ''}.`);
+  if (!differ.length) return h('p', { class: 'yc-same' }, `The shift gives the same as ${before}, over 30 runs.`);
   return h('table', { class: 'yc-result' },
     h('caption', {}, `A shift, beside ${before}`),
     h('tbody', {}, differ.slice(0, 5).map((row) => h('tr', {}, h('th', { scope: 'row' }, row.name), h('td', {}, row.before), h('td', {}, row.after), h('td', { class: `is-${row.tone}` }, row.difference)))));

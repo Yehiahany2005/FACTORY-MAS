@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { DigitalTwinViewManager } from '../engine/scene/DigitalTwinViewManager.js';
+import { HoloView } from '../engine/scene/HoloView.js';
+import { robotOf } from '../station/kit/Robots.js';
 import { CameraNavigation } from '../engine/scene/CameraNavigation.js';
 import { EnvironmentManager } from '../engine/scene/EnvironmentManager.js';
 import { ViewportPicker } from '../engine/scene/RigHelpers.js';
@@ -17,13 +18,13 @@ import { DrawBatcher } from './DrawBatcher.js';
  *   stage.line                       the ProductionLine
  *   stage.paint({ states, differs, belts: true })   every frame: the stations' states and rings
  *   stage.setInsets({ left, right }) the pixels side cards cover (full screen): the line is framed between them
- *   stage.setTwinView(on)            the Holo View (DigitalTwinViewManager: the blue see-through look)
+ *   stage.setTwinView(on)            the Holo View (HoloView: what hides a robot or the product fades)
  *   stage.setHall(on)                the Factory Hall around the line (EnvironmentManager), or the dark stage
  *   stage.anchors()                  each station's label point on screen: [{ x, y, visible }]
  *   stage.onPick = (index) => …      a station clicked (null: the floor)
  *   stage.labelAt = (x, y) => index  the station whose label is at this point of the page, if any: labels
  *                                    let the pointer through, so a drag may start on one
- *   stage.render(seconds) · stage.dispose()
+ *   stage.render(seconds, { like }) · stage.dispose()   like: another stage whose camera it takes
  */
 const LINES = import.meta.glob('../station/generated/*/line/manifest.js', { import: 'default' });
 
@@ -42,6 +43,7 @@ const SHARP = Math.min(globalThis.devicePixelRatio || 1, 2);
 const MOVING = Math.min(SHARP, 1.25);
 const SLOW_MS = 21;
 const REST_MS = 220;
+const DARK = '#0b0d10'; // the stage's own dark, unless the page around it has another
 const FILL = [new THREE.Color('#00c1b6'), new THREE.Color('#f0b429'), new THREE.Color('#ff6b6b')];
 
 export function hasLine(slug) {
@@ -88,16 +90,17 @@ function padTexture({ ring = false } = {}) {
 const glow = (map) => new THREE.MeshBasicMaterial({ map, color: '#ffffff', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 
 export class ShiftStage {
-  static async open(container, slug) {
+  static async open(container, slug, { tone = DARK } = {}) {
     const load = LINES[`../station/generated/${slug}/line/manifest.js`];
     if (!load) throw new Error(`The line "${slug}" isn't in src/station/generated/: its 3D scene can't open.`);
-    const stage = new ShiftStage(container);
+    const stage = new ShiftStage(container, tone);
     await stage.build(await load());
     return stage;
   }
 
-  constructor(container) {
+  constructor(container, tone = DARK) {
     this.container = container;
+    this.tone = tone;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(SHARP);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -111,7 +114,7 @@ export class ShiftStage {
     container.append(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#0b0d10');
+    this.scene.background = new THREE.Color(tone);
     this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.05, 400);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.maxPolarAngle = Math.PI * 0.47;
@@ -168,19 +171,19 @@ export class ShiftStage {
 
     // A dark floor that fades into the background, with a faint grid. (A plane: the Factory Hall
     // sizes the floor from its width.)
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(span * 6, span * 6), new THREE.MeshStandardMaterial({ color: '#12151a', roughness: 0.92, metalness: 0.05 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(span * 6, span * 6), new THREE.MeshStandardMaterial({ color: new THREE.Color(this.tone).lerp(new THREE.Color('#003038'), 0.35).multiplyScalar(0.6), roughness: 0.92, metalness: 0.05 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(center.x, -0.002, center.z);
     floor.receiveShadow = true;
     scene.add(floor);
     this.floor = floor;
-    const grid = new THREE.GridHelper(span * 4, Math.round(span * 4 / 0.5), '#1d3c3b', '#171b21');
+    const grid = new THREE.GridHelper(span * 4, Math.round(span * 4 / (span > 12 ? 2 : 0.5)), '#1d3c3b', '#22383b');
     grid.material.transparent = true;
     grid.material.opacity = 0.55;
     grid.position.set(center.x, 0, center.z);
     scene.add(grid);
     this.grid = grid;
-    scene.fog = new THREE.Fog('#0b0d10', span * 1.6, span * 4.2);
+    scene.fog = new THREE.Fog(this.tone, span * 1.6, span * 4.2);
     this.stageFog = { near: scene.fog.near, far: scene.fog.far };
     this.keyDirection = key.position.clone().normalize();
     scene.add(key.target);
@@ -233,10 +236,11 @@ export class ShiftStage {
       return { mesh, belt, colour: FILL[0].clone() };
     });
 
-    // The twin app's two looks, on the same line: the Digital Twin View and the Factory Hall. The
+    // The twin app's two looks, on the same line: the Holo View and the Factory Hall. The
     // stage starts as it is (dark stage, own colours); the theatre's toggles switch them, without
     // changing the twin app's own remembered environment.
-    this.view = new DigitalTwinViewManager({ scene, robot: this.line.root, floor, lightingGroup: studioLights });
+    this.view = new HoloView({ scene, camera: this.camera, floor, isRobot: (object) => Boolean(robotOf(object)) });
+    this.view.watch(this.line.root);
     this.environment = new EnvironmentManager({ scene, renderer, camera: this.camera, controls: this.controls, floor, studioLights, viewManager: this.view });
     if (this.environment.isHall) {
       this.environment.mode = 'studio';
@@ -250,14 +254,9 @@ export class ShiftStage {
     this.frame();
   }
 
-  /** The Digital Twin View (the blue see-through look) on or off; it fades in and out. */
-  setTwinView(on) {
-    if (Boolean(on) === this.view.isDigitalTwin) return;
-    if (this.view.transition) this.view.finishTransition(this.view.isDigitalTwin);
-    this.view.toggle();
-  }
+  /** The Holo View on or off; what is in the way fades in and out. */
+  setTwinView(on) { this.view.set(on); }
 
-  get twinView() { return this.view?.isDigitalTwin ?? false; }
   get hall() { return this.environment?.isHall ?? false; }
 
   /** The Factory Hall around the line on or off (off: the dark stage). */
@@ -285,7 +284,7 @@ export class ShiftStage {
     const half = THREE.MathUtils.degToRad(this.camera.fov / 2);
     const across = Math.atan(Math.tan(half) * aspect);
     // Far enough that the line's length fits the width and its depth the height, with a margin.
-    const distance = Math.max((this.size.x / 2) / Math.tan(across), (Math.max(this.size.z, this.size.y) / 2) / Math.tan(half)) * 1.35;
+    const distance = Math.max((this.size.x / 2) / Math.tan(across), (Math.max(this.size.z, this.size.y) / 2) / Math.tan(half)) * 1.18;
     const direction = new THREE.Vector3(0.32, 0.55, 1).normalize();
     return { position: this.center.clone().addScaledVector(direction, distance), target: this.center.clone().add(new THREE.Vector3(0, this.size.y * 0.1, 0)) };
   }
@@ -476,9 +475,15 @@ export class ShiftStage {
     });
   }
 
-  render(seconds = 1 / 60) {
+  /** `like`: another stage of the same line, whose camera this one takes (two views side by side). */
+  render(seconds = 1 / 60, { like = null } = {}) {
     this.elapsed += seconds;
-    if (this.flight) {
+    if (like) {
+      this.flight = null;
+      this.navigation.stop();
+      this.camera.position.copy(like.camera.position);
+      this.controls.target.copy(like.controls.target);
+    } else if (this.flight) {
       const f = this.flight;
       f.at = Math.min(1, f.at + seconds / f.seconds);
       const k = 1 - (1 - f.at) ** 3;
@@ -493,7 +498,7 @@ export class ShiftStage {
     this.view?.update(seconds);
     // In the hall the camera stays inside the building (EnvironmentManager clamps it).
     this.environment?.update();
-    if (this.grid) this.grid.visible = !this.hall && !this.twinView;
+    if (this.grid) this.grid.visible = !this.hall;
     this.adapt();
     this.pace.frame += 1;
     if (this.pace.frame % SHADOW_EVERY === 1) {

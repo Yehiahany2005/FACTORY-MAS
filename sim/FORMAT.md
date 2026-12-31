@@ -70,13 +70,13 @@ Three JSON documents connect the simulation to the rest of Factory MAS:
 |---|---|---|
 | `line`, `name`, `runSize`, `product`, `belt` | `line.json` | the line's id and name, units per run, the product's stages, the belt |
 | `horizon` | 10 × `line.json` `expectedRunSeconds` | the run stops here even if units are stuck (`summary.finished` is then false) |
-| `options` | default all `true` | `mode` `seeds` (also when it is left out) or `deterministic` (one exact shift from the averages: KPIS.md, "Two ways to run"; `--mode`); `variability` false: every phase takes its `typical` time; `breakdowns` false: nothing breaks; `scrap` false: nothing is rejected. The run command's `--no-…` flags set them. `shift` true (`--shift`): the run lasts one shift of `operations` instead of `runSize` units, with an unlimited supply |
+| `options` | default all `true` | `variability` false: every phase takes its `typical` time; `breakdowns` false: nothing breaks; `scrap` false: nothing is rejected. The run command's `--no-…` flags set them. `shift` true (`--shift`): the run lasts one shift of `operations` instead of `runSize` units, with an unlimited supply |
 | `operations` | the documents, else defaults marked `assumed` until the user sets them ("Where the numbers come from") | the shift (KPIS.md, section 1): `shift.lengthHours`, `shift.breaks[]` (`name`, `afterHours` from the shift's start, `minutes`); `shiftsPerWeek` (for the per-week figures); `start` `empty` or `running` (a warm-up of `warmupHours` first); `target.perShift` (default: 85 % of planned time ÷ the bottleneck's ideal cycle). twinsim's `Calendar` (`twinsim/shift.py`) checks it: breaks inside the shift, not overlapping |
 | `economics` | the documents, else defaults marked `assumed` | the money rates: `currency`, `marginPerUnit` (what a good unit contributes), `scrapCostPerUnit`, `runningCostPerHour` (every planned hour; 0 when left out), `downtimeCostPerHour` (only what an hour down costs on top); `investments[]`: `id`, `name`, `price`, and `set` (JSON pointer → value, the change the investment makes). By default one: one more machine at the bottleneck (its resources' capacity + 1) |
 | `stations[]` | `line.json` order + each station's approved spec (`line/stations/<st>.json`) | `id` is the line's station id; `label` is what the 3D line shows (`ST1 Drill axle holes`) |
 | `stations[].resources` | `spec.simulation.resources` | by resource id: how many units it works on at once, and the equipment it stands for |
 | `stations[].phases` | `spec.simulation.phases` | by phase (`intake`, `work`, `output`): the resource and the duration's distribution (`fixed`: always `typical`; `triangular`: min, max, mode `typical`; `uniform`: min..max). `validateSpec` keeps `min` at least the 3D cycle's own steps |
-| `stations[].breakdowns` | `spec.simulation.breakdowns` | `mtbf`: mean seconds of **working** between failures; `mttr`: mean seconds to repair; both exponential (exact in the deterministic mode). `planned`: a stop the crew chooses the time of; `inBreak` (only with `planned`): done in every break |
+| `stations[].breakdowns` | `spec.simulation.breakdowns` | `mtbf`: mean seconds of **working** between failures; `mttr`: mean seconds to repair; both exponential. `planned`: a stop the crew chooses the time of; `inBreak` (only with `planned`): done in every break |
 | `stations[].powerKw` | the user | power while the station works, for the energy KPIs; left out or null: not known |
 | `stations[].scrapRate` | `spec.simulation.scrapRate` | the share of units the station rejects |
 | `stations[].stateToPhase` | `spec.process.steps` (`stateToPhase()` in `params.mjs`) | which phase each of the 3D station's states belongs to: how the 3D side turns a state into a phase (the recorder's `start`/`finish`, the player's stretch). A state used in two phases is left out, so it is never guessed |
@@ -219,15 +219,12 @@ Scenarios come from `--compare <id>` (an investment), `--what-if 'name={…}'` a
 `price` above 0 gives the scenario a `payback`). The Analyst's plan and the Simulation step's
 what-ifs reach the runner this way.
 
-**In the exact mode** (`--mode deterministic`) `mode` is `deterministic`, `runs` is 1, `seeds` is
-`[1]`, and `low`, `high` and `sd` of every range are null: there is no range.
-
 ```json
 {
   "format": "twinsim-results", "formatVersion": 1,
   "line": "toy-car-line-sonnet", "name": "Wooden toy car line",
   "modelHash": "…", "paramsHash": "…",
-  "mode": "seeds", "runs": 30, "seeds": [1, 2, "…", 30],
+  "runs": 30, "seeds": [1, 2, "…", 30],
   "shift": { "start": 0, "end": 28800, "plannedSeconds": 27000, "breaks": ["…"], "lengthHours": 8, "startState": "empty" },
   "shiftsPerWeek": 10,
   "target": { "perShift": 1530, "assumed": true },
@@ -241,7 +238,7 @@ what-ifs reach the runner this way.
       "kpis": { "output": { "n": 30, "mean": 1666, "sd": 21, "low": 1658, "high": 1674, "min": 1620, "max": 1702 }, "oee": { "…": "…" } },
       "stations": { "toy-car-line-axle": { "oee": { "…": "…" }, "observed": { "stops": 1104, "mtbf": 490, "mttr": 30 } } },
       "downtime": [{ "station": "toy-car-line-axle", "cause": "Jammed insertion", "minutes": { "…": "…" }, "stops": { "…": "…" } }],
-      "perRun": [{ "seed": 1, "output": 1664, "oee": 0.92, "contribution": 8120 }] },
+      "perRun": [{ "seed": 1, "output": 1664, "oee": 0.92, "contribution": 8120, "leadTimeMean": 742, "profit": 8120, "energyPerUnit": null }] },
     { "id": "second-st3", "kind": "investment", "price": 20000, "set": { "/stations/2/resources/cell/capacity": 2 },
       "kpis": { "…": "…" }, "vsBase": { "output": { "mean": 427.6, "low": 419.5, "high": 435.8 }, "…": "…" },
       "payback": { "shifts": 9.5, "weeks": 1 } },
@@ -259,7 +256,7 @@ what-ifs reach the runner this way.
 | `scenarios[].stations.<id>` | ranges of `units`, `oee`, `availability`, `utilisation`, `starvedShare`, `blockedShare`, `downMinutes`, `stops`, `bottleneckShare`; `observed`: stops, MTBF (working seconds per failure) and MTTR (seconds per repair), pooled over the runs |
 | `scenarios[].balance` | whole units over all its runs: `before` (in the line when counting starts), `started`, `good`, `scrapped`, `inLine` (still there at the end). A run whose units don't add up is refused |
 | `scenarios[].downtime` | per station and cause, minutes and stops per shift, longest first |
-| `scenarios[].perRun` | seed, output, OEE and contribution of each run (for a chart, or to play a run again: the seed and the params give the same log) |
+| `scenarios[].perRun` | seed, output, OEE, contribution, lead time, profit and electricity a good unit of each run (for a chart, to compare two scenarios run by run, or to play a run again: the seed and the params give the same log) |
 | `scenarios[].vsBase` | paired differences to the base case, run by run on the same seeds: `output`, `oee`, `throughputPerHour`, `contribution`, `profit`, `downtimeMinutes`, `leadTimeMean` |
 | `scenarios[].payback` | for an investment with a price: `shifts` and `weeks` until its gain in contribution pays the price (null: it gains nothing) |
 | `breakdownCost` | against the reference without breakdowns: `unitsPerShift` and `unitsPerWeek` lost, `lostContributionPerShift`, `downtimeCostPerShift`, `moneyPerShift`, `moneyPerWeek` |
@@ -273,7 +270,6 @@ Simulation page, or from the terminal; a file is never written over another.
 
 ```bash
 npm run trial -- toy-car-line-sonnet --name "Toy car, as built" --compare all
-npm run trial -- toy-car-line-sonnet --name "30 shifts" --mode seeds
 npm run trial -- --check results/trials/2026-12-27-toy-car-as-built.json   # the same numbers again?
 ```
 
@@ -282,7 +278,7 @@ npm run trial -- --check results/trials/2026-12-27-toy-car-as-built.json   # the
 | `name`, `date`, `notes`, `outcome` | what it is, when, and what came out in one line |
 | `git` | the commit it ran on, and whether the code had changes not committed (`changed`) |
 | `line`, `source` | the line's id, name, version and document revision; `generated`, `hand-built`, `optimized` or `synthetic` (a line made to measure size) |
-| `mode`, `seeds`, `shift`, `settings` | how it was run, and what the user had set on the page |
+| `seeds`, `shift`, `settings` | how it was run, and what the user had set on the page |
 | `hashes` | SHA-256 of the model, the params and the approved documents |
 | `agent`, `runMs` | what the agents took to make the line, in dollars and minutes (0 on Mock, null when not known), and how long the experiment ran |
 | `tried` | for one result of the Analyst tab, or the Optimizer's winner: who tried it (`you`, `analyst` or `optimizer`, which adds `search`: the goal, limits, cost, how much was tried and the verdict), the question, `why`, its `changes`, `upgrades` (with price and whether it is assumed) and label; null for a whole overview |
@@ -304,11 +300,11 @@ What `sim/optimize.py` reads (written by `studyOf` in `agent/sim/optimizer.mjs`)
 ```
 
 `goal`: `throughput`, `profit`, `leadTime` or `energy`. `within`: the share that counts as equal.
-`spread`: the shifts a cost is spread over, for profit. `limit` (800): the most exact shifts.
+`spread`: the shifts a cost is spread over, for profit. `limit` (400): the most configurations the search tries, each on 5 runs.
 
 | Result | Meaning |
 |---|---|
-| `search` | `mode`, `combinations` there are, `tried`, `every` (all of them), `withinLimits`, `today` and the `best` five |
+| `search` | `seeds` (401 to 405), `combinations` there are, `tried`, `every` (all of them), `withinLimits`, `today` and the `best` five |
 | `check` | on seeds 1–30: `today` and each candidate with its `changes`, `set`, `cost`, `kpis`, `vsToday` (paired), `short` (units short of the limits) and `why`: `winner`, `limits`, `dearer` (as good, costs or changes more) or `behind` |
 | `winner` | its `changes`, `set` and `cost`; null when nothing holds the limits; no changes when the line is best as it is |
 | `fresh` | the winner beside today on seeds 101–130, a results.json |

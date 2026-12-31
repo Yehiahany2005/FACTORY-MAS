@@ -33,15 +33,15 @@ describe.skipIf(!hasLocalPython())('a trial, for real', () => {
   let results;
   beforeAll(async () => {
     dir = mkdtempSync(path.join(os.tmpdir(), 'trials-'));
-    ({ results } = await runExperiment({ modelPath, params, ...experiment, runMode: 'deterministic' }));
+    ({ results } = await runExperiment({ modelPath, params, ...experiment, runs: 3 }));
   }, 60_000);
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const make = (more = {}) => makeTrial({ name: 'Toy car, as built!', line: { id: LINE, name: params.name, version: 'original' }, params, modelText, experiment, results, at: new Date('2026-12-27T09:00:00Z'), ...more });
 
-  it('holds the mode, the shift, the hashes, the results and what came out', () => {
+  it('holds the seeds, the shift, the hashes, the results and what came out', () => {
     expect(make()).toMatchObject({
-      format: 'twinsim-trial', formatVersion: 1, date: '2026-12-27T09:00:00.000Z', mode: 'deterministic', seeds: [1], source: 'generated',
-      shift: { perWeek: 10, target: { perShift: 1530 } }, hashes: { model: results.modelHash, params: results.paramsHash }, outcome: '1670 good units a shift, target 1530 reached',
+      format: 'twinsim-trial', formatVersion: 1, date: '2026-12-27T09:00:00.000Z', seeds: [1, 2, 3], source: 'generated',
+      shift: { perWeek: 10, target: { perShift: 1530 } }, hashes: { model: results.modelHash, params: results.paramsHash }, outcome: expect.stringMatching(/^16\d\d(\.\d+)? good units a shift, target 1530 reached in 100 % of the runs$/),
     });
     expect(() => make({ name: ' ' })).toThrow(/Name the trial/);
     expect(() => make({ source: 'magic' })).toThrow(/source is one of/);

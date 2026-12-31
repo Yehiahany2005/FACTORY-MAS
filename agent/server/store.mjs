@@ -10,6 +10,7 @@ import path from 'node:path';
 import { REPO } from './sandbox.mjs';
 import { settleSimulation } from './simulation.mjs';
 import { settleLineEdits } from './line-edits.mjs';
+import { currentRecord } from './old-records.mjs';
 import { settleVersions } from './versions.mjs';
 
 export const BUILDS_DIR = process.env.TWINGEN_BUILDS_DIR ?? path.join(REPO, 'agent/builds');
@@ -41,7 +42,7 @@ export class Store {
       const file = path.join(dir, id, 'build.json');
       if (!ID.test(id) || !existsSync(file)) continue;
       try {
-        const build = JSON.parse(readFileSync(file, 'utf8'));
+        const build = currentRecord(JSON.parse(readFileSync(file, 'utf8')));
         // A job can't survive a restart of the server: say so instead of showing it as running.
         if (build.busy) {
           build.error = `The agent server stopped while this was running (${build.busy.label}). Start it again.`;

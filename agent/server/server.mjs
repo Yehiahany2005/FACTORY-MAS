@@ -23,7 +23,7 @@
  * POST /agent-api/lines/:line/<action>        edit { station, path, request, … } · stop · keep { n } · discard { n } · undo · save
  *      spec/approve · build/start { stops } · build/stop · build/retry { step, review } ·
  *      build/go-on (a build that waits) · build/problem { step, do: words | reopen | fine | add, id, text, where, time } · build/skip-review { step } · build/sim-again ·
- *      review/start · review/stop · sim/mode { mode } · sim/settings { operations, economics } · sim/experiment ·
+ *      review/start · review/stop · sim/settings { operations, economics } · sim/experiment ·
  *      sim/what-if { station, field, value } · sim/analyst/message { text } · sim/analyst/run ·
  *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id } ·
  *      sim/trial { name, notes } (keeps the current results in results/trials/) · sim/optimize
@@ -206,7 +206,6 @@ const ACTIONS = {
   'review/start': (build) => pipeline.reviewStart(build),
   'review/stop': (build) => pipeline.stop(build, 'review'),
   'sim/settings': (build, body) => pipeline.simSettingsSave(build, body),
-  'sim/mode': (build, body) => pipeline.simMode(build, body),
   'sim/experiment': (build) => pipeline.simExperiment(build),
   'sim/what-if': (build, body) => pipeline.simWhatIf(build, body),
   'sim/analyst/message': (build, body) => pipeline.simAnalystMessage(build, body),

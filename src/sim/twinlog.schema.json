@@ -22,8 +22,7 @@
         "variability": { "type": "boolean" },
         "breakdowns": { "type": "boolean" },
         "scrap": { "type": "boolean" },
-        "shift": { "description": "True in shift mode: the run lasts one shift (header `shift`) instead of runSize units.", "type": "boolean" },
-        "mode": { "description": "How the run's times, breakdowns and scrap were decided (sim/KPIS.md, Two ways to run). Absent in a log from before the modes: seeds.", "enum": ["deterministic", "seeds"] }
+        "shift": { "description": "True in shift mode: the run lasts one shift (header `shift`) instead of runSize units.", "type": "boolean" }
       }
     },
     "paramsHash": { "type": ["string", "null"] },

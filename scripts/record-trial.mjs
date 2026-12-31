@@ -4,7 +4,7 @@
 //   npm run trial -- --check results/trials/<file>.json            run a kept trial again and compare
 //
 // Options:
-//   --mode deterministic   one exact shift (the default), or: --mode seeds [--runs 30]
+//   --runs 30              how often the shift is run for each scenario
 //   --compare <id>         also an investment from the line's economics (repeatable; 'all')
 //   --what-if 'name={"/pointer": value}'   also a scenario of your own (repeatable)
 //   --set /pointer=value   changes the line's numbers for every scenario (value is JSON; repeatable)
@@ -28,11 +28,10 @@ function fail(message) {
 const jsonOf = (text, what) => { try { return JSON.parse(text); } catch (error) { return fail(`${what}: ${error.message}`); } };
 
 function parse(argv) {
-  const options = { line: null, name: null, mode: 'deterministic', runs: 30, compare: [], scenarios: [], set: {}, source: 'generated', notes: null, check: null, ranIn: 'local' };
+  const options = { line: null, name: null, runs: 30, compare: [], scenarios: [], set: {}, source: 'generated', notes: null, check: null, ranIn: 'local' };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--name') options.name = argv[++i];
-    else if (arg === '--mode') options.mode = argv[++i];
     else if (arg === '--runs') options.runs = Number(argv[++i]);
     else if (arg === '--compare') options.compare.push(argv[++i]);
     else if (arg === '--what-if') {
@@ -48,7 +47,6 @@ function parse(argv) {
     else if (!arg.startsWith('--') && !options.line) options.line = arg;
     else fail(`unknown option '${arg}'`);
   }
-  if (!['deterministic', 'seeds'].includes(options.mode)) fail('--mode is deterministic or seeds');
   if (!(Number.isInteger(options.runs) && options.runs >= 2)) fail('--runs needs a whole number of at least 2');
   return options;
 }
@@ -63,7 +61,7 @@ async function check(file) {
   if (!existsSync(file)) fail(`no file ${file}`);
   const trial = jsonOf(readFileSync(file, 'utf8'), file);
   const { same, differences } = await rerunTrial(trial, { mode: isKnownModel(trial.hashes?.model) ? 'local' : 'sandbox' });
-  console.log(`${trial.name} · ${trial.line?.name} · ${trial.mode === 'seeds' ? `${trial.seeds.length} seeds` : 'one deterministic shift'}`);
+  console.log(`${trial.name} · ${trial.line?.name} · ${trial.seeds.length} seeds`);
   console.log(same ? `The same numbers again: ${trial.outcome}` : `DIFFERENT now, in ${differences.length} places:\n${differences.slice(0, 10).map((line) => `  ${line}`).join('\n')}`);
   if (!same) process.exitCode = 1;
 }
@@ -76,8 +74,8 @@ async function record(options) {
   const model = [path.join(REPO, 'sim/models', options.line, 'model.py'), path.join(GENERATED, options.line, 'sim/model.py')].find(existsSync);
   if (!model) fail(`${options.line} has no accepted model`);
   const started = Date.now();
-  const { compare, scenarios, runs, mode, ranIn } = options;
-  const { results, error } = await runExperiment({ modelPath: model, params, compare, scenarios, runs, runMode: mode, mode: ranIn });
+  const { compare, scenarios, runs, ranIn } = options;
+  const { results, error } = await runExperiment({ modelPath: model, params, compare, scenarios, runs, mode: ranIn });
   if (error) fail(error);
   const trial = makeTrial({
     name: options.name, source: options.source, notes: options.notes, params, ranIn, documents, results,

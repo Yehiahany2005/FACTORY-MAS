@@ -8,7 +8,7 @@
  *
  * agents is the one part copied by hand (results/earlier/agents.json): it was measured before results/ existed.
  *
- * A row: { area, line, what, measure, value, range, unit, source, mode, seeds, shift, equipment, clear, file }
+ * A row: { area, line, what, measure, value, range, unit, source, seeds, shift, equipment, clear, file }
  */
 import { compareResults, resultsOf } from './evaluate.mjs';
 import { GOALS } from './optimizer.mjs';
@@ -28,14 +28,17 @@ const AGAIN = {
 const digits = (value) => (value == null ? null : Math.abs(value) >= 100 ? Math.round(value) : Number(value.toFixed(Math.abs(value) >= 10 ? 1 : 2)));
 const signed = (value) => (value == null ? null : `${value > 0 ? '+' : ''}${digits(value)}`);
 const spread = ({ low, high }) => (low == null ? null : `${signed(low)} to ${signed(high)}`);
-const runOf = (results, source) => ({ source, mode: results.mode ?? 'seeds', seeds: `${results.seeds[0]}–${results.seeds.at(-1)}`, shift: `${results.seeds.length} × ${results.shift.plannedSeconds / 60} min` });
+const runOf = (results, source) => ({ source, seeds: `${results.seeds[0]}–${results.seeds.at(-1)}`, shift: `${results.seeds.length} × ${results.shift.plannedSeconds / 60} min` });
 
 function improvement({ file, data }) {
   if (data.study?.kind !== 'improvement') return [];
   const about = { area: 'improvement', line: data.line.name, ...runOf(data.results, data.source), file };
   const goal = GOALS[data.study.goal].label.toLowerCase();
   const unit = `${data.results.economics.currency} a shift`;
-  return data.study.rows.flatMap((row) => {
+  // What the machine adds to the tuned line (evaluate.mjs, splitGains); the tuning's own gain is its row.
+  const machine = data.study.split?.machine;
+  const onTop = machine ? [{ name: `${data.study.rows.find(({ id }) => id === 'upgraded').name}, on top of the tuning`, output: machine.output, leadTime: machine.leadTimeMean, net: machine.net, equipment: machine.cost, spread: data.study.rows[0].spread }] : [];
+  return [...data.study.rows, ...onTop].flatMap((row) => {
     const more = { ...about, what: `${row.name} (${goal})`, equipment: row.equipment };
     const line = (measure, range, name) => ({ ...more, measure, value: signed(range.mean), range: spread(range), unit: name, clear: range.low > 0 || range.high < 0 });
     // No price has a source, so: what is left if the equipment costs half as much, or half as much again.
@@ -47,7 +50,7 @@ function improvement({ file, data }) {
 
 function earlier({ file, data }, baseline) {
   const [results, before] = [resultsOf(data), baseline.find((item) => item.data.line === data.line?.id)];
-  if (!before || data.study || data.tried || (results.mode ?? 'seeds') !== 'seeds' || JSON.stringify(results.seeds) !== JSON.stringify(before.data.seeds)) return [];
+  if (!before || data.study || data.tried || JSON.stringify(results.seeds) !== JSON.stringify(before.data.seeds)) return [];
   return compareResults(before.data, results).rows.filter(({ key }) => ['output', 'leadTimeMean'].includes(key)).map((row) => ({
     area: 'earlier', line: data.line.name, what: 'As built, before this work and now', measure: row.name, value: `${digits(row.a)} → ${digits(row.b)}`, range: spread(row), unit: row.unit, ...runOf(results, data.source), equipment: 0, clear: row.clear, file,
   }));
@@ -57,7 +60,7 @@ function earlier({ file, data }, baseline) {
  * law (units in the line = units a second × lead time, over the whole shift, breaks too). */
 function theory({ file, data }) {
   const results = resultsOf(data);
-  if (data.study || data.tried || data.source === 'synthetic' || (results.mode ?? 'seeds') !== 'seeds') return [];
+  if (data.study || data.tried || data.source === 'synthetic') return [];
   const { output, scrap, wipMean, leadTimeMean } = Object.fromEntries(Object.entries(results.scenarios[0].kpis).map(([key, value]) => [key, value?.mean ?? value]));
   const about = { area: 'theory', line: data.line.name, what: 'As built', ...runOf(results, data.source), equipment: null, clear: null, range: null, file };
   const expected = ((output + scrap) / (results.shift.end - results.shift.start)) * leadTimeMean;
@@ -70,8 +73,8 @@ function theory({ file, data }) {
 
 /** One version followed through every stage (scripts/trace.mjs). */
 function change({ file, data }) {
-  const about = { area: 'change', line: data.name, what: data.changes.map(({ text }) => text).join('; ') || 'As built', source: 'generated', mode: 'nominal', seeds: '–', shift: 'one run', equipment: null, clear: null, range: null, unit: '', file };
-  const effect = (data.effect?.rows ?? []).filter(({ key }) => ['output', 'leadTimeMean', 'contribution'].includes(key)).map((row) => ({ ...about, measure: row.name, value: `${digits(row.a)} → ${digits(row.b)}`, range: spread(row), unit: row.unit, clear: row.clear, mode: 'seeds', seeds: data.chain.results.seeds.join('–'), shift: '30 shifts' }));
+  const about = { area: 'change', line: data.name, what: data.changes.map(({ text }) => text).join('; ') || 'As built', source: 'generated', seeds: '–', shift: 'one run', equipment: null, clear: null, range: null, unit: '', file };
+  const effect = (data.effect?.rows ?? []).filter(({ key }) => ['output', 'leadTimeMean', 'contribution'].includes(key)).map((row) => ({ ...about, measure: row.name, value: `${digits(row.a)} → ${digits(row.b)}`, range: spread(row), unit: row.unit, clear: row.clear, seeds: data.chain.results.seeds.join('–'), shift: '30 shifts' }));
   return [
     { ...about, measure: 'Mismatches between documents, SimPy and 3D', value: `${data.matching.mismatches} of ${data.matching.rows.length}` },
     { ...about, measure: 'Wrong link planted first', value: data.wrongLink.refused ? 'refused' : 'accepted' },
@@ -79,18 +82,17 @@ function change({ file, data }) {
   ];
 }
 
-const agent = ({ file, data }) => data.rows.map((row) => ({ area: 'agents', line: '–', what: row.what, measure: row.measure, value: `${row.value}: ${row.outcome}`, range: null, unit: row.costUsd == null ? '' : `$${row.costUsd.toFixed(2)}`, source: row.from, mode: '–', seeds: '–', shift: '–', equipment: null, clear: null, file }));
+const agent = ({ file, data }) => data.rows.map((row) => ({ area: 'agents', line: '–', what: row.what, measure: row.measure, value: `${row.value}: ${row.outcome}`, range: null, unit: row.costUsd == null ? '' : `$${row.costUsd.toFixed(2)}`, source: row.from, seeds: '–', shift: '–', equipment: null, clear: null, file }));
 
 function scale({ file, data }) {
   return data.rows.flatMap((row) => {
-    const about = { area: 'scalability', line: `${row.stations} stations`, source: 'synthetic', mode: 'seeds', seeds: '1–30', shift: '30 × 450 min', equipment: null, clear: null, range: null, file };
+    const about = { area: 'scalability', line: `${row.stations} stations`, source: 'synthetic', seeds: '1–30', shift: '30 × 450 min', equipment: null, clear: null, range: null, file };
     return [
-      { ...about, what: 'Its documents', measure: 'Accepted', value: row.refusedBecause ? `no: ${row.refusedBecause.replace(/^\w+: \S+ /, '')}` : 'yes', unit: '', mode: '–', seeds: '–', shift: '–' },
-      { ...about, what: '30 random shifts', measure: 'Time to run', value: String(row.seedsSeconds), unit: 's' },
-      { ...about, what: 'One exact shift', measure: 'Time to run', value: String(row.exactSeconds), unit: 's', mode: 'deterministic', seeds: '–', shift: '1 × 450 min' },
+      { ...about, what: 'Its documents', measure: 'Accepted', value: row.refusedBecause ? `no: ${row.refusedBecause.replace(/^\w+: \S+ /, '')}` : 'yes', unit: '', seeds: '–', shift: '–' },
+      { ...about, what: '30 runs of the shift', measure: 'Time to run', value: String(row.seedsSeconds), unit: 's' },
       ...(row.scene ? [
-        { ...about, what: 'Documents, SimPy and 3D', measure: 'Wrong links', value: `${row.scene.wrongLinks} (planted: ${row.scene.planted.wrongLinks} found)`, unit: '', mode: 'nominal', seeds: '–', shift: 'one run' },
-        { ...about, what: 'Documents, SimPy and 3D', measure: 'Misplaced stations', value: `${row.scene.misplaced} (planted: ${row.scene.planted.misplaced} found)`, unit: '', mode: 'nominal', seeds: '–', shift: 'one run' },
+        { ...about, what: 'Documents, SimPy and 3D', measure: 'Wrong links', value: `${row.scene.wrongLinks} (planted: ${row.scene.planted.wrongLinks} found)`, unit: '', seeds: '–', shift: 'one run' },
+        { ...about, what: 'Documents, SimPy and 3D', measure: 'Misplaced stations', value: `${row.scene.misplaced} (planted: ${row.scene.planted.misplaced} found)`, unit: '', seeds: '–', shift: 'one run' },
       ] : []),
     ];
   });
@@ -98,7 +100,7 @@ function scale({ file, data }) {
 
 function robust({ file, data }) {
   const { summary } = data;
-  const about = { area: 'robustness', line: 'Toy car line', source: 'fixed set', mode: '–', seeds: '–', shift: '–', equipment: null, clear: null, range: null, unit: '', file };
+  const about = { area: 'robustness', line: 'Toy car line', source: 'fixed set', seeds: '–', shift: '–', equipment: null, clear: null, range: null, unit: '', file };
   const sets = summary.sets ?? [{ set: 1, ...summary }];
   return [
     ...sets.flatMap((item) => [
@@ -111,7 +113,7 @@ function robust({ file, data }) {
 }
 
 function accurate({ file, data }) {
-  const about = { area: 'accuracy', line: data.reference.name, source: 'generated', mode: 'seeds', seeds: '1–30', shift: '30 shifts', equipment: null, clear: null, range: null, unit: '', file };
+  const about = { area: 'accuracy', line: data.reference.name, source: 'generated', seeds: '1–30', shift: '30 shifts', equipment: null, clear: null, range: null, unit: '', file };
   const share = ({ right, fields }) => `${right} of ${fields}`;
   return [
     { ...about, what: 'Fields', measure: 'Right', value: share(data.score.fields) }, { ...about, what: 'Results', measure: 'Right', value: share(data.score.results) },
@@ -135,8 +137,8 @@ export function toMarkdown(rows, { missing = [] } = {}) {
     if (!own.length) return missing.includes(area) ? `## ${title}\n\nNot measured yet.\n` : '';
     return [`## ${title}\n`, `Again: ${AGAIN[area]}.\n`, `| ${COLUMNS.map(([, name]) => name).join(' | ')} |`, `|${COLUMNS.map(() => '---').join('|')}|`, ...own.map((row) => `| ${COLUMNS.map(([key]) => cell(row, key).replaceAll('|', '/')).join(' | ')} |`), ''].join('\n');
   });
-  return `# Results\n\nWritten by \`npm run results-table\` from the files named in the last column. Don't edit it by hand.\nGains are against the same line as it is, on the same shifts; "not clear" means the 95 % range holds zero.\nPrices are assumptions without a source, and no result of one mode is compared with another's.\n\n${parts.filter(Boolean).join('\n')}`;
+  return `# Results\n\nWritten by \`npm run results-table\` from the files named in the last column. Don't edit it by hand.\nGains are against the same line as it is, on the same shifts; "not clear" means the 95 % range holds zero.\nPrices are assumptions without a source.\n\n${parts.filter(Boolean).join('\n')}`;
 }
 
 const quoted = (text) => (/[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
-export const toCsv = (rows) => `${['area', ...COLUMNS.map(([key]) => key), 'mode', 'clear'].join(',')}\n${rows.map((row) => ['area', ...COLUMNS.map(([key]) => key), 'mode', 'clear'].map((key) => quoted(String(row[key] ?? ''))).join(',')).join('\n')}\n`;
+export const toCsv = (rows) => `${['area', ...COLUMNS.map(([key]) => key), 'clear'].join(',')}\n${rows.map((row) => ['area', ...COLUMNS.map(([key]) => key), 'clear'].map((key) => quoted(String(row[key] ?? ''))).join(',')).join('\n')}\n`;

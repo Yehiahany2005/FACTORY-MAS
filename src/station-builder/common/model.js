@@ -278,7 +278,7 @@ export function writingRows(progress) {
     const took = item.startedAt && item.endedAt ? clockOf(Date.parse(item.endedAt) - Date.parse(item.startedAt)) : null;
     const label = {
       writing: 'The model is writing it',
-      checking: 'Plain code is checking it',
+      checking: 'Checking that it can work',
       repairing: `The checks found ${item.problems} problem${item.problems === 1 ? '' : 's'}: the model is fixing ${item.problems === 1 ? 'it' : 'them'} (round ${item.rounds} of ${REPAIR_ROUNDS})`,
     }[item.status] ?? null;
     return { ...item, took, label, found: item.found ?? [] };

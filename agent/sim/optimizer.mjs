@@ -10,6 +10,8 @@
  *                                         (sim/FORMAT.md, "Optimizer studies")
  *   changesOf(levers, picked)             the change each [{ lever, option }] of a result stands for
  *   resultOf(raw, levers)                 optimize.py's answer as the page keeps it
+ *   fourLines({ tuned, bought, both })    the line tuned, with an upgrade, and with both, beside the line as
+ *                                         it is → { rows, scenarios }: what to run, and what each costs
  *
  * settings: { goal, keepOutput, within (a share), co2PerKwh, levers: { [id]: { on, min, max, cost } } }.
  * Only what differs from a lever's defaults is kept in `levers`.
@@ -170,6 +172,18 @@ export const changesOf = (levers, picked) => picked.map(({ lever: id, option }) 
   const lever = levers.find((item) => item.id === id);
   return { target: lever.target, field: lever.field, to: lever.options[option].to, source: 'optimizer' };
 });
+
+/** tuned, both: a search's winner or null; bought: scenarioOf's answer for one upgrade. A line with nothing changed isn't run. */
+export function fourLines({ tuned, bought, both }) {
+  const [upgrade] = bought.upgrades;
+  const line = (id, name, winner, upgraded) => ({
+    id, name, set: { ...(upgraded ? bought.set : {}), ...winner?.set }, texts: [...(upgraded ? [upgrade.name] : []), ...(winner?.texts ?? [])],
+    cost: winner?.cost ?? 0, price: upgraded ? upgrade.price : null,
+  });
+  const rows = [line('optimized', 'Tuned', tuned, false), line('upgraded', upgrade.name, null, true), line('both', `${upgrade.name}, tuned`, both, true)];
+  const scenarios = rows.filter((row) => Object.keys(row.set).length).map(({ id, name, set, price }) => ({ id, name, kind: price ? 'investment' : 'custom', set, ...(price ? { price } : {}) }));
+  return { rows, scenarios };
+}
 
 const KEPT = ['output', 'profit', 'contribution', 'leadTimeMean', 'wipMean', 'energyPerUnit', 'energyKwh', 'oee', 'scrap', 'hit'];
 const pick = (kpis) => Object.fromEntries(KEPT.filter((key) => kpis?.[key] !== undefined).map((key) => [key, kpis[key]]));

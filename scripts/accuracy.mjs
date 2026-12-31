@@ -5,7 +5,7 @@
 // <reference> is a folder of results/reference/ with reference.json, written by a person from the
 // source (its form: agent/sim/accuracy.mjs). The agents never see it: they get description.txt only.
 // --hand is a trial of the same line built by hand in SimPy; it must give the published output first.
-// The generated line runs 30 random shifts of the reference's length. Kept in results/accuracy/, the
+// The generated line runs 30 shifts of the reference's length. Kept in results/accuracy/, the
 // run itself as a trial.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';

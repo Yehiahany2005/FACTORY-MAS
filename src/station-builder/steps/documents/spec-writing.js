@@ -8,6 +8,7 @@
 // The set is the same one the finished documents have (line-docs.js), so nothing moves when they are done.
 // Updates arrive several times a minute; they change the page in place (state.live).
 import { h, icon } from '../../common/dom.js';
+import { problemWords } from '../../common/check-words.js';
 import { preparingNote, writingNow, writingRows } from '../../common/model.js';
 import { mmss, slot, stepBoard } from '../build/build-floor.js';
 import { docFacts, docSet, livePage } from './doc-set.js';
@@ -120,24 +121,27 @@ function boardOf(row, { rows, docs, now, isLine, pick }) {
   const name = key === 'Line' ? 'the line\'s document' : layout ? 'all stations on the floor' : row.name;
   const busy = BUSY.includes(status);
   const before = rows[rows.indexOf(row) - 1];
-  const at = { writing: 0, checking: 1, repairing: 2, done: 3 }[status] ?? -1;
+  // Fixing shows only once the checks found something; after it the document is checked again.
+  const fixes = status === 'repairing' || row.rounds > 0;
+  const at = ['writing', 'checking', fixes && 'repairing', 'done'].filter(Boolean);
   const stages = [
-    ['pencil-line', 'Written', key === 'Line' ? 'By the Spec writer, from your brief' : isLine ? 'By the Spec writer, from your brief and the line\'s document' : 'By the Spec writer, from your brief'],
-    ['shield-check', 'Checked', 'By plain code: its numbers, its times and its names'],
-    ['wrench', 'Fixed', status === 'repairing' ? row.label : 'Only if the checks find something'],
-    ['book-open', 'Ready to read', isLine ? 'You approve all of them together at the end' : 'You approve it at the end'],
-  ];
+    ['pencil-line', 'Writing it', key === 'Line' ? 'The whole line, from what you asked for' : 'The station, step by step'],
+    ['shield-check', 'Checking it', 'Can it really work this way?'],
+    fixes && ['wrench', 'Fixing it', 'What the check found is put right'],
+    ['book-open', 'Ready for you', isLine ? 'You approve them all together' : 'Read it, change it, approve it'],
+  ].filter(Boolean);
+  const stateOf = (i) => (i === at.indexOf(status) ? 'now' : i < at.indexOf(status) || (at[i] === 'repairing' && status === 'checking') ? 'done' : 'next');
   return {
     key: `${key}:${busy ? status : 'still'}`, tone: status === 'repairing' ? 'wrong' : null, bot: busy ? 'spec' : null,
     title: busy ? `${DOING[status]} ${name}` : capital(name),
     sub: entry?.does ?? (layout ? 'Each station where the line\'s document puts it: do they fit, and do any overlap?' : row.does),
-    text: busy ? { writing: 'The Spec writer is writing', checking: 'Plain code is checking', repairing: 'The Spec writer is correcting it' }[status] : status === 'done' ? 'Done' : before ? `Its turn comes after ${before.key === 'Line' ? 'the line\'s document' : before.code}` : 'It starts in a moment',
+    text: busy ? { writing: 'The Spec writer is writing', checking: 'Checking that it can work', repairing: 'The Spec writer is correcting it' }[status] : status === 'done' ? 'Done' : before ? `Its turn comes after ${before.key === 'Line' ? 'the line\'s document' : before.code}` : 'It starts in a moment',
     since: busy ? sinceOf(row.startedAt) : null, limit: busy && !layout ? now.typical : null,
     picture: layout && line
       ? { key: 'layout', make: () => h('div', { class: 'dw-drawing' }, lineDrawing(line, docs, (id) => pick(docs.find(({ doc }) => doc === id)?.code))) }
       : { key: `${key}:${status}:${docs.length}:${Boolean(entry)}`, make: () => pageOf(row, { rows, docs, entry }) },
-    strip: layout ? [] : stages.map(([ic, title, text], i) => ({ icon: ic, title, text, state: i < at && !(i === 2 && !row.rounds) ? 'done' : i === at ? 'now' : 'next' })),
-    body: { key: JSON.stringify([key, status, found]), make: () => (status === 'repairing' && found.length ? [h('ul', { class: 'dw-found' }, found.map((text) => h('li', {}, icon('triangle-alert', 14), h('span', {}, text))))] : []) },
+    strip: layout ? [] : stages.map(([ic, title, text], i) => ({ icon: ic, title, text, state: stateOf(i) })),
+    body: { key: JSON.stringify([key, status, found]), make: () => (status === 'repairing' && found.length ? [h('ul', { class: 'dw-found' }, found.map((text) => problemWords(text, [{ doc: key, code: null, current: docs.find(({ code }) => code === row.code)?.current ?? null }])).map((one) => h('li', {}, icon('triangle-alert', 14), h('span', {}, `${one.title}.`, one.step?.name && h('small', {}, ` ${one.step.name}`)))))] : []) },
   };
 }
 

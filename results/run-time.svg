@@ -24,11 +24,5 @@
 <circle cx="179" cy="270.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="302" cy="215.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="548" cy="84.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="562" y="88.8" font-size="13" fill="#191919" text-anchor="start" font-weight="400">30 random shifts, 23.7 s</text>
-<polyline points="117.5,311.7 179,307.6 302,299.5 548,283.9" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="117.5" cy="311.7" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
-<circle cx="179" cy="307.6" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
-<circle cx="302" cy="299.5" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
-<circle cx="548" cy="283.9" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
-<text x="562" y="287.9" font-size="13" fill="#191919" text-anchor="start" font-weight="400">One exact shift, 3.3 s</text>
+<text x="562" y="88.8" font-size="13" fill="#191919" text-anchor="start" font-weight="400">30 runs, 23.7 s</text>
 </svg>

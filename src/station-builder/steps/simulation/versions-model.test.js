@@ -38,23 +38,17 @@ describe('the form', () => {
 });
 
 describe('a version beside the one it came from', () => {
-  const at = (mean, half = 0) => ({ mean, low: half ? mean - half : null, high: half ? mean + half : null });
-  const compare = {
-    deterministic: { currency: 'EUR', bottleneck: ['a', 'a'], rows: [{ key: 'output', name: 'Good units a shift', unit: 'units', before: at(1660), after: at(1655) }, { key: 'wipMean', name: 'Units in the line', unit: 'units', before: at(20), after: at(8) }, { key: 'oee', name: 'OEE', unit: '%', before: at(0.9), after: at(0.9) }] },
-    seeds: { currency: 'EUR', bottleneck: ['a', 'b'], rows: [{ key: 'output', name: 'Good units a shift', unit: 'units', before: at(1660, 8), after: at(1655, 8) }, { key: 'contribution', name: 'Contribution a shift', unit: 'money', before: at(8000, 10), after: at(8100, 10) }] },
-  };
+  const at = (mean, half = 0) => ({ mean, low: mean - half, high: mean + half });
+  const compare = { currency: 'EUR', bottleneck: ['a', 'b'], rows: [
+    { key: 'output', name: 'Good units a shift', unit: 'units', before: at(1660, 8), after: at(1655, 8) }, { key: 'contribution', name: 'Contribution a shift', unit: 'money', before: at(8000, 10), after: at(8100, 10) },
+    { key: 'wipMean', name: 'Units in the line', unit: 'units', before: at(20, 1), after: at(8, 1) }, { key: 'oee', name: 'OEE', unit: '%', before: at(0.9, 0.01), after: at(0.9, 0.01) },
+  ] };
 
-  it('counts every difference of an exact shift, and knows less can be better', () => {
-    const { rows, exact } = compareRows(compare, 'deterministic');
-    expect(exact).toBe(true);
-    expect(rows.map((row) => [row.key, row.difference, row.tone])).toEqual([['output', '−5.0', 'worse'], ['wipMean', '−12.0', 'better'], ['oee', 'the same', 'same']]);
-    expect(rows[0].range).toBeNull();
-  });
-
-  it('calls it a difference on random shifts only when the ranges are apart', () => {
-    const { rows } = compareRows(compare, 'seeds');
-    expect(rows.map((row) => row.tone)).toEqual(['same', 'better']);
-    expect(rows[1]).toMatchObject({ before: '€8,000', after: '€8,100', difference: '+€100', range: ['€7,990 to €8,010', '€8,090 to €8,110'] });
-    expect(compareRows(compare, 'other')).toBeNull();
+  it('calls it a difference only when the ranges are apart, and knows less can be better', () => {
+    const { rows, bottleneck } = compareRows(compare);
+    expect(bottleneck).toEqual(['a', 'b']);
+    expect(rows.map((row) => [row.key, row.difference, row.tone])).toEqual([['output', '−5.0', 'same'], ['contribution', '+€100', 'better'], ['wipMean', '−12.0', 'better'], ['oee', 'the same', 'same']]);
+    expect(rows[1]).toMatchObject({ before: '€8,000', after: '€8,100', range: ['€7,990 to €8,010', '€8,090 to €8,110'] });
+    expect(compareRows(undefined)).toBeNull();
   });
 });

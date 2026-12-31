@@ -11,17 +11,18 @@ nothing. A study says what may change and what "best" means:
       "within": 0.01,         results this close to the best count as equal: the cheaper one is taken
       "spread": 500 }         a change's one-off cost is spread over this many shifts (profit goal)
 
-Three stages, each on its own kind of run, never mixed:
+Three stages, each on its own seeds, so no result is judged by the luck that found it:
 
-    1. search   one exact (deterministic) shift for each combination: all of them when there are at most
-                `limit`, else a guided search of that many (the same one every time)
-    2. check    the best five on random seeds 1-30, beside the line as it is; when none of them holds the
+    1. search   the average of SEARCH_RUNS runs, seeds 401-405, for each combination: all of them when there
+                are at most `limit`, else a guided search of that many (the same one every time). Every
+                combination meets the same luck, so what differs between two is what was changed
+    2. check    the best five on seeds 1-30, beside the line as it is; when none of them holds the
                 limits there, the one that came nearest with one lever moved a step, up to MAX_ROUNDS times
     3. confirm  the winner against the line as it is on fresh seeds 101-130 it was not chosen on, paired,
                 with 95 % ranges. If they don't show the gain, the verdict says so
 
-The production target is a limit, not a goal: in the search a combination must reach it, and on random
-shifts the low end of its 95 % range must. "No fewer units than now" is held the same way, by the low
+The production target is a limit, not a goal: in the search a combination's average must reach it, and
+after it the low end of its 95 % range must. "No fewer units than now" is held the same way, by the low
 end of the paired difference, and more strictly in stage 2 than in stage 3: a choice made on some shifts
 looks a little better on them than it will on others. The line as it is takes part in every stage, so the answer
 can be to change nothing.
@@ -42,7 +43,9 @@ from .run import load_model
 
 FORMAT = 'twinsim-optimization'
 FORMAT_VERSION = 1
-LIMIT = 800
+LIMIT = 400
+SEARCH_SEEDS = 401
+SEARCH_RUNS = 5
 CONFIRM = 5
 MAX_ROUNDS = 4
 CHECK_SEEDS = 1
@@ -105,8 +108,8 @@ class Study:
         return value * GOALS[self.goal][1] - (cost / self.spread if self.goal == 'profit' else 0)
 
     def shortfall(self, output, change, today, slack=SLACK):
-        """How many units a result is short of its limits (0: it holds them). On random shifts `output`
-        and `change` (against today's line, paired) are the low ends of their ranges."""
+        """How many units a result is short of its limits (0: it holds them). In the search `output`
+        and `change` (against today's line, paired) are averages, after it the low ends of their ranges."""
         short = 0.0
         if self.target:
             short = max(short, self.target - output)
@@ -133,7 +136,7 @@ def rank(study, rows):
 
 
 class Search:
-    """Stage 1: exact shifts of combinations, each run once."""
+    """Stage 1: every combination on the same few seeds, each worked out once."""
 
     def __init__(self, study, run_many, report):
         self.study, self.run_many, self.report = study, run_many, report
@@ -202,12 +205,17 @@ class Search:
         return tuple(moved) if all(0 <= moved[k] < len(self.study.levers[k]['options']) for k in (i, j)) else None
 
 
-def _metrics(run):
-    return {name: LINE_METRICS[name](run['kpis']) for name in METRICS}
+def _average(runs):
+    """The metrics of one combination over its runs; None where a run has no value (nothing came out)."""
+    out = {}
+    for name in METRICS:
+        values = [LINE_METRICS[name](run['kpis']) for run in runs]
+        out[name] = None if None in values else round(sum(values) / len(values), 4)
+    return out
 
 
 def _shifted(stats, by):
-    """A range with an exact amount taken off it."""
+    """A range with a fixed amount taken off it."""
     return {key: (value if value is None or key in ('n', 'sd') else round(value - by, 4)) for key, value in stats.items()}
 
 
@@ -221,7 +229,7 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
     data = Params.from_data(data).data
     workers = max(1, workers or os.cpu_count() or 1)
     pool = ProcessPoolExecutor(max_workers=workers) if workers > 1 else None
-    exact = {'mode': 'deterministic'}
+    seeds = range(SEARCH_SEEDS, SEARCH_SEEDS + SEARCH_RUNS)
     many = pool.map if pool else map
 
     def run_many(sets):
@@ -229,7 +237,8 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
         for at in range(0, len(sets), 32):
             if stopped():
                 raise Stopped
-            out += [_metrics(run) for run in many(_one, [(str(model_path), data, 1, overrides, exact, 'search') for overrides in sets[at:at + 32]])]
+            runs = list(many(_one, [(str(model_path), data, seed, overrides, {}, 'search') for overrides in sets[at:at + 32] for seed in seeds]))
+            out += [_average(runs[i:i + SEARCH_RUNS]) for i in range(0, len(runs), SEARCH_RUNS)]
         return out
 
     of = min(study.combinations, study.limit)
@@ -254,8 +263,8 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
     result = {
         'format': FORMAT, 'formatVersion': FORMAT_VERSION, 'line': data.get('line'), 'name': data.get('name'), 'modelHash': load_model(model_path)[1],
         'goal': study.goal, 'metric': GOALS[study.goal][0], 'better': GOALS[study.goal][1], 'target': study.target, 'keepOutput': study.keep_output, 'within': study.within, 'spread': study.spread, 'slack': SLACK,
-        'search': {'mode': 'deterministic', 'combinations': study.combinations, 'tried': len(search.seen), 'every': exhaustive, 'withinLimits': len(good),
-                   'today': _exact_row(study, today), 'best': [_exact_row(study, row) for row in changed[:CONFIRM]]},
+        'search': {'seeds': [seeds[0], seeds[-1]], 'combinations': study.combinations, 'tried': len(search.seen), 'every': exhaustive, 'withinLimits': len(good),
+                   'today': _search_row(study, today), 'best': [_search_row(study, row) for row in changed[:CONFIRM]]},
         'check': None, 'winner': None, 'fresh': None, 'verdict': None,
     }
 
@@ -266,9 +275,9 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
         if stopped():
             raise Stopped
         scenarios = [{'id': f"c{n}", 'name': describe_choice(study, row['choice']), 'set': study.set_of(row['choice'])} for n, row in rows]
-        return experiment(model_path, data, scenarios=scenarios, runs=RUNS, first_seed=first_seed, reference=False, workers=workers, mode='seeds', compared=compared)
+        return experiment(model_path, data, scenarios=scenarios, runs=RUNS, first_seed=first_seed, reference=False, workers=workers, compared=compared)
 
-    # Stage 2: on random shifts, today's line beside them.
+    # Stage 2: on 30 runs, today's line beside them.
     candidates, rounds, base, batch = [], 0, None, list(enumerate(changed[:CONFIRM]))
     while True:
         report(stage='check', done=len(candidates), of=len(candidates) + len(batch))
@@ -294,9 +303,9 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
     top = max((c['score'] for c in ranked), default=None)
     for c in [current, *candidates]:
         c['why'] = _why(study, c, winner, top)
-    result['check'] = {'mode': 'seeds', 'seeds': [CHECK_SEEDS, CHECK_SEEDS + RUNS - 1], 'rounds': rounds, 'today': _public(current), 'candidates': [_public(c) for c in candidates]}
+    result['check'] = {'seeds': [CHECK_SEEDS, CHECK_SEEDS + RUNS - 1], 'rounds': rounds, 'today': _public(current), 'candidates': [_public(c) for c in candidates]}
 
-    # Stage 3: fresh shifts it was not chosen on.
+    # Stage 3: fresh runs it was not chosen on.
     if winner is None:
         result['verdict'] = {'id': 'none', 'ok': False, 'gain': None}
         return result
@@ -326,7 +335,7 @@ def _changes(study, choice):
     return [{'lever': study.levers[i]['id'], 'option': choice[i], 'text': study.options(choice)[i]['text']} for i in study.changed(choice)]
 
 
-def _exact_row(study, row):
+def _search_row(study, row):
     return {'changes': _changes(study, row['choice']), 'cost': row['cost'], 'kpis': row['metrics']}
 
 

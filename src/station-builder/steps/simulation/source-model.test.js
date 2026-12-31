@@ -3,30 +3,29 @@ import { balanceText, matchGroups, matchVerdict, recheckText, sourceRows } from 
 
 const source = {
   run: 'a1b2c3d4e5', line: 'toy-car', version: { n: 2, name: 'Version 2' }, documentRevision: 3, configuration: { name: 'Belt of 5', set: { '/belts/0/capacity': 5 } },
-  mode: 'seeds', seeds: { first: 1, last: 30, count: 30 }, shift: { lengthHours: 8, plannedMinutes: 450, breaks: 1, start: 'empty' },
+  seeds: { first: 1, last: 30, count: 30 }, shift: { lengthHours: 8, plannedMinutes: 450, breaks: 1, start: 'empty' },
   units: { before: 0, started: 100, good: 90, scrapped: 6, inLine: 4 }, model: 'm1', params: 'p1', commit: 'c1', changed: true, runsIn: 'sandbox', file: 'sim/x.json',
 };
 
 describe('where a number comes from', () => {
-  it('names the version, configuration, mode, seeds, shift, run, model and commit', () => {
+  it('names the version, configuration, runs, shift, run, model and commit', () => {
     const rows = Object.fromEntries(sourceRows(source));
-    expect(Object.keys(rows)).toEqual(['Line version', 'Configuration', 'Mode', 'Seeds', 'Shift', 'Units', 'Run', 'Model', 'Code', 'Kept in']);
+    expect(Object.keys(rows)).toEqual(['Line version', 'Configuration', 'Runs', 'Shift', 'Units', 'Run', 'Model', 'Code', 'Kept in']);
     expect(rows).toMatchObject({
-      'Line version': 'Version 2, documents at revision 3 (toy-car)', Configuration: 'Belt of 5: 1 number changed', Seeds: '1 to 30 (30 shifts)',
+      'Line version': 'Version 2, documents at revision 3 (toy-car)', Configuration: 'Belt of 5: 1 number changed', Runs: '30, on seeds 1 to 30',
       Shift: '8 h, 450 working minutes, 1 break, starts empty', Run: 'a1b2c3d4e5', Code: 'commit c1, with changes not committed yet',
     });
   });
 
-  it('says an exact shift has no seeds, and leaves out what is not known', () => {
-    const rows = Object.fromEntries(sourceRows({ ...source, mode: 'deterministic', seeds: null, units: null, file: null, commit: null }));
-    expect(rows.Seeds).toMatch(/^None/);
+  it('leaves out what is not known', () => {
+    const rows = Object.fromEntries(sourceRows({ ...source, units: null, file: null, commit: null }));
     expect(rows).not.toHaveProperty('Units');
     expect(rows).not.toHaveProperty('Kept in');
     expect(rows.Code).toBe('no git here');
   });
 
   it('writes the unit balance', () => {
-    expect(balanceText(source.units, 30)).toBe('100 started = 90 finished good + 6 scrapped + 4 still in the line, over the 30 shifts');
+    expect(balanceText(source.units, 30)).toBe('100 started = 90 finished good + 6 scrapped + 4 still in the line, over the 30 runs');
     expect(balanceText({ ...source.units, before: 7 })).toMatch(/^7 in the line at the start \+ 100 started/);
     expect(balanceText(null)).toBeNull();
   });

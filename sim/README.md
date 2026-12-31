@@ -83,8 +83,7 @@ All the options of `npm run sim -- <line>`:
 | `--no-variability`, `--no-breakdowns`, `--no-scrap` | the nominal line, piece by piece |
 | `--json` | the summary as JSON instead of the table |
 | `--shift` | run one shift (params.json's `operations`) instead of 20 units, and print its industrial KPIs (KPIS.md) |
-| `--mode deterministic` | one exact shift worked out from the averages, instead of random draws (KPIS.md, "Two ways to run"); alone or with `--compare` and `--what-if`. The default here is `seeds`, on the Simulation page the exact shift |
-| `--runs 30` | instead of one run, an experiment: the base case over 30 shifts with every KPI's 95 % range, the cost of breakdowns, and the scenarios below; kept in `sim/out/<line>/results.json` |
+| `--runs 30` | instead of one run, an experiment: the base case run 30 times with every KPI's 95 % range, the cost of breakdowns, and the scenarios below; kept in `sim/out/<line>/results.json` |
 | `--compare <id>` | in an experiment, also an investment from `economics.investments` (repeatable; `all`) |
 | `--what-if 'name={"/pointer": value}'` | in an experiment, also a scenario of your own (repeatable) |
 | `--write-params` | update the `params.json` kept beside the model |
@@ -131,8 +130,8 @@ npm run sim -- toy-car-line-sonnet --runs 30 --compare all
 ```
 
 ```
-Wooden toy car line · base case · 30 shifts of 8 h (7.5 h working) · 95 % ranges
-output      1,666 (1,658 – 1,674) good/shift · target 1530 (assumed): reached in 100 % of shifts
+Wooden toy car line · base case · 30 runs of one shift, 8 h (7.5 h working) · 95 % ranges
+output      1,666 (1,658 – 1,674) good/shift · target 1530 (assumed): reached in 100 % of runs
 OEE         92.6 % (92.1 % – 93.0 %) = availability 98.9 % × performance 98.5 % × quality 95.0 %
 losses      breakdowns 19.3 · starved 6.9 · blocked 0.0 · speed 19.6 · after bottleneck 88.0 units/shift
 breakdowns cost 18.8 (12.3 – 25.3) units/shift ≈ EUR 181/shift ≈ EUR 1,812/week
@@ -320,8 +319,8 @@ Sim validator · toy-car-line-sonnet · local · PASSED
    - `numbers`: a number typed into `env.timeout(...)` or a resource's capacity.
 
    Any other number typed in is a warning (0, 1, -1 and list indexes are fine).
-2. **Seven runs** on `params.json`: seed A (7) twice, seed B (8), seed A nominal, one shift with
-   seed A, and one exact shift with each seed (which must match exactly).
+2. **Five runs** on `params.json`: seed A (7) twice, seed B (8), seed A nominal, and one shift with
+   seed A.
 3. **Each log is checked:**
    - (1) twinlog v1, in time order;
    - (2) every unit accounted for, never in two places;
@@ -425,8 +424,7 @@ once the model is accepted.
 Once the Sim validator has accepted a line's model, the Station Builder's fifth step,
 **Simulation**, runs experiments on it (`agent/server/simulation.mjs`; design notes section 27,
 D48). It first runs the **overview** by itself: the base case, every investment and the line
-without breakdowns, as one exact shift each, or 30 random shifts each when you switch the mode
-(KPIS.md, "Two ways to run"; each mode keeps its own results) (`runExperiment` in `agent/sim/python.mjs`, the same
+without breakdowns, each as one shift run 30 times (KPIS.md, "Thirty runs of one shift"; `runExperiment` in `agent/sim/python.mjs`, the same
 `experiment.py` as `--runs`). The page shows KPI cards, four charts, the Analyst tab (questions,
 what-ifs, upgrades and one list of their results), and the settings. Every number is read from `results.json`.
 The settings hold the shift, the money and every number of the line, each marked with where it came
@@ -474,7 +472,7 @@ exists:
 Price, amount, added power, equipment and source can be edited. The starting prices and amounts are
 guesses and stay marked **assumed** until a source is given; power is never guessed. A result is
 "worth it" when it pays back within the limit (500 shifts unless you change it), "doesn't pay back in
-time" beyond it, and "not clear" when, on random shifts, its gain may be luck (`src/sim/worth.js`,
+time" beyond it, and "not clear" when its gain may be luck (`src/sim/worth.js`,
 shared by the page and the Analyst).
 
 The Analyst's experiment from the terminal, with a scenarios file:
@@ -508,18 +506,18 @@ holds. Every cost starts as a round number, not a quote.
 
 **How it searches** (`twinsim/optimize.py`):
 
-1. **Search**, one exact shift for each configuration: every combination when there are at most 800,
-   else a guided search of 800 (from today's settings and other fixed starting points, one lever at
+1. **Search**, the average of 5 runs (seeds 401–405) for each configuration: every combination when
+   there are at most 400, else a guided search of 400 (from today's settings and other fixed starting points, one lever at
    a time, then two). The same study always gives the same winner.
-2. **Check**: the best five on random seeds 1–30 beside the line as it is. The exact shift has no
-   luck in it, so what looked free there can cost output here. When none of the five holds the
+2. **Check**: the best five on seeds 1–30 beside the line as it is. Five runs are enough to sort
+   the configurations, not to be sure of one, so what looked free there can cost output here. When none of the five holds the
    limits, the ones a step away from the nearest miss are tried, at most three times.
 3. **Confirm**: the winner against the line as it is on seeds 101–130, which it was not chosen on,
    with paired 95 % ranges. If they don't show the gain, or the limits don't hold, the page says so.
 
-*Within the limits* on random shifts means: the low end of the 95 % range of the output reaches the
+*Within the limits* means: the low end of the 95 % range of the output reaches the
 target, and the low end of the paired difference to today is above −0.5 % of today's output (−0.25 %
-in the check, since a choice looks better on the shifts it was made on). Results within 1 % of the
+in the check, since a choice looks better on the runs it was made on). Results within 1 % of the
 best count as equal and the cheapest is taken, so "change nothing" often wins. The cost comes off
 the gain only for profit, spread over the payback limit; for the other goals it stands beside it.
 
@@ -527,8 +525,18 @@ the gain only for profit, spread over the payback limit; for the other goals it 
 sim/.venv/bin/python sim/optimize.py <model.py> <params.json> <study.json> --out /tmp/result.json   # FORMAT.md, "Optimizer studies"
 ```
 
-**Beside an upgrade**: the line now, tuned, upgraded, and upgraded then tuned, all four on seeds
-101–130, so what tuning gains and what the machine gains can be told apart.
+**Tuning or an extra machine?** The line now, tuned, with one more machine at the slowest station, and
+with both, all four on seeds 101–130. The gain is split run by run (`splitGains` in
+`agent/sim/evaluate.mjs`), each part with its 95 % range and its own cost:
+
+- tuning = tuned − now;
+- the extra machine = both − tuned, so it only gets credit for what tuning couldn't do. If the line is
+  tuned differently once the machine is there, that difference counts with the machine.
+
+The two add up to the whole gain. The machine without tuning is shown beside them: when it gives more
+than on top of the tuning, the two partly fix the same problem. Another machine or better equipment (a faster
+robot or camera, more reliable parts, better tooling) can be chosen instead; a quicker repair or a bigger
+belt can't, because the search tunes those already (`src/sim/improvement-groups.js`).
 
 "Best" means best of what was tried within your choices and limits, not a proof that nothing is better.
 
@@ -600,7 +608,7 @@ The JS side (`npm test`):
   (the 3D line recorded for real), then "Model again". ("the Simulation step"): the settings form
   checked by code, which scenarios play in 3D, the catalogue's prices and payback limit, and with `sim/.venv` the whole
   step on Mock (overview, what-if, the Analyst's plan and report, a played log, new settings), and a
-  camera upgrade, a buffer change and both together in each mode.
+  camera upgrade, a buffer change and both together.
 - `agent/sim/what-if.test.mjs`: several changes at once, a machine's own steps, every refusal, the
   catalogue by equipment, its prices and "worth it".
 - `agent/sim/analyst.test.mjs` (batch 6): the checklist (each kind of problem), the number check,
@@ -609,7 +617,7 @@ The JS side (`npm test`):
 - `agent/sim/source.test.mjs`: where a result came from, and a kept result run again.
 - `agent/sim/documents.test.mjs`, `inputs.test.mjs`, `trials.test.mjs`: the numbers read from the
   documents, the table of a line's numbers, and a trial kept and run again to the same numbers.
-- `sim/tests/test_modes.py`: the exact shift, planned stops, running cost and energy.
+- `sim/tests/test_costs_and_breaks.py`: planned stops, running cost and energy.
 - `sim/tests/test_shift.py`: also the `--scenarios` file (its kind and price; bad ids refused).
 
 CI runs all of it. The `sim` job sets up a venv, runs pytest, then runs

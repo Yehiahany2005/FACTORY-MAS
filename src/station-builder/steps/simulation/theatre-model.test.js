@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   capacityBadges, clock, compareCsv, hudAt, markersOf, minuteAt, momentFor, nextMarker, paceEvents, pickSeed, seedStanding,
-  shiftTable, stateCounts, stationsAt, summaryHtml, timelineCsv, unbuildable,
+  shiftTable, stationsAt, summaryHtml, timelineCsv, unbuildable,
 } from './theatre-model.js';
 
 const range = (mean) => ({ mean, low: mean - 5, high: mean + 5 });
@@ -44,24 +44,12 @@ describe('the shift theatre', () => {
     expect(pickSeed(results, 'base', 'typical')).toBe(2);
     expect(pickSeed(results, 'base', 'worst')).toBe(1);
     expect(pickSeed(results, 'base', 'best')).toBe(3);
-    // A tie (131 and 129 are both 1 from the mean) goes to the earlier shift.
+    // A tie (131 and 129 are both 1 from the mean) goes to the earlier run.
     expect(pickSeed(results, 'more', 'typical')).toBe(2);
     expect(pickSeed(results, 'what-if-9', 'worst')).toBe(1);
     expect(pickSeed(null)).toBe(1);
     expect(seedStanding(results, 'base', 3)).toEqual({ which: 'best', rank: 1, of: 4, output: 120 });
     expect(seedStanding(results, 'base', 4)).toMatchObject({ which: null, rank: 3 });
-  });
-
-  it('gives an exact shift no standing, and compares it with no random one', () => {
-    const exact = { mode: 'deterministic', runs: 1, scenarios: [{ id: 'base', kind: 'base', kpis: { output: { mean: 100, low: null, high: null } }, perRun: [{ seed: 1, output: 100 }] }] };
-    expect(pickSeed(exact, 'base', 'worst')).toBe(1);
-    expect(seedStanding(exact, 'base', 1)).toBeNull();
-    const [a, b] = [{ ...timeline(), mode: 'deterministic' }, { ...timeline(), mode: 'seeds' }];
-    expect(() => compareCsv(a, b)).toThrow(/not compared/);
-    expect(() => summaryHtml({ line: 'L', a, b, aName: 'A', bName: 'B' })).toThrow(/not compared/);
-    expect(compareCsv(a, a)).toMatch(/^kpi,/);
-    expect(summaryHtml({ line: 'L', a, aName: 'A' })).toMatch(/One exact shift, worked out from the averages/);
-    expect(summaryHtml({ line: 'L', a: b, aName: 'A' })).toMatch(/Shift on seed 2/);
   });
 
   it('writes the clock from the shift\'s start', () => {
@@ -98,7 +86,6 @@ describe('the shift theatre', () => {
     expect(stationsAt(tl, 30)[0]).toMatchObject({ units: 0, oee: null }); // before the first whole minute
     delete tl.stationSeries; // an older timeline: the breakdowns still read, the KPIs are unknown, not 0
     expect(stationsAt(tl, 150)[1]).toMatchObject({ known: false, units: null, oee: null, downMinutes: null, stops: 1 });
-    expect(stateCounts(['working', 'down', 'working', 'starved'])).toMatchObject({ working: 2, down: 1, starved: 1, blocked: 0 });
   });
 
   it('marks breakdowns, scrap, and when the output falls behind the target pace', () => {
@@ -152,6 +139,7 @@ describe('the shift theatre', () => {
     const html = summaryHtml({ line: 'Toy <line>', a, b, aName: 'Base', bName: 'More', verdict: 'Better' });
     expect(html).toContain('Toy &lt;line&gt;');
     expect(html).toContain('<th>More</th>');
-    expect(html).toContain('Over 30 shifts');
+    expect(html).toContain('Over 30 runs');
+    expect(html).toMatch(/Run 2 of the shift \(the same luck for both/);
   });
 });

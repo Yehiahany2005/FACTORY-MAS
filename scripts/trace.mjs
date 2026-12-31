@@ -1,5 +1,5 @@
 // Follows one version of a line through every stage (results/README.md): its documents, params.json,
-// its model, the Sim validator, the 3D line and 30 random shifts.
+// its model, the Sim validator, the 3D line and 30 runs of a shift.
 //
 //   npm run trace -- <line>                              the line as it is
 //   npm run trace -- <line> --change belt:ST1:capacity=4    a change to its documents, traced
@@ -76,9 +76,9 @@ try {
   const twinLog = JSON.parse(readFileSync(twinFile, 'utf8'));
   const { log } = answer(await runModel({ modelPath, params, scenario: 'nominal', options: { variability: false, breakdowns: false, scrap: false } }));
   const matching = layoutDiff({ ...docs, params, line, log, twin: twinLog });
-  const [validation, { results: exact }, { results }, { results: earlier }] = [
+  const [validation, { results }, { results: earlier }] = [
     await validateModel({ modelPath, params, twinLog }),
-    answer(await runExperiment({ modelPath, params, runMode: 'deterministic' })), answer(await runExperiment({ modelPath, params })),
+    answer(await runExperiment({ modelPath, params })),
     answer(await runExperiment({ modelPath: parentModel, params: paramsOf(before) })),
   ];
   const units = (events) => { const of = (kind) => events.filter((event) => event.kind === kind).length; const [started, good, scrapped] = [of('release'), of('exit'), of('reject')]; return { started, good, scrapped, inLine: started - good - scrapped }; };
@@ -95,7 +95,7 @@ try {
     matching: { checked: matching.checked, mismatches: matching.mismatches, rows: matching.rows },
     balance: [
       { stage: 'The run its documents ask for', started: docs.lineSpec.runSize }, { stage: 'SimPy, one run', ...units(log.events) }, { stage: '3D line, the same run', ...units(twinLog.events) },
-      { stage: 'SimPy, one exact shift', ...exact.scenarios[0].balance }, { stage: 'SimPy, 30 random shifts', ...results.scenarios[0].balance },
+      { stage: 'SimPy, 30 runs of the shift', ...results.scenarios[0].balance },
     ],
     bottleneck: [earlier.bottleneck, results.bottleneck],
     effect: options.changes.length ? {
@@ -120,11 +120,11 @@ const page = [
   '## The chain', table(['Stage', 'What it is', 'Result'], [
     ['Documents', `revision ${chain.documents.revision}, hash ${chain.documents.hash}`, `${chain.documents.problems.length} problems`], ['params.json', `hash ${chain.params.hash}`, 'made from the documents by code'],
     ['Model', `hash ${chain.model.hash}`, chain.model.by], ['Sim validator', 'seven runs, twelve checks', `${chain.validator.ok ? 'passed' : `refused: ${chain.validator.problems[0]}`}; ${chain.validator.against3d} timings agree with the 3D line`],
-    ['3D line', 'built and run once', chain.scene.finished ? 'finished its run' : 'did not finish'], ['30 random shifts', `model ${chain.results.modelHash}, params ${chain.results.paramsHash}`, `seeds ${chain.results.seeds.join('–')}`],
+    ['3D line', 'built and run once', chain.scene.finished ? 'finished its run' : 'did not finish'], ['30 runs of a shift', `model ${chain.results.modelHash}, params ${chain.results.paramsHash}`, `seeds ${chain.results.seeds.join('–')}`],
   ]),
   '## Units: started = good + scrapped + still in the line', table(['Stage', 'Started', 'Good', 'Scrapped', 'Still in the line', 'Adds up'], trace.balance.map(({ stage, started, good, scrapped, inLine }) => [stage, started, good, scrapped, inLine, good === undefined ? '–' : started === good + scrapped + inLine ? 'yes' : 'NO'])),
   ...(trace.effect ? [
-    '## What the change does (30 shifts, the same seeds)', table(['Measure', 'Before', 'After', 'Change', '95 % range', 'Clear'], trace.effect.rows.map((row) => [`${row.name} (${row.unit})`, row.a, row.b, row.difference, `${num(row.low)} to ${num(row.high)}`, row.clear ? 'yes' : 'no'])),
+    '## What the change does (30 runs of a shift, the same seeds)', table(['Measure', 'Before', 'After', 'Change', '95 % range', 'Clear'], trace.effect.rows.map((row) => [`${row.name} (${row.unit})`, row.a, row.b, row.difference, `${num(row.low)} to ${num(row.high)}`, row.clear ? 'yes' : 'no'])),
     table(['Station', 'Working', 'Blocked', 'Waiting', 'Share of the time it is the bottleneck'], trace.effect.stations.map((station) => [`${station.code} ${station.name}`, ...['utilisation', 'blockedShare', 'starvedShare', 'bottleneckShare'].map((key) => station[key].map(share).join(' → '))])),
     `The bottleneck ${trace.bottleneck[0] === trace.bottleneck[1] ? `stays ${code(trace.bottleneck[1])}` : `moves from ${code(trace.bottleneck[0])} to ${code(trace.bottleneck[1])}`}.`,
   ] : []),

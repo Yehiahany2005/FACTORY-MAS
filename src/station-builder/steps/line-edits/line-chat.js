@@ -199,8 +199,7 @@ export class LineChat extends EditorHud {
   madeCard(turn, draft, off) {
     const { room } = this;
     const { build } = room.state;
-    const mode = build.simulation?.runMode ?? 'deterministic';
-    const result = compareRows(draft.test.compare, mode);
+    const result = compareRows(draft.test.compare);
     const table = (rows) => h('table', { class: 'le-table' }, h('tbody', {}, rows.map((row) => h('tr', {}, h('th', { scope: 'row' }, row.name), h('td', {}, row.before), h('td', {}, row.after), h('td', { class: `is-${row.tone}` }, row.difference)))));
     const [first, rest] = [true, false].map((want) => result.rows.filter(({ key }) => FIRST.has(key) === want));
     const side = (id, label) => h('button', { type: 'button', 'aria-pressed': String(room.showing === id), disabled: off || !room.view?.draft, onclick: () => room.show(id) }, label);
@@ -209,7 +208,7 @@ export class LineChat extends EditorHud {
       draft.full?.message && h('p', { class: 'le-lede' }, draft.full.message),
       draft.full?.review && h('div', { class: 'le-review' }, h('p', {}, h('b', {}, draft.full.review.seen ? 'Visual reviewer: ' : ''), draft.full.review.message), draft.full.review.findings.length > 0 && h('ul', {}, draft.full.review.findings.map(({ what, repaired }) => h('li', {}, what, repaired && h('em', {}, ' Repaired.'))))),
       h('div', { class: 'le-sides', role: 'group', 'aria-label': 'In 3D' }, side('now', 'The line you have'), side('draft', `Version ${draft.n}`)),
-      h('p', { class: 'le-lede' }, `${result.exact ? 'One exact shift' : 'A shift, over the same 30 random ones'}: ${nameOf(build.versions.list, draft.parent)}, then version ${draft.n}.`),
+      h('p', { class: 'le-lede' }, `The same shift, run 30 times: ${nameOf(build.versions.list, draft.parent)}, then version ${draft.n}.`),
       table(first),
       rest.length > 0 && h('details', {}, h('summary', {}, 'The other numbers'), table(rest)),
       draft.full && h('p', { class: 'le-spent' }, `It cost $${spentOn(draft).toFixed(2)}`),

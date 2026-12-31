@@ -9,7 +9,7 @@
  *                the team's inspection station (agent/line-builder/inspection-station.mjs)
  *   3. test      the program writes the draft's line, compares documents, params, SimPy run and 3D
  *                (scripts/layout-diff.mjs), checks its model with the Sim validator and runs it
- *                beside its parent, in both modes, each mode on its own
+ *                beside its parent, 30 runs of the shift each, on the same seeds
  *   4. keep      the draft becomes a line of its own (src/station/generated/<line>-v<n>/), or discard
  *      The one kept last is the one in use
  *   5. default   another version in use, with a reason; going back is the same step
@@ -50,7 +50,6 @@ import { addLook } from './saved-edits.mjs';
 import { applySettings } from './simulation.mjs';
 
 const DRAFTS = process.env.TWINGEN_DRAFTS ?? path.join(REPO, 'src/station/drafts');
-const MODES = ['deterministic', 'seeds'];
 const EDITED_LINE = /-edited(-\d+)?$/;
 const RUNS = 30;
 /** The numbers a version is compared with its parent by. */
@@ -759,23 +758,24 @@ export class Versions {
     writeFileSync(diffFile, `${JSON.stringify({ ...diff, scene: built })}\n`);
     if (!matches()) return end('failed', 'The pictures of the line don\'t match.');
 
-    // 4. Beside its parent, each mode on its own.
-    say('compare', 'running a shift of it and of the version it comes from, both ways.');
-    test.compare = {};
+    // 4. Beside its parent.
+    say('compare', 'running the shift of it and of the version it comes from.');
     const settings = build.simulation?.settings ?? null;
     const sides = [
-      { name: 'parent', modelPath: path.join(parentSim, 'model.py'), params: this.parentParams(parent), mode: parent.runsIn },
-      { name: 'version', modelPath: path.join(sim, 'model.py'), params, mode: runsIn },
+      { modelPath: path.join(parentSim, 'model.py'), params: this.parentParams(parent), mode: parent.runsIn },
+      { modelPath: path.join(sim, 'model.py'), params, mode: runsIn },
     ];
-    for (const runMode of MODES) {
-      const [before, after] = await Promise.all(sides.map(({ modelPath, params: own, mode }) => runExperiment({ modelPath, params: applySettings(own, { ...settings, line: null }), runs: RUNS, runMode, mode })));
-      const failed = before.error ?? after.error;
-      if (failed) { check('Comparison', false, failed); return end('failed', 'The comparison did not run.'); }
-      const base = ({ results }) => results.scenarios.find((scenario) => scenario.kind === 'base').kpis;
-      const [was, is] = [base(before), base(after)];
-      test.compare[runMode] = { source: sourceOf({ results: after.results, version: { n: draft.n, name: `Version ${draft.n}` }, documentRevision: docs.lineSpec.meta.revision, runsIn, file: rel(path.join(sim, 'params.json')) }), currency: after.results.economics?.currency ?? null, target: after.results.target ?? null, bottleneck: [before.results.bottleneck, after.results.bottleneck], rows: COMPARED.filter(([key]) => was[key] && is[key]).map(([key, name, unit]) => ({ key, name, unit, before: was[key], after: is[key] })) };
-    }
-    check('Comparison', true, `Run beside ${draft.parent === 1 ? 'the original' : `version ${draft.parent}`}: one exact shift, and ${RUNS} shifts with the same seeds.`);
+    const [before, after] = await Promise.all(sides.map(({ modelPath, params: own, mode }) => runExperiment({ modelPath, params: applySettings(own, { ...settings, line: null }), runs: RUNS, mode })));
+    const failed = before.error ?? after.error;
+    if (failed) { check('Comparison', false, failed); return end('failed', 'The comparison did not run.'); }
+    const base = ({ results }) => results.scenarios.find((scenario) => scenario.kind === 'base').kpis;
+    const [was, is] = [base(before), base(after)];
+    test.compare = {
+      source: sourceOf({ results: after.results, version: { n: draft.n, name: `Version ${draft.n}` }, documentRevision: docs.lineSpec.meta.revision, runsIn, file: rel(path.join(sim, 'params.json')) }),
+      currency: after.results.economics?.currency ?? null, target: after.results.target ?? null, bottleneck: [before.results.bottleneck, after.results.bottleneck],
+      rows: COMPARED.filter(([key]) => was[key] && is[key]).map(([key, name, unit]) => ({ key, name, unit, before: was[key], after: is[key] })),
+    };
+    check('Comparison', true, `Run beside ${draft.parent === 1 ? 'the original' : `version ${draft.parent}`}: the shift ${RUNS} times each, with the same seeds.`);
     return end('passed');
   }
 
@@ -804,7 +804,7 @@ export class Versions {
     ['model.py', 'params.json', 'twin-nominal.log.json', 'validation.json'].forEach((name) => copyFileSync(path.join(sim, name), path.join(from, 'sim', name)));
     moveVersion(from, target);
     const { diff, compare, checks, runsIn, model, lostLooks, ms } = draft.test;
-    Object.values(compare).forEach(({ source }) => { source.file = rel(path.join(sim, 'params.json')); });
+    compare.source.file = rel(path.join(sim, 'params.json'));
     const needs = needsOf(draft, documentsAt(draft.parentLine), docs);
     versions.list.push({
       n: draft.n, name: `Version ${draft.n}`, kind: 'edit', parent: draft.parent, line: draft.line, sim: rel(sim), runsIn, stamp: draft.test.at, at: now(), reason: String(reason ?? '').trim().slice(0, 300) || null,

@@ -8,7 +8,7 @@ const s = (n) => (n === 1 ? '' : 's');
 export function balanceText(units, runs = 1) {
   if (!units) return null;
   const before = units.before ? `${num(units.before)} in the line at the start + ` : '';
-  return `${before}${num(units.started)} started = ${num(units.good)} finished good + ${num(units.scrapped)} scrapped + ${num(units.inLine)} still in the line${runs > 1 ? `, over the ${runs} shifts` : ''}`;
+  return `${before}${num(units.started)} started = ${num(units.good)} finished good + ${num(units.scrapped)} scrapped + ${num(units.inLine)} still in the line${runs > 1 ? `, over the ${runs} runs` : ''}`;
 }
 
 /** The rows of a source: [name, text]. */
@@ -18,10 +18,9 @@ export function sourceRows(source) {
   return [
     ['Line version', `${version.name}${source.documentRevision ? `, documents at revision ${source.documentRevision}` : ''} (${source.line})`],
     ['Configuration', `${source.configuration.name}${changes ? `: ${changes} number${s(changes)} changed` : ''}`],
-    ['Mode', seeds ? 'Random shifts, each on its own seed' : 'One exact shift, worked out from the averages'],
-    ['Seeds', seeds ? `${seeds.first} to ${seeds.last} (${seeds.count} shifts)` : 'None: every run of it is the same'],
+    ['Runs', `${seeds.count}, on seeds ${seeds.first} to ${seeds.last}`],
     ['Shift', `${num(shift.lengthHours, Number.isInteger(shift.lengthHours) ? 0 : 1)} h, ${num(shift.plannedMinutes)} working minutes, ${shift.breaks || 'no'} break${s(shift.breaks)}, starts ${shift.start}`],
-    ['Units', balanceText(units, seeds?.count)],
+    ['Units', balanceText(units, seeds.count)],
     ['Run', source.run],
     ['Model', `${source.model}, ${source.runsIn === 'local' ? 'run on this computer' : 'run in the sandbox'}`],
     ['Code', source.commit ? `commit ${source.commit}${source.changed ? ', with changes not committed yet' : ''}` : 'no git here'],

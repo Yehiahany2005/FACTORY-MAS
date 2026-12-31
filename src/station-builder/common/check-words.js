@@ -66,7 +66,8 @@ function plain(text, names) {
 
 /** The sentences that come most often, said the way a person would. */
 function said(message, names) {
-  const item = (text) => (text ? ` of ${the(names.get(text) ?? text)}` : '');
+  // A machine not known yet (its document is still being written) is read from its id.
+  const item = (text) => (text ? ` of ${the(names.get(text) ?? text.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase())}` : '');
   let m = /^(.+?) goes through (.+), ([\d.]+ mm) deep, at about ([\d.]+ s), in '/.exec(message);
   if (m) {
     const [, piece] = /\) of ([\w-]+)$/.exec(m[2]) ?? [];
@@ -116,7 +117,7 @@ export function problemWords(raw, docs = []) {
   const steps = doc?.current?.process?.steps ?? [];
   const at = /^\/process\/steps\/(\d+)/.exec(path);
   const index = at ? Number(at[1]) : -1;
-  const step = at ? { n: index + 1, index, name: steps[index]?.name ?? null } : null;
+  const step = at ? { n: index + 1, index, name: steps[index]?.name ?? /\bin '([^']+)'/.exec(message)?.[1] ?? null } : null;
   const place = step ? null : PLACES[path.split('/')[1]] ?? null;
 
   let words = said(message, names);

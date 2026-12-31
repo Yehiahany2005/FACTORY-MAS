@@ -4,13 +4,10 @@
  * experiment runner does (sim/twinsim/experiment.py), and a number check rejects any number in
  * its report that isn't in the results (D47, as D33's checklist checks the clarifier).
  *
- * `mode` (sim/KPIS.md, "Two ways to run"): 'deterministic', one exact shift a scenario and no
- * ranges, or 'seeds', many random shifts with 95 % ranges. One conversation runs in one mode.
- *
- *   analystPrompt(mode)                     the system prompt
+ *   analystPrompt()                         the system prompt
  *   planInput({ params, upgrades, overview, thread })  a chat turn's message: the line, what can
  *                                           change, the upgrades for sale, the base case, the talk
- *   checkPlan(plan, params, { mode, docs, upgrades, said })  the checklist, by code → { plan, checks,
+ *   checkPlan(plan, params, { docs, upgrades, said })  the checklist, by code → { plan, checks,
  *                                           problems }. docs: the line's documents, for what it could
  *                                           have; said: amounts of money the user wrote
  *   checkScenario(params, set)              what is wrong with one scenario's changes, or null
@@ -21,7 +18,7 @@
  *   numbersIn(text)                         every number a text writes, as { text, value, decimals }
  *   numberCheck(text, allowed)              → { ok, unknown: [the numbers it can't find] }
  *   allowedNumbers(compact, params, extra)  the numbers a report may use
- *   analystTurn({ call, mode, params, overview, thread })  one chat turn → { reply, message, plan, checks, problems, calls }
+ *   analystTurn({ call, params, overview, thread })  one chat turn → { reply, message, plan, checks, problems, calls }
  *   analystReport({ call, plan, results, params, thread })  → { report, unknown, rounds, calls, compact }
  *
  * Its scenarios are changes to the line in the one format of changes.mjs, and upgrades by their id in
@@ -64,28 +61,18 @@ const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
 const json = (value) => JSON.stringify(value, null, 1);
 const round = (value, digits) => (value == null ? null : Number(Number(value).toFixed(digits)));
-/** One exact shift, or many random ones? */
-const isExact = (mode) => mode === 'deterministic';
 /** A mean or bound, rounded as the report should quote it: units to 1 decimal, shares to 3. */
 const tidy = (value) => (value == null ? null : Math.abs(value) >= 100 ? round(value, 1) : round(value, 3));
-/** A statistic: its mean and 95 % range, or the value alone when the run was exact (it has no range). */
-const range = (stats) => (stats ? { mean: tidy(stats.mean), ...(stats.low == null ? {} : { low: tidy(stats.low), high: tidy(stats.high) }) } : null);
+/** A statistic: its mean and 95 % range. */
+const range = (stats) => (stats ? { mean: tidy(stats.mean), low: tidy(stats.low), high: tidy(stats.high) } : null);
 
-export function analystPrompt(mode = 'seeds') {
-  const exact = isExact(mode);
+export function analystPrompt() {
   return [
     'You are the Analyst of the Factory MAS simulation crew. A production line has a SimPy model that plain code has checked',
     'against its specs and its 3D twin. People ask you questions about the line ("should we buy a second ST3?",',
-    ...(exact ? [
-      '"what do breakdowns cost us?"). You never compute or guess a number yourself: code runs the model over one',
-      'deterministic shift a scenario (every time is its average, breakdowns come at fixed intervals), so each number is',
-      'one exact value with no range. You plan the experiment, the user approves the plan, code runs it, then you',
-      'explain what came out.',
-    ] : [
-      '"what do breakdowns cost us?"). You never compute or guess a number yourself: code runs the model over many',
-      'shifts on the same random seeds and works out every number with its 95 % range. You plan the experiment, the',
-      'user approves the plan, code runs it, then you explain what came out.',
-    ]),
+    '"what do breakdowns cost us?"). You never compute or guess a number yourself: code runs the model over many',
+    'shifts on the same random seeds and works out every number with its 95 % range. You plan the experiment, the',
+    'user approves the plan, code runs it, then you explain what came out.',
     '',
     'Answer with JSON only, one of:',
     '{ "reply": "ask", "message": "one short question back, when the question is unclear" }',
@@ -96,7 +83,7 @@ export function analystPrompt(mode = 'seeds') {
     '    "scenarios": [ { "id": "short-id", "name": "what it is", "why": "why this experiment, in one sentence",',
     '                     "upgrades": ["<an id from <upgrades>>"],',
     '                     "changes": [ { "target": "…", "field": "…", "to": value } ] } ],',
-    `    "runs": ${exact ? 1 : 30}, "horizon": "shift" or "week", "assumptions": ["what you assumed that the user should know"] } }`,
+    '    "runs": 30, "horizon": "shift" or "week", "assumptions": ["what you assumed that the user should know"] } }',
     '',
     'Rules for the plan:',
     '- The base case and a run without breakdowns are always run; add only the scenarios the question needs (none for',
@@ -108,13 +95,12 @@ export function analystPrompt(mode = 'seeds') {
     '- Every upgrade has a label. "Simulation only" can be tried but not built: say so. One marked "Not possible" is refused.',
     '- Prices are the catalogue\'s. Never write a price of your own in a scenario or in your words; one marked assumed has no',
     '  source yet: say so. If the user names another price, ask them to set it in the upgrade catalogue on this page.',
-    `- ${exact ? 'runs is always 1: another run would give the same numbers' : 'runs between 10 and 100 (30 is the default)'}. Money rates marked assumed are placeholders: say so.`,
-    ...(exact ? ['- "hit" is 1 when the shift reaches its target and 0 when it misses it: say reached or missed, never a share of shifts.'] : []),
+    '- runs between 10 and 100 (30 is the default). Money rates marked assumed are placeholders: say so.',
     '',
     'When asked for a report, answer with JSON only:',
     '{ "answer": "the answer in two or three sentences", "sections": [ { "heading": "…", "text": "…" } ], "caveats": ["…"] }',
     'Every number you write must be in the <results> you are given (rounded as they are, or as a percentage of a share',
-    `such as 0.926 → 92.6 %). Write numbers in full (1,666, not 1.7k); ${exact ? 'there are no ranges, so claim none' : 'give the 95 % range where it matters'}; never`,
+    'such as 0.926 → 92.6 %). Write numbers in full (1,666, not 1.7k); give the 95 % range where it matters; never',
     'invent, add up or estimate a number. A check rejects any number it can\'t find, and you are asked to rewrite.',
     'Whether a purchase is worth it is worked out by code ("worth" in the results, against the payback limit): report that',
     'verdict, don\'t make your own. Name what is simulation only, since it can\'t be built as a version of the line.',
@@ -144,7 +130,7 @@ export function planInput({ params, docs = null, upgrades = upgradeCatalogue({ p
     '<line>', json(lineBrief(params)), '</line>',
     '', '<can_change> (what a scenario may change, with the value now)', JSON.stringify(changesBrief(whatIfOptions(params, docs))), '</can_change>',
     '', '<upgrades> (what can be bought for this line)', json(upgradesBrief(upgrades)), '</upgrades>',
-    ...(overview ? ['', `<base_case> (already run: ${overview.mode === 'deterministic' ? 'one deterministic shift' : '30 shifts'})`, json(overview), '</base_case>'] : []),
+    ...(overview ? ['', '<base_case> (already run: 30 shifts)', json(overview), '</base_case>'] : []),
     // Scenarios the user named (batch 8): when the user mentions one, use its changes as they are.
     ...(saved.length ? ['', '<saved_scenarios> (named by the user; reuse their changes when the user names one)', json(saved.map(({ name, set, changes, upgrades: bought }) => (changes ? { name, changes: changes.filter((change) => change.source !== 'upgrade').map(({ target, field, to }) => ({ target, field, to })), upgrades: (bought ?? []).map((item) => item.id) } : { name, set }))), '</saved_scenarios>'] : []),
     // The Optimizer's last winner (optimizer.mjs): to explain it, run it whole and its changes one by one.
@@ -169,7 +155,7 @@ export const amountsIn = (text) => [...String(text ?? '').matchAll(AMOUNT)].map(
  * its pointers, its changes and their labels, and the catalogue's price; runs and horizon filled
  * in), each check, and the problems.
  */
-export function checkPlan(raw, params, { mode = 'seeds', docs = null, upgrades = upgradeCatalogue({ params, docs }), said = [] } = {}) {
+export function checkPlan(raw, params, { docs = null, upgrades = upgradeCatalogue({ params, docs }), said = [] } = {}) {
   const checks = [];
   const check = (id, label, problem) => checks.push({ id, label, ok: !problem, detail: problem ?? null });
   const plan = {
@@ -177,7 +163,7 @@ export function checkPlan(raw, params, { mode = 'seeds', docs = null, upgrades =
     type: raw?.type,
     kpis: Array.isArray(raw?.kpis) ? [...new Set(raw.kpis)] : [],
     scenarios: [],
-    runs: isExact(mode) ? 1 : raw?.runs ?? 30, // an exact shift is the same however often it runs
+    runs: raw?.runs ?? 30,
     horizon: raw?.horizon ?? 'shift',
     assumptions: Array.isArray(raw?.assumptions) ? raw.assumptions.map(String) : [],
   };
@@ -221,8 +207,7 @@ export function checkPlan(raw, params, { mode = 'seeds', docs = null, upgrades =
   const strange = [...new Set(amountsIn(words))].filter((amount) => !known.some((value) => Math.abs(value - amount) < 0.005));
   if (strange.length) prices.push(`${strange.join(', ')} is not an amount of the catalogue or of the line`);
   check('prices', 'Prices from the catalogue only', prices.length ? prices.join(' · ') : null);
-  if (isExact(mode)) check('runs', 'One exact shift a scenario', null);
-  else check('runs', `Between ${MIN_RUNS} and ${MAX_RUNS} shifts a scenario`, Number.isInteger(plan.runs) && plan.runs >= MIN_RUNS && plan.runs <= MAX_RUNS ? null : `runs ${plan.runs} is not a whole number from ${MIN_RUNS} to ${MAX_RUNS}`);
+  check('runs', `Between ${MIN_RUNS} and ${MAX_RUNS} shifts a scenario`, Number.isInteger(plan.runs) && plan.runs >= MIN_RUNS && plan.runs <= MAX_RUNS ? null : `runs ${plan.runs} is not a whole number from ${MIN_RUNS} to ${MAX_RUNS}`);
   check('horizon', 'A shift or a week', ['shift', 'week'].includes(plan.horizon) ? null : `horizon "${plan.horizon}" is not shift or week`);
   const assumed = [params.operations?.assumed && 'the shift and target', params.economics?.assumed && 'the money rates'].filter(Boolean);
   check('assumptions', assumed.length ? `Says that ${assumed.join(' and ')} are assumed` : 'Assumptions stated',
@@ -240,7 +225,6 @@ export function overviewOf(results) {
   const base = results?.scenarios?.[0];
   if (!base) return null;
   return {
-    mode: results.mode ?? 'seeds',
     runs: results.runs,
     output: range(base.kpis.output), oee: range(base.kpis.oee), contribution: range(base.kpis.contribution),
     bottleneck: results.bottleneck, breakdownCostPerShift: results.breakdownCost?.moneyPerShift ?? null,
@@ -259,7 +243,6 @@ export function compactResults(results, plan, params, { paybackLimit = PAYBACK_L
   const planned = new Map((plan.scenarios ?? []).map((scenario) => [scenario.id, scenario]));
   const bought = [...planned.values()].flatMap((scenario) => scenario.upgrades ?? []);
   return {
-    mode: results.mode ?? 'seeds',
     runs: results.runs,
     ...(bought.length ? { paybackLimitShifts: paybackLimit, pricesAssumed: bought.some((item) => item.assumed) } : {}),
     shiftHours: results.shift.lengthHours,
@@ -359,7 +342,7 @@ const userNumbers = (thread) => thread.filter((turn) => turn.role === 'user').fl
  * One chat turn: the analyst answers the conversation with a question or a plan. A plan the
  * checklist finds problems in goes back to it (at most 2 times); what is still wrong is returned.
  */
-export async function analystTurn({ call, mode = 'seeds', params, docs = null, upgrades = upgradeCatalogue({ params, docs }), overview = null, thread, saved = [], optimizer = null }) {
+export async function analystTurn({ call, params, docs = null, upgrades = upgradeCatalogue({ params, docs }), overview = null, thread, saved = [], optimizer = null }) {
   const calls = [];
   const said = thread.filter((turn) => turn.role === 'user').flatMap((turn) => amountsIn(turn.text));
   let problems = [];
@@ -374,7 +357,7 @@ export async function analystTurn({ call, mode = 'seeds', params, docs = null, u
     } else if (value.reply === 'ask') {
       return { reply: 'ask', message: String(value.message ?? ''), plan: null, checks: [], problems: [], calls };
     } else {
-      const checked = checkPlan({ ...value.plan, message: value.message }, params, { mode, docs, upgrades, said });
+      const checked = checkPlan({ ...value.plan, message: value.message }, params, { docs, upgrades, said });
       if (!checked.problems.length) return { reply: 'plan', message: String(value.message ?? ''), ...checked, calls };
       problems = checked.problems;
       if (attempt === MAX_PLAN_REPAIRS) return { reply: 'plan', message: String(value.message ?? ''), ...checked, calls };

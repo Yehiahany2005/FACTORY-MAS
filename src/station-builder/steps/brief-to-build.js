@@ -17,7 +17,9 @@ import { closeLineEdits } from './line-edits/line-room.js';
 import { closeLook } from './look/look-room.js';
 import { draftWhatIf } from './simulation/lab.js';
 import { optimizerShape } from './simulation/optimizer-model.js';
+import { goTo as goToPlace } from './simulation/places.js';
 import { renderSim } from './simulation/sim-view.js';
+import { closeTheatre } from './simulation/theatre-room.js';
 import { readingView, thinkingCard } from '../common/reading.js';
 import { botHead } from '../common/bots.js';
 import { briefBoard } from './brief/brief-board.js';
@@ -56,6 +58,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     clearTimeout(poll);
     closeLook();
     closeLineEdits();
+    closeTheatre();
   };
 
   const saved = localStorage.getItem(BUILD_KEY);
@@ -101,7 +104,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simShape(b.simulation), versionShape(b.versions), b.lineEdits && [b.lineEdits.log.length, b.lineEdits.turn?.at, b.lineEdits.turn?.status]]);
   const versionShape = (v) => v && [v.default, v.list.length, v.history.length, v.run?.status, v.run?.station, v.draft && [v.draft.n, v.draft.revision, v.draft.status, v.draft.steps.length, v.draft.thread.length, Boolean(v.draft.proposal), v.draft.waiting.length, v.draft.error, v.draft.test?.status, v.draft.test?.phase, v.draft.test?.checks.length]];
   /** The Simulation step's part of shape(): its record changes only when something finished or started. */
-  const simShape = (s) => s && [s.ready, s.rev, s.runMode, s.trials?.length, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join(), optimizerShape(s.optimizer)];
+  const simShape = (s) => s && [s.ready, s.rev, s.trials?.length, s.overview?.status, s.overview?.at, (s.whatIfs ?? []).map((w) => `${w.id}:${w.status}`).join(), s.analyst?.status, s.analyst?.thread?.length, s.analyst?.runsOn, JSON.stringify(s.settings), (s.saved ?? []).map((x) => x.id).join(), optimizerShape(s.optimizer)];
 
   function take(next) {
     if (!alive) return;
@@ -226,7 +229,6 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simAsk: (text) => { state.simAsk = ''; return post('sim/analyst/message', { text }); },
     simRun: () => post('sim/analyst/run'),
     simRestart: () => post('sim/analyst/restart'),
-    simMode: (mode) => post('sim/mode', { mode }),
     simTrial: (body) => post('sim/trial', body),
     /** An upgrade's price, effect, power, equipment and source, or the payback limit. */
     simUpgrade: (body) => post('sim/upgrade', body),
@@ -247,14 +249,10 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       const options = state.build?.simulation?.whatIfOptions ?? [];
       const station = options.find((o) => o.index === index) ?? options[0];
       if (!station) return;
-      Object.assign(draftWhatIf(state), { target: station.target, field: null, value: '', problem: null });
-      // The form is on the Analyst tab (lab.js): open it there.
-      state.simTab = 'lab';
-      paint();
-      const form = document.getElementById('ag-sim-whatif');
-      form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      form?.classList.add('is-flash');
-      setTimeout(() => form?.querySelector('input')?.focus({ preventScroll: true }), 400);
+      Object.assign(draftWhatIf(state), { target: station.target, problem: null });
+      // Improve, on changing this station yourself (simulation/lab.js).
+      Object.assign(state, { simStation: state.build.simulation.stations[station.index]?.id ?? null, simWay: 'change' });
+      goToPlace('improve', { at: 'im-fields', focus: '#im-fields input' });
     },
     versionEdit: (body) => post('version/edit', body),
     versionRequest: (text) => post('version/request', { text }),

@@ -1,15 +1,15 @@
 // What the shift theatre shows (the Simulation step's 3D view, batch 8), worked out without any
 // DOM so it can be tested. The numbers are read, never computed: the KPIs so far come from SimPy's
 // own minute-by-minute timeline (sim/twinsim/timeline.py, twinsim-timeline v1), the units out and
-// scrapped so far are counted from the shift's log, the 30-shift numbers from results.json.
+// scrapped so far are counted from the shift's log, the averages over the 30 runs from results.json.
 import { countUpTo } from '../../../sim/shiftStates.js';
-import { assertSameMode, cash, isExact, num, pct, signed } from './sim-model.js';
+import { cash, num, pct, signed } from './sim-model.js';
 
-/** The kinds of shift the picker offers over random shifts (an exact shift is the only one of its kind). */
+/** The runs the picker offers by name. */
 export const WHICH = [
-  { id: 'typical', label: 'Typical', hint: 'the shift closest to the 30-shift mean' },
-  { id: 'worst', label: 'Worst', hint: 'the shift with the least good output' },
-  { id: 'best', label: 'Best', hint: 'the shift with the most good output' },
+  { id: 'typical', label: 'Typical', hint: 'the run closest to the average of the 30' },
+  { id: 'worst', label: 'Worst', hint: 'the run with the fewest good units' },
+  { id: 'best', label: 'Best', hint: 'the run with the most good units' },
 ];
 
 /** A shift clock: 02:14:30, from the shift's start. */
@@ -31,7 +31,6 @@ export function pickSeed(results, scenarioId = 'base', which = 'typical') {
 
 /** Where a seed's shift stands among the 30: "typical", "worst", "best", or its rank. */
 export function seedStanding(results, scenarioId, seed) {
-  if (isExact(results)) return null; // one shift stands among no others
   const scenario = results?.scenarios?.find((s) => s.id === scenarioId) ?? results?.scenarios?.find((s) => s.kind === 'base');
   const runs = [...(scenario?.perRun ?? [])].sort((a, b) => b.output - a.output);
   const at = runs.findIndex((r) => r.seed === seed);
@@ -113,13 +112,6 @@ export function stationsAt(timeline, t) {
       breakdown: now ? { name: now.name, left: now.end - t } : null,
     };
   });
-}
-
-/** How many stations are in each state now: { working, starved, blocked, down, break, idle }. */
-export function stateCounts(states) {
-  const out = { working: 0, starved: 0, blocked: 0, down: 0, break: 0, idle: 0 };
-  (states ?? []).forEach((s) => { out[s] = (out[s] ?? 0) + 1; });
-  return out;
 }
 
 /** The moments worth marking on the timeline, each with its place (0–1) and words. */
@@ -269,9 +261,8 @@ export function timelineCsv(timeline, name = timeline.scenario) {
   return csv([head, ...rows]);
 }
 
-/** Two shifts of one mode (and one seed), side by side: the final KPIs and the difference. */
+/** Two shifts on one seed, side by side: the final KPIs and the difference. */
 export function compareCsv(a, b, names = [a.scenario, b.scenario]) {
-  assertSameMode(a, b);
   const pick = (t) => ({ good: t.final.output.good, scrap: t.final.output.scrap, oee: t.final.oee.oee, availability: t.final.oee.availability, performance: t.final.oee.performance, quality: t.final.oee.quality, downtime_minutes: t.final.downtime.seconds / 60, contribution: t.final.money.contribution, downtime_cost: t.final.money.downtimeCost });
   const pa = pick(a);
   const pb = pick(b);
@@ -289,12 +280,10 @@ const escape = (text) => String(text ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&
 
 /**
  * A one-page summary of the shift (and the comparison), as a printable HTML page: what ran, the
- * shift's KPIs, the difference, and the verdict when there is one (over 30 shifts, or exact).
+ * shift's KPIs, the difference, and the verdict over the 30 runs when there is one.
  */
 export function summaryHtml({ line, a, b = null, aName, bName = null, verdict = null, currency = 'EUR', at = new Date() }) {
-  assertSameMode(a, b);
   const f = (t) => t?.final;
-  const exact = isExact(a);
   const rows = [
     ['Good units', (t) => num(f(t).output.good)],
     ['Scrapped', (t) => num(f(t).output.scrap)],
@@ -306,14 +295,14 @@ export function summaryHtml({ line, a, b = null, aName, bName = null, verdict = 
   ];
   const head = `<tr><th></th><th>${escape(aName)}</th>${b ? `<th>${escape(bName)}</th>` : ''}</tr>`;
   const body = rows.map(([label, read]) => `<tr><td>${escape(label)}</td><td>${escape(read(a))}</td>${b ? `<td>${escape(read(b))}</td>` : ''}</tr>`).join('');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escape(line)}: ${exact ? 'exact shift' : `shift ${escape(a.seed)}`} summary</title>
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escape(line)}: run ${escape(a.seed)} summary</title>
 <style>body{font:14px/1.5 system-ui,sans-serif;color:#15171a;max-width:760px;margin:40px auto;padding:0 24px}h1{font-size:22px;margin:0 0 4px}p.meta{color:#5b616b;margin:0 0 24px}
 table{border-collapse:collapse;width:100%;margin:12px 0 24px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e3e5e8}th{font-weight:600}td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .verdict{border-left:3px solid #009999;padding:8px 14px;background:#f3f8f8}.foot{color:#5b616b;font-size:12px;margin-top:32px}@media print{body{margin:0}}</style></head><body>
 <h1>${escape(line)}: one shift${b ? ', two settings' : ''}</h1>
-<p class="meta">${exact ? 'One exact shift, worked out from the averages' : `Shift on seed ${escape(a.seed)}${b ? ' (both on the same seed, so the difference is the change\'s alone)' : ''}`} · ${escape(clock(a.end, a.start))} long · written ${escape(at.toISOString().slice(0, 16).replace('T', ' '))}</p>
+<p class="meta">Run ${escape(a.seed)} of the shift${b ? ' (the same luck for both, so the difference is the change\'s alone)' : ''} · ${escape(clock(a.end, a.start))} long · written ${escape(at.toISOString().slice(0, 16).replace('T', ' '))}</p>
 <table>${head}${body}</table>
-${verdict ? `<p class="verdict"><strong>${exact ? 'Exact shift' : 'Over 30 shifts'}:</strong> ${escape(verdict)}</p>` : ''}
+${verdict ? `<p class="verdict"><strong>Over 30 runs:</strong> ${escape(verdict)}</p>` : ''}
 <p class="foot">Every number was computed by code from the line's SimPy model (twinsim: kpis.py and timeline.py); none was written by an agent.</p>
 </body></html>`;
 }

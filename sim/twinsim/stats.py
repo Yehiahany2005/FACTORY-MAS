@@ -6,7 +6,6 @@
     paired(a, b) -> describe([b_i - a_i])
         the difference between two scenarios run on the same seeds (common random numbers): the
         difference a change makes, without the luck of the draw in it.
-    exact([value]) -> the same keys, for one deterministic run: the value, and no range
     scale(stats, factor)
         a description multiplied by a constant (per shift → per week).
 """
@@ -46,16 +45,9 @@ def describe(values):
     return {'n': n, 'mean': _r(mean), 'sd': _r(sd), 'low': _r(mean - half), 'high': _r(mean + half), 'min': _r(min(values)), 'max': _r(max(values))}
 
 
-def exact(values):
-    """One deterministic run's value: nothing varies, so there is no spread and no range to give."""
-    (value,) = values
-    value = None if value is None else _r(float(value))
-    return {'n': 0 if value is None else 1, 'mean': value, 'sd': None, 'low': None, 'high': None, 'min': value, 'max': value}
-
-
-def paired(a, b, stats=describe):
+def paired(a, b):
     """b − a, run by run (both lists in seed order)."""
-    return stats([None if x is None or y is None else y - x for x, y in zip(a, b)])
+    return describe([None if x is None or y is None else y - x for x, y in zip(a, b)])
 
 
 def scale(stats, factor):

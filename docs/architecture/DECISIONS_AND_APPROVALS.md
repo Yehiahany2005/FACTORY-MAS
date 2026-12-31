@@ -57,7 +57,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   M[model.py] --> L{Lint} -- problem --> F
-  L -- fine --> R[Seven runs, twelve checks, and the 3D line's own run] --> O{Any problem?}
+  L -- fine --> R[Five runs, twelve checks, and the 3D line's own run] --> O{Any problem?}
   O -- no --> A[Accepted]
   O -- yes --> F{Fixed twice already?}
   F -- no --> X[The Sim fixer gets the problems] --> L
@@ -90,7 +90,7 @@ flowchart TD
 ```
 
 The checks hold a plan to what the line can take: changes it can have, upgrades from the catalogue at the
-catalogue's price, and one mode (one exact shift, or random shifts with ranges) per conversation. The code is
+catalogue's price, each run 30 times. The code is
 [analyst.mjs](../../agent/sim/analyst.mjs) (`checkPlan`, `numberCheck`), with the changes in
 [changes.mjs](../../agent/sim/changes.mjs) and the prices in [upgrades.mjs](../../agent/sim/upgrades.mjs).
 
@@ -100,14 +100,14 @@ The Optimizer buys nothing: it changes buffers, repair times and when planned st
 
 ```mermaid
 flowchart TD
-  G[Goal and limits set by the engineer] --> S[Search: every combination on one exact shift, or a guided search when there are too many]
+  G[Goal and limits set by the engineer] --> S[Search: every combination on 5 runs each, or a guided search when there are too many]
   S --> L{Target reached, and no fewer units if that was asked?}
   L -- no --> D[Dropped]
-  L -- yes --> T[The best five on 30 random shifts]
+  L -- yes --> T[The best five on 30 runs]
   T --> E{Within 1 % of the best?}
   E -- several --> C[The cheapest, then the fewest changes]
   E -- one --> W[That one]
-  C --> F[Checked on 30 new shifts against the line as it is]
+  C --> F[Checked on 30 new runs against the line as it is]
   W --> F
   F --> V{Gain clear?}
   V -- yes --> R[Recommended, waits for the engineer]
@@ -120,8 +120,8 @@ wins, so a costly change has to earn more than 1 %. The line as it is takes part
 nothing" is a possible answer. The code is [optimize.py](../../sim/twinsim/optimize.py); what may change and its cost is in
 [optimizer.mjs](../../agent/sim/optimizer.mjs).
 
-**The rule for the best run**, in one line: reaches the limits on random shifts by the low end of its 95 % range;
-then best by the goal; then cheapest; then fewest changes; then confirmed on shifts it was not chosen on.
+**The rule for the best run**, in one line: reaches the limits by the low end of its 95 % range;
+then best by the goal; then cheapest; then fewest changes; then confirmed on runs it was not chosen on.
 An upgrade is chosen the same way for every line: of those whose gain is clear on seeds 1–30, the one that
 pays back soonest ([evaluate.mjs](../../agent/sim/evaluate.mjs), `pickUpgrade`).
 

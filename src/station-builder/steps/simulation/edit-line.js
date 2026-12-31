@@ -4,7 +4,6 @@
 // now, updates the scene, needs a station build). Then the version is built where it must be,
 // tested beside the one it came from, and kept or thrown away.
 import { h, icon, notice } from '../../common/dom.js';
-import { modeOf } from './sim-model.js';
 import { changeLabel, whereFrom } from './sim-parts.js';
 import { PICTURES, matchGroups, matchVerdict } from './source-model.js';
 import { compareRows, nameOf, nextOf, partOf, shown, typed } from './versions-model.js';
@@ -115,7 +114,7 @@ function draftCard(state, sim, versions, next, actions) {
     draft.steps.length > 0 && affectsList(draft.affects.items),
     draft.problems.length > 0 && h('div', { class: 'ag-banner is-danger' }, icon('circle-alert', 16), h('div', {}, h('p', {}, h('strong', {}, 'The documents don\'t fit together yet:')), h('ul', {}, draft.problems.slice(0, 5).map((problem) => h('li', {}, problem))))),
     versions.run && !versions.run.test && runLines(versions.run),
-    draft.test && testCard(draft, sim),
+    draft.test && testCard(draft),
     draftActions(state, draft, next, actions));
 }
 
@@ -146,7 +145,7 @@ function runLines(run) {
     events.length > 0 && h('ul', {}, events.map((event) => h('li', {}, event.text ?? event.title ?? event.kind))));
 }
 
-function testCard(draft, sim) {
+function testCard(draft) {
   const { test } = draft;
   const stale = test.revision !== draft.revision;
   return h('div', { class: 'ag-ver-block' },
@@ -155,22 +154,21 @@ function testCard(draft, sim) {
     test.status === 'failed' && h('p', { class: 'ag-sim-error', role: 'alert' }, test.why),
     test.diff && matchTables(test.diff, test.diff.mismatches > 0),
     test.lostLooks?.length > 0 && h('p', { class: 'ag-sim-assumed' }, icon('triangle-alert', 16), h('span', {}, `${test.lostLooks.join(' and ')} ${test.lostLooks.length > 1 ? 'were' : 'was'} built again, so the look you saved for ${test.lostLooks.length > 1 ? 'them' : 'it'} in Line Edits is gone from this version.`)),
-    !stale && compareTable(test.compare, sim.runMode));
+    !stale && compareTable(test.compare));
 }
 
-/** Side by side with the version it came from, in the mode the page is on. */
-function compareTable(compare, mode) {
-  const shownIn = compareRows(compare, mode);
+/** Side by side with the version it came from. */
+function compareTable(compare) {
+  const shownIn = compareRows(compare);
   if (!shownIn) return null;
   return h('div', { class: 'ag-ver-compare' },
-    h('p', {}, h('span', { class: 'ag-chip is-mode' }, icon(shownIn.exact ? 'target' : 'activity', 12), modeOf(mode).short),
-      shownIn.exact ? 'One exact shift of each, on your shift and money settings.' : 'The same 30 random shifts of each. Differences inside the ranges can be luck and are not coloured.'),
+    h('p', {}, 'The average of 30 runs of each, on the same luck. Differences inside the ranges can be luck and are not coloured.'),
     h('div', { class: 'ag-sim-table-scroll' }, h('table', { class: 'ag-sim-table' },
       h('thead', {}, h('tr', {}, ['', 'Before', 'This version', 'Difference'].map((head) => h('th', {}, head)))),
       h('tbody', {}, shownIn.rows.map((row) => h('tr', {}, h('th', { scope: 'row' }, row.name),
-        h('td', {}, row.before, row.range && h('small', {}, row.range[0])), h('td', {}, row.after, row.range && h('small', {}, row.range[1])),
+        h('td', {}, row.before, h('small', {}, row.range[0])), h('td', {}, row.after, h('small', {}, row.range[1])),
         h('td', { class: `is-${row.tone}` }, row.difference)))))),
-    whereFrom(compare[mode]?.source));
+    whereFrom(compare.source));
 }
 
 /** The matching report: every comparison, group by group, what differs marked and first. */
@@ -236,7 +234,7 @@ function versionList(state, sim, versions, actions) {
         form.making === item.n && h('form', { class: 'ag-ver-reason', novalidate: true, onsubmit: (event) => { event.preventDefault(); make(item.n); } },
           h('input', { class: 'ag-input', value: form.reason ?? '', maxlength: 300, placeholder: 'Why? It is kept with the date', 'aria-label': 'Why this version', 'data-autofocus': true, oninput: (event) => { form.reason = event.target.value; } }),
           h('button', { type: 'submit', class: 'ag-btn is-small is-primary', disabled: state.busy }, 'Make it the default')),
-        item.test?.compare && h('details', {}, h('summary', {}, `Beside ${nameOf(list, item.parent)}`), compareTable(item.test.compare, sim.runMode)));
+        item.test?.compare && h('details', {}, h('summary', {}, `Beside ${nameOf(list, item.parent)}`), compareTable(item.test.compare)));
     })),
     last && h('details', { class: 'ag-ver-history' }, h('summary', {}, `The default changed ${history.length} time${s(history.length)}`),
       h('ol', {}, [...history].reverse().map((entry) => h('li', {}, h('b', {}, `${when(entry.at)}: ${nameOf(list, entry.from)} to ${nameOf(list, entry.to)}`), h('span', {}, entry.reason), entry.dropped?.length > 0 && h('small', {}, `Left behind: ${entry.dropped.join('; ')}.`))))));

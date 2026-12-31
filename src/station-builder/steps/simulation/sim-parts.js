@@ -1,14 +1,7 @@
-// Small pieces the Simulation step's tabs share (sim-view.js, lab.js, edit-line.js).
+// Small pieces the Simulation step's tabs share (Compare, Improve, Versions, Settings).
 import { h, icon } from '../../common/dom.js';
-import { modeOf } from './sim-model.js';
 import { recheckText, sourceRows } from './source-model.js';
 import { LABELS } from './versions-model.js';
-
-/** Says how a result was run: every result carries it, since the two modes are never compared. */
-export function modeChip(mode) {
-  const { id, short, hint } = modeOf(mode);
-  return h('span', { class: `ag-chip is-mode is-${id}`, title: hint }, icon(id === 'deterministic' ? 'target' : 'activity', 12), short);
-}
 
 /** A section's head: its title over one line of what it is for. */
 export const sectionHead = (iconName, title, lede, end = null) => h('header', { class: 'ag-sim-shead' },
@@ -30,7 +23,7 @@ export function changeLabel(id, why = null) {
 const openSources = new Set();
 
 /**
- * "Where does this number come from?" under a result: its line version, configuration, mode, seeds,
+ * "Where does this number come from?" under a result: its line version, configuration, seeds,
  * shift, run, model and commit, and a button that runs it again and compares every number. `result`:
  * what the server knows it by (Simulation.recheck); without it there is only the record.
  */

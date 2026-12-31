@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { comparable, compareResults, gainOf, pickUpgrade, resultsOf, scoreRows, tPoint } from './evaluate.mjs';
+import { comparable, compareResults, gainOf, resultsOf, scoreRows, splitGains, tPoint } from './evaluate.mjs';
 import { REPO } from './params.mjs';
 
 const toy = JSON.parse(readFileSync(path.join(REPO, 'results/baseline/toy-car-line-sonnet.json'), 'utf8'));
@@ -25,8 +25,7 @@ describe('comparing two results', () => {
     expect(output(better)).toMatchObject({ paired: false, clear: false });
   });
 
-  it('never compares an exact shift with random ones, nor shifts of another length', () => {
-    expect(comparable(toy, copy((next) => { next.mode = 'deterministic'; })).problems).toEqual([expect.stringContaining('never compared')]);
+  it('never compares shifts of another length', () => {
     expect(comparable(toy, copy((next) => { next.shift.plannedSeconds = 3600; })).problems).toEqual([expect.stringContaining('450 and 60 working minutes')]);
     expect(comparable(toy, copy((next) => { next.paramsHash = 'x'; }))).toMatchObject({ problems: [], notes: [expect.stringContaining('numbers')] });
     expect(() => compareResults(toy, toy, { scenario: 'gone' })).toThrow('no scenario "gone"');
@@ -46,10 +45,21 @@ describe('what a change is worth', () => {
     expect(gainOf(null, { cost: 0 })).toMatchObject({ equipment: 0, net: { mean: 0 } });
   });
 
-  it('picks the upgrade that pays back soonest, and none that might not', () => {
-    const item = (id, shifts, contribution) => ({ id, price: 1, payback: { shifts }, vsBase: { contribution } });
-    expect(pickUpgrade({ scenarios: [item('slow', 90, range(9)), item('fast', 5, range(9)), item('maybe', 2, range(1, 3))] }).id).toBe('fast');
-    expect(pickUpgrade({ scenarios: [item('maybe', 2, range(1, 3))] })).toBeNull();
+  it('gives tuning its own gain and the machine only what it adds to it', () => {
+    const line = (id, output, luck = 0) => ({ id, perRun: [0, 1, 2, 3, 4].map((seed) => ({ seed, output: output + seed * 7 + luck * (seed % 2), contribution: (output + seed * 7) * 5, leadTimeMean: 300, profit: 0, energyPerUnit: null })) });
+    const rows = [{ id: 'optimized', cost: 500, price: null }, { id: 'upgraded', cost: 0, price: 20000 }, { id: 'both', cost: 700, price: 20000 }];
+    const split = splitGains({ scenarios: [line('base', 100), line('optimized', 110), line('upgraded', 150), line('both', 155, 1)] }, rows, { spread: 500 });
+    expect(split.tuning).toMatchObject({ output: { mean: 10, low: 10, high: 10 }, cost: 500, net: { mean: 49 } });
+    expect(split.machine).toMatchObject({ output: { mean: 45.4 }, cost: 20200, net: { mean: 184.6 } });
+    expect(split.machine.output.low).toBeLessThan(45.4);
+    expect(split.tuning.output.mean + split.machine.output.mean).toBeCloseTo(split.whole.output.mean, 6);
+    expect(split.tuning.cost + split.machine.cost).toBe(split.whole.cost);
+    expect(split.alone.output.mean).toBe(50);
+    expect(split.overlap.output.mean).toBeCloseTo(4.6, 6);
+    expect(split.tuning).not.toHaveProperty('energyPerUnit');
+    // Nothing worth tuning: that line is the base case, and the machine has the whole gain.
+    const untuned = splitGains({ scenarios: [line('base', 100), line('upgraded', 150), line('both', 150)] }, [{ ...rows[0], cost: 0 }, rows[1], { ...rows[2], cost: 0 }]);
+    expect([untuned.tuning.output.mean, untuned.machine.output.mean, untuned.overlap.output.mean]).toEqual([0, 50, 0]);
   });
 
   it('scores rows, and leaves out what has nothing to compare with', () => {

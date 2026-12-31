@@ -1,21 +1,21 @@
 // Small DOM helpers: h() builds elements, icon() makes a lucide icon by its kebab-case name,
 // prose() turns an agent's reply (paragraphs, lists, **bold**) into elements without any HTML.
 import {
-  ArrowLeft, ArrowRight, Bandage, BrainCircuit, CodeXml, Coins, Hourglass, Server, BookOpen, Camera, CircleStop, CircleX, ExternalLink, FileText, Images, Bot, Box, Boxes, ChartColumn, ChartNetwork, Check, ChevronDown, ChevronsDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleAlert, CircleCheck,
+  ArrowLeft, ArrowLeftRight, ArrowRight, Bandage, BrainCircuit, CodeXml, Coins, Hourglass, Server, BookOpen, Camera, CircleStop, CircleX, ExternalLink, FileText, Images, Bot, Box, Boxes, ChartColumn, ChartNetwork, Check, ChevronDown, ChevronsDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleAlert, CircleCheck,
   Clock, Cloud, CornerDownLeft, Cpu, createElement, Factory, FlaskConical, GitCompareArrows, Gauge, Hammer, History,
   Info, KeyRound, Layers, LayoutGrid, Lightbulb, ListChecks, Lock, LoaderCircle, Maximize2, MessageCircleQuestionMark, Minimize2, MessageSquareReply, Moon, Pause, Power, ScanText, Users, PencilLine, PencilRuler, Play, Plus,
   RefreshCcw, RotateCcw, RotateCw, Route, Ruler, Scale, ScanEye, ScrollText, Send, Settings2, ShieldCheck, Sparkles, Timer, Trash2, TriangleAlert,
   Undo2, User, Wallet, Workflow, Wrench, X, Zap, Package, Waypoints, Minus, Folder, EyeOff,
-  Activity, ArrowUpRight, Crosshair, Equal, SkipForward, StepForward, Target, TrendingDown, TrendingUp, UnfoldHorizontal,
+  Activity, ArrowUpRight, Crosshair, Equal, SkipForward, SlidersHorizontal, Columns2, StepForward, Target, TrendingDown, TrendingUp, UnfoldHorizontal,
 } from 'lucide';
 
 const ICONS = {
-  ArrowLeft, ArrowRight, Bandage, BrainCircuit, CodeXml, Coins, Hourglass, Server, BookOpen, Camera, CircleStop, CircleX, ExternalLink, FileText, Images, Bot, Box, Boxes, ChartColumn, ChartNetwork, Check, ChevronDown, ChevronsDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleAlert, CircleCheck,
+  ArrowLeft, ArrowLeftRight, ArrowRight, Bandage, BrainCircuit, CodeXml, Coins, Hourglass, Server, BookOpen, Camera, CircleStop, CircleX, ExternalLink, FileText, Images, Bot, Box, Boxes, ChartColumn, ChartNetwork, Check, ChevronDown, ChevronsDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleAlert, CircleCheck,
   Clock, Cloud, CornerDownLeft, Cpu, Factory, FlaskConical, GitCompareArrows, Gauge, Hammer, History, Info, KeyRound,
   Layers, LayoutGrid, Lightbulb, ListChecks, Lock, LoaderCircle, Maximize2, MessageCircleQuestionMark, Minimize2, MessageSquareReply, Moon, Pause, Power, ScanText, Users, PencilLine, PencilRuler, Play, Plus, RefreshCcw,
   RotateCcw, RotateCw, Route, Ruler, Scale, ScanEye, ScrollText, Send, Settings2, ShieldCheck, Sparkles, Timer, Trash2, TriangleAlert, Undo2,
   User, Wallet, Workflow, Wrench, X, Zap, Package, Waypoints, Minus, Folder, EyeOff,
-  Activity, ArrowUpRight, Crosshair, Equal, SkipForward, StepForward, Target, TrendingDown, TrendingUp, UnfoldHorizontal,
+  Activity, ArrowUpRight, Crosshair, Equal, SkipForward, SlidersHorizontal, Columns2, StepForward, Target, TrendingDown, TrendingUp, UnfoldHorizontal,
 };
 
 const pascal = (name) => name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());

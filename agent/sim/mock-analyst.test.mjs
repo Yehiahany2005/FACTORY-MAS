@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { allowedNumbers, analystPrompt, checkPlan, compactResults, numberCheck, overviewOf, scenariosOf } from './analyst.mjs';
+import { allowedNumbers, checkPlan, compactResults, numberCheck, scenariosOf } from './analyst.mjs';
 import { GENERATED, loadLine } from './params.mjs';
 import { hasLocalPython, runExperiment } from './python.mjs';
 import { planFor, reportFor } from './mock-analyst.mjs';
@@ -72,28 +72,16 @@ describe('the Analyst on Mock, by plain rules (D52)', () => {
   });
 });
 
-describe('the Analyst on one exact shift (deterministic mode)', () => {
-  it('is told there is one run and no range', () => {
-    expect(analystPrompt('deterministic')).not.toBe(analystPrompt('seeds'));
-    expect(analystPrompt('deterministic')).not.toMatch(/30 (?:runs|shifts)/);
-  });
-
-  it('plans one run, and refuses a plan that switches the mode', () => {
-    const { plan: exact } = planFor('Should we buy a second ST3 machine?', { mode: 'deterministic', params, overview });
-    expect(exact.runs).toBe(1);
-    expect(checkPlan(exact, params, { mode: 'deterministic' }).problems).toEqual([]);
-  });
-
-  it.skipIf(!hasLocalPython())('reports without a range, every number from the results', async () => {
+describe('the plain rules on real runs', () => {
+  it.skipIf(!hasLocalPython())('writes only numbers from the results', async () => {
     const modelPath = path.join(REPO, 'sim/models/toy-car-line-sonnet/model.py');
     for (const question of ['Should we buy a second ST3 machine?', 'What do breakdowns cost us?', 'Can we reach the target every shift?', 'Which station is the bottleneck?', 'What would lift output at ST3?', 'Should we buy a faster camera for ST3?', 'What if the shift lasted 10 hours?']) {
-      const checked = checkPlan(planFor(question, { mode: 'deterministic', params, docs, overview }).plan, params, { mode: 'deterministic', docs });
-      const { results } = await runExperiment({ modelPath, params, scenarios: scenariosOf(checked.plan), runMode: 'deterministic' });
-      expect(overviewOf(results).mode).toBe('deterministic');
+      const checked = checkPlan(planFor(question, { params, docs, overview }).plan, params, { docs });
+      const { results } = await runExperiment({ modelPath, params, scenarios: scenariosOf(checked.plan), runs: 5 });
       const compact = compactResults(results, checked.plan, params);
       const report = reportFor(checked.plan, compact);
       const text = [report.answer, ...report.sections.map((section) => section.text)].join(' ');
-      expect(text, question).not.toMatch(/range|of the shifts|–/);
+      expect(text, question).not.toMatch(/undefined|NaN|–/);
       expect(numberCheck(text, allowedNumbers(compact, params, [checked.plan.scenarios.flatMap((item) => item.changes.map((entry) => entry.to))])), question).toEqual({ ok: true, unknown: [] });
     }
   }, 60_000);

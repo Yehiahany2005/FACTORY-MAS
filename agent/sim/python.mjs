@@ -110,8 +110,7 @@ function linkError(params) {
 
 /**
  * Runs a model on these params once and returns its twinlog, or { error } (the run failed, timed
- * out or wrote no log). options: { variability, breakdowns, scrap } (false switches one off),
- * { mode: 'deterministic' | 'seeds' } (sim/KPIS.md; else what params names, else seeds), and
+ * out or wrote no log). options: { variability, breakdowns, scrap } (false switches one off) and
  * { shift: true } for one shift instead of runSize units (the log then carries `shift`).
  */
 export async function runModel({ modelPath, params, seed = 7, options = {}, overrides = {}, scenario = 'base', timeline = false, mode = 'local', timeoutMs = TIMEOUT_MS }) {
@@ -127,7 +126,7 @@ export async function runModel({ modelPath, params, seed = 7, options = {}, over
     const args = [path.join(work, 'model.py'), paramsFile, '--seed', String(seed), '--scenario', scenario, '--out', logFile, '--json'];
     if (timeline && options.shift) args.push('--timeline', timelineFile);
     Object.entries(options).forEach(([name, on]) => {
-      if (name === 'mode') { if (on) args.push('--mode', on); } else if (name === 'shift') { if (on) args.push('--shift'); } else if (on === false) args.push(`--no-${name}`);
+      if (name === 'shift') { if (on) args.push('--shift'); } else if (on === false) args.push(`--no-${name}`);
     });
     Object.entries(overrides).forEach(([pointer, value]) => args.push('--set', `${pointer}=${JSON.stringify(value)}`));
     const result = await runPython('run.py', args, { mode, work, timeoutMs });
@@ -158,9 +157,9 @@ export async function lintModel(modelPath, { mode = 'local', timeoutMs = 20_000 
 /**
  * An experiment: the base case, the investments named in `compare` ('all' for every one), the
  * `scenarios` ([{ id, name, set }]) and a run without breakdowns, `runs` shifts each on the same
- * seeds (from `firstSeed` on), or with `runMode` 'deterministic' one exact shift each. → { results } (twinsim-results v1, sim/FORMAT.md) or { error }.
+ * seeds (from `firstSeed` on). → { results } (twinsim-results v1, sim/FORMAT.md) or { error }.
  */
-export async function runExperiment({ modelPath, params, scenarios = [], compare = [], runs = 30, firstSeed = 1, runMode = 'seeds', mode = 'local', timeoutMs = 300_000 }) {
+export async function runExperiment({ modelPath, params, scenarios = [], compare = [], runs = 30, firstSeed = 1, mode = 'local', timeoutMs = 300_000 }) {
   const broken = linkError(params);
   if (broken) return { error: broken };
   const work = workFolder(modelPath);
@@ -171,7 +170,7 @@ export async function runExperiment({ modelPath, params, scenarios = [], compare
     writeFileSync(paramsFile, JSON.stringify(params));
     writeFileSync(scenarioFile, JSON.stringify(scenarios));
     chmodSync(work, 0o777);
-    const args = [path.join(work, 'model.py'), paramsFile, '--mode', runMode, '--runs', String(runs), ...(firstSeed === 1 ? [] : ['--first-seed', String(firstSeed)]), '--scenarios', scenarioFile, '--out', out,
+    const args = [path.join(work, 'model.py'), paramsFile, '--runs', String(runs), ...(firstSeed === 1 ? [] : ['--first-seed', String(firstSeed)]), '--scenarios', scenarioFile, '--out', out,
       ...compare.flatMap((id) => ['--compare', id]), ...(mode === 'sandbox' ? ['--workers', '2'] : [])];
     const result = await runPython('experiment.py', args, { mode, work, timeoutMs, cpus: 2, memory: '1g' });
     if (result.timedOut) return { error: `the experiment took longer than ${Math.round(timeoutMs / 1000)} s` };

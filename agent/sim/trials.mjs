@@ -55,8 +55,7 @@ export function outcomeOf(results, tried = null) {
   const good = base.kpis.output.mean;
   const target = results.target?.perShift;
   if (!target) return `${good} good units a shift, no target set`;
-  const reached = results.mode === 'deterministic' ? (base.kpis.hit.mean ? 'reached' : 'missed') : `reached in ${Math.round(base.kpis.hit.mean * 100)} % of the shifts`;
-  return `${good} good units a shift, target ${target} ${reached}`;
+  return `${good} good units a shift, target ${target} reached in ${Math.round(base.kpis.hit.mean * 100)} % of the runs`;
 }
 
 export function makeTrial({ name, line, source = 'generated', params, modelText, ranIn = 'local', documents = null, settings = null, experiment = {}, tried = null, results, agent = { costUsd: null, minutes: null }, runMs = null, notes = null, at = new Date(), git = gitState() }) {
@@ -72,7 +71,6 @@ export function makeTrial({ name, line, source = 'generated', params, modelText,
     git,
     line,
     source,
-    mode: results.mode,
     seeds: results.seeds,
     shift: { ...results.shift, perWeek: results.shiftsPerWeek, target: results.target },
     settings,
@@ -108,7 +106,8 @@ export function writeNew(dir, stem, value) {
 
 /**
  * Where a saved result and a new one differ, as pointers. A field the saved one doesn't have is one
- * the program learned to write since, not another number, so it isn't a difference.
+ * the program learned to write since, not another number, so it isn't a difference. Nor is a word the
+ * program no longer writes; a number that is missing now is one.
  */
 export function differencesOf(a, b, at = '') {
   if (a && b && typeof a === 'object' && typeof b === 'object') {
@@ -116,7 +115,7 @@ export function differencesOf(a, b, at = '') {
     return Object.keys(a).flatMap((key) => differencesOf(a[key], b[key], `${at}/${key}`));
   }
   // === as well: a file has no −0, so a saved 0 and a fresh −0 are the same number.
-  return a === b || Object.is(a, b) ? [] : [`${at}: ${JSON.stringify(a)} → ${JSON.stringify(b)}`];
+  return a === b || Object.is(a, b) || (typeof a === 'string' && b === undefined) ? [] : [`${at}: ${JSON.stringify(a)} → ${JSON.stringify(b)}`];
 }
 
 /**
@@ -131,7 +130,7 @@ export async function rerunTrial(trial, { mode = 'sandbox' } = {}) {
     const modelPath = path.join(folder, 'model.py');
     writeFileSync(modelPath, trial.model);
     const { compare, scenarios, runs, firstSeed } = trial.experiment;
-    const { results, error } = await runExperiment({ modelPath, params: trial.params, compare, scenarios, runs, firstSeed, runMode: trial.mode, mode });
+    const { results, error } = await runExperiment({ modelPath, params: trial.params, compare, scenarios, runs, firstSeed, mode });
     if (error) throw new Error(`The trial didn't run: ${error}`);
     const differences = differencesOf(trial.results, results);
     return { same: differences.length === 0, differences, results };
