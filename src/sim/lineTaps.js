@@ -43,6 +43,21 @@ export class Taps {
 }
 
 /**
+ * Where the units go in and out of a station's machines: the station's own ports, or, where the line has the
+ * station several times (kit/MachineGroup.js), those of each copy, with the machines of each.
+ * A station with a reject gate (kit/RejectGate.js) has the line's side of them there.
+ * → [{ station, ports, first, count }], `first` being the number of its first machine, from 0
+ */
+export function copiesOf(station) {
+  let first = 0;
+  return (station.copies?.map((copy) => copy.station) ?? [station]).map((one) => {
+    const entry = { station: one, ports: one.gate?.ports ?? one.cycle.ports, first, count: machinesOf(one).length };
+    first += entry.count;
+    return entry;
+  });
+}
+
+/**
  * The kit sequencers of a station in a line: one for each machine it has side by side (every generated
  * cycle keeps its one as `sequencer`, or several as `sequencers`).
  */

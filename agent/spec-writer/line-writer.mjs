@@ -102,6 +102,12 @@ export function lineOwnFields(line, { revision = 1, status = 'draft', before = n
   return line;
 }
 
+/**
+ * A line spec with the station codes of another. What a writer proposes has had its codes put back by now, so
+ * any other code in a proposal is a rename the program made (changes.mjs), and stays.
+ */
+const withCodes = (line, { stations }) => ({ ...line, stations: line.stations.map((station) => ({ ...station, code: stations.find(({ id }) => id === station.id)?.code ?? station.code })) });
+
 // ---- Checks on the line spec ----------------------------------------------------------------------
 
 const pointerText = (error) => `${error.path || '/'}: ${error.message}`;
@@ -667,6 +673,7 @@ export class LineSpecWriter {
     return line.stations.map(({ id }) => {
       const writer = mine.get(id) ?? this.stationWriter(id, line);
       writer.line = line;
+      writer.label = line.stations.find((station) => station.id === id).code;
       return writer;
     });
   }
@@ -676,7 +683,7 @@ export class LineSpecWriter {
     if (!this.proposal) throw new Error('no change to accept');
     const revision = this.line.meta.revision + 1;
     const p = this.proposal;
-    const line = lineOwnFields(structuredClone(p.line), { revision, status: 'draft', before: this.line, brief: this.brief });
+    const line = lineOwnFields(structuredClone(p.line), { revision, status: 'draft', before: withCodes(this.line, p.line), brief: this.brief });
     this.requests = { ...this.requests, ...p.requests };
     this.writers = this.writersOf(line);
     this.writers.forEach((writer) => {
@@ -702,7 +709,7 @@ export class LineSpecWriter {
     if (!target || target.revision === this.line.meta.revision) throw new Error('No such earlier revision.');
     const next = this.line.meta.revision + 1;
     const before = this.snapshot();
-    const line = lineOwnFields(structuredClone(target.line), { revision: next, status: 'draft', before: this.line, brief: this.brief });
+    const line = lineOwnFields(structuredClone(target.line), { revision: next, status: 'draft', before: withCodes(this.line, target.line), brief: this.brief });
     this.writers = this.writersOf(line);
     this.writers.forEach((writer) => {
       writer.spec = writer.own(structuredClone(target.stations[writer.id] ?? before.stations[writer.id]), { revision: next, status: 'draft', before: writer.spec });

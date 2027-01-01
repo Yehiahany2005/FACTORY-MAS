@@ -14,7 +14,7 @@
  *              step's progress, so a stretched step looks the same, only slower or faster.
  *
  * And one for a line whose document changed how fast a machine works (kit/Line.js, `pace`):
- *   pace       optional (state, label, duration) → duration, asked as each step is queued
+ *   pace       optional (state, label, duration) → duration, asked as each step is queued (StepPace.js)
  */
 export class StepSequencer {
   constructor({ plan, onStepStart } = {}) {
@@ -31,6 +31,7 @@ export class StepSequencer {
     this.steps = [];
     this.active = null;
     this.now = 0;
+    this.pace?.reset?.();
   }
 
   queue(state, label, duration, status = {}, callbacks = {}) {

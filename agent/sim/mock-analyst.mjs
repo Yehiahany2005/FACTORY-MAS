@@ -54,7 +54,7 @@ function whatIfIn(q, params, index) {
   const resource = p?.resource;
   const one = (id, field, to) => ({ id: `${id}-${tag}`, changes: [{ target: station.id, field, to }] });
   if (/\b(second|another|extra|one more|two|double|add(?:ed)? a)\b.*\b(machine|cell|robot|unit|station)\b|\b(machine|cell)s?\b.*\b(two|2|double)\b/.test(q) && resource) {
-    return one('more-machines', 'machines', station.resources[resource].capacity + 1);
+    return one('more-machines', 'machines', station.resources[resource].capacity * (1 + 1 / (station.lanes?.length ?? 1)));
   }
   if (/\bscrap|reject|defect|quality\b/.test(q)) {
     const share = percentIn(q);

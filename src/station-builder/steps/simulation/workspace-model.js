@@ -40,6 +40,14 @@ export function mapRows(scenario, stations, { bottleneck = neckOf(scenario), pla
   });
 }
 
+/** How many of a dial's `count` ticks a share fills. Full and empty only when the percentage says 100 or 0. */
+export function filledTicks(share, count) {
+  const percent = Math.round((share ?? 0) * 100);
+  if (percent <= 0) return 0;
+  if (percent >= 100) return count;
+  return Math.min(count - 1, Math.max(1, Math.round(share * count)));
+}
+
 /** In a few words, what a station mostly does with its shift. */
 export function roleOf(row) {
   if (row.bottleneck) return { id: 'neck', text: 'Holds the line back' };
@@ -219,6 +227,15 @@ export function answerOf(a, b, { currency }) {
       : `${nameB} averages ${more} ${one} a shift than ${than}. Compare each with the line now to see what is sure.` };
   }
   return { tone, text: `${nameB} makes ${more} good ${one} a shift than ${than}.` };
+}
+
+/** The same for a finished version beside the one it was made from. `output`: its row of figures. */
+export function draftAnswer(name, before, { difference }) {
+  const { tone, text } = difference;
+  if (text === 'the same') return { tone: 'same', text: `${name} makes as many units a shift as ${before}.` };
+  const size = `${text.slice(1)} ${text[0] === '+' ? 'more' : 'fewer'}`;
+  return tone === 'unclear' ? { tone, text: `No clear winner: ${name} averages ${size} units a shift than ${before}, which may be luck.` }
+    : { tone, text: `${name} makes ${size} good units a shift than ${before}.` };
 }
 
 /** Where the bottleneck went from A to B, or null when it stayed. */

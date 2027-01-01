@@ -20,6 +20,7 @@
  */
 import { lineLayout } from '../line-builder/line-files.mjs';
 import { joinAt } from '../../src/spec/lineJoins.js';
+import { gateAt, groupAt } from '../../src/spec/lineLayout.js';
 import { packing } from './params.mjs';
 import { sceneOf } from './scene-of.mjs';
 
@@ -45,6 +46,7 @@ export function seenIn(log) {
   const open = new Map();
   const [here, most, onBelt, mostOn, ride] = [{}, {}, {}, {}, {}];
   let [released, out] = [0, 0];
+  const back = new Set(); // the units on their lane back to the line
   const sizes = new Map(); // a pack counts as the released units in it
   log.events.forEach(({ kind, t, unit, into, station, belt, source, phase }) => {
     if (kind === 'pack') {
@@ -52,10 +54,13 @@ export function seenIn(log) {
       here[station] -= 1;
     }
     if (kind === 'release') released += 1;
-    if (kind === 'arrive') {
-      if (!route.includes(station)) route.push(station);
+    // Off the line's belt: at the station, or onto the lane to one of its copies, which the unit then arrives from.
+    if (kind === 'split' || (kind === 'arrive' && source !== 'lane')) {
       if (at.has(unit)) joins.set(source, { from: at.get(unit), to: station });
       if (left.has(unit)) { ride[source] ??= t - left.get(unit); onBelt[source] -= 1; }
+    }
+    if (kind === 'arrive') {
+      if (!route.includes(station)) route.push(station);
       at.set(unit, station);
       here[station] = (here[station] ?? 0) + 1;
       most[station] = Math.max(most[station] ?? 0, here[station]);
@@ -67,7 +72,9 @@ export function seenIn(log) {
       onBelt[belt] = (onBelt[belt] ?? 0) + 1;
       mostOn[belt] = Math.max(mostOn[belt] ?? 0, onBelt[belt]);
     }
-    if (['leave', 'exit', 'reject'].includes(kind)) here[station] -= 1;
+    // A copy is free once the unit is on the lane back; its leave or exit comes when it is back on the line.
+    if (kind === 'clear') { here[station] -= 1; back.add(unit); }
+    if (['leave', 'exit', 'reject'].includes(kind) && !back.delete(unit)) here[station] -= 1;
     if (kind === 'exit' || kind === 'reject') out += sizes.get(unit) ?? 1;
   });
   // The middle time of each phase: one odd unit (the last, which nothing follows) doesn't move it.
@@ -130,12 +137,13 @@ export function layoutDiff({ lineSpec, stationSpecs, params, line = null, scene 
     if (kind !== 'belt') row(`${joinNames[i]}: what joins them`, { document: kind, params: belt?.kind ?? 'belt', scene: scene && (scene.belts[i]?.kind ?? 'belt') });
     row(`${joinNames[i]}: places`, { document: places, params: belt?.capacity, simpy: ran && within(places, ran.mostOn[belt?.id]), scene: scene?.belts[i]?.capacity });
   });
-  lineSpec.stations.forEach(({ id, code: name, packs = 1 }) => {
+  lineSpec.stations.forEach(({ id, code: name, packs = 1, machines: copies = 1 }, index) => {
     const first = (phases) => PHASES.map((phase) => phases(phase)).find(Boolean);
     const { resources = [], phases = [] } = stationSpecs[id].simulation ?? {};
     const mine = first((phase) => phases.find((entry) => entry.phase === phase));
-    const machines = resources.find((resource) => resource.id === mine?.resource)?.capacity;
+    const machines = resources.find((resource) => resource.id === mine?.resource)?.capacity * copies;
     const told = paramsOf[id];
+    if (copies > 1) row(`${name}: stands side by side`, { document: copies, params: told?.lanes?.length ?? 1, scene: scene && (scene.stations[index]?.copies?.length ?? 1) });
     row(`${name}: units at a time`, { document: machines, params: told?.resources[first((phase) => told.phases[phase])?.resource]?.capacity, simpy: ran && (ran.most[id] <= machines * packs ? machines : ran.most[id]) });
   });
 
@@ -159,6 +167,11 @@ export function layoutDiff({ lineSpec, stationSpecs, params, line = null, scene 
 
   group = 'Counts';
   row('Stations', { document: lineSpec.stations.length, params: params.stations.length, simpy: ran?.route.length, scene: scene?.stations.length });
+  lineSpec.stations.forEach((station, i) => {
+    const bins = scene?.stations[i]?.gates ?? 0;
+    const said = gateAt(lineSpec, i) ? station.machines ?? 1 : 0;
+    if (scene && (said || bins)) row(`${station.code}: bins for bad units behind it`, { document: said, scene: bins });
+  });
   row('Belts', { document: joinNames.length, params: params.belts.length, simpy: ran && Object.keys(ran.joins).length, scene: scene?.belts.length });
   row('Units in a run', { document: lineSpec.runSize, params: params.runSize, simpy: ran?.released, scene: scene?.runSize });
   if (ran) row('Units that came out', { document: lineSpec.runSize, simpy: ran.out, ...(played ? { scene: played.out } : {}) });
@@ -169,6 +182,8 @@ export function layoutDiff({ lineSpec, stationSpecs, params, line = null, scene 
       const built = scene.stations[i];
       const placed = layout.stations[i];
       row(`${station.code}: where it stands (m)`, { document: placed.position.map((value) => round(value)), scene: built?.position }, NEAR.m);
+      const group = groupAt(lineSpec, stationSpecs, i);
+      if (group) row(`${station.code}: where its copies stand (m)`, { document: group.layout.copies.map(({ z }) => round(z)), scene: built?.copies }, NEAR.m);
       const turn = (deg) => ((round(deg, 1) % 360) + 360) % 360;
       const [said, faces] = [turn((placed.heading * 180) / Math.PI), built && turn(built.heading)];
       row(`${station.code}: the way it faces (°)`, { document: said, scene: built && (Math.min(Math.abs(faces - said), 360 - Math.abs(faces - said)) <= NEAR.deg ? said : faces) });

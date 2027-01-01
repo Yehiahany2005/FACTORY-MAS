@@ -1,0 +1,2311 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "bmx-bike-line-sonnet-v2-st2",
+    "code": "ST2",
+    "name": "Frame welding",
+    "summary": "Three identical cells each load a tray's ten tubes into a clamping fixture with a SCARA arm, weld them into one bare silver frame and fork with a separate welding robot, and hand the frame to a hook of the overhead conveyor.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "bmx-bike-line",
+      "name": "BMX bike production line",
+      "order": 2
+    },
+    "color": "#e07b39",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Describes one cell (the left one, A). Cells B and C, 3 m and 6 m to the right, are exact copies that run staggered 150 s apart.",
+      "The product frame has its origin at the hook point: the middle of the top tube. In the fixture the tubes lie flat; the fixture stands the welded frame up.",
+      "Line build copy: meta.id set to bmx-bike-line-sonnet-v2-st2."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0.225,
+        -0.175
+      ],
+      "size": [
+        9.45,
+        4.85
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      -2.8,
+      0.9,
+      -0.9
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -3.9,
+          0.9,
+          0
+        ],
+        "edge": [
+          -4.5,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a tube tray is taken over from the line's belt. The belt then carries it to the stop of a free cell."
+        ]
+      },
+      "output": {
+        "at": [
+          4.4,
+          0.9,
+          0
+        ],
+        "edge": [
+          4.95,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where a hung frame is handed on, stated at the line's 0.9 m port height. Inside the station the hook conveyor runs at 1.8 m; the line's overhead hook join carries the frame on from here."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -4.5,
+          4.95
+        ],
+        "z": [
+          1.5,
+          2.2
+        ]
+      },
+      {
+        "id": "WeldCells",
+        "name": "Three weld cells behind the belt",
+        "x": [
+          -4.5,
+          4.95
+        ],
+        "z": [
+          -2.55,
+          -0.28
+        ]
+      }
+    ],
+    "details": [
+      "The tray belt runs along the centre line (z = 0) at 0.9 m, with one stop at each cell (x = -2.8, 0.2, 3.2). Empty trays go on to a lift at the belt's end.",
+      "Behind the belt, front to back: the loading arm (z = -0.5), the fixture (z = -0.9) and the welding robot (z = -1.95).",
+      "The hook rail runs along z = -0.9 above the fixtures, then bends to the centre line at the right edge.",
+      "The control panel stands at the front left, the stack light at the front right."
+    ]
+  },
+  "products": [
+    {
+      "id": "BmxBike",
+      "name": "BMX bike",
+      "description": "A small, low BMX bike with 20-inch wheels (1.5 m long, 0.95 m high, 0.72 m wide when finished). Here only its frame and fork exist: the tube set arrives in a tray and leaves as one bare silver welded frame and fork hanging on a hook.",
+      "size": [
+        1.5,
+        0.95,
+        0.72
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "cut-set",
+        "description": "A set of about 10 short frame and fork tubes with angled ends, lying flat in a tray."
+      },
+      "leaves": {
+        "stage": "welded",
+        "description": "One bare silver welded frame and fork, hanging on an overhead hook."
+      },
+      "carrier": {
+        "id": "TubeTray",
+        "name": "Tube tray",
+        "size": [
+          0.8,
+          0.1,
+          0.4
+        ],
+        "details": [
+          "Grey open tray, 0.8 × 0.4 × 0.1 m, on the belt. It stays at the cell's stop until it is empty, then goes on to the tray lift; the frame goes on alone, on its hook."
+        ]
+      },
+      "frame": {
+        "description": "Origin at the hook point: the middle of the frame's top tube. +X is the front of the bike and the flow, +Y up.",
+        "originAtWork": [
+          -2.76,
+          1.8,
+          -0.9
+        ]
+      },
+      "parts": [
+        {
+          "id": "BracketShell",
+          "name": "Bracket shell",
+          "handledHere": true,
+          "size": [
+            0.05,
+            0.05,
+            0.1
+          ],
+          "looks": "Small turned steel part, silver.",
+          "start": {
+            "place": "PartsBinA",
+            "at": [
+              -3.77,
+              0.87,
+              -0.68
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Taken from the parts bin; it is not one of the ten cut tubes."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -2.8,
+              0.9,
+              -0.9
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.05,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "SeatTube",
+          "name": "Seat tube",
+          "handledHere": true,
+          "size": [
+            0.396,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -3.25,
+              0.928,
+              0.104
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -2.906,
+              0.9,
+              -1.096
+            ],
+            "yaw": -62
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "DownTube",
+          "name": "Down tube",
+          "handledHere": true,
+          "size": [
+            0.393,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -3.25,
+              0.928,
+              0.156
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -2.614,
+              0.9,
+              -1.03
+            ],
+            "yaw": 35
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "TopTube",
+          "name": "Top tube",
+          "handledHere": true,
+          "size": [
+            0.509,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -3.265,
+              0.928,
+              -0.156
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -2.696,
+              0.9,
+              -1.21
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "HeadTube",
+          "name": "Head tube",
+          "handledHere": true,
+          "size": [
+            0.146,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -2.88,
+              0.928,
+              -0.156
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -2.409,
+              0.9,
+              -1.238
+            ],
+            "yaw": 79
+          },
+          "grasp": [
+            0.028,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "ForkCrown",
+          "name": "Fork crown",
+          "handledHere": true,
+          "size": [
+            0.032,
+            0.032,
+            0.1
+          ],
+          "looks": "Small turned steel part, silver.",
+          "start": {
+            "place": "PartsBinA",
+            "at": [
+              -3.77,
+              0.87,
+              -0.56
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Taken from the parts bin; it is not one of the ten cut tubes."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -2.415,
+              0.9,
+              -1.135
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "ChainStayR",
+          "name": "Right chain stay",
+          "handledHere": true,
+          "size": [
+            0.444,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -3.3,
+              0.928,
+              -0.052
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -3.048,
+              0.9,
+              -0.892
+            ],
+            "yaw": 2
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "SeatStayR",
+          "name": "Right seat stay",
+          "handledHere": true,
+          "size": [
+            0.418,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -3.25,
+              0.928,
+              0.052
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -3.127,
+              0.9,
+              -1.049
+            ],
+            "yaw": 44
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "ForkLegR",
+          "name": "Right fork leg",
+          "handledHere": true,
+          "size": [
+            0.258,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -2.91,
+              0.928,
+              -0.052
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -2.354,
+              0.9,
+              -1.001
+            ],
+            "yaw": -65
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "ChainStayL",
+          "name": "Left chain stay",
+          "handledHere": true,
+          "size": [
+            0.444,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -3.3,
+              0.928,
+              -0.104
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -3.048,
+              0.9,
+              -0.892
+            ],
+            "yaw": 2
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "SeatStayL",
+          "name": "Left seat stay",
+          "handledHere": true,
+          "size": [
+            0.418,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -3.25,
+              0.928,
+              0
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -3.127,
+              0.9,
+              -1.049
+            ],
+            "yaw": 44
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "ForkLegL",
+          "name": "Left fork leg",
+          "handledHere": true,
+          "size": [
+            0.258,
+            0.032,
+            0.032
+          ],
+          "looks": "Raw silver steel tube, 32 mm across, both ends cut at an angle.",
+          "start": {
+            "place": "TrayBelt",
+            "at": [
+              -2.91,
+              0.928,
+              -0.104
+            ],
+            "yaw": 0
+          },
+          "details": [
+            "Origin: the tube's centre; it lies along its local x. The same tube ST1 cut. Held in its V-rests by its own clamp as soon as it is laid in."
+          ],
+          "end": {
+            "place": "WeldJigA",
+            "at": [
+              -2.354,
+              0.9,
+              -1.001
+            ],
+            "yaw": -65
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 1.12
+        },
+        {
+          "id": "FrameFork",
+          "name": "Welded frame and fork",
+          "size": [
+            1.03,
+            0.45,
+            0.14
+          ],
+          "looks": "Bare silver steel frame and fork with visible weld beads.",
+          "handledHere": true,
+          "start": {
+            "place": "WeldJigA",
+            "at": [
+              -2.8,
+              0.9,
+              -0.9
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              -0.13,
+              0
+            ]
+          },
+          "details": [
+            "The twelve parts above, welded into one, lying flat in the jig; the hook takes it from there. Its origin is 0.13 m under the hook point."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        9,
+        0.02,
+        4.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -4.5,
+          "maxX": 4.5,
+          "minZ": -2.25,
+          "maxZ": 2.25
+        },
+        "walkwayZ": 1.6
+      },
+      "details": [
+        "Epoxy slab with a yellow walkway line and a 2 m wire-mesh fence along the back."
+      ]
+    },
+    {
+      "id": "TrayBelt",
+      "name": "Tray belt conveyor",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        8.06,
+        0.91,
+        0.59
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.5
+      },
+      "details": [
+        "Flat black belt along X at z = 0, top at 0.9 m, 0.3 m/s. A small stop bar comes in from the side and holds the tray at its cell."
+      ],
+      "envelopeCenter": [
+        -0.4,
+        0.0
+      ]
+    },
+    {
+      "id": "HookConveyor",
+      "name": "Overhead hook conveyor",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        9.41,
+        2.46,
+        2.14
+      ],
+      "details": [
+        "The line has one overhead rail: an I-beam whose middle is 2.3 m above the floor, from ST2 to ST5 and between them. Every bike hangs from a hook of its own (trolley, chain hoist and J-hook) with the held tube at 1.8 m.",
+        "Here the rail runs along z = -0.9 over the three fixtures and bends to z = 0 at the right edge. Yellow posts stand beside it, an arm over the rail.",
+        "A free hook runs from the store at the left end to the cell that needs it, comes down, goes round the top tube from the side and lifts the frame."
+      ],
+      "envelopeCenter": [
+        0.25,
+        -0.45
+      ]
+    },
+    {
+      "id": "EmptyTrayLift",
+      "name": "Empty tray lift",
+      "kind": "custom",
+      "position": [
+        4.06,
+        0,
+        0
+      ],
+      "size": [
+        0.84,
+        1.18,
+        0.62
+      ],
+      "details": [
+        "At the belt's end: takes each empty tray down and away."
+      ]
+    },
+    {
+      "id": "LoadArmA",
+      "name": "Loading arm A (SCARA)",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        -3.15,
+        0,
+        -0.5
+      ],
+      "size": [
+        0.32,
+        2.03,
+        0.32
+      ],
+      "options": {
+        "links": [
+          0.6,
+          0.55
+        ],
+        "armHeight": 1.35,
+        "maxGap": 0.16
+      },
+      "workspace": {
+        "y": [
+          0.6,
+          1.25
+        ],
+        "reach": 1.15
+      },
+      "home": {
+        "x": -3.0,
+        "y": 1.15,
+        "z": -0.06,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "TubeGripperA",
+          "name": "Tube gripper A",
+          "kind": "parallelGripper",
+          "openGap": 0.044
+        }
+      ],
+      "details": [
+        "White SCARA between the belt and the fixture. It only loads: it takes the tubes one by one from the tray, and the two small turned parts from the parts bin, and lays them in the fixture. It never welds."
+      ]
+    },
+    {
+      "id": "WeldArmA",
+      "name": "Welding robot A",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        -2.8,
+        0,
+        -1.95
+      ],
+      "size": [
+        0.5,
+        1.78,
+        0.5
+      ],
+      "options": {
+        "heading": -1.5708
+      },
+      "workspace": {
+        "y": [
+          0.8,
+          1.6
+        ],
+        "reach": 1.45
+      },
+      "home": {
+        "x": -2.75,
+        "y": 1.45,
+        "z": -1.66,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "WeldTorchA",
+          "name": "Weld torch A",
+          "kind": "custom",
+          "details": [
+            "The robot's only tool: a MIG torch with a bent neck and a copper nozzle. While welding, a blue-white glow at the nozzle and small orange sparks; off between beads."
+          ]
+        }
+      ],
+      "details": [
+        "Orange six-axis robot behind the fixture. It only welds, from above, while the clamps hold the tubes."
+      ]
+    },
+    {
+      "id": "WeldJigA",
+      "name": "Weld fixture A",
+      "kind": "custom",
+      "position": [
+        -2.8,
+        0,
+        -0.9
+      ],
+      "size": [
+        1.7,
+        0.99,
+        0.73
+      ],
+      "envelopeCenter": [
+        -2.77,
+        -1.11
+      ],
+      "details": [
+        "Tilting fixture on two bearing stands. Its plate lies flat while tubes are loaded and welded, and turns up to stand the finished frame upright for the hook.",
+        "V-rests under every tube and fourteen swing clamps. Each clamp closes on its tube as soon as it is laid in, so every tube is held before the next one comes and all through welding. The clamps over the right side also carry the left side's tubes, which lie above them."
+      ]
+    },
+    {
+      "id": "PartsBinA",
+      "name": "Parts bin A",
+      "kind": "custom",
+      "position": [
+        -3.77,
+        0,
+        -0.62
+      ],
+      "size": [
+        0.24,
+        0.91,
+        0.24
+      ],
+      "details": [
+        "Small bin on a stand with the bottom bracket shells and the fork crowns."
+      ]
+    },
+    {
+      "id": "LoadArmB",
+      "name": "Loading arm B (SCARA)",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        -0.15,
+        0,
+        -0.5
+      ],
+      "size": [
+        0.32,
+        2.03,
+        0.32
+      ],
+      "options": {
+        "links": [
+          0.6,
+          0.55
+        ],
+        "armHeight": 1.35,
+        "maxGap": 0.16
+      },
+      "workspace": {
+        "y": [
+          0.6,
+          1.25
+        ],
+        "reach": 1.15
+      },
+      "home": {
+        "x": 0.0,
+        "y": 1.15,
+        "z": -0.06,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "TubeGripperB",
+          "name": "Tube gripper B",
+          "kind": "parallelGripper",
+          "openGap": 0.044
+        }
+      ],
+      "details": [
+        "Identical copy of cell A's."
+      ]
+    },
+    {
+      "id": "WeldArmB",
+      "name": "Welding robot B",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        0.2,
+        0,
+        -1.95
+      ],
+      "size": [
+        0.5,
+        1.78,
+        0.5
+      ],
+      "options": {
+        "heading": -1.5708
+      },
+      "workspace": {
+        "y": [
+          0.8,
+          1.6
+        ],
+        "reach": 1.45
+      },
+      "home": {
+        "x": 0.25,
+        "y": 1.45,
+        "z": -1.66,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "WeldTorchB",
+          "name": "Weld torch B",
+          "kind": "custom",
+          "details": [
+            "The robot's only tool: a MIG torch with a bent neck and a copper nozzle. While welding, a blue-white glow at the nozzle and small orange sparks; off between beads."
+          ]
+        }
+      ],
+      "details": [
+        "Identical copy of cell A's."
+      ]
+    },
+    {
+      "id": "WeldJigB",
+      "name": "Weld fixture B",
+      "kind": "custom",
+      "position": [
+        0.2,
+        0,
+        -0.9
+      ],
+      "size": [
+        1.7,
+        0.99,
+        0.73
+      ],
+      "envelopeCenter": [
+        0.23,
+        -1.11
+      ],
+      "details": [
+        "Identical copy of cell A's."
+      ]
+    },
+    {
+      "id": "PartsBinB",
+      "name": "Parts bin B",
+      "kind": "custom",
+      "position": [
+        -0.77,
+        0,
+        -0.62
+      ],
+      "size": [
+        0.24,
+        0.91,
+        0.24
+      ],
+      "details": [
+        "Identical copy of cell A's."
+      ]
+    },
+    {
+      "id": "LoadArmC",
+      "name": "Loading arm C (SCARA)",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        2.85,
+        0,
+        -0.5
+      ],
+      "size": [
+        0.32,
+        2.03,
+        0.32
+      ],
+      "options": {
+        "links": [
+          0.6,
+          0.55
+        ],
+        "armHeight": 1.35,
+        "maxGap": 0.16
+      },
+      "workspace": {
+        "y": [
+          0.6,
+          1.25
+        ],
+        "reach": 1.15
+      },
+      "home": {
+        "x": 3.0,
+        "y": 1.15,
+        "z": -0.06,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "TubeGripperC",
+          "name": "Tube gripper C",
+          "kind": "parallelGripper",
+          "openGap": 0.044
+        }
+      ],
+      "details": [
+        "Identical copy of cell A's."
+      ]
+    },
+    {
+      "id": "WeldArmC",
+      "name": "Welding robot C",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        3.2,
+        0,
+        -1.95
+      ],
+      "size": [
+        0.5,
+        1.78,
+        0.5
+      ],
+      "options": {
+        "heading": -1.5708
+      },
+      "workspace": {
+        "y": [
+          0.8,
+          1.6
+        ],
+        "reach": 1.45
+      },
+      "home": {
+        "x": 3.25,
+        "y": 1.45,
+        "z": -1.66,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "WeldTorchC",
+          "name": "Weld torch C",
+          "kind": "custom",
+          "details": [
+            "The robot's only tool: a MIG torch with a bent neck and a copper nozzle. While welding, a blue-white glow at the nozzle and small orange sparks; off between beads."
+          ]
+        }
+      ],
+      "details": [
+        "Identical copy of cell A's."
+      ]
+    },
+    {
+      "id": "WeldJigC",
+      "name": "Weld fixture C",
+      "kind": "custom",
+      "position": [
+        3.2,
+        0,
+        -0.9
+      ],
+      "size": [
+        1.7,
+        0.99,
+        0.73
+      ],
+      "envelopeCenter": [
+        3.23,
+        -1.11
+      ],
+      "details": [
+        "Identical copy of cell A's."
+      ]
+    },
+    {
+      "id": "PartsBinC",
+      "name": "Parts bin C",
+      "kind": "custom",
+      "position": [
+        2.23,
+        0,
+        -0.62
+      ],
+      "size": [
+        0.24,
+        0.91,
+        0.24
+      ],
+      "details": [
+        "Identical copy of cell A's."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        -1.3,
+        0,
+        -2.5
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST2",
+        "title": "Frame welding",
+        "color": "#e07b39"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.6,
+        0,
+        1.2
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen, 1.4 m tall."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        4.2,
+        0,
+        1.2
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A tube tray travels along the belt to a free cell's stop. The SCARA lays the ten tubes and two small parts into the fixture one by one, and a clamp closes on each. The welding robot welds the six joints (blue-white light and sparks), the fixture stands the frame up, a hook comes down, takes it by the top tube, the clamps open, and the hook carries it out to the right. This is one frame through one cell (450 s); the three cells work at the same time, staggered, so a frame leaves every 150 s.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.3,
+        "ramp": 0.35
+      }
+    },
+    "steps": [
+      {
+        "id": "tray-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Tray travelling to the arm's stop",
+        "action": "conveyorTravel",
+        "distance": 3.9,
+        "duration": 13.35,
+        "equipment": [
+          "TrayBelt"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "tray-stop",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop pin raised, tray held",
+        "action": "stop",
+        "duration": 0.65,
+        "equipment": [
+          "TrayBelt"
+        ],
+        "status": {
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "load-bracket-shell",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp bracket shell",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "BracketShell",
+        "equipment": [
+          "WeldJigA"
+        ],
+        "details": [
+          "3.3 s to fetch, 4.3 s to lay it in, 2.4 s for the clamp to close; then the gripper lets go."
+        ]
+      },
+      {
+        "id": "load-seat-tube",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp seat tube",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "SeatTube",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-down-tube",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp down tube",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "DownTube",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-top-tube",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp top tube",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "TopTube",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-head-tube",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp head tube",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "HeadTube",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-fork-crown",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp fork crown",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "ForkCrown",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-right-chain-stay",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp right chain stay",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "ChainStayR",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-right-seat-stay",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp right seat stay",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "SeatStayR",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-right-fork-leg",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp right fork leg",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "ForkLegR",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-left-chain-stay",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp left chain stay",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "ChainStayL",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-left-seat-stay",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp left seat stay",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "SeatStayL",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "load-left-fork-leg",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Load and clamp left fork leg",
+        "action": "custom",
+        "duration": 10,
+        "robot": "LoadArmA",
+        "tool": "TubeGripperA",
+        "part": "ForkLegL",
+        "equipment": [
+          "WeldJigA"
+        ]
+      },
+      {
+        "id": "weld-1",
+        "phase": "work",
+        "state": "WELDING",
+        "name": "Welding joint 1/6 · bottom bracket",
+        "action": "custom",
+        "duration": 47,
+        "robot": "WeldArmA",
+        "tool": "WeldTorchA",
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "weld": "ARC"
+        }
+      },
+      {
+        "id": "weld-2",
+        "phase": "work",
+        "state": "WELDING",
+        "name": "Welding joint 2/6 · rear stays",
+        "action": "custom",
+        "duration": 43,
+        "robot": "WeldArmA",
+        "tool": "WeldTorchA",
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "weld": "ARC"
+        }
+      },
+      {
+        "id": "weld-3",
+        "phase": "work",
+        "state": "WELDING",
+        "name": "Welding joint 3/6 · seat cluster",
+        "action": "custom",
+        "duration": 43,
+        "robot": "WeldArmA",
+        "tool": "WeldTorchA",
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "weld": "ARC"
+        }
+      },
+      {
+        "id": "weld-4",
+        "phase": "work",
+        "state": "WELDING",
+        "name": "Welding joint 4/6 · top tube to head tube",
+        "action": "custom",
+        "duration": 43,
+        "robot": "WeldArmA",
+        "tool": "WeldTorchA",
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "weld": "ARC"
+        }
+      },
+      {
+        "id": "weld-5",
+        "phase": "work",
+        "state": "WELDING",
+        "name": "Welding joint 5/6 · down tube to head tube",
+        "action": "custom",
+        "duration": 43,
+        "robot": "WeldArmA",
+        "tool": "WeldTorchA",
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "weld": "ARC"
+        }
+      },
+      {
+        "id": "weld-6",
+        "phase": "work",
+        "state": "WELDING",
+        "name": "Welding joint 6/6 · fork to head tube",
+        "action": "custom",
+        "duration": 47,
+        "robot": "WeldArmA",
+        "tool": "WeldTorchA",
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "weld": "ARC"
+        }
+      },
+      {
+        "id": "tilt",
+        "phase": "work",
+        "state": "HANGING",
+        "name": "Fixture standing the frame up",
+        "action": "custom",
+        "duration": 6,
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "hook-down",
+        "phase": "work",
+        "state": "HANGING",
+        "name": "Hook coming down to the top tube",
+        "action": "custom",
+        "duration": 4.5,
+        "equipment": [
+          "HookConveyor"
+        ],
+        "status": {
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "hook-takes",
+        "phase": "work",
+        "state": "HANGING",
+        "name": "Hook taking the frame by the top tube",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "HookConveyor"
+        ],
+        "status": {
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "unclamp",
+        "phase": "work",
+        "state": "HANGING",
+        "name": "Clamps opening",
+        "action": "custom",
+        "duration": 2,
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "fold-back",
+        "phase": "work",
+        "state": "HANGING",
+        "name": "Fixture lying back",
+        "action": "custom",
+        "duration": 1.7,
+        "equipment": [
+          "WeldJigA"
+        ],
+        "status": {
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "lift",
+        "phase": "work",
+        "state": "HANGING",
+        "name": "Lifting frame onto the rail",
+        "action": "custom",
+        "duration": 15.8,
+        "equipment": [
+          "HookConveyor"
+        ],
+        "status": {
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "hook-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Frame travelling on the hook to the output",
+        "action": "custom",
+        "duration": 17,
+        "equipment": [
+          "HookConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "The three cells are staggered: A starts at 0 s, B at 150 s, C at 300 s, then each repeats every 450 s.",
+      "Nothing is ever in the air by itself: a tube is in the tray, in the gripper or under its clamp; the frame is in the clamps until the hook carries it."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A tube tray is coming in to a cell's stop.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "LOADING",
+        "meaning": "A loading arm is laying tubes into its fixture, each clamped as it is laid in.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "WELDING",
+        "meaning": "The welding robot is welding a joint.",
+        "color": "#7fc8ff"
+      },
+      {
+        "id": "HANGING",
+        "meaning": "The fixture stands the frame up and the hook takes it.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The finished frame leaves on the hook conveyor.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No tray offered by the cutting station.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Frame finished, but the hook conveyor is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Number of the bike at the arm shown, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "weld",
+        "name": "Weld arc",
+        "type": "text",
+        "values": [
+          "OFF",
+          "ARC"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Arm",
+        "type": "text",
+        "values": [
+          "HOME",
+          "WORKING"
+        ]
+      },
+      {
+        "key": "robotA",
+        "name": "Robot A",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "LOADING",
+          "WELDING",
+          "HANGING"
+        ]
+      },
+      {
+        "key": "robotB",
+        "name": "Robot B",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "LOADING",
+          "WELDING",
+          "HANGING"
+        ]
+      },
+      {
+        "key": "robotC",
+        "name": "Robot C",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "LOADING",
+          "WELDING",
+          "HANGING"
+        ]
+      },
+      {
+        "key": "tubes",
+        "name": "Tubes loaded",
+        "type": "count"
+      },
+      {
+        "key": "tubeTotal",
+        "name": "Tubes per frame",
+        "type": "count",
+        "meaning": "Always 10."
+      },
+      {
+        "key": "joints",
+        "name": "Joints welded",
+        "type": "count"
+      },
+      {
+        "key": "jointTotal",
+        "name": "Joints per frame",
+        "type": "count",
+        "meaning": "Always 6."
+      },
+      {
+        "key": "framesA",
+        "name": "Frames by robot A",
+        "type": "count"
+      },
+      {
+        "key": "framesB",
+        "name": "Frames by robot B",
+        "type": "count"
+      },
+      {
+        "key": "framesC",
+        "name": "Frames by robot C",
+        "type": "count"
+      },
+      {
+        "key": "completed",
+        "name": "Frames completed",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST2 · FRAME WELDING",
+      "rows": [
+        {
+          "label": "Robot A",
+          "show": "{robotA} · {framesA}"
+        },
+        {
+          "label": "Robot B",
+          "show": "{robotB} · {framesB}"
+        },
+        {
+          "label": "Robot C",
+          "show": "{robotC} · {framesC}"
+        },
+        {
+          "label": "Joints welded",
+          "show": "{joints} / {jointTotal}"
+        },
+        {
+          "label": "Weld arc",
+          "show": "{weld}"
+        },
+        {
+          "label": "Frames welded",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "tubes",
+        "total": "tubeTotal",
+        "label": "Tubes {tubes}/{tubeTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Robot A",
+        "show": "{robotA} · {framesA} frames"
+      },
+      {
+        "label": "Robot B",
+        "show": "{robotB} · {framesB} frames"
+      },
+      {
+        "label": "Robot C",
+        "show": "{robotC} · {framesC} frames"
+      },
+      {
+        "label": "Tubes Loaded",
+        "show": "{tubes} / {tubeTotal}"
+      },
+      {
+        "label": "Joints Welded",
+        "show": "{joints} / {jointTotal}"
+      },
+      {
+        "label": "Weld Arc",
+        "show": "{weld}"
+      },
+      {
+        "label": "Frames Completed",
+        "show": "{completed}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING for a tray or HOLDING (hook full)",
+      "alarm": "Stop: weld fault or cleaning stop"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "bmx-bike-line-cutting",
+      "name": "ST1 · Tube cutting",
+      "stage": "cut-set"
+    },
+    "downstream": {
+      "station": "bmx-bike-line-painting",
+      "name": "ST3 · Painting",
+      "stage": "welded"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "details": [
+        "In: flat belt at 0.9 m, 0.3 m/s, carrying tube trays (buffer up to 5 trays before this station).",
+        "Out: overhead hook conveyor at 1.8 m (bikes never ride on a belt), buffer up to 5 hanging bikes."
+      ]
+    },
+    "handshake": "A tray is taken from the belt only when an arm is free (otherwise WAITING). A frame is hung on the hook only when the hook conveyor has room (otherwise HOLDING).",
+    "standAlone": "Alone, a tray with a tube set appears at the input every 150 s, and each hung frame is removed at the output point."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Frames per hour (all three arms)",
+      "unit": "1/h",
+      "target": 24,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time of 150 s."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 150,
+      "headline": true,
+      "how": "Time between two frames leaving the station (450 s per arm ÷ 3 arms)."
+    },
+    {
+      "id": "perRobot",
+      "name": "Frames per hour per robot",
+      "unit": "1/h",
+      "target": 8,
+      "how": "3600 ÷ 450 s."
+    },
+    {
+      "id": "utilisation",
+      "name": "Utilisation of each robot",
+      "unit": "fraction",
+      "target": 0.93,
+      "how": "Work time 419 s ÷ 450 s per frame."
+    },
+    {
+      "id": "frameCount",
+      "name": "Frames in one run",
+      "unit": "count",
+      "target": 160,
+      "how": "The line's run: frames counted when they have left the station."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A finished frame leaves every 150 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 150,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Each cell spends 419 s ±10% per frame loading, welding and hanging.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "LOADING",
+          "WELDING",
+          "HANGING"
+        ],
+        "counter": "completed",
+        "target": 419,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-build-order",
+      "text": "Tubes are loaded and clamped in order, then the six joints are welded, then the hook takes the frame.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Placing Bracket shell",
+          "Placing Seat tube",
+          "Placing Down tube",
+          "Placing Top tube",
+          "Placing Head tube",
+          "Placing Right chain stay",
+          "Placing Left fork leg",
+          "Welding joint 1/6",
+          "Welding joint 6/6",
+          "Hook taking the frame",
+          "Clamps opening",
+          "Lifting frame onto the rail"
+        ]
+      }
+    },
+    {
+      "id": "AC-tubes",
+      "text": "All 10 tubes are loaded for every frame.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "tubes",
+        "value": 10
+      }
+    },
+    {
+      "id": "AC-joints",
+      "text": "All 6 joints are welded for every frame.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "joints",
+        "value": 6
+      }
+    },
+    {
+      "id": "AC-arc",
+      "text": "The weld arc is shown as on while welding.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "weld",
+        "value": "ARC"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "LOADING",
+          "WELDING",
+          "HANGING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robots within reach, no arm flips.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, carrier, tray and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 100,000 triangles and 800 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 100000,
+        "meshes": 800
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Every welded frame hangs within 8 mm of its place under the hook.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "FrameFork"
+        ],
+        "tolerance": 0.008
+      }
+    },
+    {
+      "id": "AC-look-arc",
+      "text": "While welding, only the welding robot's torch shows a blue-white glow and sparks at the joint, and every tube is held by a closed clamp.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:WeldTorchA",
+        "iso"
+      ],
+      "times": [
+        160,
+        300
+      ]
+    },
+    {
+      "id": "AC-look-tubes",
+      "text": "The tube set lies flat in the tray on the belt: ten silver tubes, before the arm picks them.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:TubeTray",
+        "iso"
+      ],
+      "times": [
+        14.5
+      ]
+    },
+    {
+      "id": "AC-look-frame",
+      "text": "The finished frame is bare silver, complete with fork, and hangs by its top tube in the J-hook of a chain hoist whose trolley sits on the overhead rail.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:BmxBike",
+        "iso"
+      ],
+      "times": [
+        431,
+        445
+      ]
+    },
+    {
+      "id": "AC-three-cells",
+      "text": "All three identical cells are at work at the same time, each with a loading arm and a welding robot of its own at its own fixture.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        330
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cells",
+        "equipment": [
+          "LoadArmA",
+          "LoadArmB",
+          "LoadArmC",
+          "WeldArmA",
+          "WeldArmB",
+          "WeldArmC",
+          "WeldJigA",
+          "WeldJigB",
+          "WeldJigC",
+          "TrayBelt",
+          "HookConveyor"
+        ],
+        "capacity": 3
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cells",
+        "distribution": "fixed",
+        "min": 14,
+        "typical": 14,
+        "max": 14
+      },
+      {
+        "phase": "work",
+        "resource": "cells",
+        "distribution": "fixed",
+        "min": 419,
+        "typical": 419,
+        "max": 419
+      },
+      {
+        "phase": "output",
+        "resource": "cells",
+        "distribution": "fixed",
+        "min": 17,
+        "typical": 17,
+        "max": 17
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cells",
+        "name": "Weld fault stop (wire or torch)",
+        "mtbf": 14400,
+        "mttr": 120
+      },
+      {
+        "resource": "cells",
+        "name": "Cleaning and tool change",
+        "mtbf": 28800,
+        "mttr": 300,
+        "planned": true
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are those of one frame in one cell; the three cells work at the same time, so the time between frames is 450 ÷ 3 = 150 s."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-supply",
+      "text": "Trays arrive on the belt; the belt carries each one to the stop of a free cell, and that cell's loading arm takes its tubes there. The bottom bracket shell and fork crown come from a small bin.",
+      "refs": [
+        "/products/0/carrier",
+        "/products/0/parts/0/start"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "Loading and welding are two different robots: a SCARA with a tube gripper that only loads, and a six-axis robot with a torch that only welds. The fixture's clamps hold every tube from the moment it is laid in.",
+      "refs": [
+        "/equipment/4/tools",
+        "/equipment/5/tools"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "One panel at the front left, one stack light at the front right, the sign on the back; the side card shows state, step and a frame count per robot.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 9.45 m wide and 4.85 m deep, with the three cells at the back, the belt along the middle and the walkway at the front.",
+      "refs": [
+        "/layout/footprint"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every frame takes the same path; none is rejected.",
+      "refs": [
+        "/process/steps"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The numbers I judge it by are 24 frames an hour, 8 per robot, the robots' utilisation of 93% and 160 frames per run.",
+      "refs": [
+        "/kpis/0",
+        "/kpis/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tubes",
+      "text": "The frame is made of the ten tubes ST1 cut, the very same ones, 32 mm across, plus a bottom bracket shell and a fork crown.",
+      "refs": [
+        "/products/0/parts"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-weldtime",
+      "text": "Each of the six joints takes 43 s, loading a tube 10 s; hanging and the belt and hook trips fill the rest of the 450 s.",
+      "refs": [
+        "/process/steps"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-jig",
+      "text": "The fixture lies flat at belt height for loading and welding, then stands the frame up so the hook can take it by the top tube.",
+      "refs": [
+        "/equipment/6",
+        "/layout/workPosition"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-hook",
+      "text": "The hook rail runs along the back of the cells and bends to the centre line at the right edge. Moving a frame to the output takes about 17 s and is counted inside the 450 s.",
+      "refs": [
+        "/equipment/2",
+        "/layout/ports/output"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-stagger",
+      "text": "The three arms start 150 s apart, so a frame leaves every 150 s once all three are running. Alone, a tray appears every 150 s.",
+      "refs": [
+        "/kpis/1",
+        "/connections/standAlone"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-planned",
+      "text": "The planned cleaning and tool change takes 5 minutes once a shift (the brief gave no length); the 2-minute stop comes about every 4 hours.",
+      "refs": [
+        "/simulation/breakdowns/0",
+        "/simulation/breakdowns/1"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-interval",
+      "text": "You asked for 450 s per bike per robot. The check measures the time between frames leaving the whole station, and three arms work side by side, so I used 450 ÷ 3 = 150 s there. Each arm still takes 450 s per frame. Please check.",
+      "refs": [
+        "/acceptance/0/check/target",
+        "/kpis/1/target"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-port-height",
+      "text": "The output port is given at the line's 0.9 m belt height, as the line requires, although the hook conveyor itself runs at 1.8 m inside the station.",
+      "refs": [
+        "/layout/ports/output"
+      ],
+      "confirmed": true
+    }
+  ]
+}

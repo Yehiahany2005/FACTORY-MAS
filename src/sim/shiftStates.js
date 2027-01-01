@@ -13,7 +13,7 @@
  *
  * One state at a time, by priority: a breakdown beats everything, then the break, then working,
  * blocked (a finished unit with nowhere to go), starved (waiting for a unit), else idle. So a station
- * with two machines is working while one of them is.
+ * with two machines is working while one of them is, and down only while both are.
  *
  * A station that packs is starved while it waits for the rest of its pack; collectedAt() says how much
  * of it is there, for "Collecting 7 of 16".
@@ -50,7 +50,8 @@ export function stationStates(log) {
   const end = log.shift?.end ?? log.summary?.makespan ?? log.events.at(-1)?.t ?? 0;
   const index = new Map(log.stations.map((station, i) => [station.id, i]));
   const raw = log.stations.map(() => ({ down: [], blocked: [], working: [], starved: [] }));
-  const open = log.stations.map(() => ({ down: null, blocked: new Map(), starved: null, phases: new Map() }));
+  const open = log.stations.map(() => ({ down: null, downs: new Set(), blocked: new Map(), starved: new Map(), phases: new Map() }));
+  const halted = (o, i) => o.downs.has('all') || o.downs.size >= (log.stations[i].machines ?? 1);
   // Stations that pack: how many units make one, and when each came.
   const packs = log.stations.map((station) => (station.packs > 1 ? station.packs : 0));
   const collected = log.stations.map(() => []);
@@ -68,11 +69,26 @@ export function stationStates(log) {
     const o = open[i];
     const r = raw[i];
     switch (event.kind) {
-      case 'down': o.down = event.t; break;
-      case 'up': if (o.down != null) { r.down.push([o.down, event.t]); o.down = null; } break;
-      case 'wait': o.starved = event.t; break;
-      case 'arrive': if (packs[i]) collected[i].push(event.t); if (o.starved != null) { r.starved.push([o.starved, event.t]); o.starved = null; } break;
+      case 'down': {
+        // One of several machines: the station is down only once all of them are.
+        const before = halted(o, i);
+        o.downs.add(event.machine ?? 'all');
+        if (!before && halted(o, i)) o.down = event.t;
+        break;
+      }
+      case 'up':
+        o.downs.delete(event.machine ?? 'all');
+        if (o.down != null && !halted(o, i)) { r.down.push([o.down, event.t]); o.down = null; }
+        break;
+      case 'wait': o.starved.set(event.machine ?? 0, event.t); break;
+      case 'arrive': {
+        const machine = event.machine ?? 0;
+        if (packs[i]) collected[i].push(event.t);
+        if (o.starved.has(machine)) { r.starved.push([o.starved.get(machine), event.t]); o.starved.delete(machine); }
+        break;
+      }
       case 'block': o.blocked.set(event.unit, event.t); break;
+      case 'clear':
       case 'leave': if (o.blocked.has(event.unit)) { r.blocked.push([o.blocked.get(event.unit), event.t]); o.blocked.delete(event.unit); } break;
       case 'start': o.phases.set(`${event.unit}:${event.phase}`, event.t); break;
       case 'finish': {
@@ -85,7 +101,8 @@ export function stationStates(log) {
   });
   // Whatever is still open at the end lasts to the end.
   open.forEach((o, i) => {
-    ['down', 'starved'].forEach((kind) => { if (o[kind] != null) raw[i][kind].push([o[kind], end]); });
+    if (o.down != null) raw[i].down.push([o.down, end]);
+    o.starved.forEach((t) => raw[i].starved.push([t, end]));
     o.blocked.forEach((t) => raw[i].blocked.push([t, end]));
     o.phases.forEach((t) => raw[i].working.push([t, end]));
   });

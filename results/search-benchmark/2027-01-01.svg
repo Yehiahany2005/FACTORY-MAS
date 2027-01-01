@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1004 334" font-family="system-ui, sans-serif" font-size="12" fill="#666666">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M46 20h20" stroke="#257de0" stroke-width="2.5"/><text x="72" y="24">NSGA-II (used now)</text>
+<path d="M218 20h20" stroke="#f47230" stroke-width="2.5"/><text x="244" y="24">Local search (before)</text>
+<path d="M411 20h20" stroke="#00b894" stroke-width="2.5"/><text x="437" y="24">TPE</text>
+<path d="M478 20h20" stroke="#f2a600" stroke-width="2.5"/><text x="504" y="24">Random</text>
+<text x="46" y="58" fill="#191919" font-weight="600" font-size="13">BMX lead time, small version</text>
+<path d="M46 284.0h290" stroke="#e6e6e6"/><text x="38" y="288.0" text-anchor="end">0 %</text>
+<path d="M46 231.5h290" stroke="#e6e6e6"/><text x="38" y="235.5" text-anchor="end">25 %</text>
+<path d="M46 179.0h290" stroke="#e6e6e6"/><text x="38" y="183.0" text-anchor="end">50 %</text>
+<path d="M46 126.5h290" stroke="#e6e6e6"/><text x="38" y="130.5" text-anchor="end">75 %</text>
+<path d="M46 74.0h290" stroke="#e6e6e6"/><text x="38" y="78.0" text-anchor="end">100 %</text>
+<text x="46.0" y="302" text-anchor="middle">0</text>
+<text x="118.5" y="302" text-anchor="middle">200</text>
+<text x="191.0" y="302" text-anchor="middle">400</text>
+<text x="263.5" y="302" text-anchor="middle">600</text>
+<text x="336.0" y="302" text-anchor="middle">800</text>
+<path d="M46.0 284.0 L64.1 169.0 L82.2 76.8 L118.5 76.3 L154.8 75.4 L191.0 75.4 L227.2 74.9 L263.5 74.9 L336.0 74.0" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round"/>
+<path d="M46.0 284.0 L64.1 167.5 L82.2 74.0 L118.5 74.0 L154.8 74.0 L191.0 74.0 L227.2 74.0 L263.5 74.0 L336.0 74.0" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<path d="M46.0 284.0 L64.1 170.0 L82.2 74.0 L118.5 74.0 L154.8 74.0 L191.0 74.0 L227.2 74.0 L263.5 74.0 L336.0 74.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<path d="M46.0 284.0 L64.1 172.8 L82.2 169.6 L118.5 74.9 L154.8 74.0 L191.0 74.0 L227.2 74.0 L263.5 74.0 L336.0 74.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<text x="370" y="58" fill="#191919" font-weight="600" font-size="13">Rims lead time, small version</text>
+<path d="M370 284.0h290" stroke="#e6e6e6"/>
+<path d="M370 231.5h290" stroke="#e6e6e6"/>
+<path d="M370 179.0h290" stroke="#e6e6e6"/>
+<path d="M370 126.5h290" stroke="#e6e6e6"/>
+<path d="M370 74.0h290" stroke="#e6e6e6"/>
+<text x="370.0" y="302" text-anchor="middle">0</text>
+<text x="442.5" y="302" text-anchor="middle">200</text>
+<text x="515.0" y="302" text-anchor="middle">400</text>
+<text x="587.5" y="302" text-anchor="middle">600</text>
+<text x="660.0" y="302" text-anchor="middle">800</text>
+<path d="M370.0 284.0 L388.1 114.9 L406.2 109.2 L442.5 94.2 L478.8 94.2 L515.0 94.2 L551.2 86.5 L587.5 86.0 L660.0 78.6" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round"/>
+<path d="M370.0 284.0 L388.1 79.5 L406.2 79.5 L442.5 79.5 L478.8 79.5 L515.0 79.5 L551.2 79.5 L587.5 79.5 L660.0 76.7" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<path d="M370.0 284.0 L388.1 136.0 L406.2 130.7 L442.5 74.0 L478.8 74.0 L515.0 74.0 L551.2 74.0 L587.5 74.0 L660.0 74.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<path d="M370.0 284.0 L388.1 108.8 L406.2 89.4 L442.5 74.0 L478.8 74.0 L515.0 74.0 L551.2 74.0 L587.5 74.0 L660.0 74.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<text x="694" y="58" fill="#191919" font-weight="600" font-size="13">BMX throughput, full size</text>
+<path d="M694 284.0h290" stroke="#e6e6e6"/>
+<path d="M694 231.5h290" stroke="#e6e6e6"/>
+<path d="M694 179.0h290" stroke="#e6e6e6"/>
+<path d="M694 126.5h290" stroke="#e6e6e6"/>
+<path d="M694 74.0h290" stroke="#e6e6e6"/>
+<text x="694.0" y="302" text-anchor="middle">0</text>
+<text x="766.5" y="302" text-anchor="middle">200</text>
+<text x="839.0" y="302" text-anchor="middle">400</text>
+<text x="911.5" y="302" text-anchor="middle">600</text>
+<text x="984.0" y="302" text-anchor="middle">800</text>
+<path d="M694.0 284.0 L712.1 116.0 L730.2 116.0 L766.5 116.0 L802.8 116.0 L839.0 95.0 L875.2 95.0 L911.5 95.0 L984.0 95.0" fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round"/>
+<path d="M694.0 284.0 L712.1 74.0 L730.2 74.0 L766.5 74.0 L802.8 74.0 L839.0 74.0 L875.2 74.0 L911.5 74.0 L984.0 74.0" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<path d="M694.0 284.0 L712.1 242.0 L730.2 221.0 L766.5 116.0 L802.8 74.0 L839.0 74.0 L875.2 74.0 L911.5 74.0 L984.0 74.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<path d="M694.0 284.0 L712.1 95.0 L730.2 95.0 L766.5 74.0 L802.8 74.0 L839.0 74.0 L875.2 74.0 L911.5 74.0 L984.0 74.0" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<text x="515.0" y="324" text-anchor="middle">Configurations tried. Up: the share of the best known gain, median over the seeds</text></svg>

@@ -133,6 +133,10 @@
 .le-notyet { display: flex; gap: 9px; color: #ffd49a; font-size: 13px; line-height: 1.5; }
 .le-notyet .ag-icon { flex: none; margin-top: 2px; }
 .le-notyet.is-bad { color: var(--danger); }
+.le-differs { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid rgba(255, 107, 107, 0.45); border-radius: 10px; background: rgba(255, 107, 107, 0.09); font-size: 13px; line-height: 1.5; }
+.le-differs .ag-icon { flex: none; margin-top: 1px; color: var(--danger); }
+.le-differs b { color: var(--danger); }
+.le-differs p { margin: 2px 0 0; }
 
 .le-steps { display: grid; margin: 0; padding: 0; list-style: none; }
 .le-steps li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 11px; padding-bottom: 14px; }
@@ -162,18 +166,6 @@
 .le-table .is-worse { color: var(--warn); }
 .le-table .is-same { color: var(--subtle); }
 
-/* ---------- the Versions tab (../simulation/edit-line.js) ---------- */
-.le-more-ways { display: grid; border-top: 1px solid var(--border); }
-.le-more-ways > details { border-bottom: 1px solid var(--border); }
-.le-more-ways > details > summary { display: flex; align-items: baseline; gap: 14px; padding: 17px 2px; list-style: none; cursor: pointer; }
-.le-more-ways > details > summary::-webkit-details-marker { display: none; }
-.le-more-ways > details > summary .ag-icon { align-self: center; flex: none; color: var(--subtle); transition: rotate 0.25s var(--ease); }
-.le-more-ways > details[open] > summary .ag-icon { rotate: 90deg; }
-.le-more-ways > details > summary strong { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
-.le-more-ways > details > summary span { color: var(--muted); font-size: 13.5px; }
-.le-more-ways > details > summary:hover strong { color: var(--accent-hover); }
-.le-more-ways > details > :not(summary) { margin-bottom: 24px; }
-.le-more-ways .ag-ver-list h3 { display: none; }
 
 @media (max-width: 1360px) { .le .lk-top { grid-template-columns: auto minmax(0, 1fr); } .le .lk-tabs { grid-column: 2; justify-self: center; } .le .lk-actions { position: absolute; top: calc(var(--top) + 14px); right: 18px; } .le:has(.le-stations:not([hidden])) .lk-actions { top: calc(var(--top) + 52px); } }
 @media (max-width: 1180px) { .lk.le { --chat: 360px; } .le-sections-say, .le .lk-back span { display: none; } }

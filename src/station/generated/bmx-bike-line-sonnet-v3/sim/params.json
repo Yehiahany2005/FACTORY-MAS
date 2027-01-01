@@ -1,0 +1,492 @@
+{
+  "format": "twinsim-params",
+  "formatVersion": 1,
+  "line": "bmx-bike-line-sonnet-v3",
+  "name": "BMX bike production line",
+  "runSize": 160,
+  "horizon": 442500,
+  "options": {
+    "variability": true,
+    "breakdowns": true,
+    "scrap": true
+  },
+  "operations": {
+    "shift": {
+      "lengthHours": 8,
+      "breaks": [
+        {
+          "name": "Break",
+          "afterHours": 4,
+          "minutes": 30
+        }
+      ]
+    },
+    "shiftsPerWeek": 10,
+    "start": "empty",
+    "warmupHours": 1,
+    "target": {
+      "perShift": 153,
+      "assumed": true
+    },
+    "assumed": true,
+    "sources": {
+      "shift": "the line document"
+    }
+  },
+  "economics": {
+    "currency": "EUR",
+    "marginPerUnit": 5,
+    "scrapCostPerUnit": 2,
+    "downtimeCostPerHour": 200,
+    "investments": [
+      {
+        "id": "extra-st2",
+        "name": "Extra ST2 Frame welding machine",
+        "price": 20000,
+        "set": {
+          "/stations/1/resources/cells/capacity": 6
+        }
+      }
+    ],
+    "assumed": true
+  },
+  "product": {
+    "id": "BmxBike",
+    "stages": [
+      "long-tubes",
+      "cut-set",
+      "welded",
+      "painted",
+      "assembled",
+      "tested"
+    ]
+  },
+  "belt": {
+    "speed": 0.3,
+    "pitch": 0.9,
+    "width": 0.5,
+    "height": 0.9
+  },
+  "stations": [
+    {
+      "id": "bmx-bike-line-cutting",
+      "code": "ST1",
+      "name": "Tube cutting",
+      "label": "ST1 Tube cutting",
+      "takes": "long-tubes",
+      "gives": "cut-set",
+      "resources": {
+        "cell": {
+          "capacity": 1,
+          "equipment": [
+            "TubeRack",
+            "TubeSaw",
+            "CollectTable",
+            "PickArm",
+            "TrayMagazine",
+            "OutputBelt"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 6.7,
+          "typical": 6.7,
+          "max": 6.7
+        },
+        "work": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 78.6,
+          "typical": 78.6,
+          "max": 78.6
+        },
+        "output": {
+          "resource": "cell",
+          "distribution": "fixed",
+          "min": 4.7,
+          "typical": 4.7,
+          "max": 4.7
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cell",
+          "name": "Saw or feed fault (2 min stop)",
+          "mtbf": 14400,
+          "mttr": 120
+        },
+        {
+          "resource": "cell",
+          "name": "Cleaning and blade change",
+          "mtbf": 28800,
+          "mttr": 600,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "CUTTING": "work",
+        "PLACING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "bmx-bike-line-welding",
+      "code": "ST2",
+      "name": "Frame welding",
+      "label": "ST2 Frame welding",
+      "takes": "cut-set",
+      "gives": "welded",
+      "resources": {
+        "cells": {
+          "capacity": 3,
+          "equipment": [
+            "LoadArmA",
+            "LoadArmB",
+            "LoadArmC",
+            "WeldArmA",
+            "WeldArmB",
+            "WeldArmC",
+            "WeldJigA",
+            "WeldJigB",
+            "WeldJigC",
+            "TrayBelt",
+            "HookConveyor"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "cells",
+          "distribution": "fixed",
+          "min": 14,
+          "typical": 14,
+          "max": 14
+        },
+        "work": {
+          "resource": "cells",
+          "distribution": "fixed",
+          "min": 419,
+          "typical": 419,
+          "max": 419
+        },
+        "output": {
+          "resource": "cells",
+          "distribution": "fixed",
+          "min": 17,
+          "typical": 17,
+          "max": 17
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "cells",
+          "name": "Weld fault stop (wire or torch)",
+          "mtbf": 14400,
+          "mttr": 120
+        },
+        {
+          "resource": "cells",
+          "name": "Cleaning and tool change",
+          "mtbf": 28800,
+          "mttr": 300,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "LOADING": "work",
+        "WELDING": "work",
+        "HANGING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "bmx-bike-line-painting",
+      "code": "ST3",
+      "name": "Painting",
+      "label": "ST3 Painting",
+      "takes": "welded",
+      "gives": "painted",
+      "resources": {
+        "booth": {
+          "capacity": 2,
+          "equipment": [
+            "HookConveyor",
+            "SprayBooth",
+            "PaintTank"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "booth",
+          "distribution": "fixed",
+          "min": 8,
+          "typical": 8,
+          "max": 8
+        },
+        "work": {
+          "resource": "booth",
+          "distribution": "fixed",
+          "min": 164,
+          "typical": 164,
+          "max": 164
+        },
+        "output": {
+          "resource": "booth",
+          "distribution": "fixed",
+          "min": 8,
+          "typical": 8,
+          "max": 8
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "booth",
+          "name": "Short stop",
+          "mtbf": 28800,
+          "mttr": 120
+        },
+        {
+          "resource": "booth",
+          "name": "Booth cleaning / tool change",
+          "mtbf": 28800,
+          "mttr": 600,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0,
+      "lanes": [
+        {
+          "in": {
+            "travelSeconds": 6.1667,
+            "spacingSeconds": 5.3333,
+            "places": 1
+          },
+          "out": {
+            "travelSeconds": 0.25,
+            "spacingSeconds": 5.3333,
+            "places": 1,
+            "mergeSeconds": 5.9167
+          }
+        },
+        {
+          "in": {
+            "travelSeconds": 24.5,
+            "spacingSeconds": 5.3333,
+            "places": 1
+          },
+          "out": {
+            "travelSeconds": 18.5833,
+            "spacingSeconds": 5.3333,
+            "places": 3,
+            "mergeSeconds": 5.9167
+          }
+        }
+      ],
+      "stateToPhase": {
+        "INFEED": "intake",
+        "PREPARING": "work",
+        "PAINTING": "work",
+        "TURNING": "work",
+        "DRYING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "bmx-bike-line-assembly",
+      "code": "ST4",
+      "name": "Parts assembly",
+      "label": "ST4 Parts assembly",
+      "takes": "painted",
+      "gives": "assembled",
+      "resources": {
+        "benches": {
+          "capacity": 4,
+          "equipment": [
+            "Arm1",
+            "Arm2",
+            "Arm3",
+            "Arm4",
+            "DriverArm1",
+            "DriverArm2",
+            "DriverArm3",
+            "DriverArm4"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "benches",
+          "distribution": "fixed",
+          "min": 10,
+          "typical": 10,
+          "max": 10
+        },
+        "work": {
+          "resource": "benches",
+          "distribution": "fixed",
+          "min": 570,
+          "typical": 570,
+          "max": 570
+        },
+        "output": {
+          "resource": "benches",
+          "distribution": "fixed",
+          "min": 20,
+          "typical": 20,
+          "max": 20
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "benches",
+          "name": "Stop (arm or tool fault)",
+          "mtbf": 14400,
+          "mttr": 120
+        },
+        {
+          "resource": "benches",
+          "name": "Cleaning and tool change",
+          "mtbf": 28800,
+          "mttr": 600,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "ASSEMBLY": "work",
+        "FASTENING": "work",
+        "ADJUSTING": "work",
+        "OUTPUT": "output"
+      }
+    },
+    {
+      "id": "bmx-bike-line-testing",
+      "code": "ST5",
+      "name": "Brake testing",
+      "label": "ST5 Brake testing",
+      "takes": "assembled",
+      "gives": "tested",
+      "resources": {
+        "stand": {
+          "capacity": 1,
+          "equipment": [
+            "TestStand",
+            "BikeHoist",
+            "BrakeActuator"
+          ]
+        }
+      },
+      "phases": {
+        "intake": {
+          "resource": "stand",
+          "distribution": "fixed",
+          "min": 6,
+          "typical": 6,
+          "max": 6
+        },
+        "work": {
+          "resource": "stand",
+          "distribution": "triangular",
+          "min": 88,
+          "typical": 88,
+          "max": 92
+        },
+        "output": {
+          "resource": "stand",
+          "distribution": "fixed",
+          "min": 26,
+          "typical": 26,
+          "max": 26
+        }
+      },
+      "breakdowns": [
+        {
+          "resource": "stand",
+          "name": "Short stop",
+          "mtbf": 14400,
+          "mttr": 120
+        },
+        {
+          "resource": "stand",
+          "name": "Cleaning or tool change",
+          "mtbf": 28800,
+          "mttr": 300,
+          "planned": true
+        }
+      ],
+      "scrapRate": 0,
+      "stateToPhase": {
+        "INFEED": "intake",
+        "LOWERING": "work",
+        "SPINNING": "work",
+        "BRAKING": "work",
+        "APPROVED": "work",
+        "OUTPUT": "output"
+      }
+    }
+  ],
+  "belts": [
+    {
+      "id": "belt-1",
+      "from": "bmx-bike-line-cutting",
+      "to": "bmx-bike-line-welding",
+      "length": 5.65,
+      "capacity": 5,
+      "travelSeconds": 18.8333,
+      "spacingSeconds": 3,
+      "waiting": "Waiting for ST1 Tube cutting"
+    },
+    {
+      "id": "belt-2",
+      "from": "bmx-bike-line-welding",
+      "to": "bmx-bike-line-painting",
+      "length": 9.5,
+      "capacity": 5,
+      "travelSeconds": 31.6667,
+      "spacingSeconds": 5.3333,
+      "kind": "overhead",
+      "waiting": "Waiting for ST2 Frame welding"
+    },
+    {
+      "id": "belt-3",
+      "from": "bmx-bike-line-painting",
+      "to": "bmx-bike-line-assembly",
+      "length": 9.42,
+      "capacity": 5,
+      "travelSeconds": 31.4,
+      "spacingSeconds": 5.3333,
+      "kind": "overhead",
+      "waiting": "Waiting for ST3 Painting"
+    },
+    {
+      "id": "belt-4",
+      "from": "bmx-bike-line-assembly",
+      "to": "bmx-bike-line-testing",
+      "length": 9.7,
+      "capacity": 5,
+      "travelSeconds": 32.3333,
+      "spacingSeconds": 5.3333,
+      "kind": "overhead",
+      "waiting": "Waiting for ST4 Parts assembly"
+    }
+  ],
+  "sources": {
+    "lineJson": "src/station/generated/bmx-bike-line-sonnet-v3/line/line.json",
+    "stationSpecs": [
+      "src/station/generated/bmx-bike-line-sonnet-v3/line/stations/st1.json",
+      "src/station/generated/bmx-bike-line-sonnet-v3/line/stations/st2.json",
+      "src/station/generated/bmx-bike-line-sonnet-v3/line/stations/st3.json",
+      "src/station/generated/bmx-bike-line-sonnet-v3/line/stations/st4.json",
+      "src/station/generated/bmx-bike-line-sonnet-v3/line/stations/st5.json"
+    ]
+  }
+}

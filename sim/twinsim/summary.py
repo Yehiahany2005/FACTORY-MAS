@@ -10,7 +10,7 @@ A shift log (header `shift`) is summarised over the whole run up to the shift's 
 industrial KPIs over the shift itself come from twinsim/kpis.py.
 """
 
-from .recorder import OpenPacks, Packs, machine_waits
+from .recorder import OpenPacks, Packs, close_down, close_wait, down_share, machine_waits
 
 
 def _r(value, digits=4):
@@ -26,6 +26,7 @@ def summarize(log):
     events = log['events']
     station_ids = [station['id'] for station in log['stations']]
     machines = {station['id']: station.get('machines', 1) for station in log['stations']}  # side by side in a station
+    copies = {station['id']: station.get('copies', 1) for station in log['stations']}
     run_size = int(log['runSize'])
 
     released = {}
@@ -52,18 +53,18 @@ def summarize(log):
         kind, t = event['kind'], event['t']
         size = packs.feed(event)
         station = event.get('station')
-        if kind in ('leave', 'exit', 'reject') and event['unit'] in held.get(station, {}):
+        if kind in ('pack', 'clear', 'leave', 'exit', 'reject') and held.get(station, {}).get(event['unit'], [0, 0])[1] is None:
             held[station][event['unit']][1] = t
         if kind == 'release':
             released[event['unit']] = t
             wip_changes.append((t, 1))
         elif kind == 'wait':
-            waits[station].append([t, None])
+            waits[station].append([t, None, event.get('machine')])
         elif kind == 'arrive':
             open_packs.take(station, size)
-            held[station][event['unit']] = [t, None]
-            if waits[station] and waits[station][-1][1] is None:
-                waits[station][-1][1] = t
+            held[station][event['unit']] = [t, None, event.get('machine')]
+            close_wait(waits[station], event)
+        if kind in ('arrive', 'split'):  # off its belt: at the machine, or down the lane to it
             belt = event['source']
             if belt in belt_now:
                 if belt_now[belt] == belt_capacity[belt] and belt_full[belt]:
@@ -77,10 +78,11 @@ def summarize(log):
                 busy[station] += t - begun
         elif kind == 'block':
             blocks[station].append([t, None, event['unit']])
-        elif kind == 'leave':
-            for span in blocks[station][-8:]:  # a station with two machines can have two units blocked
+        if kind in ('leave', 'clear'):
+            for span in blocks[station][-64:]:  # a station with two machines can have two units blocked
                 if span[1] is None and span[2] == event['unit']:
                     span[1] = t
+        if kind == 'leave':
             belt = event['belt']
             belt_now[belt] += 1
             belt_max[belt] = max(belt_max[belt], belt_now[belt])
@@ -100,10 +102,9 @@ def summarize(log):
             last_done[station] = t
             wip_changes.append((t, -size))
         elif kind == 'down':
-            downs[station].append([t, None])
+            downs[station].append([t, None, None, event.get('machine')])
         elif kind == 'up':
-            if downs[station] and downs[station][-1][1] is None:
-                downs[station][-1][1] = t
+            close_down(downs[station], event)
 
     leaving = [t for t, _ in exits] + [t for t, _, _ in rejects]
     last_event = events[-1]['t'] if events else 0.0
@@ -136,14 +137,15 @@ def summarize(log):
 
     # Two machines working for a minute are one minute of the station's work.
     busy = {s: busy[s] / machines[s] for s in station_ids}
+    stopped = lambda s: sum(_closed([span], makespan) * down_share(span[3], machines[s]) for span in downs[s])
     stations = {}
     for s in station_ids:
         # Starved: waiting for work before the station's last unit; after it the run is over for it.
         until = last_done[s] or makespan
-        ends = lambda spans: [(a, until if b is None else b) for a, b in spans]
-        starved = _closed(machine_waits(ends(waits[s]), ends(held[s].values()), machines[s]), until) / machines[s]
+        ends = lambda spans: [(a, until if b is None else b, machine) for a, b, machine in spans]
+        starved = _closed(machine_waits(ends(waits[s]), ends(held[s].values()), machines[s], copies[s]), until) / machines[s]
         blocked = _closed(blocks[s], makespan) / machines[s]
-        down = _closed(downs[s], makespan)
+        down = stopped(s)
         stations[s] = {
             'units': units_done[s],
             'busy': _r(busy[s]),
@@ -156,7 +158,7 @@ def summarize(log):
     # The bottleneck: what limits the line for the longest time. A station limits while it works
     # or is broken down (its active time); a belt limits while it is full, because then the
     # station before it can't hand on. The longest of these is named.
-    limits = {('station', s): busy[s] + _closed(downs[s], makespan) for s in station_ids}
+    limits = {('station', s): busy[s] + stopped(s) for s in station_ids}
     limits.update({('belt', b): _closed(belt_full[b], makespan) for b in belt_full})
     bottleneck_kind, bottleneck = max(limits, key=limits.get) if limits else (None, None)
 

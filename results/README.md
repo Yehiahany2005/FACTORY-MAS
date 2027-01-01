@@ -7,6 +7,7 @@ Every number in the report and slides should come from here. [RESULTS.md](RESULT
 | `baseline/` | the three generated lines on 30 seeds, before the simulation work started | kept by hand at commit `6f2e335` |
 | `trials/` | whole experiments that run again: params, model, seeds, results | `npm run trial`, `npm run improve`, `npm run scalability`, "Save as trial" on the page |
 | `scalability/` | lines of 3, 6, 12 and 24 stations: run times, wrong links, misplaced stations | `npm run scalability` |
+| `search-benchmark/` | the Optimization Search's genetic algorithm beside the search before it, random search and TPE; and single searches with every parent and child written down (`*-search-trace.json`), and the test of the algorithm's own numbers (`*-parameters.json`) | `npm run benchmark-search`, `sim/trace_search.py`, `sim/benchmark_parameters.py` |
 | `robustness/` | a fixed set of wrong and right inputs through the checks | `npm run robustness` |
 | `trace/` | one change to a line followed through documents, params, model, validator, 3D and 30 shifts; the `.md` beside each file is the page to read | `npm run trace` |
 | `earlier/` | what the agents scored before this folder existed, failures too | copied by hand from the design notes |
@@ -25,7 +26,8 @@ No file is ever written over: a second one of a day gets "-2".
 ## How to read them
 
 - **Improvement.** The Optimizer searches first and then chooses on seeds 1–30. (In the results kept from before
-  31 December 2026 the search ran each configuration once on average times; it now runs each 5 times.) Then one more machine is put at the
+  31 December 2026 the search ran each configuration once on average times; it now runs each 5 times, and
+  above 1,000 combinations it is a genetic algorithm, NSGA-II.) Then one more machine is put at the
   slowest station (or the equipment named with `--upgrade`). What is reported ran on seeds 101–130, and again on 201–230, which nothing was chosen on.
   A gain is the difference on the same seeds, with its 95 % range. "Money after the equipment" takes the
   price off, spread over 500 shifts. **No price has a source yet**: they are round assumptions, so each row
@@ -34,6 +36,9 @@ No file is ever written over: a second one of a day gets "-2".
   The trials of 27 December took the upgrade that paid back soonest instead, never an extra machine; for the speaker
   line that was a quicker repair, which the Optimizer tunes too, so there the two gains overlap. For tuning
   against an extra machine, use the trials of 31 December.
+- **Stations with several machines.** In every result kept before 1 January 2027 a stop halted all machines of a station, and the way
+  to a second machine took no time. Now each machine stops on its own, and a second one has belts of its own. So old numbers of an
+  extra machine, and of the BMX and MIU lines, can't be put beside new ones: run them again. Stations with one machine give the same numbers as before.
 - **Scalability.** The toy car line with the team's camera stations added at its end, by the code that adds a
   station on the page. The added stations are quick, so the slowest station stays the same: this
   measures the program, not a better factory. A wrong link and a misplaced station are planted at each

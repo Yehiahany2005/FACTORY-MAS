@@ -18,8 +18,8 @@
  */
 
 const PHASES = ['intake', 'work', 'output'];
-/** Stops a crew chooses the time of, by their names. Only a suggestion: the row says "assumed". */
-const PLANNABLE = /\b(?:clean(?:ing|ed)?|(?:bit|tool|blade|reel|roll) change|change-?over|refill(?:ing|ed)?|maintenance|empt(?:y|ied|ying)\b.*\bbin|bin\b.*\bempt(?:y|ied|ying))\b/i;
+import { isPlanned } from './changes.mjs';
+
 export const TIMINGS = ['unplanned', 'due', 'break'];
 
 export function completeParams(params) {
@@ -28,7 +28,7 @@ export function completeParams(params) {
   copy.stations.forEach((station) => {
     station.powerKw ??= null;
     station.breakdowns.forEach((stop) => {
-      stop.planned ??= PLANNABLE.test(stop.name);
+      stop.planned = isPlanned(stop);
       stop.inBreak ??= false;
     });
   });

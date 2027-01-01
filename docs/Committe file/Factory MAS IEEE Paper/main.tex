@@ -1,0 +1,524 @@
+% Factory MAS: IEEE conference paper. Compile with pdfLaTeX (Overleaf default), main file: main.tex
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\eur}{EUR}
+\hyphenation{Sim-Py Lang-Graph Fac-to-ry Three-js}
+
+\begin{document}
+
+\title{Factory MAS: A Multi-Agent System That Turns a Plain-Language Description into a Validated Simulation and a Live 3D Production Line}
+
+\author{\IEEEauthorblockN{Antony Mikhael, Seif Makled, Yehia Shorim, and Omar Alaa}
+\IEEEauthorblockA{\textit{Faculty of Computer Science} \\
+\textit{Misr International University}\\
+Cairo, Egypt}}
+
+\maketitle
+
+\begin{abstract}
+Simulating a production line before building or changing it saves money, but building the model takes time and specialist skill, and the numbers and the 3D view are usually made separately. We present Factory MAS, a multi-agent system in which an engineer describes a line in plain words and receives a validated discrete-event simulation and a live 3D line that share one approved specification. Nine language-model roles in three crews clarify the request, write the specification, build and repair 3D stations as code, write a SimPy model, and plan experiments. Deterministic code, not a model, decides what runs next, checks every hand-over, computes every number, and searches for better settings with a genetic algorithm (NSGA-II). The engineer holds the approvals. On three generated lines, simulated output was 92--97\,\% of the slowest station's theoretical maximum and agreed with Little's law within 3\,\%. A change traced through the documents, parameters, simulation, and 3D view showed no mismatch in 48 comparisons. Tuning belts and repair times cut lead time by 35--88\,\% with no measurable loss of output, while a large rise in throughput needed an extra machine at the bottleneck. In a benchmark with known best answers, the genetic search found the best configuration in 50 of 50 runs. We also report what is not yet shown, including accuracy against a published reference line.
+\end{abstract}
+
+\begin{IEEEkeywords}
+multi-agent systems, large language models, discrete-event simulation, digital twin, production lines, human-in-the-loop, simulation-based optimization, genetic algorithms
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+A manufacturer that wants to change a line faces questions such as: which station limits output, is a second machine worth its price, and how much buffer is enough? Discrete-event simulation (DES) answers them without touching the real line~\cite{law}. Building the model is the hard part. Collecting and preparing input data alone has been reported to take about 31\,\% of the time of a simulation project~\cite{skoogh}, and the model itself needs somebody who knows both the process and the tool.
+
+Large language models (LLMs) can write simulation code from text, but a fluent answer is not a correct one. A model may invent a cycle time, forget a buffer, or report a number that no run produced. A single prompt also gives an engineer no point at which to correct a wrong assumption before it spreads.
+
+\subsection{Problem Statement}
+
+We address the following problem: \emph{given an informal description of a production line, produce a simulation and a 3D line that agree with each other and with what the engineer approved, so that design changes can be tested before money is spent.} It contains three difficulties:
+
+\begin{itemize}
+\item \textbf{Incomplete input.} Descriptions leave out cycle times, breakdowns, buffers, and layout.
+\item \textbf{Disconnected results.} A simulation gives numbers without showing how the line works, and a 3D scene shows motion without evidence. If they are made separately, they drift apart.
+\item \textbf{Untrusted generation.} Generated documents, code, and conclusions must be checked by something other than the model that wrote them.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{pipeline.pdf}
+\caption{The Factory MAS pipeline. One approved specification (01) feeds the simulation branch (02--05) and the scene branch (06--08). Teal text names who does each step; ``code'' marks steps without a language model. Red arrows are repair loops.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Objectives and Contributions}
+
+Factory MAS (Multi-Agent System) is a working web application built around one pipeline (Fig.~\ref{fig:pipeline}). Its contributions are:
+
+\begin{enumerate}
+\item \textbf{One approved specification for two results.} The simulation model and the 3D line are generated from the same documents, which are frozen when the engineer approves them.
+\item \textbf{Specialized agents under deterministic control.} Nine LLM roles do the open-ended work. Ordinary code routes the work, validates it, and limits every repair loop.
+\item \textbf{Evidence-based answers.} Every reported effect comes from 30 simulated shifts with a 95\,\% confidence interval, and the Analyst may report only numbers found in the results.
+\item \textbf{Three ways to improve a line.} The engineer can change it directly, ask an agent, or start a genetic search. A chosen result can then be built as a new version of the 3D line.
+\item \textbf{An evaluation with its limits stated}, covering consistency, improvement, the search algorithm, robustness, scalability, and model choice.
+\end{enumerate}
+
+The scope is discrete production lines of up to 12 stations. The system supports design and what-if studies; it is not connected to physical machines.
+
+\section{Background and Related Systems}
+
+\subsection{Industrial Tools}
+
+Established DES products already cover modeling, 3D, and increasingly AI assistance. Siemens offers a copilot for \emph{Plant Simulation} that writes SimTalk code from natural language~\cite{siemens}. \emph{Simio} added support for the Model Context Protocol in September 2026, which lets AI tools generate and refine model logic~\cite{simio}. Autodesk's \emph{FlexSim} provides 3D factory simulation~\cite{flexsim}. NVIDIA's \emph{Mega} Omniverse Blueprint targets digital twins used to develop and test robot fleets~\cite{mega}. These products are mature and far broader than our prototype. Their assistants, however, work inside a tool and a modeling language that the user must already know.
+
+\subsection{Research}
+
+\textbf{Agents that write simulations.} Kr\"amer and Heger~\cite{kraemer} generate SimPy models of production and logistics processes with a LangGraph workflow of five agent roles; this is the work closest to our simulation branch. Kute \textit{et al.}~\cite{kute} propose a framework and prototype for generating simulation models in factory planning. Chen \textit{et al.}~\cite{chen} study the faithful translation of queueing descriptions into simulation code. Reider \textit{et al.}~\cite{reider} start from event logs instead of text and report a mean absolute percentage error of 7.9\,\%.
+
+\textbf{Generated 3D and digital twins.} LayoutGPT~\cite{layoutgpt} uses an LLM to plan visual layouts. Hsu \textit{et al.}~\cite{hsu} train vision-language models that produce FlexScript for simulation scenes. SimuLean~\cite{simulean} is the closest system overall: its agents build models in an open 3D simulator, and 93 of 108 generated models were valid.
+
+\textbf{Simulation-based optimization.} Genetic algorithms suit simulation models because they need only the result of a run, not a formula or a gradient. NSGA-II~\cite{nsga} is a widely used one that handles several goals at once. Barrera-Diaz \textit{et al.}~\cite{barrera} combine it with DES to design reconfigurable manufacturing systems. We use the implementation in the open-source framework Optuna~\cite{optuna}.
+
+\subsection{Position of This Work}
+
+Combining agents, simulation, and 3D is therefore no longer new in itself. Factory MAS differs in how the parts are joined (Table~\ref{tab:related}). A clarifying dialogue comes before any generation; the approved documents are the only source for both branches; stations are generated as custom 3D code rather than chosen from a fixed library; and code checks the simulation against a recorded run of the 3D line.
+
+\begin{table}[t]
+\caption{Focus of Related Systems Compared with Factory MAS}
+\label{tab:related}
+\centering\footnotesize
+\begin{tabular}{@{}L{2.35cm}L{2.35cm}L{3.05cm}@{}}
+\toprule
+\textbf{System} & \textbf{Main input} & \textbf{Main result} \\
+\midrule
+Plant Simulation Copilot~\cite{siemens} & Natural language, inside the tool & SimTalk code \\
+Simio with MCP~\cite{simio} & Requests from AI tools & Model logic in Simio \\
+Kr\"amer and Heger~\cite{kraemer} & Process description & SimPy model, no 3D \\
+GenAI4SimPy~\cite{reider} & Event logs & SimPy model \\
+SimuLean~\cite{simulean} & Task for agents & Model in a 3D simulator \\
+\midrule
+\textbf{Factory MAS} & Dialogue, then approved documents & SimPy model \emph{and} custom 3D line, checked against each other \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\caption{Roles in Factory MAS, the Pipeline Step Each Serves, and What Limits It}
+\label{tab:agents}
+\centering\footnotesize
+\begin{tabular}{@{}llL{1.75cm}L{5.6cm}L{6.1cm}@{}}
+\toprule
+\textbf{Step} & \textbf{Role} & \textbf{Type} & \textbf{Responsibility} & \textbf{Main guardrail} \\
+\midrule
+01 & Clarifier & Goal-based & Finds what is missing and asks, with a default for each question & At most 5 questions per reply; every reply checked, 2 repairs \\
+01 & Spec writer & Model-based & Writes the line document and one per station & Schema, brief, and movement checks, 3 repairs; cannot approve \\
+02 & Sim modeller & Model-based & Writes the SimPy model from the documents & Allowlisted imports; no typed-in numbers \\
+03 & Sim fixer & Goal-based & Repairs a model that failed validation & At most 2 rounds \\
+04 & Analyst & Goal-based & Plans experiments and explains results & Plan approved by the engineer; every reported number checked \\
+06 & Builder & Goal-based & Writes the 3D product and stations on the kit & Isolated container; writes only its own folder \\
+07 & Visual reviewer & Model-based & Compares pictures with the document & Read-only; findings confirmed before a fix \\
+07 & Fixer & Goal-based & Repairs confirmed problems & Fix is undone if any check gets worse \\
+08 & Editor Agent & Goal-based & Changes a finished line on request or from a chosen result & Works on a new version; compared with what was asked \\
+\midrule
+All & Orchestrator & Code & Decides what runs next and waits for the engineer & Fixed state graph with five gates \\
+03, 07 & Validators & Code & Accept or reject documents, models, and stations & Tested with planted faults \\
+05 & Optimizer & Code & Searches settings for one or two goals with NSGA-II & Winner confirmed on unseen random seeds \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{The Factory MAS Pipeline}
+\label{sec:pipeline}
+
+Fig.~\ref{fig:pipeline} shows the pipeline that structures the system and this paper. Step~01 turns text into approved documents. Branch~A turns them into evidence: a model, its validation, experiments, and an optimized configuration. Branch~B turns them into a 3D line: stations, their review, and the live scene. The branches meet twice. The Sim validator compares the simulation with a recorded run of the 3D line, and the 3D line can then replay the events of any simulated shift.
+
+The branches are independent in their \emph{inputs}, not in time. In the current implementation the 3D line is built first, one station after another, because its recorded run is the reference for step~03.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{architecture.pdf}
+\caption{System architecture and trust boundaries. Generated code and agents with tools run only inside containers. The trusted server checks what they return.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Agents and Their Boundaries}
+
+Table~\ref{tab:agents} lists the roles. We use the classical agent types~\cite{aima}. Goal-based agents choose actions until a stated condition holds, such as ``every topic is settled''. Model-based agents work from an internal description of the line. Components that need no judgment are plain code. The rule behind the design is: \emph{models propose, code verifies, and the engineer decides}.
+
+The default model is Claude Sonnet~5.5 for every role except the Visual reviewer, which uses Claude Opus~5.5 because it found more planted faults (Section~\ref{sec:models}).
+
+\section{System Design}
+
+\subsection{Requirements}
+
+The pipeline leads to the following main functional requirements. The system shall (i)~collect missing information by dialogue; (ii)~write documents that the engineer can read, change, and approve; (iii)~generate a 3D line and a simulation from those documents; (iv)~answer what-if questions with statistical evidence; (v)~recommend settings for one or two chosen goals; (vi)~build a chosen change in 3D; and (vii)~keep every version. The main quality requirements are \emph{consistency} between documents, simulation, and 3D; \emph{traceability} of every value; \emph{isolation} of generated code; \emph{bounded} time and cost; and \emph{recovery} after a restart.
+
+\subsection{Architecture}
+
+Fig.~\ref{fig:arch} shows four layers. The browser holds the pipeline page and a Three.js~\cite{threejs} viewer. A Node.js server holds the Orchestrator, the services, and the validators. Agents run in Docker containers. The Python package \texttt{twinsim}, written for this project on SimPy~\cite{simpy}, runs models, experiments, and the search. The browser sends commands over REST and receives progress as server-sent events (SSE).
+
+The containers follow least privilege, since prompts and generated code are both untrusted inputs~\cite{owasp}. A build container has 4~cores, 6\,GB of memory, a 45-minute limit, a non-root user, and a read-only copy of the project. Its network reaches only the model provider. Pictures for the review are taken offline, and simulation models run without a network.
+
+\subsection{Orchestration}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{states.pdf}
+\caption{State machine of the Orchestrator. At a gate the graph stops and waits for the engineer; after each step, code routes to the next gate.}
+\label{fig:states}
+\end{figure}
+
+The Orchestrator is a LangGraph~\cite{langgraph} state graph (Fig.~\ref{fig:states}). Five gates (\emph{describe}, \emph{spec}, \emph{build}, \emph{review}, \emph{done}) pause the graph with \texttt{interrupt()} until the engineer acts. A routing function reads the state of the build and selects the next node. No language model makes this choice, so the same state always leads to the same step. The state is saved to disk for each build, which lets work continue after a restart. An optional autopilot can press the ordinary ``continue'' buttons, but it is off by default.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{classes.pdf}
+\caption{Simplified class diagram of the shared data. Both the simulation model and the 3D scene derive from the approved documents, and both write the same kind of event log.}
+\label{fig:classes}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.93\textwidth]{seq-spec.pdf}
+\caption{Sequence of step 01. The Clarifier settles open topics, the Spec writer produces the documents, and only the engineer can approve them.}
+\label{fig:seqspec}
+\end{figure*}
+
+\subsection{Shared Data Model}
+
+Fig.~\ref{fig:classes} shows how the branches stay consistent. A \emph{LineSpec} owns up to 12 \emph{StationSpecs}. Each holds process steps, times, movement, breakdowns, scrap, and testable acceptance criteria. A guessed value is stored as an \emph{Assumption} with its reason. Code, not a model, derives \emph{Params} from these documents, and the simulation reads its numbers only from there. The simulation and the 3D scene write the same event format, so one can be compared with, or replayed by, the other.
+
+\section{Implementation of the Pipeline}
+
+\subsection{Step 01: From Text to Approved Documents}
+
+The Clarifier works through a checklist of 8 topics for the line and 14 for each station (Fig.~\ref{fig:seqspec}). It asks at most five questions per reply and 10 in total for a one-station line, plus three for each further station. Each question offers a sensible default. Every answer is marked as given by the user, accepted, assumed, or open, so a guess is never presented as a fact.
+
+The Spec writer turns the confirmed brief into documents. Code then checks them in layers: the JSON Schema; that nothing in the brief was changed; that acceptance criteria can be tested; and that the movement is physically possible. The movement check asks, for example, whether a part has a clear path, is supported, does not jump between positions, and is within the robot's reach. Failed checks return to the writer at most three times. The engineer can ask for changes in plain words and sees each one as before and after. Approval is refused while a check fails and freezes the documents once it is given.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.86\columnwidth]{review-loop.pdf}
+\caption{Activity diagram of the review loop (step 07). Teal steps use a language model; gray steps are code.}
+\label{fig:review}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{lines.jpg}
+\caption{Lines generated by Factory MAS: (a)~wooden toy car, (b)~car wheel rims, (c)~Bluetooth speaker, (d)~BMX bicycle. After their recorded builds, lines (b) and (d) were also repaired by hand.}
+\label{fig:lines}
+\end{figure*}
+
+\subsection{Steps 06--08: The Scene Branch}
+
+\textbf{Station build (06).} The Builder writes each station as Three.js code on top of a kit of robots, belts, fixtures, and motion helpers. The kit keeps lines alike and allows custom machines where no ready part fits. The product is built first and shown to the engineer; the stations follow one at a time.
+
+\textbf{Checks and review (07).} Code first measures what it can: contact, support, timing, and size. The Visual reviewer then studies pictures taken during the cycle. Because a reviewer can be wrong, each finding must be confirmed by code or by a new close-up before it is repaired (Fig.~\ref{fig:review}). The Fixer handles the worst problem first. Its repair is kept only if the station improves and nothing else gets worse. The loop ends when no confirmed problem is open, when progress stops, or at its limits: six rounds and, depending on the review level, 6, 12, or 15~minutes. The best proven version is kept and any remaining problem is shown to the engineer.
+
+\textbf{Live 3D line (08).} Accepted stations are joined with their belts. The line can run by itself or replay a simulated shift, so breakdowns, queues, and scrap can be seen where they occur. The Editor Agent changes a finished line on request. Every change creates a new version, and the engineer can make any version the default or return to an earlier one.
+
+Fig.~\ref{fig:lines} shows four generated lines. They share the kit, but their machines, layout, and transport follow their own documents.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.93\textwidth]{seq-analyst.pdf}
+\caption{Sequence of \emph{Ask the Analyst} (step 04). The Analyst plans and explains; the engineer approves the plan; \texttt{twinsim} computes; and code checks every number in the report.}
+\label{fig:seqana}
+\end{figure*}
+
+\subsection{Steps 02--03: Simulation Model and Validation}
+
+The Sim modeller writes one Python module on \texttt{twinsim}, whose blocks represent stations, belts, breakdowns, and scrap. A model may import only \texttt{simpy}, \texttt{twinsim}, and \texttt{math}, and may not contain typed-in process numbers.
+
+The Sim validator is code. It inspects the source, executes five runs, and applies 12 checks. They cover, among others, routing, capacities, times, and the balance of units. For every run,
+\begin{equation}
+N_{\text{started}} = N_{\text{good}} + N_{\text{scrapped}} + N_{\text{in line}} .
+\label{eq:balance}
+\end{equation}
+The model must also match the recorded 3D run within 2\,\% or 0.6\,s. A failed model goes to the Sim fixer at most twice.
+
+\subsection{Step 04: Experiments}
+
+A result is never a single run. Each scenario simulates one 8-hour shift (7.5\,h of planned work) 30 times. Processing times, breakdowns, and scrap vary; the plan does not. We report the mean $\bar{x}$ with the interval
+\begin{equation}
+\bar{x} \pm t_{0.975,\,n-1}\,\frac{s}{\sqrt{n}}, \qquad n = 30 .
+\label{eq:ci}
+\end{equation}
+Scenarios use the same random seeds as the base case, so differences are computed run by run. This separates the effect of a change from luck.
+
+The indicators include good units, lead time, work in process (WIP), utilization, energy, money, and overall equipment effectiveness (OEE),
+\begin{equation}
+\text{OEE} = \frac{N_{\text{good}} \cdot c_b}{T_{\text{planned}}} ,
+\label{eq:oee}
+\end{equation}
+where $c_b$ is the ideal cycle time of the bottleneck. The bottleneck share of each station follows the active-period method of Roser \textit{et al.}~\cite{roser}.
+
+Steps~04 and~05 share one page with three modes (Table~\ref{tab:modes}). They differ in who proposes the change. All of them use the same simulation, the same rules for what may change, and one list in which configurations are compared.
+
+\begin{table}[t]
+\caption{Three Modes for Improving a Line}
+\label{tab:modes}
+\centering\footnotesize
+\begin{tabular}{@{}L{1.75cm}L{1.55cm}L{4.45cm}@{}}
+\toprule
+\textbf{Mode} & \textbf{Who proposes} & \textbf{What it does} \\
+\midrule
+Change it myself & Engineer & Sets speeds, stops, quality, machines, belts, or the shift, and compares the result with today \\
+\addlinespace[2pt]
+Ask the Analyst & Analyst (LLM) & Plans up to six scenarios for a question and explains the results \\
+\addlinespace[2pt]
+Optimization Search & Optimizer (code) & Searches belt places, repair times, and planned stops for one or two goals \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In \emph{Ask the Analyst}, a question such as ``what if ST2 is repaired faster?'' becomes a plan of up to six scenarios (Fig.~\ref{fig:seqana}). Code checks that each change is allowed, and nothing runs until the engineer approves. After the runs, the Analyst writes the answer, and code rejects any number that does not appear in the results.
+
+\subsection{Step 05: Optimization Search}
+
+No language model takes part in the search. The engineer selects a goal (throughput, profit, lead time, or electricity per good unit), its limits, and what may change. A configuration is a vector $\mathbf{x}$ with one entry per setting: the places on a belt, a repair time (today's, three quarters, or half), or the timing of a planned stop. Each entry has a short list of values that the line can really have. The problem is
+\begin{equation}
+\max_{\mathbf{x}} \; \bar{f}(\mathbf{x}) \quad \text{s.t.} \quad \bar{N}_{\text{good}}(\mathbf{x}) \geq 0.995\,\bar{N}_{\text{good}}(\mathbf{x}_{\text{today}}) ,
+\label{eq:opt}
+\end{equation}
+where $\bar{f}$ is the mean of the goal over the simulated shifts, negated for goals to be minimized. By default output must therefore not fall, apart from 0.5\,\% of slack; a production target is a further limit.
+
+If there are at most 1,000 combinations, all are simulated. Otherwise NSGA-II~\cite{nsga} searches (Fig.~\ref{fig:opt}). A population of 40 starts from today's line, the smallest and largest values, and random configurations. Parents are chosen by binary tournament and combined by uniform crossover (probability 0.9), and each of the $n$ settings mutates with probability $1/n$. Duplicates are replaced. Limits are handled by constrained dominance: a configuration within them always beats one outside, so no penalty weight has to be guessed.
+
+Each configuration is simulated for only five shifts. Three steps guard against a lucky winner. Changes that bring nothing are undone; the best five are repeated on 30 other seeds, where the cheapest within 1\,\% of the best wins; and the winner is compared with today's line on 30 fresh seeds. ``Change nothing'' is a valid answer. The result is the best configuration \emph{found}; it is not proven to be optimal.
+
+With a second goal, such as the cost of the changes, the same algorithm returns a trade-off (Pareto) curve instead of one winner. Up to eight of its points are confirmed on fresh seeds. The system suggests one, and the engineer may choose another.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.8\columnwidth]{optimizer.pdf}
+\caption{Flow of the Optimization Search for one goal (step 05). No step uses a language model.}
+\label{fig:opt}
+\end{figure}
+
+\subsection{From a Result to a New 3D Line}
+
+A chosen result can be built as a new version. An extra machine, which is offered in the first two modes, is placed by code: the station is repeated side by side, lanes split and merge the flow, and each machine stops and is repaired on its own. Other changes go to the Editor Agent, and the page warns if its proposal differs from what was asked. A change is refused if the floor has no room for it.
+
+\subsection{How the System Adapts}
+
+Factory MAS does not retrain its models and does not learn between runs. It adapts within a build through feedback: validator messages, confirmed review findings, and the engineer's corrections. Prompts, kit instructions, and checks were improved by the team between builds, using the faults seen in earlier ones.
+
+\section{Evaluation}
+
+\subsection{Setup}
+
+Unless a section names other lines, we used three generated lines of three stations each (Table~\ref{tab:lines}). Results use seeds 1--30 and an 8-hour shift unless stated. Prices are our assumptions, including \eur~20,000 for an extra machine, whose cost is spread over 500 shifts. Money results therefore show how options compare, not real investment returns. Simulations ran on an Apple M2 laptop.
+
+\begin{table}[t]
+\caption{Evaluated Lines}
+\label{tab:lines}
+\centering\footnotesize
+\begin{tabular}{@{}L{1.55cm}cL{2.55cm}cc@{}}
+\toprule
+\textbf{Line} & \textbf{Cycle time} & \textbf{Random stops} & \textbf{Scrap} & \textbf{Belt} \\
+ & \textbf{ST1/2/3 (s)} & \textbf{(MTBF/MTTR)} & & \textbf{places} \\
+\midrule
+Toy car & 12 / 10 / 15 & ST2: 500\,s / 30\,s & 5\,\% & 23, 22 \\
+Speaker & 22 / 30 / 25 & ST2: 5400\,s / 240\,s & 3\,\% & 46, 23 \\
+Dining table & 45 / 55 / 60 & -- & 3\,\% & 2, 3 \\
+\bottomrule\addlinespace[2pt]
+\multicolumn{5}{@{}L{8.2cm}@{}}{MTBF: mean working time between failures. MTTR: mean time to repair.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{gains.pdf}
+\caption{Gain in good units per shift when the goal is throughput (seeds 101--130). Bars show the mean paired difference and error bars its 95\,\% CI.}
+\label{fig:gains}
+\end{figure}
+
+\subsection{Baseline and Plausibility}
+
+Table~\ref{tab:base} gives the baseline. Two textbook tests support it. First, output cannot exceed what the slowest station could make in the planned time. The lines reached 97.4\,\% (toy car), 91.8\,\% (speaker), and 96.2\,\% (table) of that limit. Second, Little's law~\cite{little},
+\begin{equation}
+L = \lambda W ,
+\label{eq:little}
+\end{equation}
+relates WIP $L$, throughput rate $\lambda$, and lead time $W$. The simulated values agreed with it within 0.7--2.9\,\%. Both tests show that the results are plausible; they do not measure accuracy against a real factory.
+
+\begin{table}[t]
+\caption{Baseline Results of One Shift (Mean of 30 Runs)}
+\label{tab:base}
+\centering\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Line} & \textbf{Good units} & \textbf{OEE} & \textbf{Lead time} & \textbf{WIP} \\
+ & \textbf{(95\,\% CI)} & \textbf{(\%)} & \textbf{(s)} & \textbf{(units)} \\
+\midrule
+Toy car & 1666 (1658--1674) & 92.6 & 742 & 45.8 \\
+Speaker & 802 (793--811) & 89.1 & 1580 & 46.7 \\
+Dining table & 420 (417--422) & 93.2 & 499 & 7.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Consistency: Tracing One Change}
+
+To test whether the four representations stay together, we changed one value and followed it through the documents, the parameters, the SimPy model, and the 3D line. Reducing the first toy-car belt from 23 places to one gave 0 mismatches in 48 comparisons, and a deliberately wrong link was refused.
+
+The change also behaved as theory predicts. Good units fell from 1666 to 685 per shift and lead time from 742\,s to 145\,s. With one place, the next car can leave ST1 only after the previous one has finished its 37-second ride, so the belt sets the pace: $27{,}000/37 \approx 730$ cars per shift before losses. ST1 was blocked for 67.2\,\% of the time instead of 18.7\,\%. With four places instead of 23, no output was lost and lead time fell to 455\,s. The original belt was therefore larger than necessary.
+
+\subsection{Improvement: Tuning or a Machine?}
+
+\begin{table}[t]
+\caption{Effect of Tuning When the Goal Is Lead Time (Seeds 101--130)}
+\label{tab:lead}
+\centering\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Line} & \textbf{Lead time (s)} & \textbf{Reduction} & \textbf{Change in good units} \\
+ & \textbf{before $\rightarrow$ after} & & \textbf{(95\,\% CI)} \\
+\midrule
+Toy car & 739 $\rightarrow$ 160 & 78\,\% & $-$1.7 ($-$4.6 to +1.2) \\
+Speaker & 1569 $\rightarrow$ 187 & 88\,\% & +9.5 (+5.3 to +13.6) \\
+Dining table & 501 $\rightarrow$ 325 & 35\,\% & $-$0.4 ($-$1.0 to +0.3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We compared three options for each line: tuning only, one extra machine at the bottleneck, and both. For \emph{throughput} (Fig.~\ref{fig:gains}), the search correctly recommended no change to the toy-car and table lines, because their belts and stops were not the limit. On the speaker line, halving the repair time of ST2 added 17~units. An extra machine added 417~units to the toy-car line and 27 to the table line, where the next station (55\,s) is almost as slow as the bottleneck (60\,s). After the assumed machine cost, these gains were worth \eur~2004 and 94 per shift. The speaker line was refused an extra machine, because its floor has no room for one.
+
+For \emph{lead time}, tuning alone was very effective (Table~\ref{tab:lead}): 35--88\,\% shorter, with no measurable loss of output. Shorter queues explain this, as~\eqref{eq:little} predicts. The assumed one-off cost was \eur~700--1450. Repeating the comparisons on a second set of unseen seeds (201--230) gave similar gains.
+
+\subsection{Quality of the Genetic Search}
+
+\begin{table}[t]
+\caption{Search Methods with Equal Numbers of Tries}
+\label{tab:search}
+\centering\footnotesize
+\begin{tabular}{@{}L{2.55cm}ccc@{}}
+\toprule
+\textbf{Method} & \textbf{True best} & \textbf{Share of best} & \textbf{Share of} \\
+ & \textbf{found} & \textbf{gain, worst} & \textbf{trade-off curve} \\
+ & \textbf{(small)} & \textbf{run (full)} & \textbf{(full)} \\
+\midrule
+NSGA-II (used) & 50/50 & 100\,\% & 99.0--99.8\,\% \\
+Earlier local search & 50/50 & 100\,\% & 99.4--100\,\% \\
+TPE & 44/50 & 90\,\% & 76.0--86.0\,\% \\
+Random search & 36/50 & 90\,\% & -- \\
+\bottomrule\addlinespace[2pt]
+\multicolumn{4}{@{}L{8.2cm}@{}}{Small: 5 studies with 10 seeds each, 800 tries. Full: 3 studies with 3--5 seeds, 500--800 tries; 100\,\% is the best any method found. Last column: median of each study, with cost as the second goal.}
+\end{tabular}
+\end{table}
+
+We compared NSGA-II with our earlier local search, random search, and the tree-structured Parzen estimator (TPE) of Optuna on three generated lines: rims, BMX, and a toy-car line with more stations. In small versions every configuration was simulated, so the true best was known. NSGA-II found it in all 50 runs (Table~\ref{tab:search}). On the full problems, with up to 18.9~billion combinations, it always reached the best gain that any method found. It was not clearly better or faster than the local search. We use it because it also returns a trade-off curve, which our local search could not do directly.
+
+Fig.~\ref{fig:tradeoff} shows such a curve for the five-station BMX line. The search took 92\,s for 1,000 configurations. One shorter belt, for \eur~100, cut lead time by 20\,\%; eight changes for \eur~2250 cut it by 39\,\%. A second short belt for only \eur~100 more looked almost as good after five shifts, but the 30-shift check rejected it, because it lost more output than allowed. This shows why a search result has to be checked on new runs.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{tradeoff.pdf}
+\caption{Optimization Search with two goals, lead time and cost, on the BMX line. Each gray point is a configuration within the limits; a few slower than 66~min are not shown.}
+\label{fig:tradeoff}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{scaling.pdf}
+\caption{Time to simulate 30 shifts for synthetic lines of 3 to 24 stations.}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Robustness}
+
+Faults were planted to test the checks themselves. The automatic station checks found 131 of 131 known faults and raised no false alarm on 26 stations. For malformed inputs, the first unseen trials were less flattering: in three groups of tests, 3 of 51, 2 of 18, and 1 of 5 wrong inputs were accepted. After we closed these gaps, 0 of 74 were accepted and 0 of 30 correct inputs were refused. The later result comes from cases known to us and should not be read as a general error rate.
+
+In the software tests, all 121 Python tests passed, as did 1,391 of 1,396 JavaScript tests. The five failures concern documents of saved dining-table and rim lines that do not satisfy the current, stricter checks.
+
+\subsection{Model Choice, Time, and Cost}
+\label{sec:models}
+
+Table~\ref{tab:models} compares models on role-specific benchmarks. For the Clarifier and the Builder, Sonnet matched Opus at roughly half the cost or less. The reviewer was the exception: Sonnet missed one of six planted faults and Opus none. These sets are small and were run on earlier versions of the roles, so they guided the choice of model but do not support a general ranking.
+
+\begin{table}[t]
+\caption{Role Benchmarks (Tasks Passed and API Cost in USD)}
+\label{tab:models}
+\centering\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Role} & \textbf{Haiku} & \textbf{Sonnet 5.5} & \textbf{Opus 5.5} \\
+\midrule
+Clarifier & 6/7 (\$0.06) & 7/7 (\$0.83) & 7/7 (\$2.09) \\
+Builder, one station & -- & 10/10 (\$1.82) & 10/10 (\$3.45) \\
+Visual reviewer & -- & 5/6 (\$1.29) & 6/6 (\$3.18) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Recorded complete builds took 27~minutes and \$2.63 for two stations, 46~minutes and \$4.15 for three, and 77~minutes and \$8.31 for five with Sonnet. An eight-station line built with Opus took 109~minutes and \$21.26. These are single builds of different products, so they indicate magnitude only.
+
+\subsection{Scalability}
+
+Simulation time grew slightly faster than line size (Fig.~\ref{fig:scaling}). Thirty shifts of a 12-station line, the largest the documents allow, took 11.9\,s. The consistency checks found no mismatch at any size (48 comparisons for 3 stations, 342 for 24) and detected all planted faults. This measures simulation and checking, not the time agents need to generate a line.
+
+\section{Discussion}
+
+\subsection{Lessons Learned}
+
+\textbf{Put code between agents.} In our experience, checks at the hand-overs improved reliability more than longer prompts did. A precise error message also gives the next attempt something definite to repair.
+
+\textbf{Share data, not descriptions.} Deriving both branches from one approved source avoids disagreements between them that a later review could easily miss.
+
+\textbf{Reviewers need checking too.} A visual reviewer can report problems that do not exist. Confirming findings, proving fixes, and undoing harmful ones keep the loop from making a station worse.
+
+\textbf{Let the answer be ``no change''.} An optimizer that must always recommend something would have proposed changes without a gain on two of the three lines.
+
+\subsection{Limitations}
+
+\begin{itemize}
+\item \textbf{Accuracy.} Results have not yet been compared with a published reference line or a real factory.
+\item \textbf{Recent changes.} The newest movement rules and review loop have been tested with automated checks but not yet in a full build with live agents.
+\item \textbf{Human repairs.} Some generated 3D lines still needed manual correction, so full autonomy is not claimed.
+\item \textbf{Search.} The best configuration found is not proven optimal. The benchmark in Table~\ref{tab:search} was run shortly before we refined how stations with several machines stop, which changes absolute results of the BMX line; all methods were compared under the same rules.
+\item \textbf{Building results in 3D.} This was tested with recorded answers, not yet with live agents. It needs free floor space, and on the BMX line the 3D replay can lag behind the simulated shift.
+\item \textbf{Economics.} All prices are assumptions, including those of machines, belts, and repairs.
+\item \textbf{Scale.} A line is limited to 12 stations, and generation time was not studied systematically.
+\end{itemize}
+
+\subsection{Responsible Use}
+
+A wrong recommendation could lead to a costly investment. The system therefore labels assumptions, shows uncertainty, and leaves approval to the engineer. Descriptions of a line are sent to an external model provider, so confidential process data should be used only under a suitable agreement. The results support engineering judgment and do not replace a safety assessment of a real line.
+
+\section{Team Contributions}
+Table~\ref{tab:team} lists the main contribution of each member.
+
+\begin{table}[h]
+\caption{Contribution of Each Team Member}
+\label{tab:team}
+\centering\footnotesize
+\begin{tabular}{@{}L{2.4cm}L{5.4cm}@{}}
+\toprule
+\textbf{Member} & \textbf{Main contribution} \\
+\midrule
+Antony Mikhael & \todo{team to complete} \\
+Seif Makled & \todo{team to complete} \\
+Yehia Shorim & \todo{team to complete} \\
+Omar Alaa & \todo{team to complete} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+
+Factory MAS turns a plain description of a production line into approved documents, a validated simulation, and a live 3D line. Its central idea is a pipeline in which specialized agents do the open-ended work, while code controls the order, checks the results, and computes the numbers. In our evaluation the documents, simulation, and 3D view stayed consistent, the results agreed with basic queueing theory, and the genetic search separated useful changes from useless ones. A chosen result can be built as a new version of the 3D line. The most important next step is to validate accuracy against a published reference line. After that, we plan a full live evaluation of the review loop and of building optimized lines, and a controlled study of generation time and cost.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

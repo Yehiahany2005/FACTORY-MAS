@@ -59,8 +59,72 @@ describe('changes to numbers', () => {
     expect(why({ target: CHECK, field: 'scrapRate', from: 0.2, to: 0.1 }).why).toContain('Ask again');
     expect(why({ target: CHECK, field: 'scrapRate', to: 5 }).why).toContain('between 0 % and 50 %');
     expect(why({ target: 'gone', field: 'scrapRate', to: 0.1 }).why).toContain('no such station');
-    expect(why({ target: DRILL, field: 'scrapRate', to: 0.1 })).toMatchObject({ refused: true, label: 'build', simulate: true });
-    expect(why({ target: DRILL, field: 'machines', to: 2 })).toMatchObject({ refused: true, label: 'no', simulate: true });
+  });
+
+  it('puts a reject gate behind a station that never rejected, and takes it away with the scrap', () => {
+    const first = one(toy, { target: DRILL, field: 'scrapRate', to: 0.1 });
+    expect(first.result).toMatchObject({ label: 'scene', text: 'ST1 scrap: 0 % → 10 %', why: expect.stringContaining('reject gate') });
+    const [drill] = first.after.lineSpec.stations;
+    expect(drill.gate).toBe(true);
+    expect(docProblems(first.after)).toEqual([]);
+    expect(one(first.after, { target: DRILL, field: 'scrapRate', to: 0.2 }).after.lineSpec.stations[0].gate).toBe(true);
+    expect(one(first.after, { target: DRILL, field: 'scrapRate', to: 0 }).after.lineSpec).toEqual(toy.lineSpec);
+    // A station with a bin of its own gets none, and where two stations touch there is no room for one.
+    expect(one(toy, { target: CHECK, field: 'scrapRate', to: 0.1 }).after.lineSpec.stations[2].gate).toBeUndefined();
+    const touching = structuredClone(toy);
+    touching.lineSpec.joins = [{ after: DRILL, kind: 'direct' }];
+    expect(one(touching, { target: DRILL, field: 'scrapRate', to: 0.1 }).result).toMatchObject({ refused: true, why: expect.stringContaining('no room') });
+    expect(changeOptions(touching).find(({ target }) => target === DRILL).fields.some(({ field }) => field === 'scrapRate')).toBe(false);
+  });
+});
+
+describe('machines side by side', () => {
+  it('puts the whole station in the line again, and takes the copies out again', () => {
+    const two = one(toy, { target: DRILL, field: 'machines', from: 1, to: 2 });
+    expect(two.result).toMatchObject({ text: 'ST1 machines: 1 → 2', label: 'scene', why: expect.stringContaining('stands in the line 2 times') });
+    expect(two.after.lineSpec.stations[0].machines).toBe(2);
+    expect(two.needs).toMatchObject({ label: 'scene', build: [] });
+    const back = one(two.after, { target: DRILL, field: 'machines', from: 2, to: 1 });
+    expect(back.after.lineSpec.stations[0]).not.toHaveProperty('machines');
+  });
+
+  it('puts the station before them in the middle of the copies, and back', () => {
+    const two = one(toy, { target: AXLE, field: 'machines', to: 2 }).after;
+    const middle = one(two, { target: AXLE, field: 'feed', from: 'first', to: 'middle' });
+    expect(middle.result).toMatchObject({ text: 'ST1 stands centred on the copies of ST2', label: 'scene' });
+    expect(middle.after.lineSpec.stations[1].feed).toBe('middle');
+    expect(middle.needs).toMatchObject({ label: 'scene', build: [] });
+    const lanes = ({ stations }) => stations[1].lanes.map((lane) => lane.in.travelSeconds);
+    expect(new Set(lanes(paramsOf(middle.after))).size).toBe(1);
+    expect(new Set(lanes(paramsOf(two))).size).toBe(2);
+    expect(one(middle.after, { target: AXLE, field: 'machines', to: 1 }).after.lineSpec.stations[1]).not.toHaveProperty('feed');
+    expect(one(middle.after, { target: AXLE, field: 'feed', to: 'first' }).after.lineSpec.stations[1]).not.toHaveProperty('feed');
+    expect(one(toy, { target: AXLE, field: 'feed', to: 'middle' }).result).toMatchObject({ refused: true, why: expect.stringContaining('only a station with copies') });
+    const start = one(toy, { target: DRILL, field: 'machines', to: 2 }).after;
+    expect(one(start, { target: DRILL, field: 'feed', to: 'middle' }).result).toMatchObject({ refused: true, why: expect.stringContaining('nothing stands before it') });
+  });
+
+  it('gives a station another code everywhere it is named, without building it again', () => {
+    const { after, result, needs } = one(toy, { target: CHECK, field: 'code', from: 'ST3', to: 'ST0' });
+    expect(result).toMatchObject({ text: 'ST3 Check wheels is now called ST0', label: 'scene' });
+    expect(after.stationSpecs[CHECK].meta.code).toBe('ST0');
+    expect(after.stationSpecs[AXLE].connections.downstream.name).toMatch(/^ST0 · /);
+    expect(needs).toMatchObject({ label: 'scene', build: [], added: [], removed: [] });
+    expect(docProblems(after)).toEqual([]);
+    expect(one(toy, { target: CHECK, field: 'code', to: 'ST1' }).result).toMatchObject({ refused: true, why: expect.stringContaining('is called ST1 already') });
+    expect(one(toy, { target: CHECK, field: 'code', to: 'store 1' }).result.refused).toBe(true);
+  });
+
+  it('adds all the machines a station is built with, and says so when asked for something between', () => {
+    const miu = docsOf('miu-01-line-opus');
+    const paint = miu.lineSpec.stations[1].id;
+    expect(one(miu, { target: paint, field: 'machines', from: 2, to: 4 }).after.lineSpec.stations[1].machines).toBe(2);
+    expect(one(miu, { target: paint, field: 'machines', to: 3 }).result).toMatchObject({ refused: true, why: expect.stringContaining('2, 4, 6') });
+  });
+
+  it('says how much floor it needs where the line has no more', () => {
+    const speaker = docsOf('bluetooth-speaker-line-opus');
+    expect(one(speaker, { target: speaker.lineSpec.stations[0].id, field: 'machines', to: 2 }).result).toMatchObject({ refused: true, why: expect.stringMatching(/m of floor/) });
   });
 });
 
@@ -125,7 +189,7 @@ describe('the pace of a machine', () => {
     const spec = after.stationSpecs[CHECK];
     expect(spec.simulation.phases.find((phase) => phase.phase === 'work')).toMatchObject({ min: 3.5, typical: 3.5, max: 4 });
     expect(spec.kpis.find((kpi) => kpi.id === 'unitInterval').target).toBe(13.5);
-    expect(stationPace(toy.stationSpecs[CHECK], spec)).toEqual([{ state: 'CHECKING', label: 'Camera checking four wheels', factor: 0.5 }]);
+    expect(stationPace(toy.stationSpecs[CHECK], spec)).toEqual([{ state: 'CHECKING', visits: [expect.arrayContaining([{ label: 'Camera checking four wheels', seconds: 3, factor: 0.5 }])] }]);
     expect(docProblems(after)).toEqual([]);
   });
 
@@ -135,12 +199,21 @@ describe('the pace of a machine', () => {
     expect(stationPace(toy.stationSpecs[CHECK], after.stationSpecs[CHECK])).toEqual([{ state: 'CHECKING', factor: 0.5 }]);
   });
 
-  it('refuses a belt ride, a shorter phase without a faster machine, and a pick among other steps', () => {
+  it('makes a whole phase shorter as far as its machines can go, and refuses a belt ride', () => {
     expect(one(toy, { target: CHECK, field: 'step:car-in', to: 2 }).result.why).toContain('ride on a belt');
-    expect(one(toy, { target: CHECK, field: 'phase:work', to: 3 }).result).toMatchObject({ refused: true, simulate: true });
+    expect(one(toy, { target: CHECK, field: 'phase:work', to: 1 }).result.why).toContain('between 1.3 and 20 s');
+    const { after, result } = one(toy, { target: CHECK, field: 'phase:work', to: 3 });
+    expect(result.label).toBe('scene');
+    expect(stationPace(toy.stationSpecs[CHECK], after.stationSpecs[CHECK])).toEqual([{ state: 'CHECKING', factor: 0.6 }]);
     expect(one(toy, { target: CHECK, field: 'phase:work', to: 10 }).result.label).toBe('scene');
+  });
+
+  it('gives the whole state one pace when a step is several movements in the 3D, so the time is exact', () => {
     const pick = toy.stationSpecs[AXLE].process.steps.find((step) => step.action === 'pickPlace');
-    expect(one(toy, { target: AXLE, field: `step:${pick.id}`, to: 2 }).result).toMatchObject({ refused: true, label: 'build' });
+    const { after, result } = one(toy, { target: AXLE, field: `step:${pick.id}`, to: 2 });
+    expect(result).toMatchObject({ label: 'scene', why: expect.stringContaining('several movements') });
+    // 3.2 + 3.2 + 0.4 s become 2 + 3.2 + 0.4 s.
+    expect(stationPace(toy.stationSpecs[AXLE], after.stationSpecs[AXLE])).toEqual([{ state: pick.state, factor: 0.823529 }]);
   });
 });
 

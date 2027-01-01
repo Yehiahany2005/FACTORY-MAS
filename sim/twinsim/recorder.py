@@ -29,7 +29,7 @@ from .params import PHASES, canonical, sha256
 
 FORMAT = 'twinlog'
 FORMAT_VERSION = 1
-KINDS = ('release', 'wait', 'arrive', 'start', 'finish', 'block', 'leave', 'pack', 'reject', 'exit', 'down', 'up')
+KINDS = ('release', 'wait', 'arrive', 'start', 'finish', 'block', 'leave', 'pack', 'reject', 'exit', 'down', 'up', 'split', 'clear')
 
 
 class Unit:
@@ -101,15 +101,26 @@ class Recorder:
         self.released += 1
         self._add('release', station=self._station(station), unit=self._unit(unit))
 
-    def wait(self, station, reason):
-        self._add('wait', station=self._station(station), reason=str(reason))
+    def wait(self, station, reason, machine=None):
+        self._add('wait', station=self._station(station), reason=str(reason), **_machine(machine))
 
-    def arrive(self, station, unit, source):
-        if source != 'source':
+    def arrive(self, station, unit, source, machine=None):
+        """A machine takes a unit. `machine`: which one, at a station with several side by side."""
+        if source not in ('source', 'lane'):
             self._belt(source)
-        self._add('arrive', station=self._station(station), unit=self._unit(unit), source=source)
+        self._add('arrive', station=self._station(station), unit=self._unit(unit), source=source, **_machine(machine))
         if self.open_packs.take(station, getattr(unit, 'size', 1)):
             self._left()
+
+    def split(self, station, unit, source, copy):
+        """A unit leaves the line for one copy of a station that stands there several times."""
+        if source != 'source':
+            self._belt(source)
+        self._add('split', station=self._station(station), unit=self._unit(unit), source=source, copy=copy)
+
+    def clear(self, station, unit, copy):
+        """That copy has handed the unit on; it is on its way back to the line."""
+        self._add('clear', station=self._station(station), unit=self._unit(unit), copy=copy)
 
     def start(self, station, unit, phase):
         if phase not in PHASES:
@@ -141,11 +152,12 @@ class Recorder:
         self._add('exit', station=self._station(station), unit=self._unit(unit))
         self._left()
 
-    def down(self, station, name, resource):
-        self._add('down', station=self._station(station), name=str(name), resource=str(resource))
+    def down(self, station, name, resource, machine=None):
+        """A stop begins: of one machine, or of the whole station when `machine` is left out."""
+        self._add('down', station=self._station(station), name=str(name), resource=str(resource), **_machine(machine))
 
-    def up(self, station, name, resource):
-        self._add('up', station=self._station(station), name=str(name), resource=str(resource))
+    def up(self, station, name, resource, machine=None):
+        self._add('up', station=self._station(station), name=str(name), resource=str(resource), **_machine(machine))
 
     # ---- the log -------------------------------------------------------------------------------
 
@@ -185,19 +197,58 @@ def machines_of(station):
     return max(1, int(station['resources'][phases[0]['resource']]['capacity'])) if phases else 1
 
 
-def machine_waits(waits, held, machines):
+def _machine(number):
+    return {} if number is None else {'machine': int(number)}
+
+
+def machine_waits(waits, held, machines, copies=1):
     """When the machines of a station had nothing to take, one interval for each idle machine: `waits` are
-    the station's (start, stop) waits, `held` those of the units on its machines. With one machine, the
-    waits themselves."""
+    the station's [start, stop, machine] waits, `held` [taken, gone, machine] of the units on its machines.
+    With one machine, or one in each copy, the waits themselves. A station built in several copies waits copy by copy."""
     if machines <= 1:
-        return waits
+        return [(a, b) for a, b, *_ in waits]
+    each = machines // copies
+    if each == 1:
+        return [[a, b] for a, b, *_ in waits]  # every machine says itself when it waits
+    copy_of = lambda span: 0 if copies <= 1 or span[2] is None else (span[2] - 1) // each
     idle = []
-    for start, stop in waits:
-        points = sorted({start, stop} | {t for span in held for t in span if start < t < stop})
-        for a, b in zip(points, points[1:]):
-            taken = sum(1 for begin, end in held if begin <= a and end >= b)
-            idle += [[a, b]] * max(0, machines - taken)
+    for copy in range(copies):
+        mine = [span for span in held if copy_of(span) == copy]
+        for span in waits:
+            if copy_of(span) != copy:
+                continue
+            start, stop = span[0], span[1]
+            points = sorted({start, stop} | {t for one in mine for t in one[:2] if start < t < stop})
+            for a, b in zip(points, points[1:]):
+                taken = sum(1 for begin, end, *_ in mine if begin <= a and end >= b)
+                idle += [[a, b]] * max(0, each - taken)
     return idle
+
+
+def close_wait(waits, event):
+    """Ends the wait that an `arrive` event ends, among a station's [start, stop, machine]."""
+    for span in reversed(waits[-64:]):
+        if span[1] is None and span[2] == event.get('machine'):
+            span[1] = event['t']
+            return
+
+
+def copies_of(station):
+    """How many copies of itself a station stands in (params.json), each at the end of a lane."""
+    return max(1, len(station.get('lanes') or []))
+
+
+def down_share(machine, machines):
+    """The part of a station that a stop halts: one of its machines, or (no machine named) all of it."""
+    return 1 if machine is None or machines <= 1 else 1 / machines
+
+
+def close_down(downs, event):
+    """Ends the stop that an `up` event ends, among a station's [start, stop, name, machine]."""
+    for span in reversed(downs):
+        if span[1] is None and span[3] == event.get('machine'):
+            span[1] = event['t']
+            return
 
 
 def _station_entry(station):
@@ -209,6 +260,8 @@ def _station_entry(station):
         entry['packs'] = int(station['packs'])
     if machines_of(station) > 1:
         entry['machines'] = machines_of(station)
+    if copies_of(station) > 1:
+        entry['copies'] = copies_of(station)
     if station.get('stateToPhase'):
         entry['stateToPhase'] = dict(station['stateToPhase'])
     return entry

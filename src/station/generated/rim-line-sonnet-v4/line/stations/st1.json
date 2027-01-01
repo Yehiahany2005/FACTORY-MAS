@@ -1,0 +1,1357 @@
+{
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "rim-line-machining",
+    "code": "ST1",
+    "name": "Machining",
+    "summary": "A six-axis arm loads each cast rim into a CNC machine that cuts the surface smooth and drills 5 bolt holes, then puts the shiny silver rim back on the belt.",
+    "status": "approved",
+    "revision": 2,
+    "line": {
+      "id": "rim-line",
+      "name": "Rim machining and painting line",
+      "order": 1
+    },
+    "color": "#2c7fb8",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 1 of 2 of the rim line; the rim rides loose on the belt (no pallet) lying flat at belt height 0.9 m.",
+      "Changed later: ST1 machines: 1 → 2."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        6,
+        5
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0.2,
+      1,
+      -1.7
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -2.2,
+          0.9,
+          0
+        ],
+        "edge": [
+          -3,
+          0.9,
+          0
+        ],
+        "details": [
+          "Rim centre where the station takes over a cast rim from the line's belt; its own infeed belt then carries it to the stop pin."
+        ]
+      },
+      "output": {
+        "at": [
+          2.5,
+          0.9,
+          0
+        ],
+        "edge": [
+          3,
+          0.9,
+          0
+        ],
+        "details": [
+          "Rim centre where a machined rim leaves the station onto the line's belt."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -3,
+          3
+        ],
+        "z": [
+          0.9,
+          2.5
+        ]
+      },
+      {
+        "id": "CncCell",
+        "name": "CNC cell behind the belt",
+        "x": [
+          -1,
+          1.4
+        ],
+        "z": [
+          -2.2,
+          -1.14
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along z = 0 at 0.9 m. The infeed belt ends at x = -0.4 and the outfeed belt starts at x = 0.8; the arm stands in the gap, 0.75 m behind the belt line, and the CNC cell stands behind the arm.",
+      "The work position is the rim on the CNC's rotary table (rim centre 1.0 m above the floor).",
+      "Everything the arm does happens on the rear side of the belt line (z ≤ 0.05); the operator side (+Z) stays free."
+    ]
+  },
+  "products": [
+    {
+      "id": "CarRim",
+      "name": "Aluminium car rim",
+      "description": "Five-spoke aluminium car wheel rim, 0.45 m across and 0.20 m wide, lying flat on the belt with its face up.",
+      "size": [
+        0.45,
+        0.2,
+        0.45
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "cast",
+        "description": "Rough, dull grey cast rim."
+      },
+      "leaves": {
+        "stage": "machined",
+        "description": "Shiny silver, surface cut smooth, centre hole and 5 bolt holes."
+      },
+      "frame": {
+        "description": "Origin at the middle of the rim's underside, on the belt, in the rim's axis. Axes as the station's; the rim lies flat, face up, and never turns except on the CNC table.",
+        "originAtWork": [
+          0.2,
+          0.9,
+          -1.7
+        ]
+      },
+      "parts": [
+        {
+          "id": "RimBody",
+          "name": "Rim body",
+          "size": [
+            0.45,
+            0.2,
+            0.45
+          ],
+          "looks": "Five-spoke wheel rim: cast surface dull grey (#7b7e82, rough). After cutting the face turns shiny silver (#dfe3e8, polished metal). Round centre bore of 0.14 m diameter; the hub plate is 0.04 m thick, its top 0.04 below the rim's top face.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.1,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.1,
+              0
+            ]
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.14,
+          "travelHeight": 0.2,
+          "details": [
+            "Origin: the middle of the rim; its bounding box runs from [-0.225, -0.1, -0.225] to [0.225, 0.1, 0.225].",
+            "Five spokes run from the hub (radius 0.14) to the outer ring. The surface turns from grey to silver as the cutter faces it (all at once at the end of the cutting step).",
+            "The expanding gripper holds the rim by the 0.14 m centre bore with its tool point at the rim's middle."
+          ]
+        },
+        {
+          "id": "BoltHoles",
+          "name": "Five bolt holes",
+          "size": [
+            0.22,
+            0.04,
+            0.22
+          ],
+          "looks": "Five round dark holes of 0.02 m diameter, evenly spaced on a circle of radius 0.10 m in the hub plate, rim of each hole bright silver.",
+          "handledHere": true,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.12,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.12,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the middle of the hub plate; the group holds 'Bolt hole 1' to 'Bolt hole 5' (dark cylinders, radius 0.01, height 0.04) at angles 90°, 162°, 234°, 306° and 18°, on a circle of radius 0.10 m.",
+            "They are hidden on a cast rim and appear one by one as each is drilled."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        6,
+        0.02,
+        5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -3,
+          "maxX": 3,
+          "minZ": -2.5,
+          "maxZ": 2.5
+        },
+        "walkwayZ": 0.9
+      },
+      "details": [
+        "Epoxy slab with yellow edge lines, a walkway line at z = 0.9 and the 2 m wire-mesh guard fence along the rear at z = -2.25."
+      ]
+    },
+    {
+      "id": "InfeedConveyor",
+      "name": "Infeed belt conveyor",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        -1.7,
+        0
+      ],
+      "size": [
+        2.6,
+        1.1,
+        0.55
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.55
+      },
+      "details": [
+        "A straight belt along the line path from [-3, 0] to [-0.4, 0]; belt top at 0.9 m, 0.55 m wide, speed 0.2 m/s.",
+        "The envelope includes the rim riding on the belt and the stop pin.",
+        "A stainless stop pin (radius 0.015 m, 0.12 m high) with a small air cylinder under the belt stands at x = -0.455, z = 0: raised, its top is at 1.02 m and the rim's edge rests against it so the rim centre stops at x = -0.7. Lowered, its top is at 0.9 m. Name the pin 'Stop pin' inside this group.",
+        "Belt end rollers at x = -0.4."
+      ]
+    },
+    {
+      "id": "OutfeedConveyor",
+      "name": "Outfeed belt conveyor",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        1.9,
+        0
+      ],
+      "size": [
+        2.2,
+        1.1,
+        0.55
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.55
+      },
+      "details": [
+        "A straight belt along the line path from [0.8, 0] to [3, 0]; belt top at 0.9 m, 0.55 m wide, speed 0.2 m/s.",
+        "The arm sets the machined rim on it with the rim centre at x = 1.1."
+      ]
+    },
+    {
+      "id": "LoaderArm",
+      "name": "Six-axis loading arm",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        0.2,
+        0,
+        -0.75
+      ],
+      "size": [
+        0.6,
+        1.9,
+        0.6
+      ],
+      "options": {
+        "heading": 1.5708,
+        "maxGap": 0.2
+      },
+      "workspace": {
+        "x": [
+          -1.2,
+          1.4
+        ],
+        "y": [
+          0.95,
+          1.35
+        ],
+        "z": [
+          -1.75,
+          0.05
+        ],
+        "reach": 1.3
+      },
+      "home": {
+        "x": 0.2,
+        "y": 1.3,
+        "z": 0,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "RimGripper",
+          "name": "Expanding bore gripper",
+          "kind": "custom",
+          "details": [
+            "Replaces the kit's finger pair: a round steel body (radius 0.05 m, 0.06 m high) with three fingers on the wrist's axis, pointing down, 0.12 m long.",
+            "Fingers closed span 0.10 m across (fit into the 0.14 m centre bore with 0.02 m to spare each side); expanded they press outward on the bore wall at 0.14 m.",
+            "Its tool point is the centre between the fingertips; the grip LED lights while holding."
+          ]
+        }
+      ],
+      "details": [
+        "Stands 0.75 m behind the belt line in the gap between the belts, base on the floor, facing -Z (towards the CNC): the base axis is at [0.2, 0, -0.75].",
+        "Every move stays at least 0.5 m from the base axis: the arm uses waypoints at [-0.6, 1.2, -0.85] (left) and [1.0, 1.2, -0.85] (right), 0.8 m from the base axis, and rests at home [0.2, 1.3, 0].",
+        "Pick point at the pin [-0.7, 1.0, 0]; chuck point [0.2, 1.0, -1.7]; place point on the outfeed [1.1, 1.0, 0]; travel height 1.2 m."
+      ]
+    },
+    {
+      "id": "CncMachine",
+      "name": "CNC machining cell",
+      "kind": "custom",
+      "position": [
+        0.2,
+        0,
+        -1.67
+      ],
+      "size": [
+        2.4,
+        2.1,
+        1.06
+      ],
+      "tools": [
+        {
+          "id": "FaceCutter",
+          "name": "Face-milling cutter",
+          "kind": "custom",
+          "details": [
+            "A face-mill head, radius 0.045 m, height 0.03 m, steel with four brass-coloured inserts, on the cutting spindle."
+          ]
+        },
+        {
+          "id": "BoltDrill",
+          "name": "Bolt hole drill",
+          "kind": "custom",
+          "details": [
+            "A drill bit, radius 0.008 m, 0.10 m long, chrome, in the drill spindle's chuck."
+          ]
+        }
+      ],
+      "details": [
+        "A compact vertical machining cell standing at x -1.0 to 1.4, z -2.2 to -1.14, 2.1 m high, behind the arm. All positions below are station-frame centres [x, y, z] and sizes [x, y, z].",
+        "Cabinet: blue box [2.4, 0.86, 1.06] at [0.2, 0.43, -1.67] on four rubber feet; its top at y 0.86 is the machine bed.",
+        "Rotary table: stainless disc, radius 0.30, 0.04 high, at [0.2, 0.88, -1.7] (top at 0.90, the rim's underside). It turns the rim about the vertical axis.",
+        "Chuck jaws: three steel blocks [0.025, 0.05, 0.025] on the table at radius 0.05 from [0.2, -1.7], at 90°, 210° and 330°, y 0.90–0.95. They stand inside the rim's bore (bore radius 0.07) and slide out 0.015 m to clamp it.",
+        "Back wall [2.28, 1.18, 0.06] at [0.2, 1.45, -2.17]; side walls [0.06, 1.18, 0.97] at [-0.97, 1.45, -1.715] and [1.37, 1.45, -1.715]; roof [2.4, 0.06, 1.06] at [0.2, 2.07, -1.67]. Light grey panels.",
+        "Front wall: left part [0.6, 1.18, 0.06] at [-0.7, 1.45, -1.2]; right part [0.6, 1.18, 0.06] at [1.1, 1.45, -1.2]; lintel [1.2, 0.14, 0.06] at [0.2, 1.97, -1.2]. The opening is x -0.4 to 0.8, y 0.86 to 1.9 (1.2 × 1.04 m).",
+        "Sliding door: two glass leaves (dark frame, sight glass), each [0.6, 1.04, 0.03], on tracks in front of the wall (z -1.17 to -1.14). Closed: left leaf at [-0.1, 1.38, -1.155], right leaf at [0.5, 1.38, -1.155]. Open: left leaf slides 0.55 m left to x -0.65, right leaf 0.55 m right to x 1.05, leaving x -0.35 to 0.75 clear. The door takes 3 s to move.",
+        "Sliding door: two glass leaves (black frame of four 0.05 m bars, clear see-through glass 0.5 × 0.94 m in the middle of the frame depth), each [0.6, 1.04, 0.03], on tracks in front of the wall (z -1.17 to -1.14). Closed: left leaf at [-0.1, 1.38, -1.155], right leaf at [0.5, 1.38, -1.155]. Open: left leaf slides 0.55 m left to x -0.65, right leaf 0.55 m right to x 1.05, leaving x -0.35 to 0.75 clear. The door takes 3 s to move.",
+        "Under the nose plate, on the line z = -1.7: the cutting spindle (cylinder radius 0.05, 0.22 high, y 1.25–1.47) 0.10 m left of the head's centre, and the drill spindle (radius 0.035, 0.18 high, y 1.29–1.47) 0.10 m right of the head's centre. The cutter (FaceCutter) hangs under the cutting spindle (bottom y 1.22) and the bit (BoltDrill) under the drill spindle (tip y 1.19).",
+        "Parked (while loading and unloading) the head stands at x_head = -0.5 (cutter at x -0.6, drill at x -0.4), clear of the rim and the gripper. Cutting: the table turns the rim, the cutter drops 0.12 m (tip to y 1.10) and the head moves from x_head 0.37 to 0.525. Drilling: the head stands at x_head 0.2 so the bit is over x 0.3; the table indexes five times and the bit drops 0.19 m through the hub each time.",
+        "Cutting shows a short spray of silver chips on the table and a small light on the front wall turns green when the door is closed and locked."
+      ]
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.6,
+        0,
+        1.15
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen on the operator side; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        2.6,
+        0,
+        -0.9
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        -2,
+        0,
+        -2.05
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST1",
+        "title": "Machining",
+        "color": "#2c7fb8"
+      },
+      "details": [
+        "At the back left; its posts at x = -2.9 and -1.1 clear the CNC cell (x ≥ -1.0)."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "A cast rim rides in and stops at the pin. The arm lifts it by the centre bore and sets it on the CNC table; the door closes, the CNC cuts the surface smooth and drills the 5 bolt holes; the door opens, the arm lifts out the shiny silver rim and sets it on the outgoing belt, which carries it away.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.2,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "stop-pin-raise",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Stop pin raised",
+        "action": "stop",
+        "duration": 0.4,
+        "equipment": [
+          "InfeedConveyor"
+        ],
+        "status": {
+          "conveyor": "STARTING",
+          "holes": 0,
+          "surface": "ROUGH",
+          "door": "OPEN",
+          "cnc": "IDLE",
+          "arm": "HOME"
+        }
+      },
+      {
+        "id": "rim-to-pin",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Rim travelling to stop pin",
+        "action": "conveyorTravel",
+        "distance": 1.5,
+        "duration": 7.8,
+        "equipment": [
+          "InfeedConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        },
+        "details": [
+          "The rim moves from x = -2.2 to x = -0.7 on the infeed belt and stops against the pin."
+        ]
+      },
+      {
+        "id": "arm-pick",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Arm picking rim from belt",
+        "action": "custom",
+        "duration": 5,
+        "robot": "LoaderArm",
+        "tool": "RimGripper",
+        "part": "RimBody",
+        "status": {
+          "conveyor": "STOPPED",
+          "arm": "PICK",
+          "gripper": "OPENING"
+        },
+        "details": [
+          "Home to above the rim [-0.7, 1.2, 0] (1.6 s), down into the bore to [-0.7, 1.0, 0] (1.0 s), fingers expand to 0.14 m (1.0 s) and the stop pin lowers, lift to 1.2 m (1.4 s)."
+        ]
+      },
+      {
+        "id": "arm-carry-in",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Arm carrying rim into CNC",
+        "action": "toolMove",
+        "duration": 4,
+        "robot": "LoaderArm",
+        "tool": "RimGripper",
+        "part": "RimBody",
+        "status": {
+          "arm": "TRANSFER",
+          "gripper": "HOLDING"
+        },
+        "details": [
+          "At 1.2 m height via the left waypoint [-0.6, 1.2, -0.85] and in through the open door to above the table [0.2, 1.2, -1.7]. The rim hangs on the gripper at 1.1 to 1.3 m."
+        ]
+      },
+      {
+        "id": "arm-set",
+        "phase": "work",
+        "state": "LOADING",
+        "name": "Arm setting rim on chuck",
+        "action": "custom",
+        "duration": 4,
+        "robot": "LoaderArm",
+        "tool": "RimGripper",
+        "part": "RimBody",
+        "status": {
+          "arm": "PLACE",
+          "gripper": "OPENING"
+        },
+        "details": [
+          "Lower to [0.2, 1.0, -1.7] (1.0 s); the jaws slide out to clamp the bore and the fingers contract to 0.10 m (1.0 s); rise to 1.2 m (0.8 s) and go out through the left waypoint to home [0.2, 1.3, 0] (1.2 s)."
+        ]
+      },
+      {
+        "id": "door-close",
+        "phase": "work",
+        "state": "MACHINING",
+        "name": "Closing CNC door",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "CncMachine"
+        ],
+        "status": {
+          "arm": "HOME",
+          "door": "CLOSING",
+          "cnc": "IDLE"
+        },
+        "details": [
+          "The two leaves slide together; the lamp turns green at the end (door CLOSED)."
+        ]
+      },
+      {
+        "id": "cnc-cut",
+        "phase": "work",
+        "state": "MACHINING",
+        "name": "Cutting rim surface smooth",
+        "action": "custom",
+        "duration": 27,
+        "equipment": [
+          "CncMachine"
+        ],
+        "status": {
+          "door": "CLOSED",
+          "cnc": "CUTTING"
+        },
+        "details": [
+          "The head moves out of park; the table turns the rim; the cutter drops and faces the rim from the hub outward (x_head 0.37 to 0.525). At the end the rim's surface turns from dull grey to shiny silver and the status surface becomes SMOOTH."
+        ]
+      },
+      {
+        "id": "cnc-drill",
+        "phase": "work",
+        "state": "MACHINING",
+        "name": "Drilling 5 bolt holes",
+        "action": "custom",
+        "duration": 16,
+        "count": 5,
+        "equipment": [
+          "CncMachine"
+        ],
+        "status": {
+          "cnc": "DRILLING"
+        },
+        "details": [
+          "3.2 s per hole: the table indexes 72°, the bit drops through the hub and lifts. Each hole appears when drilled and the holes counter goes up by one. The head then returns to park."
+        ]
+      },
+      {
+        "id": "door-open",
+        "phase": "work",
+        "state": "UNLOADING",
+        "name": "Opening CNC door",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "CncMachine"
+        ],
+        "status": {
+          "door": "OPENING",
+          "cnc": "IDLE"
+        },
+        "details": [
+          "The leaves slide apart; the jaws release the rim."
+        ]
+      },
+      {
+        "id": "arm-take",
+        "phase": "work",
+        "state": "UNLOADING",
+        "name": "Arm taking rim from chuck",
+        "action": "custom",
+        "duration": 5,
+        "robot": "LoaderArm",
+        "tool": "RimGripper",
+        "part": "RimBody",
+        "status": {
+          "door": "OPEN",
+          "arm": "PICK",
+          "gripper": "OPENING"
+        },
+        "details": [
+          "Home via the right waypoint [1.0, 1.2, -0.85] in through the door to above the table (2.0 s); down to [0.2, 1.0, -1.7] (1.0 s); jaws release, fingers expand to 0.14 m (1.0 s); lift to 1.2 m (1.0 s)."
+        ]
+      },
+      {
+        "id": "arm-carry-out",
+        "phase": "work",
+        "state": "UNLOADING",
+        "name": "Arm carrying rim to outfeed belt",
+        "action": "toolMove",
+        "duration": 4,
+        "robot": "LoaderArm",
+        "tool": "RimGripper",
+        "part": "RimBody",
+        "status": {
+          "arm": "TRANSFER",
+          "gripper": "HOLDING"
+        },
+        "details": [
+          "Out through the door, via the right waypoint [1.0, 1.2, -0.85], to above the outfeed [1.1, 1.2, 0]."
+        ]
+      },
+      {
+        "id": "arm-place-out",
+        "phase": "work",
+        "state": "UNLOADING",
+        "name": "Arm placing rim on outfeed belt",
+        "action": "custom",
+        "duration": 3.5,
+        "robot": "LoaderArm",
+        "tool": "RimGripper",
+        "part": "RimBody",
+        "status": {
+          "arm": "PLACE",
+          "gripper": "OPENING"
+        },
+        "details": [
+          "Lower to [1.1, 1.0, 0] (0.9 s), fingers contract (0.7 s), rise to 1.2 m (0.7 s), back to home [0.2, 1.3, 0] (1.2 s)."
+        ]
+      },
+      {
+        "id": "rim-out",
+        "phase": "output",
+        "state": "OUTFEED",
+        "name": "Rim travelling out",
+        "action": "conveyorTravel",
+        "distance": 1.4,
+        "duration": 7.3,
+        "equipment": [
+          "OutfeedConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "arm": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "The rim moves from x = 1.1 to the output port at x = 2.5. The unit counts as completed when it arrives there."
+        ]
+      }
+    ],
+    "details": [
+      "Door open between cycles; the arm rests at home while the CNC works.",
+      "The rim is moved by the arm as a whole; the grey-to-silver change and the holes show it was machined."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A cast rim is coming in to the stop pin.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "LOADING",
+        "meaning": "The arm is lifting the rim from the belt and putting it into the CNC.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "MACHINING",
+        "meaning": "The door is closing, the CNC is cutting and drilling.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "UNLOADING",
+        "meaning": "The door is opening and the arm is taking the finished rim out.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "OUTFEED",
+        "meaning": "The machined rim is leaving on the outgoing belt.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No rim offered by the line yet.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the next station's belt is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the rim at the station, or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "STARTING",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "arm",
+        "name": "Arm",
+        "type": "text",
+        "values": [
+          "HOME",
+          "PICK",
+          "TRANSFER",
+          "PLACE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "OPENING",
+          "HOLDING"
+        ]
+      },
+      {
+        "key": "door",
+        "name": "CNC door",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "CLOSED",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "cnc",
+        "name": "CNC",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "CUTTING",
+          "DRILLING"
+        ]
+      },
+      {
+        "key": "surface",
+        "name": "Rim surface",
+        "type": "text",
+        "values": [
+          "ROUGH",
+          "SMOOTH"
+        ]
+      },
+      {
+        "key": "holes",
+        "name": "Bolt holes drilled",
+        "type": "count"
+      },
+      {
+        "key": "holesTotal",
+        "name": "Bolt holes per rim",
+        "type": "count",
+        "meaning": "Always 5."
+      },
+      {
+        "key": "completed",
+        "name": "Rims completed",
+        "type": "count",
+        "meaning": "A rim counts when it has left the station."
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST1 · MACHINING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Arm",
+          "show": "{arm}"
+        },
+        {
+          "label": "CNC door",
+          "show": "{door}"
+        },
+        {
+          "label": "CNC",
+          "show": "{cnc}"
+        },
+        {
+          "label": "Rims machined",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "holes",
+        "total": "holesTotal",
+        "label": "Bolt holes {holes}/{holesTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Belt",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Arm",
+        "show": "{arm}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "CNC Door",
+        "show": "{door}"
+      },
+      {
+        "label": "CNC",
+        "show": "{cnc}"
+      },
+      {
+        "label": "Rim Surface",
+        "show": "{surface}"
+      },
+      {
+        "label": "Bolt Holes",
+        "show": "{holes} / {holesTotal}"
+      },
+      {
+        "label": "Rims Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "CNC fault or tool change"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "rim-line-painting",
+      "name": "ST2 · Painting",
+      "stage": "machined"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.55,
+        "speed": 0.2
+      },
+      "details": [
+        "Rims ride loose on the belt, lying flat; the belt between the stations holds up to 4 rims."
+      ]
+    },
+    "handshake": "One rim at a time. The station takes a cast rim only when the line offers one (otherwise WAITING) and sends the machined rim on only when the belt to Painting has room (otherwise HOLDING).",
+    "standAlone": "Alone, a new cast rim appears at the input of the infeed belt for each cycle, and the machined rim is removed when it reaches the output port. Rims are numbered 1, 2, 3, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Rims per hour",
+      "unit": "1/h",
+      "target": 40,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time of 90 s."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 90,
+      "headline": true,
+      "how": "Time between two machined rims leaving the station, loading and unloading included."
+    },
+    {
+      "id": "utilisation",
+      "name": "CNC machine busy",
+      "unit": "fraction",
+      "target": 0.51,
+      "how": "Time the door is closing and the machine is cutting and drilling (46 s) ÷ 90 s."
+    },
+    {
+      "id": "rimCount",
+      "name": "Rims completed",
+      "unit": "count",
+      "target": 1,
+      "headline": true,
+      "how": "Rims that have left the station; goes up by one for each rim."
+    },
+    {
+      "id": "holesPerRim",
+      "name": "Bolt holes per rim",
+      "unit": "count",
+      "target": 5,
+      "how": "Holes drilled in each rim."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A machined rim leaves every 90 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 90,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Loading, machining and unloading take 74.5 s per rim ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "LOADING",
+          "MACHINING",
+          "UNLOADING"
+        ],
+        "counter": "completed",
+        "target": 74.5,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "The operations happen in order: pick, load, cut, drill, unload, place on the outgoing belt.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Arm picking rim",
+          "Arm setting rim",
+          "Cutting rim surface",
+          "Drilling 5 bolt holes",
+          "Arm taking rim",
+          "Arm placing rim"
+        ]
+      }
+    },
+    {
+      "id": "AC-holes",
+      "text": "All 5 bolt holes are drilled in every rim.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "holes",
+        "value": 5
+      }
+    },
+    {
+      "id": "AC-surface",
+      "text": "The rim surface is shown as smooth after cutting.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "surface",
+        "value": "SMOOTH"
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "LOADING",
+          "MACHINING",
+          "UNLOADING",
+          "OUTFEED"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach, no arm flips.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 80,000 triangles and 700 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 80000,
+        "meshes": 700
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The rim and its bolt holes end within 1 cm of their finished position.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "RimBody",
+          "BoltHoles"
+        ],
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "AC-door",
+      "text": "The CNC door is closed and its lamp green while the machine cuts and drills; the door is open while the arm loads and unloads.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "focus:CncMachine"
+      ],
+      "times": [
+        16,
+        35,
+        60,
+        72
+      ]
+    },
+    {
+      "id": "AC-rim-look",
+      "text": "The rim changes from dull grey to shiny silver after cutting, and shows 5 bolt holes after drilling.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CarRim",
+        "iso"
+      ],
+      "times": [
+        10,
+        45,
+        56,
+        70
+      ]
+    },
+    {
+      "id": "AC-arm-side",
+      "text": "The arm stays behind the belt line and never reaches over the operator side, and the gripper holds the rim by its centre bore.",
+      "checkedBy": "reviewer",
+      "views": [
+        "top",
+        "focus:RimGripper",
+        "iso"
+      ],
+      "times": [
+        15,
+        22,
+        78,
+        86
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "InfeedConveyor",
+          "LoaderArm",
+          "CncMachine",
+          "OutfeedConveyor"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 8.2,
+        "typical": 8.2,
+        "max": 8.6
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 74.5,
+        "typical": 74.5,
+        "max": 78.2
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 7.3,
+        "typical": 7.3,
+        "max": 7.7
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Machine stop",
+        "mtbf": 14400,
+        "mttr": 120
+      },
+      {
+        "resource": "cell",
+        "name": "CNC tool change",
+        "mtbf": 28800,
+        "mttr": 600,
+        "planned": true
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "The station holds one rim at a time from intake to output, so all three phases use one resource.",
+      "Step times vary about ±5%."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-parts",
+      "text": "One rim per unit, 0.45 m across and 0.20 m wide; no parts are added. The machined look, the hub plate 0.04 m thick and the 0.14 m bore are my sizes.",
+      "refs": [
+        "/products/0/parts/0/size",
+        "/products/0/parts/0/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "Cast rims arrive lying flat on the infeed belt and stop at a pin, with the rim centre at x = -0.7.",
+      "refs": [
+        "/products/0/parts/0/start",
+        "/equipment/0"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The arm uses a custom expanding gripper inside the centre bore, since a normal gripper cannot open 0.45 m. The CNC has a face-mill cutter and a drill.",
+      "refs": [
+        "/equipment/3/tools",
+        "/equipment/4/tools"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-transport",
+      "text": "A belt conveyor in on the left with a stop pin, and a belt conveyor out on the right, at 0.9 m high and 0.2 m/s.",
+      "refs": [
+        "/equipment/1",
+        "/equipment/2",
+        "/layout/ports"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "A control panel on the operator side, a stack light and a station sign; the side card shows state, current step and counters.",
+      "refs": [
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station fits in 6.0 × 5.0 m with the operator side at the front.",
+      "refs": [
+        "/layout/footprint",
+        "/layout/operatorSide"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-outcomes",
+      "text": "Every rim takes the same path; none is rejected here.",
+      "refs": [
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-neighbours",
+      "text": "The belt to Painting is 0.9 m high and runs at 0.2 m/s; the station hands on a rim at x = 2.5.",
+      "refs": [
+        "/connections/downstream",
+        "/connections/interface"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timings",
+      "text": "I split the 90 s as 8.2 s in, 74.5 s of loading, cutting, drilling and unloading, and 7.3 s out. The arm moves, door 3 s, cutting 27 s and drilling 16 s are my estimates.",
+      "refs": [
+        "/process/steps"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The numbers it is judged by are output per hour (40), machine utilisation (51%) and rim count.",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by about 5%. A 2-minute stop happens about every 4 hours, and a planned CNC tool change of about 10 minutes once per 8-hour shift. No scrap at machining.",
+      "refs": [
+        "/simulation/phases",
+        "/simulation/breakdowns/0",
+        "/simulation/breakdowns/1",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustShow",
+      "text": "What must be checked by eye: the CNC door is closed (lamp green) while the machine cuts and drills, the rim turns from dull grey to shiny silver with 5 bolt holes, and the arm stays behind the belt line and never crosses the operator side. The moments chosen for the pictures are my estimates.",
+      "refs": [
+        "/acceptance/11",
+        "/acceptance/12",
+        "/acceptance/12"
+      ],
+      "confirmed": true
+    }
+  ]
+}

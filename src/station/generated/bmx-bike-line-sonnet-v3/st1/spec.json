@@ -1,0 +1,1940 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "bmx-bike-line-sonnet-v3-st1",
+    "code": "ST1",
+    "name": "Tube cutting",
+    "summary": "A mitre saw cuts three long silver steel tubes into a set of ten short tubes with angled ends, and a pick arm lays the set flat in a tray that leaves on the belt to welding.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "bmx-bike-line",
+      "name": "BMX bike production line",
+      "order": 1
+    },
+    "color": "#2f6fb5",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "First station of the line: nothing comes in from upstream; empty trays come from a magazine at the start of the belt.",
+      "The worker who rolls finished bikes to storage belongs to the end of the line, not to this station.",
+      "Line build copy: meta.id set to bmx-bike-line-sonnet-v3-st1."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        3.5
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0.7,
+      0.9,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -0.8,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where an empty tray stands in the magazine before the pusher moves it onto the belt. No belt comes in from the left."
+        ]
+      },
+      "output": {
+        "at": [
+          1.9,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.35,
+          0.9,
+          0
+        ],
+        "details": [
+          "Where the tray with the finished set stands when it leaves; the line's belt to ST2 continues from the right edge."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.35,
+          2.35
+        ],
+        "z": [
+          1.4,
+          1.75
+        ]
+      },
+      {
+        "id": "CuttingArea",
+        "name": "Rack, saw and collecting table",
+        "x": [
+          -2.3,
+          0.95
+        ],
+        "z": [
+          -1.2,
+          -0.28
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along z = 0 at 0.9 m; the tray is worked on at x = 0.7.",
+      "Rack, saw and collecting table stand in a row behind the belt, left to right; the pick arm stands right of the table.",
+      "Control panel at the front left, stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "BmxBike",
+      "name": "BMX bike",
+      "description": "A small, low BMX bike with 20-inch wheels (1.5 m long, 0.95 m high, 0.72 m wide when finished). At this station it is only its tube set: ten short silver steel tubes with angled ends lying flat in a tray.",
+      "size": [
+        1.5,
+        0.95,
+        0.72
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "long-tubes",
+        "description": "Long silver steel tubes, as they come from the rack."
+      },
+      "leaves": {
+        "stage": "cut-set",
+        "description": "A set of about 10 short frame and fork tubes with angled ends, lying flat in a tray."
+      },
+      "carrier": {
+        "id": "TubeTray",
+        "name": "Tube tray",
+        "size": [
+          0.8,
+          0.1,
+          0.4
+        ],
+        "details": [
+          "Pressed steel tray, mid-grey, no writing: 12 mm floor, 10 mm walls, 0.1 m high, rounded corners. Origin: the centre of its underside.",
+          "It rides loose on the belt."
+        ]
+      },
+      "frame": {
+        "description": "Origin at the bottom centre of the tray (its underside on the belt) while it stands at the work position. Axes as the station's; the tray never turns.",
+        "originAtWork": [
+          0.7,
+          0.9,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "TopTube",
+          "name": "Top tube",
+          "partNumber": "T-01",
+          "size": [
+            0.509,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.766,
+              0.928,
+              -0.36
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.115,
+              0.028,
+              -0.156
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 1 of the set, from long tube 1. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "DownTube",
+          "name": "Down tube",
+          "partNumber": "T-02",
+          "size": [
+            0.393,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.824,
+              0.928,
+              -0.42
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.1,
+              0.028,
+              0.156
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 2 of the set, from long tube 1. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "SeatTube",
+          "name": "Seat tube",
+          "partNumber": "T-03",
+          "size": [
+            0.396,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.822,
+              0.928,
+              -0.48
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.1,
+              0.028,
+              0.104
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 3 of the set, from long tube 1. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "HeadTube",
+          "name": "Head tube",
+          "partNumber": "T-04",
+          "size": [
+            0.146,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.947,
+              0.928,
+              -0.54
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.27,
+              0.028,
+              -0.156
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 4 of the set, from long tube 2. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "ChainStayL",
+          "name": "Left chain stay",
+          "partNumber": "T-05",
+          "size": [
+            0.444,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.798,
+              0.928,
+              -0.6
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.15,
+              0.028,
+              -0.104
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 5 of the set, from long tube 2. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "ChainStayR",
+          "name": "Right chain stay",
+          "partNumber": "T-06",
+          "size": [
+            0.444,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.798,
+              0.928,
+              -0.66
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.15,
+              0.028,
+              -0.052
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 6 of the set, from long tube 2. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "SeatStayL",
+          "name": "Left seat stay",
+          "partNumber": "T-07",
+          "size": [
+            0.418,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.811,
+              0.928,
+              -0.72
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.1,
+              0.028,
+              0
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 7 of the set, from long tube 3. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "SeatStayR",
+          "name": "Right seat stay",
+          "partNumber": "T-08",
+          "size": [
+            0.418,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.811,
+              0.928,
+              -0.78
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              -0.1,
+              0.028,
+              0.052
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 8 of the set, from long tube 3. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "ForkLegL",
+          "name": "Left fork leg",
+          "partNumber": "T-09",
+          "size": [
+            0.258,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.891,
+              0.928,
+              -0.84
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.24,
+              0.028,
+              -0.104
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 9 of the set, from long tube 3. The very tube that is welded into the frame at ST2."
+          ]
+        },
+        {
+          "id": "ForkLegR",
+          "name": "Right fork leg",
+          "partNumber": "T-10",
+          "size": [
+            0.258,
+            0.032,
+            0.032
+          ],
+          "looks": "Bright silver steel tube, 32 mm across, both ends cut at 30°, bright cut faces.",
+          "handledHere": true,
+          "start": {
+            "place": "CollectTable",
+            "at": [
+              0.891,
+              0.928,
+              -0.9
+            ],
+            "yaw": 0
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0.24,
+              0.028,
+              -0.052
+            ],
+            "yaw": 0
+          },
+          "grasp": [
+            0,
+            0,
+            0
+          ],
+          "gripWidth": 0.032,
+          "travelHeight": 0.16,
+          "details": [
+            "Origin: the centre of the tube; it lies along X. Cut 10 of the set, from long tube 3. The very tube that is welded into the frame at ST2."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        4.7,
+        0.02,
+        3.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.35,
+          "maxX": 2.35,
+          "minZ": -1.75,
+          "maxZ": 1.75
+        },
+        "walkwayZ": 1.4
+      },
+      "details": [
+        "Epoxy slab, yellow walkway line and 2 m wire-mesh fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "OutputBelt",
+      "name": "Tray belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        1.025,
+        0
+      ],
+      "size": [
+        2.65,
+        0.9,
+        0.5
+      ],
+      "options": {
+        "beltHeight": 0.9,
+        "width": 0.5,
+        "start": -0.3,
+        "end": 2.35
+      },
+      "details": [
+        "Flat black belt along X at z = 0, belt top 0.9 m, from x = -0.3 (just right of the tray magazine) to the right edge, where the line's belt to ST2 continues.",
+        "Aluminium side rails, legs every 0.9 m, belt speed 0.3 m/s. The tray is stopped at x = 0.7 by the cycle."
+      ]
+    },
+    {
+      "id": "TrayMagazine",
+      "name": "Tray magazine",
+      "kind": "custom",
+      "position": [
+        -0.85,
+        0,
+        0
+      ],
+      "size": [
+        1.02,
+        1.51,
+        0.56
+      ],
+      "details": [
+        "Four grey posts 0.05 × 1.4 × 0.05 at x = -1.22 and -0.38, z = ±0.25, joined by a top frame at y = 1.4.",
+        "Shelf plate 0.9 × 0.02 × 0.5 centred [-0.8, 0.89, 0], top at y = 0.9.",
+        "Four empty grey trays (0.8 × 0.1 × 0.4, like the product tray) stacked on the shelf, each standing on the one below it; named 'Magazine tray 1' to 'Magazine tray 4'. A refill box above keeps the stack full.",
+        "Pusher: a pneumatic cylinder (radius 0.03, along X) at y = 0.94, z = 0 from x = -1.35 to -1.25, rod radius 0.01 to a plate 0.01 × 0.07 × 0.36 at x = -1.21. It pushes the lowest tray 0.5 m onto the belt, then returns; the stack drops one tray."
+      ]
+    },
+    {
+      "id": "TubeRack",
+      "name": "Long tube rack and feed",
+      "kind": "custom",
+      "position": [
+        -1.4,
+        0,
+        -0.9
+      ],
+      "size": [
+        1.93,
+        1.2,
+        0.83
+      ],
+      "details": [
+        "Nine long tubes, 1.7 m long and 32 mm across. One lies on the V-rollers of the feed line (axis y 1.0, z -0.9, x from -2.25 to -0.55); eight wait behind it, side by side on sloping bars, under a hood.",
+        "A gate holds the first waiting tube back. When a tube is used up the gate opens and the row rolls down one place, the first one onto the feed line.",
+        "Feed carriage with a clamp on the tube's rear end: it pushes the tube one piece length forward for each cut."
+      ],
+      "envelopeCenter": [
+        -1.375,
+        -1.115
+      ]
+    },
+    {
+      "id": "TubeSaw",
+      "name": "Mitre cutting saw",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -0.9
+      ],
+      "size": [
+        0.8,
+        1.55,
+        0.62
+      ],
+      "tools": [
+        {
+          "id": "SawBlade",
+          "name": "Mitre saw blade",
+          "kind": "custom",
+          "details": [
+            "Round steel blade, radius 0.14, standing upright across the tube and turned 30° from square about the vertical axis, so both ends of each piece slant. It hangs over the tube at rest (centre y 1.23) and goes down through it (y 1.105) while it spins."
+          ]
+        }
+      ],
+      "details": [
+        "Blue cabinet with a V-block and a clamp that holds the tube in front of the blade during each cut.",
+        "Column with a motor head that carries the blade down; yellow half-hood over the blade.",
+        "Outfeed strip with driven rollers (y 0.984) that carries the cut piece to the ramp.",
+        "What is left of a used tube is pushed off sideways over two bars into the scrap bin."
+      ]
+    },
+    {
+      "id": "CollectTable",
+      "name": "Collecting table",
+      "kind": "custom",
+      "position": [
+        0.675,
+        0,
+        -0.63
+      ],
+      "size": [
+        0.75,
+        1.01,
+        0.71
+      ],
+      "details": [
+        "Ramp from the saw's outfeed strip (y 0.984) down to the table top (y 0.912). A cut piece tips over the ramp's edge and slides down it by its own weight, lying on the ramp all the way, until its end meets the stop rail at x 1.02.",
+        "Three index chains with yellow lugs across the table: after each cut they carry the row 0.06 m forward, one lug behind each piece. After ten cuts the first piece is at z -0.36."
+      ]
+    },
+    {
+      "id": "PickArm",
+      "name": "Pick arm (SCARA)",
+      "kind": "scara",
+      "kit": "createScaraRobot",
+      "position": [
+        1.35,
+        0,
+        -0.45
+      ],
+      "size": [
+        0.32,
+        2.08,
+        0.32
+      ],
+      "options": {
+        "links": [
+          0.6,
+          0.5
+        ],
+        "armHeight": 1.45,
+        "maxGap": 0.2
+      },
+      "workspace": {
+        "x": [
+          0.25,
+          2.35
+        ],
+        "y": [
+          0.73,
+          1.27
+        ],
+        "z": [
+          -1.5,
+          0.6
+        ],
+        "reach": 1.1
+      },
+      "home": {
+        "x": 1.3,
+        "y": 1.2,
+        "z": 0.05,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "TubeGripper",
+          "name": "Parallel gripper",
+          "kind": "parallelGripper",
+          "openGap": 0.044,
+          "details": [
+            "Opens to 0.044 m so the open fingers clear the next tube in the row (0.06 m apart). Closes on the 32 mm tube."
+          ]
+        }
+      ],
+      "details": [
+        "White SCARA between the table and the belt; moves a tube at a time from the table to the tray."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.3
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST1",
+        "title": "Tube cutting",
+        "color": "#2f6fb5"
+      }
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -1.7,
+        0,
+        1.15
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen at 1.4 m; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        2,
+        0,
+        -0.7
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "ScrapBin",
+      "name": "Scrap bin",
+      "kind": "custom",
+      "position": [
+        -0.35,
+        0,
+        -0.432
+      ],
+      "size": [
+        0.7,
+        0.53,
+        0.28
+      ],
+      "details": [
+        "Open bin in front of the saw. The short stub left of each long tube slides over the bars and falls into it."
+      ]
+    }
+  ],
+  "process": {
+    "summary": "An empty tray is pushed onto the belt and stops at the work position. The saw cuts three long tubes into ten pieces with angled ends; each slides down a ramp onto the table, where chains carry the row on. The pick arm lays them flat in the tray, goes home, and the tray leaves to ST2.",
+    "recipes": {
+      "pickPlace": {
+        "kit": "queuePickPlace",
+        "timing": {
+          "clear": 0.2,
+          "approach": 0.6,
+          "descend": 0.35,
+          "grip": 0.2,
+          "lift": 0.35,
+          "transfer": 0.8,
+          "place": 0.5,
+          "release": 0.2
+        },
+        "clearance": 0.06,
+        "labels": [
+          "Shows 'Placing <part>' and the other kit labels, 3.2 s per tube."
+        ]
+      },
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.3,
+        "ramp": 0.3
+      }
+    },
+    "steps": [
+      {
+        "id": "tray-push",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Tray pushed out of magazine",
+        "action": "custom",
+        "duration": 1,
+        "equipment": [
+          "TrayMagazine"
+        ],
+        "status": {
+          "belt": "STOPPED"
+        }
+      },
+      {
+        "id": "tray-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Tray transport to work position",
+        "action": "conveyorTravel",
+        "distance": 1.5,
+        "duration": 5.3,
+        "equipment": [
+          "OutputBelt"
+        ],
+        "status": {
+          "belt": "RUNNING"
+        }
+      },
+      {
+        "id": "tray-stop",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Tray stopped at work position",
+        "action": "stop",
+        "duration": 0.4,
+        "equipment": [
+          "OutputBelt"
+        ],
+        "status": {
+          "belt": "STOPPED"
+        }
+      },
+      {
+        "id": "load-a",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Loading long tube 1 into the feed",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "TubeRack",
+          "TubeSaw"
+        ],
+        "status": {
+          "cuts": 0,
+          "placed": 0,
+          "saw": "FEEDING",
+          "robot": "HOME",
+          "gripper": "OPEN"
+        }
+      },
+      {
+        "id": "cut-1",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Top tube",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "TopTube",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "cut-2",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Down tube",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "DownTube",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "cut-3",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Seat tube",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "SeatTube",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "load-b",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Loading long tube 2 into the feed",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "TubeRack",
+          "TubeSaw"
+        ],
+        "status": {
+          "saw": "FEEDING"
+        }
+      },
+      {
+        "id": "cut-4",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Head tube",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "HeadTube",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "cut-5",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Left chain stay",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "ChainStayL",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "cut-6",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Right chain stay",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "ChainStayR",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "load-c",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Loading long tube 3 into the feed",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "TubeRack",
+          "TubeSaw"
+        ],
+        "status": {
+          "saw": "FEEDING"
+        }
+      },
+      {
+        "id": "cut-7",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Left seat stay",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "SeatStayL",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "cut-8",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Right seat stay",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "SeatStayR",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "cut-9",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Left fork leg",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "ForkLegL",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "cut-10",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Feed and cut Right fork leg",
+        "action": "custom",
+        "duration": 3.6,
+        "equipment": [
+          "TubeSaw",
+          "CollectTable"
+        ],
+        "part": "ForkLegR",
+        "status": {
+          "saw": "CUTTING"
+        }
+      },
+      {
+        "id": "set-check",
+        "phase": "work",
+        "state": "CUTTING",
+        "name": "Counting and measuring the set",
+        "action": "inspect",
+        "duration": 0.4,
+        "status": {
+          "saw": "IDLE"
+        }
+      },
+      {
+        "id": "place-1",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Top tube",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "TopTube"
+      },
+      {
+        "id": "place-2",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Down tube",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "DownTube"
+      },
+      {
+        "id": "place-3",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Seat tube",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "SeatTube"
+      },
+      {
+        "id": "place-4",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Head tube",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "HeadTube"
+      },
+      {
+        "id": "place-5",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Left chain stay",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "ChainStayL"
+      },
+      {
+        "id": "place-6",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Right chain stay",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "ChainStayR"
+      },
+      {
+        "id": "place-7",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Left seat stay",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "SeatStayL"
+      },
+      {
+        "id": "place-8",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Right seat stay",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "SeatStayR"
+      },
+      {
+        "id": "place-9",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Left fork leg",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "ForkLegL"
+      },
+      {
+        "id": "place-10",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Pick and place Right fork leg",
+        "action": "pickPlace",
+        "duration": 3.2,
+        "robot": "PickArm",
+        "tool": "TubeGripper",
+        "part": "ForkLegR"
+      },
+      {
+        "id": "home",
+        "phase": "work",
+        "state": "PLACING",
+        "name": "Arm returning home",
+        "action": "toolMove",
+        "duration": 1.2,
+        "robot": "PickArm",
+        "status": {
+          "robot": "HOME",
+          "gripper": "OPEN"
+        },
+        "details": [
+          "Rises straight up first (0.4 s), then moves home (0.8 s)."
+        ]
+      },
+      {
+        "id": "release",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Releasing tray",
+        "action": "release",
+        "duration": 0.4,
+        "equipment": [
+          "OutputBelt"
+        ],
+        "status": {
+          "belt": "STOPPED"
+        }
+      },
+      {
+        "id": "tray-out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Tray transport to output port",
+        "action": "conveyorTravel",
+        "distance": 1.2,
+        "duration": 4.3,
+        "equipment": [
+          "OutputBelt"
+        ],
+        "status": {
+          "belt": "RUNNING"
+        }
+      }
+    ],
+    "details": [
+      "The counters cuts and placed go up as each piece is cut and each tube is released in the tray; completed goes up when the tray has left."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "An empty tray is coming onto the belt to the work position.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "CUTTING",
+        "meaning": "Long tubes are loaded and cut into pieces on the table.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "PLACING",
+        "meaning": "The arm lays the pieces flat in the tray.",
+        "color": "#5d8de0"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The full tray is leaving to ST2.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Tray finished, but the belt to ST2 is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the tray at the station, or — when empty."
+      },
+      {
+        "key": "belt",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "saw",
+        "name": "Saw",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "FEEDING",
+          "CUTTING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Pick arm",
+        "type": "text",
+        "values": [
+          "HOME",
+          "CLEAR",
+          "APPROACH",
+          "DESCEND",
+          "GRIP",
+          "LIFT",
+          "TRANSFER",
+          "PLACE",
+          "RELEASE"
+        ]
+      },
+      {
+        "key": "gripper",
+        "name": "Gripper",
+        "type": "text",
+        "values": [
+          "OPEN",
+          "CLOSING",
+          "HOLDING",
+          "OPENING"
+        ]
+      },
+      {
+        "key": "cuts",
+        "name": "Tubes cut",
+        "type": "count"
+      },
+      {
+        "key": "setTotal",
+        "name": "Tubes per set",
+        "type": "count",
+        "meaning": "Always 10."
+      },
+      {
+        "key": "placed",
+        "name": "Tubes in tray",
+        "type": "count"
+      },
+      {
+        "key": "completed",
+        "name": "Trays completed",
+        "type": "count"
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST1 · TUBE CUTTING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Saw",
+          "show": "{saw}"
+        },
+        {
+          "label": "Pick arm",
+          "show": "{robot}"
+        },
+        {
+          "label": "Tubes cut",
+          "show": "{cuts} / {setTotal}"
+        },
+        {
+          "label": "Trays made",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "placed",
+        "total": "setTotal",
+        "label": "Tray {placed}/{setTotal} tubes · Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Belt",
+        "show": "{belt}"
+      },
+      {
+        "label": "Saw",
+        "show": "{saw}"
+      },
+      {
+        "label": "Pick Arm",
+        "show": "{robot}"
+      },
+      {
+        "label": "Gripper",
+        "show": "{gripper}"
+      },
+      {
+        "label": "Tubes Cut",
+        "show": "{cuts} / {setTotal}"
+      },
+      {
+        "label": "Tubes in Tray",
+        "show": "{placed} / {setTotal}"
+      },
+      {
+        "label": "Trays Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "HOLDING: belt to ST2 is full",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "bmx-bike-line-welding",
+      "name": "ST2 · Frame welding",
+      "stage": "cut-set"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.5,
+        "speed": 0.3,
+        "pitch": 0.9
+      },
+      "details": [
+        "Flat belt carrying the trays to ST2; the line's belt holds up to 5 trays."
+      ]
+    },
+    "handshake": "One tray at a time leaves on the belt. The station sends it on only when the belt to ST2 has room (otherwise HOLDING). It needs no input from upstream.",
+    "standAlone": "Alone, each cycle a new empty tray is pushed out of the magazine at the input, and the finished tray is removed at the output port. Long tubes are always available."
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Trays per hour",
+      "unit": "1/h",
+      "target": 40,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time (one tray is one bike's tube set)."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 90,
+      "headline": true,
+      "how": "Time between two trays leaving the output port."
+    },
+    {
+      "id": "workTime",
+      "name": "Cutting and placing time per set",
+      "unit": "s",
+      "target": 78.6,
+      "how": "Time per unit in CUTTING and PLACING."
+    },
+    {
+      "id": "utilisation",
+      "name": "Cutting cell busy",
+      "unit": "fraction",
+      "target": 0.873,
+      "how": "Cutting and placing time ÷ unit-to-unit time."
+    },
+    {
+      "id": "tubesPerTray",
+      "name": "Tubes per tray",
+      "unit": "count",
+      "target": 10,
+      "how": "Tubes cut and placed per set."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A finished tray leaves every 90 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 90,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Cutting and placing time per tray is 78.6 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "CUTTING",
+          "PLACING"
+        ],
+        "counter": "completed",
+        "target": 78.6,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Tubes are cut from long tube 1, then 2, then 3, then counted, then placed in the tray in the same order, then the tray is released.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Feed and cut Top tube",
+          "Loading long tube 2",
+          "Feed and cut Head tube",
+          "Feed and cut Left chain stay",
+          "Loading long tube 3",
+          "Feed and cut Right fork leg",
+          "Counting and measuring the set",
+          "Placing Top tube",
+          "Placing Right fork leg",
+          "Releasing tray"
+        ]
+      }
+    },
+    {
+      "id": "AC-cuts",
+      "text": "All 10 tubes are cut for every tray.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "cuts",
+        "value": 10
+      }
+    },
+    {
+      "id": "AC-placed",
+      "text": "All 10 tubes are placed in every tray.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "placed",
+        "value": 10
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "CUTTING",
+          "PLACING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product, tray and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "Every tube ends within 5 mm of its place in the tray.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "TopTube",
+          "DownTube",
+          "SeatTube",
+          "HeadTube",
+          "ChainStayL",
+          "ChainStayR",
+          "SeatStayL",
+          "SeatStayR",
+          "ForkLegL",
+          "ForkLegR"
+        ],
+        "tolerance": 0.005
+      }
+    },
+    {
+      "id": "AC-look-tubes",
+      "text": "The ten cut tubes lie flat in the tray in seven rows, silver, with the slanted 30° ends clearly visible.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:TubeTray",
+        "top"
+      ],
+      "times": [
+        85
+      ]
+    },
+    {
+      "id": "AC-look-saw",
+      "text": "The upright blade cuts straight down through a silver tube held in the V-block under the clamp; the piece leaves on the rollers and slides down the ramp, lying on it.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:TubeSaw",
+        "iso"
+      ],
+      "times": [
+        11.5
+      ]
+    },
+    {
+      "id": "AC-look-table",
+      "text": "The cut pieces lie side by side in a row on the collecting table against the stop rail, with angled ends.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CollectTable",
+        "iso"
+      ],
+      "times": [
+        51.9
+      ]
+    },
+    {
+      "id": "AC-look-gripper",
+      "text": "The gripper holds one tube by its middle and carries it above the table and the tray without touching other tubes.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:TubeGripper",
+        "iso"
+      ],
+      "times": [
+        54.2
+      ]
+    },
+    {
+      "id": "AC-look-rack",
+      "text": "The stock tube rack with its feed carriage and the tray magazine with its pusher are visible and complete, and the tray is pushed onto the belt.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "focus:TubeRack",
+        "focus:TrayMagazine"
+      ],
+      "times": [
+        0.6,
+        8
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "TubeRack",
+          "TubeSaw",
+          "CollectTable",
+          "PickArm",
+          "TrayMagazine",
+          "OutputBelt"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 6.7,
+        "typical": 6.7,
+        "max": 6.7
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 78.6,
+        "typical": 78.6,
+        "max": 78.6
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 4.7,
+        "typical": 4.7,
+        "max": 4.7
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Saw or feed fault (2 min stop)",
+        "mtbf": 14400,
+        "mttr": 120
+      },
+      {
+        "resource": "cell",
+        "name": "Cleaning and blade change",
+        "mtbf": 28800,
+        "mttr": 600,
+        "planned": true
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "Times are for the station in a line; the station holds one tray at a time, so all phases use one resource."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-tubes",
+      "text": "I chose the tube set myself: the ten tubes of the bike's own frame, 32 mm across and 0.15 to 0.51 m long, with both ends cut at 30°. They lie in seven rows in the tray and are the same tubes ST2 welds.",
+      "refs": [
+        "/products/0/parts",
+        "/products/0/parts/0/size",
+        "/products/0/parts/0/end"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-stock",
+      "text": "Long tubes are 1.7 m. Each set takes three of them from a sloping rack beside the saw, and the short stubs left over go into a scrap bin.",
+      "refs": [
+        "/products/0/parts/0/start",
+        "/equipment/3"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-handling",
+      "text": "The 'dedicated machine' is a mitre saw with a feed carriage, a collecting table, and a SCARA pick arm that moves the tubes one by one into the tray (3.2 s each).",
+      "refs": [
+        "/equipment/4",
+        "/equipment/5",
+        "/equipment/6"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The saw blade is turned 30° for the angled cut; the gripper opens 0.044 m, enough to pick a tube from the row on the table (0.06 m between tubes) without touching the next.",
+      "refs": [
+        "/equipment/4/tools",
+        "/equipment/6/tools"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tray",
+      "text": "Empty trays come from a magazine at the start of the belt, grey pressed steel with no writing; the tray is 0.8 × 0.4 × 0.1 m as in the line spec.",
+      "refs": [
+        "/products/0/carrier",
+        "/equipment/2"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-timings",
+      "text": "Step times are my estimates: tray in 6.7 s, loading a long tube 3.0 s, feed and cut 3.6 s per tube, check 0.4 s, 3.2 s per tube placed, 1.2 s home, tray out 4.7 s. Together they are exactly 90 s.",
+      "refs": [
+        "/process/steps",
+        "/simulation/phases"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "Control panel at the front left (1.4 m), stack light at the rear right, sign at the back. The side card shows state, step, tubes cut, tubes in tray and the tray count.",
+      "refs": [
+        "/equipment/7",
+        "/equipment/8",
+        "/equipment/9",
+        "/states/panel",
+        "/states/sidebar",
+        "/states/stackLight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station is 4.7 m wide and 3.5 m deep, walkway at the front, 2 m fence at the back, and the belt is 0.9 m high.",
+      "refs": [
+        "/layout/footprint",
+        "/layout/maxHeight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-same",
+      "text": "Every tray is the same: no reject path, and no scrap at all (0%).",
+      "refs": [
+        "/process/steps",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The numbers the station is judged by are output per hour (40), the time between trays (90 s), how busy the cell is (87%) and tubes per tray (10); the tray count is the 'trays completed' counter.",
+      "refs": [
+        "/kpis/0",
+        "/kpis/1",
+        "/kpis/3",
+        "/kpis/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "The reviewer must see short silver tubes with slanted ends lying flat in the tray, and the saw cutting.",
+      "refs": [
+        "/acceptance/10",
+        "/acceptance/11"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-maintenance",
+      "text": "The brief gave no length for the planned cleaning and blade change once a shift, so I used 10 minutes (every 8 hours). The 2-minute fault happens about every 4 hours of running.",
+      "refs": [
+        "/simulation/breakdowns/0",
+        "/simulation/breakdowns/1"
+      ],
+      "confirmed": true
+    }
+  ]
+}

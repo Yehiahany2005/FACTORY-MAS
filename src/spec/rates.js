@@ -24,6 +24,15 @@ export function machinesAt(spec) {
   return Math.max(1, resources.find((resource) => resource.id === first?.resource)?.capacity ?? 1);
 }
 
+/**
+ * The most an hour's KPI can promise at one unit every `seconds`. A station that hands on several units
+ * at once says how many where it explains the number ("16 × 3600 / 74").
+ */
+export const mostPerHour = (kpi, seconds) => {
+  const batch = Number(String(kpi.how ?? '').match(/(\d+)\s*[×x*]\s*3,?600/)?.[1] ?? 1);
+  return seconds > 0 ? Math.round((36000 * batch) / seconds) / 10 : 0;
+};
+
 /** A unit's time shared by those machines: the station's ideal pace. */
 export const idealSeconds = (spec) => unitSeconds(spec) / machinesAt(spec);
 
@@ -34,8 +43,8 @@ export const idealSeconds = (spec) => unitSeconds(spec) / machinesAt(spec);
  */
 export function mostPerShift(line, stations) {
   let each = 1; // released units in one unit, after the stations that pack so far
-  const paces = line.stations.map(({ id, code, name, packs = 1 }, i) => ({
-    code, name, seconds: idealSeconds(stations[id]) / (each *= packs),
+  const paces = line.stations.map(({ id, code, name, packs = 1, machines = 1 }, i) => ({
+    code, name, seconds: idealSeconds(stations[id]) / machines / (each *= packs),
     good: line.stations.slice(i).reduce((share, later) => share * (1 - (stations[later.id].simulation?.scrapRate ?? 0)), 1),
   }));
   if (!paces.length || paces.some(({ seconds }) => !(seconds > 0))) return null;

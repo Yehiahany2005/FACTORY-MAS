@@ -32,8 +32,14 @@ describe('a what-if', () => {
     });
     expect(tried({ target: 'line', field: 'breakMinutes', to: 0 }).set).toEqual({ '/operations/shift/breaks': [] });
     expect(tried({ target: CHECK, field: 'mttr:0', to: 60 }).label).toBe('ready');
-    expect(tried({ target: CHECK, field: 'machines', to: 2 })).toMatchObject({ label: 'sim', why: expect.stringContaining('side by side') });
-    expect(tried({ target: AXLE, field: 'phase:work', to: 3.8 })).toMatchObject({ label: 'sim', set: { '/stations/1/phases/work/min': 3.8, '/stations/1/phases/work/max': 3.99 } });
+    expect(tried({ target: CHECK, field: 'machines', to: 2 })).toMatchObject({ label: 'scene', set: { '/stations/2/resources/cell/capacity': 2, '/stations/2/lanes': [{ in: { places: 2 }, out: null }, { in: { places: 4 }, out: null }] } });
+    expect(tried({ target: AXLE, field: 'phase:work', to: 3.8 })).toMatchObject({ label: 'scene', set: { '/stations/1/phases/work/min': 3.8 } });
+  });
+
+  it('leaves the ways to a second machine alone when something else changes', () => {
+    const two = tried({ target: DRILL, field: 'machines', to: 2 });
+    const bench = { docs: toy.docs, params: applyOverrides(toy.params, two.set) };
+    expect(resolveChanges(bench, [{ target: DRILL, field: 'mttr:0', to: 20 }]).set).toEqual({ '/stations/0/breakdowns/0/mttr': 20 });
   });
 
   it('speeds one machine up by its own steps, with the rest of the phase as it was', () => {
@@ -67,7 +73,7 @@ describe('the upgrade catalogue', () => {
     // Two arms that spray together are one purchase; a belt the floor has no room for says so.
     const dining = benchOf('dining-table-line-sonnet').upgrades;
     expect(dining.filter((item) => item.id.startsWith('robot-st3')).map((item) => item.name)).toEqual(['Faster Front spray arm and Rear spray arm at ST3']);
-    expect(dining.find((item) => item.id === 'robot-st2')).toMatchObject({ label: 'sim', why: expect.stringContaining('builds the station again') });
+    expect(dining.find((item) => item.id === 'robot-st2')).toMatchObject({ label: 'scene' });
     const speaker = benchOf('bluetooth-speaker-line-opus');
     expect(speaker.upgrades.find((item) => item.id === 'buffer-st2-st3')).toMatchObject({ label: 'no', why: expect.stringContaining('of floor') });
     expect(scenarioOf(speaker, { upgrades: ['buffer-st2-st3'] }).problem).toMatch(/of floor/);
@@ -77,7 +83,7 @@ describe('the upgrade catalogue', () => {
     const [investment] = toy.params.economics.investments;
     const second = toy.upgrades.find((item) => item.id === investment.id);
     expect(second).toMatchObject({ name: investment.name, price: investment.price });
-    expect(scenarioOf(toy, { upgrades: [second.id] }).set).toEqual(investment.set);
+    expect(scenarioOf(toy, { upgrades: [second.id] }).set).toMatchObject(investment.set);
     toy.upgrades.forEach((item) => expect(item).toMatchObject({ assumed: true, source: null, powerKw: null, price: expect.any(Number) }));
   });
 

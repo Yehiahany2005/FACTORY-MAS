@@ -81,6 +81,17 @@ export function hudAt(timeline, states, t) {
   };
 }
 
+/** Which of a station's machines: 'B' for its second copy in the line, 'machine 2' for one it is built with, '' for its only one. */
+export function machineName({ machines = 1, copies = 1 } = {}, machine = null) {
+  if (!machine || machines < 2) return '';
+  if (copies < 2) return `machine ${machine}`;
+  const each = machines / copies;
+  return `${String.fromCharCode(65 + Math.floor((machine - 1) / each))}${each > 1 ? ((machine - 1) % each) + 1 : ''}`;
+}
+
+/** What stopped, in words: 'Jam', or 'B: Jam' where one of several machines did. */
+const stopName = (station, { name, machine }) => [machineName(station, machine), name].filter(Boolean).join(': ').replace(/^m/, 'M');
+
 /**
  * Each station's KPIs so far at time t, for the full-screen HUD: read from the timeline's
  * stationSeries (timeline.py: the station's own kpis.py numbers at the end of each minute; 0 or
@@ -109,7 +120,7 @@ export function stationsAt(timeline, t) {
       starved: k >= 0 ? read('starvedShare') : null,
       blocked: k >= 0 ? read('blockedShare') : null,
       stops: downs.length,
-      breakdown: now ? { name: now.name, left: now.end - t } : null,
+      breakdown: now ? { name: stopName(s, now), left: now.end - t } : null,
     };
   });
 }
@@ -119,10 +130,11 @@ export function markersOf(timeline, stations = []) {
   const span = timeline.end - timeline.start;
   const x = (t) => Math.min(1, Math.max(0, (t - timeline.start) / span));
   const code = (id) => stations.find((s) => s.id === id)?.code ?? timeline.stations?.find((s) => s.id === id)?.code ?? id;
+  const which = (e) => { const name = machineName(timeline.stations?.find((s) => s.id === e.station), e.machine); return name && ` ${name}`; };
   const out = [];
   (timeline.events ?? []).forEach((e) => {
     if (e.kind === 'break') out.push({ kind: 'break', t: e.start, end: e.end, x: x(e.start), w: x(e.end) - x(e.start), label: `${e.name}: ${clock(e.start, timeline.start)}–${clock(e.end, timeline.start)}` });
-    else if (e.kind === 'down') out.push({ kind: 'down', t: e.start, end: e.end, station: e.station, x: x(e.start), w: x(e.end) - x(e.start), label: `${code(e.station)} down: ${e.name}, ${num((e.end - e.start) / 60, 1)} min` });
+    else if (e.kind === 'down') out.push({ kind: 'down', t: e.start, end: e.end, station: e.station, x: x(e.start), w: x(e.end) - x(e.start), label: `${code(e.station)}${which(e)} down: ${e.name}, ${num((e.end - e.start) / 60, 1)} min` });
     else if (e.kind === 'scrap') out.push({ kind: 'scrap', t: e.t, station: e.station, x: x(e.t), label: `${code(e.station)} scrapped unit ${e.unit}` });
     else if (e.kind === 'target') out.push({ kind: 'target', t: e.t, x: x(e.t), label: `${e.name} at ${clock(e.t, timeline.start)}` });
   });

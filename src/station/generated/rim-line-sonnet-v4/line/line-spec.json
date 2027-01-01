@@ -1,0 +1,107 @@
+{
+  "meta": {
+    "id": "rim-line",
+    "name": "Rim machining and painting line",
+    "summary": "Cast aluminium rims are machined smooth with bolt holes, then sprayed glossy black and camera-checked; bad ones go to a reject table.",
+    "status": "approved",
+    "revision": 2,
+    "units": {
+      "length": "m",
+      "time": "s"
+    }
+  },
+  "product": {
+    "id": "CarRim",
+    "name": "Aluminium car rim",
+    "description": "Five-spoke aluminium car wheel rim, 0.45 m across and 0.20 m wide, lying flat and riding loose on the belt.",
+    "size": [
+      0.45,
+      0.2,
+      0.45
+    ],
+    "carrier": null,
+    "stages": [
+      {
+        "stage": "cast",
+        "description": "Rough, dull grey cast rim."
+      },
+      {
+        "stage": "machined",
+        "description": "Shiny silver, surface cut smooth, centre hole and 5 bolt holes."
+      },
+      {
+        "stage": "painted",
+        "description": "Glossy black painted rim, camera-checked."
+      }
+    ],
+    "looks": [
+      "Cast rim: dull grey.",
+      "Machined rim: shiny silver metal.",
+      "Painted rim: glossy black.",
+      "Five spokes, round centre hole, 5 bolt holes.",
+      "Spray booth has glass windows."
+    ]
+  },
+  "stations": [
+    {
+      "id": "rim-line-machining",
+      "code": "ST1",
+      "name": "Machining",
+      "does": "A six-axis arm loads the rim into the CNC machine, which cuts the surface smooth and drills 5 bolt holes, then the arm puts it back on the belt.",
+      "takes": "cast",
+      "gives": "machined",
+      "machines": 2
+    },
+    {
+      "id": "rim-line-painting",
+      "code": "ST2",
+      "name": "Painting",
+      "does": "Sprays the rim glossy black in a closed booth on a turntable, checks it with a camera, and pushes bad rims onto the reject table.",
+      "takes": "machined",
+      "gives": "painted"
+    }
+  ],
+  "layout": {
+    "template": "straight",
+    "gap": 2.4,
+    "radius": 0.8,
+    "aisle": 1.5,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.55,
+    "speed": 0.2,
+    "pitch": 0.6
+  },
+  "runSize": 320,
+  "assumptions": [
+    {
+      "id": "beltDetails",
+      "text": "Belt top at 0.9 m, speed 0.2 m/s and 0.55 m wide; each rim needs 0.6 m of belt, so the 2.4 m belt holds 4 rims.",
+      "refs": [
+        "/belt",
+        "/layout/gap"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "runSizeGuess",
+      "text": "A run is 320 rims: one 8-hour shift at the 90 s machining cycle.",
+      "refs": [
+        "/runSize"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "floorSpace",
+      "text": "The brief sets no floor limit for the line. 6.0 × 5.0 m is only the Machining station's own footprint (Painting is 5.5 × 4.5 m, about 11.5 × 5 m together), so no floor limit is set.",
+      "refs": [
+        "/layout/floor"
+      ],
+      "confirmed": true
+    }
+  ],
+  "format": "twingen-line-spec",
+  "formatVersion": 1
+}

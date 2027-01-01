@@ -72,13 +72,15 @@ export function turnOf(build) {
   const turn = build.lineEdits?.turn ?? null;
   const draft = build.versions?.draft ?? null;
   // A look is the quick edit's own story; it has nothing to say here.
-  if (turn && turn.status !== 'visual') {
+  const tested = draft?.test?.status === 'passed' && draft.test.revision === draft.revision;
+  // Made once, then changed again (from the simulation, or undone in Versions): it waits to be made again.
+  const changed = turn?.status === 'made' && draft && !tested;
+  if (turn && turn.status !== 'visual' && !changed) {
     // Thrown away or kept, a moment before its answer comes.
     if (!draft && ['made', 'approve'].includes(turn.status)) return { turn: null, draft: null };
     return { turn, draft };
   }
   if (!draft?.steps.length) return { turn: null, draft: null };
-  const tested = draft.test?.status === 'passed' && draft.test.revision === draft.revision;
   const status = draft.status !== 'editing' ? 'making' : draft.proposal ? 'approve' : tested ? 'made' : draft.test?.status === 'failed' ? 'failed' : 'begun';
   return { turn: { status, request: null, parts: [], plan: null, options: [], message: draft.test?.status === 'failed' ? draft.test.why : draft.error }, draft };
 }
@@ -86,7 +88,7 @@ export function turnOf(build) {
 /** Why nothing can be asked now, or null. */
 export function closedBy({ turn }, busy) {
   if (turn?.status === 'approve') return 'Approve or reject the documents first.';
-  if (turn?.status === 'made') return 'Keep this version or throw it away first.';
+  if (turn?.status === 'made') return 'Compare and save this version, or throw it away first.';
   if (['reading', 'making'].includes(turn?.status)) return 'I am at work on this. You can stop it.';
   return busy ? `${busy.label}: wait for it to finish.` : null;
 }

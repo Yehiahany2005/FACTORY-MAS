@@ -1,31 +1,34 @@
 // Step 5, Simulation: the workspace where the line is read, changed and compared. This file is its frame:
-// the line's name, the four places, and "My configurations" at the foot.
+// the line's name, the three places, and "My configurations" in the page's footer (config-dock.js).
 //
-//   Line       line-home.js      the line now, station by station, and why it does as it does
+//   Line       line-home.js      the line now, in 3D (line-stage.js) and station by station, and why it does as it does
 //   Improve    improve-view.js   change it yourself (lab.js), ask the Analyst (analyst-view.js), search (optimizer.js)
-//   Compare    compare-view.js   configurations side by side, in numbers
-//   3D view    theatre-room.js   one shift on the line's own stations, over the whole window
-//   Versions (edit-line.js) and Settings (settings-view.js) are beside them, Line Edits (../line-edits/) has its own door.
+//   Compare    compare-view.js   configurations side by side, and the only place where a change is saved
+//   Its 3D goes over the whole window in theatre-room.js, for one configuration or two.
+//   Versions (versions-view.js) and Settings (settings-view.js) are beside them, Line Edits (../line-edits/) has its own door.
 //
 // Every number comes from the server's results; what they mean in words is worked out in workspace-model.js.
 // Every result is the average of 30 runs of one shift (sim/KPIS.md).
 import { h, icon, notice } from '../../common/dom.js';
+import { waitingLooks } from '../../common/waiting-looks.js';
 import { openLineEdits, syncLineEdits } from '../line-edits/line-room.js';
 import { turnOf } from '../line-edits/line-model.js';
 import { compareView } from './compare-view.js';
-import { configShelf } from './config-shelf.js';
-import { editSection } from './edit-line.js';
+import { clearDock, configDock } from './config-dock.js';
 import { botMark } from './editor-hud.js';
 import { improveMark, improveView } from './improve-view.js';
 import { resultRows } from './lab-model.js';
 import { lineHome } from './line-home.js';
-import { lineMap } from './line-map.js';
 import { PLACES, TOOLS, goTo, setWay } from './places.js';
 import { settingsSection } from './settings-view.js';
 import { overviewStale } from './sim-model.js';
 import { openTheatre, syncTheatre } from './theatre-room.js';
+import { stationDials } from './station-dials.js';
+import { nextOf } from './versions-model.js';
+import { versionsSection } from './versions-view.js';
 import { assumedNames, comparedIds } from './workspace-model.js';
 import './workspace.css';
+import './compare.css';
 import './improve.css';
 
 /** Another page may ask for a place; 'line-edits' ("Revise" on the documents) opens the room. Read once, on arrival. */
@@ -49,6 +52,7 @@ export function renderSim(state, actions) {
   const { build } = state;
   const sim = build?.simulation;
   if (!sim?.ready) {
+    clearDock();
     return notice({
       iconName: 'chart-network', title: 'Nothing to simulate yet',
       body: sim?.refusal ?? 'Build a line first: the simulation opens once the line is finished and its model is accepted.',
@@ -81,22 +85,21 @@ export function renderSim(state, actions) {
 
   const rows = results ? resultRows(sim, results) : [];
   const body = place === 'settings' ? settingsSection(state, sim, actions)
-    : place === 'versions' ? editSection(state, sim, actions)
+    : place === 'versions' ? versionsSection(state, sim, actions)
       : place === 'improve' ? improveView(state, sim, results, actions)
         : !results ? null
           : place === 'compare' ? compareView(state, sim, results, rows, actions)
             : lineHome(state, sim, results, actions);
+  if (results) configDock(state, sim, results, rows, actions); else clearDock();
   return h('section', { class: `ag-sim sw${enter ? ' is-entering' : ''}`, 'data-place': place },
     topLine(state, sim, results, rows, place, actions, edits),
     notices(state, sim, results, actions),
     !results && sim.overview?.status !== 'failed' && ['line', 'compare'].includes(place) && firstRun(sim),
-    body && h('div', { class: 'sw-body', id: 'sw-body' }, body),
-    results && ['line', 'improve', 'compare'].includes(place) && configShelf(state, sim, results, rows, actions));
+    body && h('div', { class: 'sw-body', id: 'sw-body' }, body));
 }
 
 /** To another place, and to a part of it when one is named. */
 function go(state, actions, place, { focus = null, at = null } = {}) {
-  if (place === '3d') { openTheatre(state, actions, {}); return; }
   const moved = state.simTab !== place;
   state.simTab = place;
   state.simBenchAt = at;
@@ -112,10 +115,10 @@ function go(state, actions, place, { focus = null, at = null } = {}) {
 function topLine(state, sim, results, rows, place, actions, edits) {
   const { build } = state;
   const ready = rows.filter((entry) => entry.comparable).length;
-  const marks = { improve: improveMark(sim), compare: null };
+  const marks = { improve: improveMark(sim), compare: nextOf(build.versions?.draft) === 'keep' || waitingLooks(build.id) ? 'wait' : null };
   const count = comparedIds(state.simPicked, rows).length;
   const door = (id, name, label, extra = null) => h('button', {
-    type: 'button', 'aria-current': id === place ? 'page' : null, disabled: !results && ['compare', '3d'].includes(id),
+    type: 'button', 'aria-current': id === place ? 'page' : null, disabled: !results && id === 'compare',
     title: id === 'compare' && ready ? `${count} chosen` : null, onclick: () => goTo(id),
   }, icon(name, 17), h('span', {}, label), extra);
   const { draft } = build.versions ?? {};
@@ -125,8 +128,7 @@ function topLine(state, sim, results, rows, place, actions, edits) {
   const belt = () => h('span', { class: 'sw-belt', 'aria-hidden': 'true' }, [0, 1, 2, 3].map((k) => h('i', { style: { '--k': k } })));
   const title = build.title || 'Production line';
   return h('header', { class: 'sw-top' },
-    // The line's sign, hung from the emblem as the stations' own signs hang from their poles in 3D.
-    h('div', { class: `sw-sign${title.length > 40 ? ' is-long' : ''}` }, h('h1', {}, title)),
+    h('div', { class: `sw-name${title.length > 48 ? ' is-long' : ''}` }, h('h1', {}, title)),
     h('div', { class: 'sw-bar' },
       h('div', { class: 'sw-tools' }, h('div', {}, TOOLS.map(([id, name, label]) => h('button', { type: 'button', class: 'sw-tool', 'aria-current': id === place ? 'page' : null, title: id === 'versions' ? `${label}: ${sim.version.name} in use` : guesses ? `${label}: ${guesses} numbers are still guesses` : label, onclick: () => goTo(id) },
         icon(name, 17), h('span', {}, label), (id === 'versions' ? draft : guesses > 0) && h('i', { class: 'sw-mark is-wait' })))), belt()),
@@ -153,6 +155,6 @@ function notices(state, sim, results, actions) {
 function firstRun(sim) {
   const rows = sim.stations.map((station) => ({ id: station.id, code: station.code, name: station.name, pending: true, bottleneck: false, working: 0, waiting: 0, blocked: 0, down: 0, idle: 0, downMinutes: 0 }));
   return h('div', { class: 'sw-first', role: 'status' },
-    lineMap({ rows, line: sim.line, onPick: () => {} }),
+    stationDials({ rows }),
     h('p', {}, icon('loader-circle', 18), h('span', {}, h('b', {}, 'Running the shift 30 times. '), sim.mode === 'local' ? 'A few seconds.' : 'About ten seconds.')));
 }

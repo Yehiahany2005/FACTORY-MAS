@@ -19,6 +19,7 @@
  *   extendProduct(folder, before, after)  gives the product the stages it doesn't know yet: a new
  *                                         one looks like the stage before it, so no station that is
  *                                         already built sees a difference
+ *   renameStations(folder, codes)         stations under another code: folders, ids and the texts that name them
  *   moveVersion(from, to)                 a kept version leaves the drafts
  *   sameStations(before, after)           whether two line specs have the same stations in order
  *   modelFor({ parentModel, before, after })  → { text, by }: which SimPy model a version runs: its
@@ -28,6 +29,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { recode, renamedCodes } from '../sim/changes.mjs';
 import { renameLine } from '../editor/versions.mjs';
 import { findStationClass, stationFolder, writeLineFiles, writeLineSpec } from './line-files.mjs';
 
@@ -64,6 +66,7 @@ export function writeVersion({ from, to, docs, n, keep = [], own = null }) {
     });
     rmSync(aside, { recursive: true, force: true });
   }
+  renameStations(to, renamedCodes(JSON.parse(readFileSync(path.join(from, 'line/line-spec.json'), 'utf8')), lineSpec));
   // The stations that were taken out, and their documents, go; the documents are written again.
   const wanted = new Set(lineSpec.stations.map(({ code }) => stationFolder(code)));
   readdirSync(to).filter((name) => !wanted.has(name) && isStation(path.join(to, name))).forEach((name) => rmSync(path.join(to, name), { recursive: true, force: true }));
@@ -89,6 +92,27 @@ export function writeVersion({ from, to, docs, n, keep = [], own = null }) {
   }
   const { data } = writeLineFiles(to, { slug: path.basename(to), lineSpec, stationSpecs, label: `version ${n}` });
   return { missing, data };
+}
+
+/**
+ * Stations with another code (codes: Map(old → new)): their folders, their manifest ids, and the texts of the
+ * line's files that name them. In code only comments and what stands in quotes change, so names such as ST3_STATES stay.
+ */
+export function renameStations(folder, codes) {
+  if (!codes.size) return;
+  const moves = [...codes].filter(([from]) => existsSync(path.join(folder, stationFolder(from))));
+  moves.forEach(([from]) => renameSync(path.join(folder, stationFolder(from)), path.join(folder, `${stationFolder(from)}-moving`)));
+  moves.forEach(([from, to]) => renameSync(path.join(folder, `${stationFolder(from)}-moving`), path.join(folder, stationFolder(to))));
+  const folders = new Map([...codes].map(([from, to]) => [stationFolder(from), stationFolder(to)]));
+  const id = new RegExp(`(?<![a-z0-9-])(${path.basename(folder)}-)(${[...folders.keys()].join('|')})(?![a-z0-9-])`, 'g');
+  const say = (text) => recode(text, codes);
+  const quoted = (source) => source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g, (text) => (text[0] === '`' ? text.split(/(\$\{[^}]*\})/).map((part, i) => (i % 2 ? part : say(part))).join('') : say(text)));
+  readdirSync(folder, { recursive: true }).map(String).filter((file) => /\.(js|json|md)$/.test(file)).forEach((file) => {
+    const full = path.join(folder, file);
+    const before = readFileSync(full, 'utf8');
+    const after = (file.endsWith('.js') ? quoted(before) : say(before)).replace(id, (_, line, name) => `${line}${folders.get(name)}`);
+    if (after !== before) writeFileSync(full, after);
+  });
 }
 
 const LIKE = /^const LIKE = (\{.*\});$/m;

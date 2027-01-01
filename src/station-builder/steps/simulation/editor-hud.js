@@ -74,7 +74,7 @@ export class EditorHud {
       this.foldBtn,
       h('button', { type: 'button', class: 'ag-ed-iconbtn', title: 'Close the editor (Esc)', 'aria-label': 'Close the editor', onclick: () => this.onClose?.() }, svg(X, 15)));
 
-    // The bar: Paused / Run, Undo, Save line (Done is the header's close).
+    // The bar: Paused / Run, Undo, Compare and save (Done is the header's close).
     this.tools = h('div', { class: 'ag-ed-tools' }, editor.bar);
 
     this.greeting = h('div', { class: 'ag-ed-msg is-bot' },

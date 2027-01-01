@@ -1,0 +1,16 @@
+/* The page's own questions (ask.js). */
+.ag-ask { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 0; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--panel); color: var(--text); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.ag-ask[open] { animation: ag-ask-in 0.22s var(--ease) both; }
+.ag-ask::backdrop { background: rgba(5, 6, 8, 0.66); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.ag-ask-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; padding: 24px 24px 0; }
+.ag-ask-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+.ag-ask.is-danger .ag-ask-mark { background: rgba(255, 107, 107, 0.12); color: var(--danger); }
+.ag-ask h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.ag-ask p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ag-ask form > .ag-input, .ag-ask > code { display: block; width: calc(100% - 48px); margin: 18px 24px 0; }
+.ag-ask > code { padding: 11px 14px; border-radius: 10px; background: var(--raise); font: 13.5px var(--font-mono); user-select: all; }
+.ag-ask footer { display: flex; justify-content: flex-end; gap: 10px; padding: 22px 24px 22px; }
+.ag-ask footer .ag-btn { min-width: 92px; justify-content: center; }
+@keyframes ag-ask-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@media (max-width: 480px) { .ag-ask footer .ag-btn { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .ag-ask[open] { animation: none; } }

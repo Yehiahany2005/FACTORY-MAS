@@ -94,7 +94,7 @@ export function settingsSection(state, sim, actions) {
           field('Running cost an hour', e, 'runningCostPerHour', unit(input('money', 'runningCostPerHour', { min: '0', step: '1', title: 'People, energy and room for every planned hour, whether the line works or stands', 'aria-label': 'Running cost an hour' }), `${cur} / hour`)),
           field('Extra cost of an hour down', e, 'downtimeCostPerHour', unit(input('money', 'downtimeCostPerHour', { min: '0', step: '1', title: 'Only what a stop costs on top of the running cost, such as a repair crew: the running cost already counts that hour', 'aria-label': 'Extra cost of an hour down' }), `${cur} / hour`))),
         h('p', { class: 'ag-ver-hint' }, 'What a machine or an upgrade costs is set with the upgrades. ',
-          h('button', { type: 'button', class: 'sw-link', onclick: () => { state.simWay = 'change'; goTo('improve', { at: 'im-upgrades' }); } }, 'Open the upgrades')),
+          h('button', { type: 'button', class: 'sw-link', onclick: () => { state.simWay = 'change'; goTo('improve', { at: 'im-prices' }); } }, 'Open the prices')),
         h('footer', {},
           sim.settings.economics && h('button', { type: 'button', class: 'ag-btn is-small is-ghost', disabled: state.busy, onclick: () => reset('money') }, 'Undo my changes'),
           h('button', { type: 'submit', class: 'ag-btn is-primary is-small', disabled: state.busy }, icon('check', 14), 'Save the money')))),

@@ -1,0 +1,1282 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "rim-line-storage-hut",
+    "code": "ST3",
+    "name": "Storage hut",
+    "summary": "A covered hut holds the cast rims; a pusher slides one rim at a time out of its magazine onto a belt that leaves through an opening in the hut wall.",
+    "status": "approved",
+    "revision": 3,
+    "line": {
+      "id": "rim-line",
+      "name": "Rim machining and painting line",
+      "order": 1
+    },
+    "color": "#7a8b6f",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 1 of 3 of the rim line; the rim stays 'cast' here.",
+      "The belt stays whole inside this station; the line's own lanes do the split for the two machining machines."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        6.4,
+        3.6
+      ]
+    },
+    "maxHeight": 3.34,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      -2.55,
+      0.9,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -2.55,
+          0.9,
+          0
+        ],
+        "edge": [
+          -3.2,
+          0.9,
+          0
+        ],
+        "details": [
+          "No belt comes in: the rims are made ready at the magazine shelf inside the hut. Alone, a new cast rim appears there."
+        ]
+      },
+      "output": {
+        "at": [
+          2.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          3.2,
+          0.9,
+          0
+        ],
+        "details": [
+          "The rim stops on the belt here, 0.6 m before the right edge, where the line's belt takes it."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -3.2,
+          3.2
+        ],
+        "z": [
+          1.5,
+          1.8
+        ]
+      },
+      {
+        "id": "HutInterior",
+        "name": "Inside the hut",
+        "x": [
+          -3,
+          -1
+        ],
+        "z": [
+          -1.2,
+          1.2
+        ]
+      }
+    ],
+    "details": [
+      "The hut stands at the left (upstream) end, the belt runs along z = 0 at 0.9 m through its right wall.",
+      "The control panel is at the front right of the hut, the stack light at the rear right."
+    ]
+  },
+  "products": [
+    {
+      "id": "CarRim",
+      "name": "Aluminium car rim",
+      "description": "Five-spoke aluminium car wheel rim, 0.45 m across and 0.20 m wide, lying flat and riding loose on the belt. Here it is the rough, dull grey cast rim.",
+      "size": [
+        0.45,
+        0.2,
+        0.45
+      ],
+      "center": [
+        0,
+        0.1,
+        0
+      ],
+      "pieces": [
+        {
+          "shape": "cylinder",
+          "size": [
+            0.45,
+            0.2,
+            0.45
+          ],
+          "axis": "y",
+          "at": [
+            0,
+            0.1,
+            0
+          ]
+        }
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "cast",
+        "description": "Rough, dull grey cast rim."
+      },
+      "leaves": {
+        "stage": "cast",
+        "description": "Rough, dull grey cast rim."
+      },
+      "frame": {
+        "description": "Rim space: origin at the middle of the rim's underside, on the belt top (or shelf top). Axes as the station's; the rim lies flat and never turns.",
+        "originAtWork": [
+          -2.55,
+          0.9,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "RimBody",
+          "name": "Cast rim body",
+          "partNumber": "R-100",
+          "size": [
+            0.45,
+            0.2,
+            0.45
+          ],
+          "looks": "Dull grey rough cast aluminium, five spokes, a round centre hole and 5 bolt holes. The barrel is a ring 0.45 m across, 0.2 m wide, lying flat.",
+          "handledHere": false,
+          "details": [
+            "Origin: the middle of the underside of the rim, on its axis; its bounding box runs from [-0.225, 0, -0.225] to [0.225, 0.2, 0.225].",
+            "Only rides along here; it is pushed and carried as the whole product."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        6.4,
+        0.02,
+        3.6
+      ],
+      "options": {
+        "bounds": {
+          "minX": -3.2,
+          "maxX": 3.2,
+          "minZ": -1.8,
+          "maxZ": 1.8
+        },
+        "walkwayZ": 1.5
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line and the wire-mesh guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "StorageHut",
+      "name": "Storage hut",
+      "kind": "custom",
+      "position": [
+        -2,
+        0,
+        0
+      ],
+      "size": [
+        2.2,
+        2.7,
+        2.6
+      ],
+      "pieces": [
+        {
+          "id": "HutLeftWall",
+          "name": "Left wall",
+          "shape": "box",
+          "size": [
+            0.1,
+            2.4,
+            2.4
+          ],
+          "at": [
+            -3.05,
+            1.2,
+            0
+          ]
+        },
+        {
+          "id": "HutBackWall",
+          "name": "Back wall",
+          "shape": "box",
+          "size": [
+            2.2,
+            2.4,
+            0.1
+          ],
+          "at": [
+            -2,
+            1.2,
+            -1.25
+          ]
+        },
+        {
+          "id": "HutFrontWall",
+          "name": "Front wall",
+          "shape": "box",
+          "size": [
+            2.2,
+            2.4,
+            0.1
+          ],
+          "at": [
+            -2,
+            1.2,
+            1.25
+          ]
+        },
+        {
+          "id": "HutRightWallRear",
+          "name": "Right wall, rear of opening",
+          "shape": "box",
+          "size": [
+            0.1,
+            2.4,
+            0.8
+          ],
+          "at": [
+            -0.95,
+            1.2,
+            -0.8
+          ]
+        },
+        {
+          "id": "HutRightWallFront",
+          "name": "Right wall, front of opening",
+          "shape": "box",
+          "size": [
+            0.1,
+            2.4,
+            0.8
+          ],
+          "at": [
+            -0.95,
+            1.2,
+            0.8
+          ]
+        },
+        {
+          "id": "HutLintel",
+          "name": "Lintel over the opening",
+          "shape": "box",
+          "size": [
+            0.1,
+            1,
+            0.8
+          ],
+          "at": [
+            -0.95,
+            1.9,
+            0
+          ]
+        }
+      ],
+      "details": [
+        "A covered hut 2.2 m long (x -3.1 to -0.9), 2.6 m deep (z -1.3 to 1.3). Walls 0.1 m thick and 2.4 m high, painted corrugated steel, light beige (#c9c2b0).",
+        "A gabled roof on top: dark grey, ridge along x at 2.7 m, eaves at 2.4 m, flush with the walls (no overhang).",
+        "The right wall (x -0.95) has an opening 0.8 m wide (z -0.4 to 0.4) and 1.4 m high from the floor, so the belt and the rims pass through. The wall pieces and the lintel are listed above with the same numbers.",
+        "The front wall (+Z, operator side) has a long window strip of sight glass, 1.4 m wide and 0.5 m high, centred at y 1.5, so the inside can be seen.",
+        "A small yellow warning sign at the opening."
+      ]
+    },
+    {
+      "id": "RimMagazine",
+      "name": "Rim magazine with pusher",
+      "kind": "custom",
+      "position": [
+        -2.65,
+        0,
+        0
+      ],
+      "size": [
+        0.7,
+        2.1,
+        0.6
+      ],
+      "pieces": [
+        {
+          "id": "ShelfTop",
+          "name": "Magazine shelf",
+          "shape": "box",
+          "size": [
+            0.7,
+            0.06,
+            0.5
+          ],
+          "at": [
+            -2.65,
+            0.87,
+            0
+          ],
+          "holds": "rests"
+        },
+        {
+          "id": "PostBackL",
+          "name": "Post, rear left",
+          "shape": "box",
+          "size": [
+            0.04,
+            1.2,
+            0.04
+          ],
+          "at": [
+            -2.8,
+            1.5,
+            -0.26
+          ]
+        },
+        {
+          "id": "PostFrontL",
+          "name": "Post, front left",
+          "shape": "box",
+          "size": [
+            0.04,
+            1.2,
+            0.04
+          ],
+          "at": [
+            -2.8,
+            1.5,
+            0.26
+          ]
+        },
+        {
+          "id": "PostBackR",
+          "name": "Post, rear right",
+          "shape": "box",
+          "size": [
+            0.04,
+            1.2,
+            0.04
+          ],
+          "at": [
+            -2.33,
+            1.5,
+            -0.26
+          ]
+        },
+        {
+          "id": "PostFrontR",
+          "name": "Post, front right",
+          "shape": "box",
+          "size": [
+            0.04,
+            1.2,
+            0.04
+          ],
+          "at": [
+            -2.33,
+            1.5,
+            0.26
+          ]
+        },
+        {
+          "id": "StackGate",
+          "name": "Stack gate",
+          "shape": "box",
+          "size": [
+            0.04,
+            1,
+            0.44
+          ],
+          "at": [
+            -2.33,
+            1.62,
+            0
+          ]
+        },
+        {
+          "id": "Pusher",
+          "name": "Pusher plate",
+          "shape": "box",
+          "size": [
+            0.04,
+            0.16,
+            0.3
+          ],
+          "at": [
+            -2.8,
+            0.99,
+            0
+          ],
+          "position": "back",
+          "positions": [
+            {
+              "id": "forward",
+              "at": [
+                -2.3,
+                0.99,
+                0
+              ]
+            }
+          ],
+          "carries": {
+            "how": "with",
+            "along": [
+              "x"
+            ]
+          }
+        }
+      ],
+      "details": [
+        "A rim magazine on a steel shelf (x -3.0 to -2.3, 0.5 m wide, top at 0.9 m, painted dark grey '#4a4f55' frame 0.87 m high with legs to the floor).",
+        "Four square posts (40 mm, yellow '#e0b020') at x -2.8 and -2.33, z ±0.26 stand 1.2 m tall from the shelf to 2.1 m; they guide a stack of 6 rims lying flat, each 0.2 m thick (5 copies above the bottom rim, named 'Stack rim 1' to 'Stack rim 5').",
+        "The rim origin of the bottom rim is at [-2.55, 0.9, 0], so its edges run x -2.775 to -2.325, between the posts.",
+        "The stack gate is a steel plate 40 mm thick across the front of the stack, from 1.12 m to 2.12 m high: it holds the rims above the bottom one back when the bottom one is pushed out, and leaves a slot 0.22 m high above the shelf.",
+        "The pusher is a steel plate 0.04 × 0.16 × 0.3 m, 0.01 m above the shelf, resting against the back of the bottom rim at x -2.8. It slides 0.5 m forward along x to x -2.3, driven by a rodless air cylinder 0.7 m long under the shelf through a 30 mm slot; the cylinder is blue '#2c5d8f' with two small air lines to a valve block on the left wall.",
+        "When the pusher has gone back, the rims above settle 0.2 m down onto the shelf, and a new rim appears on top of the stack (the stack counts as always full)."
+      ]
+    },
+    {
+      "id": "RimStock",
+      "name": "Rim stock pallets",
+      "kind": "custom",
+      "position": [
+        -1.7,
+        0,
+        -0.85
+      ],
+      "size": [
+        1.2,
+        1,
+        0.5
+      ],
+      "details": [
+        "Two wooden pallets (0.5 × 0.12 × 0.5 m, light wood) at x -1.95 and -1.45 along the back wall inside the hut, each with a stack of 4 cast rims lying flat (grey, named 'Stock rim 1' to 'Stock rim 8'), so the hut clearly holds many rims.",
+        "Each rim in the stock is drawn with a hub, five spokes and the barrel, like the product, at a lower detail.",
+        "They never move."
+      ]
+    },
+    {
+      "id": "FeedConveyor",
+      "name": "Feed belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        5.48,
+        0.9,
+        0.55
+      ],
+      "envelopeCenter": [
+        0.46,
+        0
+      ],
+      "options": {
+        "path": {
+          "kind": "line",
+          "from": [
+            -2.28,
+            0
+          ],
+          "to": [
+            3.2,
+            0
+          ]
+        },
+        "beltHeight": 0.9,
+        "width": 0.55
+      },
+      "pieces": [
+        {
+          "id": "BeltTop",
+          "name": "Belt top",
+          "shape": "box",
+          "size": [
+            5.48,
+            0.06,
+            0.55
+          ],
+          "at": [
+            0.46,
+            0.87,
+            0
+          ],
+          "holds": "rests",
+          "carries": {
+            "how": "over",
+            "along": [
+              "x"
+            ]
+          }
+        }
+      ],
+      "details": [
+        "A flat belt conveyor along z = 0 at belt height 0.9 m, from inside the hut at x -2.28 to the right edge of the station at x 3.2, 0.55 m wide, with side rails, legs and end rollers (the kit draws them).",
+        "It runs through the opening in the hut's right wall at x -0.95, and at 0.2 m/s."
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        1,
+        0,
+        -1.35
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST3",
+        "title": "Storage hut",
+        "color": "#7a8b6f"
+      },
+      "details": [
+        "Posts at x 0.1 and 1.9, clear of the hut (which ends at x -0.9) and in front of the rear fence (z -1.55)."
+      ]
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        1.6,
+        0,
+        1
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen; see states.panel for what it shows."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        3,
+        0,
+        -1
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    }
+  ],
+  "process": {
+    "summary": "The bottom rim of the magazine stack is squared up and ready. A pusher slides it out through the magazine's slot onto the belt and goes back, the stack settles one rim down, and the belt carries the rim out of the hut through the opening to the output port, where the line takes it.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.2,
+        "ramp": 0.25
+      }
+    },
+    "steps": [
+      {
+        "id": "ready",
+        "phase": "intake",
+        "state": "LOADING",
+        "name": "Rim squared up · ready to release",
+        "action": "adjust",
+        "duration": 2,
+        "part": "RimBody",
+        "status": {
+          "pushed": 0,
+          "pusher": "BACK",
+          "conveyor": "STOPPED"
+        },
+        "movement": {
+          "what": "CarRim",
+          "from": [
+            -2.55,
+            0.9,
+            0
+          ],
+          "heldBy": {
+            "start": [
+              "ShelfTop"
+            ]
+          }
+        },
+        "details": [
+          "Alone, a new cast rim appears as the bottom rim of the stack at the start of this step.",
+          "The stack has settled on the shelf; the pusher stands behind it."
+        ]
+      },
+      {
+        "id": "push",
+        "phase": "work",
+        "state": "RELEASING",
+        "name": "Pusher sliding rim onto belt",
+        "action": "custom",
+        "duration": 3,
+        "equipment": [
+          "RimMagazine"
+        ],
+        "work": "none",
+        "status": {
+          "pusher": "PUSHING",
+          "conveyor": "STOPPED"
+        },
+        "movement": {
+          "what": "CarRim",
+          "from": [
+            -2.55,
+            0.9,
+            0
+          ],
+          "to": [
+            -2.05,
+            0.9,
+            0
+          ],
+          "movedBy": [
+            "Pusher"
+          ],
+          "heldBy": {
+            "start": [
+              "ShelfTop"
+            ],
+            "way": [
+              "ShelfTop",
+              "BeltTop"
+            ],
+            "end": [
+              "BeltTop"
+            ]
+          }
+        },
+        "details": [
+          "The pusher goes 0.5 m forward at an even speed, the rim slides out under the stack gate onto the belt start."
+        ]
+      },
+      {
+        "id": "return",
+        "phase": "work",
+        "state": "RELEASING",
+        "name": "Pusher returning · stack settles",
+        "action": "custom",
+        "duration": 1.5,
+        "equipment": [
+          "RimMagazine"
+        ],
+        "work": "none",
+        "status": {
+          "pushed": 1,
+          "pusher": "RETURNING",
+          "conveyor": "STOPPED"
+        },
+        "movement": {
+          "what": "CarRim",
+          "from": [
+            -2.05,
+            0.9,
+            0
+          ],
+          "heldBy": {
+            "start": [
+              "BeltTop"
+            ]
+          }
+        },
+        "pieceMoves": [
+          {
+            "piece": "Pusher",
+            "to": "back",
+            "when": "before"
+          }
+        ],
+        "details": [
+          "The pusher goes back to x -2.8. As it clears, the rims above settle 0.2 m down onto the shelf and a new rim appears on top of the stack."
+        ]
+      },
+      {
+        "id": "carry",
+        "phase": "output",
+        "state": "CONVEYING",
+        "name": "Belt carrying rim out of the hut",
+        "action": "conveyorTravel",
+        "distance": 4.65,
+        "duration": 23.5,
+        "equipment": [
+          "FeedConveyor"
+        ],
+        "status": {
+          "conveyor": "RUNNING",
+          "pusher": "BACK"
+        },
+        "movement": {
+          "what": "CarRim",
+          "from": [
+            -2.05,
+            0.9,
+            0
+          ],
+          "to": [
+            2.6,
+            0.9,
+            0
+          ],
+          "movedBy": [
+            "BeltTop"
+          ],
+          "heldBy": {
+            "start": [
+              "BeltTop"
+            ]
+          }
+        },
+        "details": [
+          "The rim goes through the hut's opening and on to the output port. The unit counts as completed when it has arrived there. Alone, it is then removed."
+        ]
+      }
+    ],
+    "details": [
+      "Every unit takes the same path; there is no reject here.",
+      "Because the next release only starts when the previous rim has reached the output port, a rim is released every 30 s at most."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "LOADING",
+        "meaning": "The stack has settled and the next rim is squared up, ready to be pushed.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "RELEASING",
+        "meaning": "The pusher slides a rim out onto the belt and goes back.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "CONVEYING",
+        "meaning": "The belt carries the rim out of the hut to the output port.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Rim at the output port, but the belt after the station is full or not ready.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the rim at the station (CR-0001…), or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Belt",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "pusher",
+        "name": "Pusher",
+        "type": "text",
+        "values": [
+          "BACK",
+          "PUSHING",
+          "RETURNING"
+        ]
+      },
+      {
+        "key": "pushed",
+        "name": "Rim pushed out",
+        "type": "count",
+        "meaning": "0 until the pusher has put this unit's rim on the belt, then 1."
+      },
+      {
+        "key": "completed",
+        "name": "Units completed",
+        "type": "count",
+        "meaning": "Rims that have left the station."
+      },
+      {
+        "key": "cycles",
+        "name": "Machine cycles",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST3 · STORAGE HUT",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Pusher",
+          "show": "{pusher}"
+        },
+        {
+          "label": "Belt",
+          "show": "{conveyor}"
+        },
+        {
+          "label": "Rims released",
+          "show": "{completed}"
+        }
+      ],
+      "bar": {
+        "value": "pushed",
+        "total": 1,
+        "label": "Rim {pushed}/1 pushed out   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Pusher",
+        "show": "{pusher}"
+      },
+      {
+        "label": "Belt",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Rim Pushed Out",
+        "show": "{pushed} / 1"
+      },
+      {
+        "label": "Units Completed",
+        "show": "{completed}"
+      },
+      {
+        "label": "Machine Cycles",
+        "show": "{cycles}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "HOLDING",
+      "alarm": "Not used by this station"
+    }
+  },
+  "connections": {
+    "upstream": null,
+    "downstream": {
+      "station": "rim-line-machining",
+      "name": "ST1 · Machining",
+      "stage": "cast"
+    },
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.55,
+        "speed": 0.2,
+        "pitch": 0.6
+      },
+      "details": [
+        "Rims ride loose on the line's belt, 0.6 m of belt each."
+      ]
+    },
+    "handshake": "One rim at a time. The station lets out the next rim only when the belt after it is free; if the rim at the output port cannot move on, the station shows HOLDING. There is no station before it.",
+    "standAlone": "Alone, each cycle a new cast rim appears on the magazine shelf (serials CR-0001, CR-0002, …) and the rim that reaches the output port is removed."
+  },
+  "kpis": [
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 30,
+      "headline": true,
+      "how": "Time between two rims reaching the output port."
+    },
+    {
+      "id": "throughput",
+      "name": "Rims per hour",
+      "unit": "1/h",
+      "target": 120,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time. The two machines after the hut need only about 80 rims an hour (one per 45 s)."
+    },
+    {
+      "id": "shiftSupply",
+      "name": "Rims per 8-hour shift the hut can supply",
+      "unit": "count",
+      "target": 960,
+      "how": "120 per hour × 8 hours, if never held back."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A rim reaches the output port every 30 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 30,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Each rim takes 30 s ±10% in the states LOADING, RELEASING and CONVEYING.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "LOADING",
+          "RELEASING",
+          "CONVEYING"
+        ],
+        "counter": "completed",
+        "target": 30,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-step-order",
+      "text": "The steps happen in order: rim ready, pusher slides, pusher returns, belt carries.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Rim squared up",
+          "Pusher sliding",
+          "Pusher returning",
+          "Belt carrying"
+        ]
+      }
+    },
+    {
+      "id": "AC-pushed",
+      "text": "Every rim is pushed out onto the belt.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "pushed",
+        "value": 1
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "LOADING",
+          "RELEASING",
+          "CONVEYING"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, no invalid positions.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 600 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 600
+      }
+    },
+    {
+      "id": "AC-look-hut",
+      "text": "A covered hut with walls and a gabled roof stands at the upstream end; its front wall has a window through which the rim stock and the magazine can be seen; the right wall has an opening for the belt.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front",
+        "focus:StorageHut"
+      ],
+      "times": [
+        1,
+        8
+      ]
+    },
+    {
+      "id": "AC-look-magazine",
+      "text": "The magazine holds a stack of grey rims lying flat between four posts; the pusher plate pushes the bottom rim out under the stack gate and then returns, and the stack settles down one rim.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:RimMagazine",
+        "iso"
+      ],
+      "times": [
+        3.5,
+        5.8
+      ]
+    },
+    {
+      "id": "AC-look-opening",
+      "text": "The rim leaves the hut through the opening in the right wall on the belt, without touching the wall or the lintel.",
+      "checkedBy": "reviewer",
+      "views": [
+        "front",
+        "iso"
+      ],
+      "times": [
+        11,
+        12.5
+      ]
+    },
+    {
+      "id": "AC-look-rim",
+      "text": "The rim is dull grey and rough, lying flat with five spokes, a round centre hole and 5 bolt holes.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CarRim",
+        "iso"
+      ],
+      "times": [
+        8
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "cell",
+        "equipment": [
+          "StorageHut",
+          "RimMagazine",
+          "FeedConveyor"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 2,
+        "typical": 2,
+        "max": 2
+      },
+      {
+        "phase": "work",
+        "resource": "cell",
+        "distribution": "triangular",
+        "min": 4.5,
+        "typical": 4.5,
+        "max": 5
+      },
+      {
+        "phase": "output",
+        "resource": "cell",
+        "distribution": "fixed",
+        "min": 23.5,
+        "typical": 23.5,
+        "max": 23.5
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "cell",
+        "name": "Rim jam in the magazine",
+        "mtbf": 7200,
+        "mttr": 60
+      },
+      {
+        "resource": "cell",
+        "name": "Stock refill by the crew",
+        "mtbf": 3600,
+        "mttr": 300,
+        "planned": true
+      }
+    ],
+    "scrapRate": 0,
+    "details": [
+      "The hut holds one rim at a time from release to the output port, so all three phases use the same resource."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-hut",
+      "text": "The hut is 2.2 m long, 2.6 m deep and 2.4 m high to the eaves (2.7 m to the ridge), with a 0.8 m wide, 1.4 m high opening for the belt. The brief gave no sizes. I guessed them.",
+      "refs": [
+        "/equipment/1/size",
+        "/equipment/1/pieces/3",
+        "/equipment/1/pieces/5"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-release",
+      "text": "Rims come out of a magazine stack (6 rims high) on a shelf: a pusher slides the bottom rim onto the belt. This is my guess at how the hut lets rims out one at a time.",
+      "refs": [
+        "/equipment/2",
+        "/process/steps/1",
+        "/process/steps/2"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-interval",
+      "text": "The hut releases one rim every 30 s. The brief gave no time. The two machining machines together need one rim about every 45 s (90 s each), so 30 s keeps them fed.",
+      "refs": [
+        "/kpis/0",
+        "/kpis/1",
+        "/process/steps"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-timings",
+      "text": "The step times (2 s to square up the rim, 3 s to push, 1.5 s to return, 23.5 s on the belt at 0.2 m/s over 4.65 m) are my estimates; they add up to 30 s.",
+      "refs": [
+        "/process/steps/0/duration",
+        "/process/steps/1/duration",
+        "/process/steps/2/duration",
+        "/process/steps/3/duration"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-split",
+      "text": "The brief says the belt splits into two lanes for the two machines. Here the belt stays one belt and ends at the station's right edge; the line's own lanes split it right after the station.",
+      "refs": [
+        "/layout/ports/output",
+        "/equipment/4",
+        "/connections/downstream"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-stack-full",
+      "text": "The magazine stack counts as always full (a new rim appears on top when it settles). The hut's stock is drawn as two pallets of rims; refilling from them is a planned stop of about 5 minutes an hour, not shown.",
+      "refs": [
+        "/equipment/3",
+        "/simulation/breakdowns/1"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-variation",
+      "text": "The pushing phase varies from 4.5 s to 5 s, a rim jam in the magazine happens about every 2 hours and takes about 1 minute to clear, and no rims are rejected here. The brief gave no figures.",
+      "refs": [
+        "/simulation/phases/1",
+        "/simulation/breakdowns/0",
+        "/simulation/scrapRate"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-looks",
+      "text": "The hut walls are light beige, the roof dark grey and the magazine frame dark grey with yellow posts; the rim is the dull grey cast rim from the brief. The brief named no hut colours.",
+      "refs": [
+        "/equipment/1/details",
+        "/products/0/parts/0/looks"
+      ],
+      "confirmed": false
+    },
+    {
+      "id": "A-standalone",
+      "text": "Alone, a new cast rim appears on the magazine shelf at the start of each cycle, and the rim that reaches the output port is removed.",
+      "refs": [
+        "/connections/standAlone"
+      ],
+      "confirmed": false
+    }
+  ]
+}

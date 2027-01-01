@@ -11,7 +11,7 @@
  *   differences(bench, before, after)     what two settings differ in, in words
  */
 import { readReply } from '../spec-writer/writer.mjs';
-import { checkStudy, GOALS, goalsOf, leversOf, studySettings } from './optimizer.mjs';
+import { checkStudy, COST_GOAL, GOALS, goalsOf, leversOf, studySettings } from './optimizer.mjs';
 
 const GOAL_WORDS = [
   ['energy', /\b(electricity|energy|power|kwh|co2|co₂)\b/], ['leadTime', /\b(lead time|wip|unfinished|time (?:in|through) the line|throughput time)\b/],
@@ -85,6 +85,7 @@ export function differences(bench, before, after) {
   const [a, b] = [studySettings(before), studySettings(after)];
   const says = [];
   if (a.goal !== b.goal) says.push(`Goal: ${GOALS[b.goal].label.toLowerCase()}`);
+  if (a.secondGoal !== b.secondGoal) says.push(b.secondGoal ? `Weighed against: ${(GOALS[b.secondGoal] ?? COST_GOAL).label.toLowerCase()}` : 'One goal only');
   if (a.keepOutput !== b.keepOutput) says.push(b.keepOutput ? 'No fewer units than now' : 'Reaching the target is enough');
   if (a.within !== b.within) says.push(`Results within ${Number((b.within * 100).toFixed(2))} % count as equal`);
   const later = leversOf(bench, b);

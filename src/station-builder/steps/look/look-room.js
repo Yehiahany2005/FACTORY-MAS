@@ -13,6 +13,7 @@ import { LinePreview } from '../../../part-editor/LinePreview.js';
 import { buildApi } from '../../../part-editor/editorApi.js';
 import { h, icon, toast } from '../../common/dom.js';
 import { lineRetryQuestion } from '../../common/model.js';
+import { noteLooks, openCompare } from '../../common/waiting-looks.js';
 import { EditorHud, botMark } from '../simulation/editor-hud.js';
 import { LookStage } from './look-stage.js';
 import { Portraits } from './portraits.js';
@@ -386,7 +387,7 @@ export class LookRoom {
         },
       },
       preview: () => new RoomPreview(host),
-      onSaved: () => { this.close(); toast('Saved as a new version, in use now. It is under Your changes.'); },
+      onSave: () => this.toCompare(),
       ...this.editorOptions(),
     });
     this.editor = editor;
@@ -441,8 +442,23 @@ export class LookRoom {
     if (!this.editor) this.view3d?.key?.(event);
   }
 
+  /** Looks that were kept become a version on Compare only, beside the line you have. */
+  toCompare() {
+    if (!this.state.build.simulation?.ready) { toast('The line needs its simulation first: a version is saved on Compare.', 'error'); return; }
+    this.close();
+    openCompare();
+  }
+
+  /** What was kept here and not saved, for Compare. While the line is built its edits go into it, and wait for nothing. */
+  noteLooks() {
+    const { edits } = this.editor?.state ?? {};
+    if (!edits || this.view.building || this.version) return;
+    noteLooks(this.buildId, { edits: edits.map(({ request }) => request), before: this.addressOf(null), after: this.addressOf(this.view.folder), scene: /^st\d+$/.test(this.at) ? this.at : 'line' });
+  }
+
   close({ forget = true } = {}) {
     if (this.gone) return;
+    this.noteLooks();
     this.gone = true;
     // What was changed while the line is built shows on the page behind too (line-build-view.js).
     if (this.view?.building && this.view.folder) this.state.lookFolder = { folder: this.view.folder, startedAt: this.state.build.build?.startedAt };

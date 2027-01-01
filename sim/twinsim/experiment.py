@@ -87,7 +87,8 @@ def _one(job):
     if not k['units']['ok']:  # a model that loses or invents a unit gives no results at all
         raise ValueError(f"the units of scenario '{scenario}' on seed {seed} don't add up: {balance_text(k['units'])}")
     busy = {s: st['busy'] for s, st in k['stations'].items()}
-    return {'seed': seed, 'kpis': k, 'busy': busy}
+    repair = {s: st.get('repairSeconds', st['down']) for s, st in k['stations'].items()}
+    return {'seed': seed, 'kpis': k, 'busy': busy, 'repair': repair}
 
 
 def default_scenarios(data, compare=()):
@@ -115,7 +116,7 @@ def _summarise(runs, planned):
     for s in runs[0]['kpis']['stations']:
         entry = {name: describe([get(r['kpis']['stations'][s], planned, r['kpis']['bottleneckShare'][s]) for r in runs]) for name, get in STATION_METRICS.items()}
         stops = sum(r['kpis']['stations'][s]['stops'] for r in runs)
-        down = sum(r['kpis']['stations'][s]['down'] for r in runs)
+        down = sum(r['repair'][s] for r in runs)
         busy = sum(r['busy'][s] for r in runs)
         # Observed over every run: working seconds between failures, and seconds to repair.
         entry['observed'] = {'stops': stops, 'mtbf': round(busy / stops, 2) if stops else None, 'mttr': round(down / stops, 2) if stops else None}

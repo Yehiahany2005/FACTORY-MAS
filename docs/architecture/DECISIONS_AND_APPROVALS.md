@@ -100,7 +100,7 @@ The Optimizer buys nothing: it changes buffers, repair times and when planned st
 
 ```mermaid
 flowchart TD
-  G[Goal and limits set by the engineer] --> S[Search: every combination on 5 runs each, or a guided search when there are too many]
+  G[Goal and limits set by the engineer] --> S[Search on 5 runs each: every combination, or NSGA-II when there are more than 1,000]
   S --> L{Target reached, and no fewer units if that was asked?}
   L -- no --> D[Dropped]
   L -- yes --> T[The best five on 30 runs]
@@ -117,7 +117,21 @@ flowchart TD
 **The goal against the cost of changes.** Every change has a one-off cost. For the profit goal it is spread over 500
 shifts and taken off the profit. For the other goals, results within 1 % count as equal and the cheapest
 wins, so a costly change has to earn more than 1 %. The line as it is takes part all the way, so "change
-nothing" is a possible answer. The code is [optimize.py](../../sim/twinsim/optimize.py); what may change and its cost is in
+nothing" is a possible answer.
+
+**The algorithm.** Above 1,000 combinations the search is NSGA-II, a genetic algorithm, from the Optuna library (decided by the
+engineer on 31 December 2026, in place of a home-made local search). The reasons:
+
+- it is published and recognised, and it takes one goal or two: with two it gives the whole trade-off curve;
+- measured on three lines it finds the best as reliably as the search before it. It isn't faster, and no method was
+  clearly the best ([the benchmark](../../results/search-benchmark/));
+- its numbers are measured or taken from the library: 40 configurations a generation, the end after 8 generations without a
+  gain, 1,000 tries at most. It repeats exactly: fixed seed, pinned versions.
+
+It gives the best found, not a proof that nothing is better. No AI model takes part.
+
+With two goals the engineer weighs them: a curve of at most 8 confirmed points, one of them suggested. The code is
+[search_nsga2.py](../../sim/twinsim/search_nsga2.py) and [optimize.py](../../sim/twinsim/optimize.py); what may change and its cost is in
 [optimizer.mjs](../../agent/sim/optimizer.mjs).
 
 **The rule for the best run**, in one line: reaches the limits by the low end of its 95 % range;

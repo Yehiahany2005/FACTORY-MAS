@@ -25,7 +25,7 @@
  *      build/go-on (a build that waits) · build/problem { step, do: words | reopen | fine | add, id, text, where, time } · build/skip-review { step } · build/sim-again ·
  *      review/start · review/stop · sim/settings { operations, economics } · sim/experiment ·
  *      sim/what-if { station, field, value } · sim/analyst/message { text } · sim/analyst/run ·
- *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id } ·
+ *      sim/analyst/restart · sim/save { name, scenario | set } · sim/forget { id } · sim/remove { id } ·
  *      sim/trial { name, notes } (keeps the current results in results/trials/) · sim/optimize
  *      { settings, version } · sim/optimize/stop · sim/optimize/upgrade { id } · sim/optimize/words { text | accept } ·
  * GET  /agent-api/builds/:id/sim/log?scenario=<id>&seed=<n>   a run the 3D line can play (?simlog=)
@@ -214,15 +214,17 @@ const ACTIONS = {
   'sim/trial': (build, body) => pipeline.simTrial(build, body),
   'sim/save': (build, body) => pipeline.simSave(build, body),
   'sim/forget': (build, body) => pipeline.simForget(build, body),
+  'sim/remove': (build, body) => pipeline.simRemove(build, body),
   'sim/upgrade': (build, body) => pipeline.simUpgrade(build, body),
   'sim/optimize': (build, body) => pipeline.simOptimize(build, body),
   'sim/optimize/upgrade': (build, body) => pipeline.simOptimizeUpgrade(build, body),
+  'sim/optimize/pick': (build, body) => pipeline.simOptimizePick(build, body),
   'sim/optimize/words': (build, body) => pipeline.simOptimizeWords(build, body),
   'sim/recheck': (build, body) => pipeline.simRecheck(build, body),
   'sim/match': (build) => pipeline.simMatch(build),
   'sim/optimize/stop': (build) => pipeline.simOptimizeStop(build),
   'sim/twin-line': (build, body) => pipeline.simTwinLine(build, body),
-  'version/edit': (build, body) => pipeline.version(build).edit(body),
+  'version/edit': (build, body) => lineEdits(build).given(() => pipeline.version(build).edit(body)),
   'version/request': (build, body) => pipeline.version(build).request(body.text),
   'version/accept': (build) => pipeline.version(build).decide(true),
   'version/reject': (build) => pipeline.version(build).decide(false),
@@ -233,6 +235,8 @@ const ACTIONS = {
   'version/keep': (build, body) => pipeline.version(build).keep(body),
   'version/discard': (build) => pipeline.version(build).discard(),
   'version/default': (build, body) => pipeline.version(build).makeDefault(body),
+  'version/remove': (build, body) => pipeline.version(build).remove(body),
+  'version/bring-back': (build, body) => pipeline.version(build).bringBack(body),
   'line/ask': (build, body) => lineEdits(build).ask(body),
   'line/yes': (build, body) => lineEdits(build).yes(body),
   'line/no': (build) => lineEdits(build).no(),
@@ -246,11 +250,11 @@ const ACTIONS = {
 
 /** The conversation about a finished line. Looks kept in it are saved before a full change is made on top. */
 function lineEdits(build) {
-  const saveLooks = () => {
+  const noUnsavedLooks = () => {
     const line = lookKey(build);
-    if (partEditing.versions(line).state.current != null) LINE_ACTIONS.save(line, { build: build.id });
+    if (partEditing.versions(line).state.current != null) throw new Error('Save the looks you kept first: open Compare from the Editor Agent. This change is made from the line that is saved.');
   };
-  return new LineEdits(pipeline, build, { choice: partEditing.choice, saveLooks });
+  return new LineEdits(pipeline, build, { choice: partEditing.choice, noUnsavedLooks });
 }
 
 // The orchestrator (D22): a LangGraph graph decides which of these runs when, one build per thread.
@@ -428,6 +432,11 @@ const server = createServer((request, response) => {
   });
 });
 
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  console.error(`An agent server is running already on port ${PORT}, maybe in the background and on older code. To replace it: npm run agent:restart`);
+  process.exit(1);
+});
 server.listen(PORT, HOST, () => {
   console.log(`agent server: http://${HOST}:${PORT}/agent-api · crew settings in ${path.relative(REPO, CREW_FILE)} · builds in ${path.relative(REPO, BUILDS_DIR)}/`);
   console.log(`  ${MODEL_ROLES.map((role) => `${role.name}: ${crew.roles[role.id].runsOn === 'mock' ? 'mock' : crew.roles[role.id].model}`).join(' · ')}`);

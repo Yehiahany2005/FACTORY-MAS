@@ -1,0 +1,15 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,g/.style={human,minimum width=1.7cm,minimum height=.62cm,rounded corners=6pt},w/.style={ai,minimum width=2.7cm,minimum height=.62cm}]
+\node[start](s) at (0,.95){};
+\node[g](d) at (0,0){describe};\node[g](p) at (0,-1.4){spec};\node[g](b) at (0,-2.8){build};\node[g](r) at (0,-4.2){review};\node[g](f) at (0,-5.6){done};
+\draw[ar](s)--(d);
+\foreach \a/\b/\t in {d/p/brief confirmed,p/b/documents approved,b/r/built{,} review open,r/f/accepted}\draw[ar](\a)--node[lab,right,xshift=1pt]{\t}(\b);
+\draw[ar](b.west)--++(-.38,0)|-node[lab,pos=.25,rotate=90,yshift=5pt]{built and reviewed}(f.west);
+\node[w](wd) at (5.2,0){Clarifier};\node[w](wp) at (5.2,-1.4){Spec writer\,/\,approval};\node[w](wb) at (5.2,-2.8){Builder\,/\,simulation};\node[w](wr) at (5.2,-4.2){Reviewer\,/\,Builder};\node[w](wf) at (5.2,-5.6){Simulation\,/\,versions};
+\foreach \a/\b/\t in {d/wd/message,p/wp/{write, change, approve},b/wb/{start, go on, retry},r/wr/{review, retry},f/wf/{ask, optimize, edit}}{
+ \draw[ar]([yshift=3pt]\a.east)--node[lab,above,fill=none]{\t}([yshift=3pt]\b.west);\draw[dar]([yshift=-3pt]\b.west)--([yshift=-3pt]\a.east);}
+\node[font=\fsx,text=amber,anchor=north] at (0,-6.0){gate: \texttt{interrupt()}};\node[font=\fsx,text=teal,anchor=north] at (5.2,-6.0){step, then routed again};
+\end{tikzpicture}
+\end{document}

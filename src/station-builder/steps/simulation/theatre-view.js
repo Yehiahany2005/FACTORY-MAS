@@ -8,14 +8,15 @@ export const STATE_WORDS = { working: 'Working', starved: 'Waiting', blocked: 'B
 export const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
 export class TheatreView {
-  constructor({ onPick, onLead }) {
+  constructor({ onPick = null, onLead = null }) {
     this.host = h('div', { class: 'tr-3d' });
     this.tags = h('div', { class: 'tr-tags', 'aria-hidden': 'true' });
     this.title = h('p', { class: 'tr-side', hidden: true });
     this.cannot = h('p', { class: 'tr-cannot', role: 'status', hidden: true });
     this.el = h('div', { class: 'tr-view' }, this.host, this.tags, this.title, this.cannot);
-    this.onPick = onPick;
-    ['pointerdown', 'wheel'].forEach((kind) => this.host.addEventListener(kind, () => onLead(this), { passive: true, capture: true }));
+    // Who has the view can change (line-stage.js lends its own): they are asked for at the moment itself.
+    Object.assign(this, { onPick, onLead });
+    ['pointerdown', 'wheel'].forEach((kind) => this.host.addEventListener(kind, () => this.onLead?.(this), { passive: true, capture: true }));
   }
 
   /** The line's own 3D files. False when they can't be shown here: the numbers still play. */
@@ -25,7 +26,7 @@ export class TheatreView {
       const stage = await ShiftStage.open(this.host, line, { tone: '#0d1719' });
       if (this.gone) { stage.dispose(); return false; }
       this.stage = stage;
-      stage.onPick = (index) => this.onPick(index);
+      stage.onPick = (index) => this.onPick?.(index);
       stage.labelAt = (x, y) => this.tagAt(x, y);
       this.player = new ShiftPlayer(stage.line);
       this.el.classList.add('is-ready');
@@ -48,7 +49,7 @@ export class TheatreView {
   }
 
   /** The shift's stations at this second, painted and drawn. */
-  draw({ dt, stations, states, differs, picked, badges, like = null }) {
+  draw({ dt, stations, states, differs, picked, badges, neck = null, like = null }) {
     const { stage } = this;
     if (!stage) return;
     stage.paint({ states, differs, dt });
@@ -67,6 +68,7 @@ export class TheatreView {
       if (tag.dataset.state !== states[i]) tag.dataset.state = states[i];
       tag.classList.toggle('is-picked', picked === i);
       tag.classList.toggle('is-other', differs.includes(i));
+      tag.classList.toggle('is-neck', neck === i);
       set(tag.lastChild, `${STATE_WORDS[states[i]] ?? ''}${more[i] ? `, ${more[i]}` : ''}`);
     });
   }

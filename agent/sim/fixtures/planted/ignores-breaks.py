@@ -5,14 +5,17 @@ from twinsim import Belt, Sink, Source, Station
 class NoBreaks(Station):
     """Takes and starts the next unit whenever its machine is free, break or not."""
 
-    def run(self):
+    def run(self, copy):
         while True:
-            request = self.machine.request()
+            request = copy.resource.request()
             yield request
-            if not self.inlet.can_take():
-                self.rec.wait(self.id, self.inlet.waiting)
-            unit = yield from self.inlet.take(self.id)
-            self.env.process(self.serve(unit, request))
+            machine = copy.next_machine()
+            machine.taken = True
+            if not copy.inlet.can_take():
+                self.rec.wait(self.id, copy.inlet.waiting)
+            unit = yield from copy.inlet.take(self.id)
+            self.rec.arrive(self.id, unit, copy.inlet.id)
+            self.env.process(self.serve(unit, request, copy, machine))
 
 
 def build(env, params, rec):

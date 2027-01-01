@@ -4,10 +4,14 @@ import { createBeltMaterial, createKitMaterials } from './Materials.js';
 import { smoother, trapezoidDuration } from './Motion.js';
 import { createLineConveyor } from './LineConveyor.js';
 import { createLineOverhead, createLineRollers, createLineShuttle } from './LineJoins.js';
+import { paceOf } from './StepPace.js';
 import { sequencersOf } from './StepSequencer.js';
 import { joinNumbers } from '../../spec/lineJoins.js';
 import { chainOf, linkProblems } from '../../spec/lineLinks.js';
+import { groupLayout, laneKind, withGate } from './GroupLayout.js';
 import { layoutLine } from './LineLayout.js';
+import { MachineGroup } from './MachineGroup.js';
+import { RejectGate, gatesOf } from './RejectGate.js';
 import { StationEnvironment } from './StationEnvironment.js';
 import { words } from './StationManifest.js';
 import { simLogFromAddress } from '../../sim/address.js';
@@ -16,14 +20,9 @@ export const LINE_STATES = Object.freeze({ IDLE: 'IDLE', RUNNING: 'RUNNING', FIN
 
 const NO_CAMERA = { frameObject() {} };
 
-/** What the layout needs of each station: its footprint and its two ports. */
-const layoutOf = (stations) => stations.map(({ footprint, ports }) => ({ footprint, input: ports.input, output: ports.output }));
 
 /** An angle as the shortest turn, −180° to 180°. */
 const shortTurn = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
-
-/** How long a step takes against the station's own code: its own entry, else its state's, else 1. */
-const paceOf = (pace, state, label) => (pace.find((entry) => entry.state === state && entry.label === label) ?? pace.find((entry) => entry.state === state && !entry.label))?.factor ?? 1;
 
 /**
  * A production line built from its stations (D40): the same station classes that run alone,
@@ -60,8 +59,12 @@ const paceOf = (pace, state, label) => (pace.find((entry) => entry.state === sta
  *                    (src/spec/lineJoins.js, LineJoins.js). A product keeps the height it was
  *                    handed on at, unless a shuttle carries it to the next station's.
  *   links            [{ from, to }]: the belts by station id, checked against the stations' order
- *   stations[].pace  [{ state, label?, factor }]: steps that take `factor` times as long as the
- *                    station's own code says (its machine was made faster or slower)
+ *   stations[].group { machines, packs, feed, places: [{ in, out }] }: the line has this station that many
+ *                    times side by side (MachineGroup.js); `places`: the units each copy's lanes hold
+ *   stations[].gate  { start, length, depth, width, room, share }: a reject gate behind it, for a station built
+ *                    without a way out for bad units (RejectGate.js, gateSize)
+ *   stations[].pace  [{ state, factor } | { state, visits }]: steps that take `factor` times as long as the
+ *                    station's own code says, its machine was made faster or slower (StepPace.js)
  *
  * The line has the runtime interface of a scene (show, hide, start, reset, setSpeed, update,
  * status, onUpdate); `lineRuntime()` turns it into a manifest's runtime.
@@ -94,9 +97,27 @@ export class ProductionLine {
     return Boolean(this.root?.visible);
   }
 
+  /** The lanes of the station at `index` when the line has it several times, else null (GroupLayout.js). */
+  groupAt(index) {
+    const { group: several, footprint, ports, gate } = this.specs[index];
+    if (!several) return null;
+    const lane = (join) => laneKind(this.joins[join] ?? null, this.belt);
+    const before = index > 0 ? lane(index - 1) : null;
+    const after = index < this.specs.length - 1 ? lane(index) : null;
+    return { ...several, before, after, layout: groupLayout({ footprint, input: ports.input, output: ports.output }, { machines: several.machines, aisle: this.layoutOptions.aisle, before, after, gate: gate?.room ?? 0, feed: several.feed }) };
+  }
+
+  /** What the layout needs of each station: its footprint and its two ports. */
+  get places() {
+    return this.specs.map(({ footprint, ports, gate }, index) => {
+      const place = { footprint, input: ports.input, output: ports.output };
+      return this.groupAt(index)?.layout ?? (gate && index === this.specs.length - 1 ? withGate(place, gate) : place);
+    });
+  }
+
   /** What is wrong with the line's numbers before it is built (empty when it can be built). */
   get problems() {
-    const layout = layoutLine(layoutOf(this.specs), this.layoutOptions);
+    const layout = layoutLine(this.places, this.layoutOptions);
     const heights = this.specs.flatMap((station) => [station.ports.input.at[1], station.ports.output.at[1]]);
     const problems = [...layout.problems];
     if (Math.max(...heights) - Math.min(...heights) > 0.005) problems.push(`the stations' belts are not at one height (${[...new Set(heights)].join(', ')} m)`);
@@ -107,7 +128,7 @@ export class ProductionLine {
   build() {
     const problems = this.problems;
     if (problems.length) throw new Error(`${this.name} can't be built: ${problems.join('; ')}`);
-    this.layout = layoutLine(layoutOf(this.specs), this.layoutOptions);
+    this.layout = layoutLine(this.places, this.layoutOptions);
     this.beltHeight = this.specs[0].ports.output.at[1];
     const root = group(null, this.name.replace(/\s+/g, ''));
     root.visible = false;
@@ -115,18 +136,21 @@ export class ProductionLine {
     this.root = root;
     this.materials = createKitMaterials();
 
+    const beltMaterials = this.beltMaterials();
     this.stations = this.specs.map(({ Station, pace }, index) => {
-      const station = new Station({ scene: root, renderer: null, cameraManager: NO_CAMERA, controls: null });
+      const several = this.groupAt(index);
+      const station = several
+        ? new MachineGroup({ ...several, scene: root, Station, code: this.specs[index].id, edges: { in: this.specs[index].ports.input.edge[0], out: this.specs[index].ports.output.edge[0] }, height: this.beltHeight, materials: this.materials, beltMaterials })
+        : new Station({ scene: root, renderer: null, cameraManager: NO_CAMERA, controls: null });
       station.build();
       const { position, heading } = this.layout.stations[index];
       station.root.position.set(position[0], 0, position[1]);
       station.root.rotation.y = heading;
       station.root.visible = true;
-      if (pace?.length) sequencersOf(station.cycle).forEach((sequencer) => { sequencer.pace = (state, label, duration) => duration * paceOf(pace, state, label); });
+      if (pace?.length) sequencersOf(station.cycle).forEach((sequencer) => { sequencer.pace = paceOf(pace); });
       return station;
     });
 
-    const beltMaterials = this.beltMaterials();
     this.belts = this.layout.joins.map((join, index) => {
       const said = this.joins[index] ?? null;
       const { length } = join.travel;
@@ -142,7 +166,7 @@ export class ProductionLine {
       };
     });
     this.belts.forEach((belt, index) => {
-      const { edge, at } = this.specs[index].ports.output;
+      const { edge, at } = this.places[index].output;
       belt.lead = Math.hypot(edge[0] - at[0], edge[2] - at[2]);
       if (belt.kind === 'carried') belt.conveyor.set(belt.length, belt.height);
     });
@@ -150,6 +174,7 @@ export class ProductionLine {
     root.userData.stationBounds = this.footprint();
 
     this.connectPorts();
+    this.buildGates();
     this.reset();
   }
 
@@ -223,6 +248,19 @@ export class ProductionLine {
         },
       },
     };
+  }
+
+  /** A reject gate behind each station (and each copy of it) that the line gives one. */
+  buildGates() {
+    this.specs.forEach(({ gate, ports }, index) => {
+      if (!gate) return;
+      const { share, ...size } = gate;
+      const said = this.joins[index] ?? this.joins[index - 1] ?? null;
+      const height = said?.kind === 'direct' ? this.beltHeight : said?.height ?? this.beltHeight;
+      (this.stations[index].copies?.map((copy) => copy.station) ?? [this.stations[index]]).forEach((station) => {
+        station.gate = new RejectGate({ station, root: station.root, edge: ports.output.edge[0], at: ports.output.at, size, share, height, materials: this.materials });
+      });
+    });
   }
 
   /** The floor the line covers: the stations' footprints and the belts between them, in the line's frame. */
@@ -362,7 +400,10 @@ export class ProductionLine {
       if (belt.kind === 'carried') belt.conveyor.set(belt.length, belt.height);
       if (belt.kind === 'overhead') belt.conveyor.hide(0);
     });
-    this.stations.forEach((station) => station.resetCycle());
+    this.stations.forEach((station) => {
+      station.resetCycle();
+      station.gate?.reset();
+    });
     this.jumps = {};
     this.taken = [];
     this.released = 0;
@@ -393,6 +434,7 @@ export class ProductionLine {
     if (this.state === LINE_STATES.RUNNING) {
       this.time += delta * this.speed;
       this.belts.forEach((belt) => this.advanceBelt(belt, delta * this.speed));
+      this.stations.forEach((station) => station.gate?.advance(delta * this.speed));
       // Where the units taken in this frame stand now: a station moves a product from where it was.
       this.taken.splice(0).forEach(({ where, root, at }) => { if (root.parent) this.moved(where, at, root); });
       if (this.released >= this.runSize && this.completed + this.rejected + this.merged >= this.runSize) {
@@ -411,7 +453,7 @@ export class ProductionLine {
   get rejected() {
     return this.stations?.reduce((sum, station) => {
       const { rejects, rejected } = station.cycle.status;
-      return sum + (Number(rejects ?? rejected) || 0);
+      return sum + (Number(rejects ?? rejected) || 0) + gatesOf(station).reduce((more, gate) => more + gate.rejects, 0);
     }, 0) ?? 0;
   }
 
@@ -483,7 +525,7 @@ export function lineRuntime(line, { cameraManager = null, controls = null } = {}
     // The ProductionLine itself, for the simulation's log player and recorder (src/sim/).
     get line() { return line; },
     // The automatic checks allow a line the triangle budget of a station for each of its stations.
-    stationCount: line.specs.length,
+    stationCount: line.specs.reduce((sum, { group: several }) => sum + (several?.machines ?? 1), 0),
     // Each station's object in the scene, in line order (the part editor finds a part's station by it).
     get stationRoots() { return (line.stations ?? []).map((station) => station.root); },
     // Where its run is, so another version of the line can be shown at the same moment.

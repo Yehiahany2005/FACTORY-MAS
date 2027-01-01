@@ -1,4 +1,4 @@
-import { Taps, machinesOf } from './lineTaps.js';
+import { Taps, copiesOf, machinesOf } from './lineTaps.js';
 
 const PHASES = ['intake', 'work', 'output'];
 
@@ -58,17 +58,25 @@ export class TwinRecorder {
       this.clear();
     });
     line.stations.forEach((station, i) => {
-      const { ports } = station.cycle;
-      taps.wrap(ports.input, 'take', (take) => () => this.take(i, take()));
-      taps.wrap(ports.output, 'ready', (ready) => () => {
-        const open = ready();
-        if (!open) this.blocked(i);
-        return open;
+      copiesOf(station).forEach(({ ports }, copy) => {
+        taps.wrap(ports.input, 'take', (take) => () => this.take(i, take(), copy));
+        taps.wrap(ports.output, 'ready', (ready) => () => {
+          const open = ready();
+          if (!open) this.blocked(i);
+          return open;
+        });
+        taps.wrap(ports.output, 'put', (put) => (product) => {
+          this.handedOn(i, product, copy);
+          put(product);
+        });
+        // A reject gate behind the station takes a bad unit instead (kit/RejectGate.js).
+        if (ports.output.reject) taps.wrap(ports.output, 'reject', (reject) => (product) => {
+          if (this.mine(i).unit != null) this.rejected(i);
+          Object.assign(this.mine(i), { count: 0, ridingIn: false });
+          reject(product);
+        });
       });
-      taps.wrap(ports.output, 'put', (put) => (product) => {
-        this.handedOn(i, product);
-        put(product);
-      });
+      if (station.copies) this.followLanes(i, station);
       machinesOf(station).forEach((sequencer, machine) => {
         // Whose step is running: ports are asked, and steps begin, only while that machine's sequencer advances.
         taps.wrap(sequencer, 'advance', (advance) => (time) => {
@@ -85,6 +93,23 @@ export class TwinRecorder {
     return this;
   }
 
+  /** The units between the line and a station's copies (kit/MachineGroup.js): which copy each goes to, and when it is back. */
+  followLanes(i, station) {
+    const { ports } = station.cycle;
+    if (station.before) {
+      this.taps.wrap(station, 'sent', (sent) => (product, copy) => {
+        this.note(i, 'split', { unit: product.logUnit ?? product.serial, source: this.params.belts[i - 1].id, copy: copy + 1 });
+        sent(product, copy);
+      });
+    }
+    if (station.after) {
+      this.taps.wrap(ports.output, 'put', (put) => (product) => {
+        this.note(i, 'leave', { unit: product.logUnit ?? product.serial, belt: this.params.belts[i].id });
+        put(product);
+      });
+    }
+  }
+
   detach() {
     this.taps.restore();
   }
@@ -95,7 +120,7 @@ export class TwinRecorder {
     this.frameStart = 0;
     // Each of a station's machines works on a unit of its own; the station waits for one as a whole.
     this.state = this.line.stations.map((station) => ({
-      waiting: false, machine: 0,
+      machine: 0, waiting: copiesOf(station).map(() => false), copies: copiesOf(station).length,
       machines: machinesOf(station).map(() => ({ seqStart: 0, unit: null, phase: null, blocked: false, rejecting: false, count: 0, ridingIn: false })),
     }));
   }
@@ -123,15 +148,25 @@ export class TwinRecorder {
     this.events.push({ t: this.now(i), kind, station: this.params.stations[i].id, ...fields });
   }
 
-  take(i, product) {
+  /** An event of the line around a station, at the end of this frame: no machine's step is running. */
+  note(i, kind, fields) {
+    if (!this.resetting) this.events.push({ t: Math.round(this.time * 1e6) / 1e6, kind, station: this.params.stations[i].id, ...fields });
+  }
+
+  /** Which machine an event is about, at a station with several. */
+  machineOf(i) {
+    return this.state[i].machines.length > 1 ? { machine: this.state[i].machine + 1 } : {};
+  }
+
+  take(i, product, copy = 0) {
     const state = this.mine(i);
     const station = this.state[i];
     if (state.rejecting) this.rejected(i);
     const packs = this.packsAt(i);
     if (!product) {
-      if (!station.waiting && (state.unit == null || state.count < packs)) {
-        station.waiting = true;
-        this.add(i, 'wait', { reason: this.line.stations[i].cycle.ports.input.waiting ?? 'Waiting' });
+      if (!station.waiting[copy] && (state.unit == null || state.count < packs)) {
+        station.waiting[copy] = this.machineOf(i);
+        this.add(i, 'wait', { reason: this.line.stations[i].cycle.ports.input.waiting ?? 'Waiting', ...this.machineOf(i) });
       }
       return product;
     }
@@ -139,11 +174,13 @@ export class TwinRecorder {
       product.data ??= {};
       product.data.reject = false;
     }
-    station.waiting = false;
+    // A wait ends at the machine that waited: the numbers of a station's machines mean no more than that here.
+    const at = station.waiting[copy] || this.machineOf(i);
+    station.waiting[copy] = false;
     // A pack goes by the number of the first unit in it, whatever the station calls it.
     const unit = product.logUnit ?? product.serial;
     if (i === 0) this.add(i, 'release', { unit });
-    this.add(i, 'arrive', { unit, source: i === 0 ? 'source' : this.params.belts[i - 1].id });
+    this.add(i, 'arrive', { unit, source: i === 0 ? 'source' : station.copies > 1 ? 'lane' : this.params.belts[i - 1].id, ...at });
     if (packs > 1) {
       if (state.count > 0) this.add(i, 'pack', { unit, into: state.unit });
       else Object.assign(state, { unit, phase: null, blocked: false });
@@ -200,12 +237,13 @@ export class TwinRecorder {
     this.add(i, 'block', { unit: state.unit, belt: this.params.belts[i].id });
   }
 
-  handedOn(i, product) {
+  handedOn(i, product, copy = 0) {
     const state = this.mine(i);
     if (state.unit == null) return;
     this.closePhase(i);
     const last = i === this.line.stations.length - 1;
-    this.add(i, last ? 'exit' : 'leave', last ? { unit: state.unit } : { unit: state.unit, belt: this.params.belts[i].id });
+    if (!last && this.state[i].copies > 1) this.add(i, 'clear', { unit: state.unit, copy: copy + 1 });
+    else this.add(i, last ? 'exit' : 'leave', last ? { unit: state.unit } : { unit: state.unit, belt: this.params.belts[i].id });
     if (product && product.serial !== state.unit) product.logUnit = state.unit;
     Object.assign(state, { unit: null, blocked: false, count: 0, ridingIn: false });
   }
@@ -240,8 +278,8 @@ export class TwinRecorder {
       modelHash: null,
       runSize: params.runSize,
       horizon: params.horizon,
-      stations: params.stations.map(({ id, code, name, label, packs, stateToPhase }, i) => ({
-        id, code, name, label, ...(packs > 1 ? { packs } : {}), ...(this.state[i].machines.length > 1 ? { machines: this.state[i].machines.length } : {}), stateToPhase,
+      stations: params.stations.map(({ id, code, name, label, packs, lanes, stateToPhase }, i) => ({
+        id, code, name, label, ...(packs > 1 ? { packs } : {}), ...(this.state[i].machines.length > 1 ? { machines: this.state[i].machines.length } : {}), ...(lanes ? { copies: lanes.length } : {}), stateToPhase,
       })),
       belts: params.belts.map(({ id, from, to, capacity }) => ({ id, from, to, capacity })),
       events,

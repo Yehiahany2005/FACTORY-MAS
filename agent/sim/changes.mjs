@@ -9,7 +9,8 @@
  *                        after: station id or null, request })
  *              station   scrapRate, powerKw, mtbf:<n>, mttr:<n>, timing:<n> (its n-th stop),
  *                        step:<id> (that step's seconds), pace:<equipment id> (2 = twice as fast),
- *                        phase:<intake|work|output> (seconds), machines, remove (to: null, or
+ *                        phase:<intake|work|output> (seconds), machines, feed ('first' or 'middle': where
+ *                        units come in to its copies), code (its name on the sign, 'ST0'), remove (to: null, or
  *                        { rebuild: true } when the next station must be built again)
  *              belt      capacity (places), gap (its length in metres)
  *     from     what it was (filled in here; a stale one is refused). A pace has `base` instead: the
@@ -28,17 +29,21 @@
  *   needsBuild(one, two)              whether a station whose code was made from document `one` has to
  *                                     be built again for document `two`
  *   changeOptions(docs)               the changes a form can offer, with today's values
+ *   recode(value, codes)              a document (or any value) with station codes renamed in all its texts
  *   affects(before, after)            what a pair of document sets needs: { label, items: [{ code,
  *                                     id, label, text }], build: [station ids], added, removed }
  *   overridesOf(params, changes, stationSpecs)  the changes as { '/json/pointer': value }; the station
  *                                     documents are needed for a machine's or a step's pace only
  *   stepsMoved(spec, change)          the steps a pace or step change moves, and the seconds it adds
  *                                     to each simulated phase → { steps, phases, seconds (now) }
+ *   phaseRange(spec, phase)           how short and how long a phase can be made → { min, max, … }
  *   changesFromSet(params, set)       the other way round, for a what-if that becomes a version
  */
 import { resolvePointer, validateSpec } from '../../src/spec/validateSpec.js';
-import { joinAt } from '../../src/spec/lineJoins.js';
+import { joinAfter, joinAt } from '../../src/spec/lineJoins.js';
 import { bufferAfter, layoutOptions, layoutStations, validateLineSpec } from '../../src/spec/validateLineSpec.js';
+import { gapAfter } from '../../src/spec/lineLayout.js';
+import { machinesAt, mostPerHour } from '../../src/spec/rates.js';
 import { layoutLine } from '../../src/station/kit/LineLayout.js';
 import { lineFields } from '../spec-writer/line-fields.mjs';
 import { describeChanges, diffSpecs } from '../spec-writer/patch.mjs';
@@ -48,10 +53,14 @@ const ORDER = ['ready', 'scene', 'build', 'sim', 'no'];
 /** The label that asks for the most of these. */
 export const heaviest = (labels) => labels.reduce((worst, label) => (ORDER.indexOf(label) > ORDER.indexOf(worst) ? label : worst), 'ready');
 
+/** A resolved change as it is asked for again: with `from` or `base`, so a line that changed since refuses it. */
+export const asked = ({ target, field, from, base, to, source }) => ({ target, field, ...(from === undefined ? {} : { from }), ...(base === undefined ? {} : { base }), to, source });
+
 /** The most a machine may be sped up or slowed down before its motion no longer looks real. */
 const PACE = [0.25, 4];
 const TIMINGS = { unplanned: [false, false], due: [true, false], break: [true, true] };
 const TIMING_WORDS = { unplanned: 'whenever it happens', due: 'planned, when it is due', break: 'planned, in every break' };
+const FEEDS = { first: 'in line with copy A', middle: 'centred on the copies' };
 const MONEY = { marginPerUnit: 'Margin per good unit', scrapCostPerUnit: 'Cost of a scrapped unit', runningCostPerHour: 'Running cost per hour', downtimeCostPerHour: 'Extra cost of an hour down' };
 const LINE_FIELDS = {
   targetPerShift: { name: 'Target per shift', unit: 'units', min: 1, whole: true },
@@ -60,6 +69,13 @@ const LINE_FIELDS = {
   breakMinutes: { name: 'Break', unit: 'min', min: 0, max: 120 },
   runSize: { name: 'Units in one run', unit: 'units', min: 1, max: 500, whole: true, scene: true },
 };
+
+/** Cleaning, changes of a tool and the like can be planned, so they can wait for a break: told from the name where the document doesn't say. */
+const PLANNABLE = /\b(?:clean(?:ing|ed)?|(?:bit|tool|blade|reel|roll) change|change-?over|refill(?:ing|ed)?|maintenance|empt(?:y|ied|ying)\b.*\bbin|bin\b.*\bempt(?:y|ied|ying))\b/i;
+export const isPlanned = ({ planned, name }) => planned ?? PLANNABLE.test(name);
+
+/** The most machines a station can have that is built with `own` of them: copies of the whole station. */
+export const mostMachines = (own) => Math.max(6 - (6 % own), 2 * own);
 
 const round = (value, digits = 4) => Number(value.toFixed(digits));
 const near = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
@@ -82,6 +98,24 @@ function number(value, { min = -Infinity, max = Infinity, whole = false, share =
   return value;
 }
 
+/** Texts with station codes renamed, all at once: codes = Map(old → new). */
+export function recode(value, codes) {
+  if (!codes.size) return value;
+  const word = new RegExp(`(?<![A-Za-z0-9_])(?:${[...codes.keys()].join('|')})(?![A-Za-z0-9_])`, 'g');
+  const inside = (item) => {
+    if (typeof item === 'string') return item.replace(word, (code) => codes.get(code));
+    if (Array.isArray(item)) return item.map(inside);
+    return item && typeof item === 'object' ? Object.fromEntries(Object.entries(item).map(([key, one]) => [key, inside(one)])) : item;
+  };
+  return inside(value);
+}
+
+/** The stations both line specs have under another code: Map(old → new). */
+export function renamedCodes(before, after) {
+  const now = new Map(after.stations.map(({ id, code }) => [id, code]));
+  return new Map(before.stations.filter(({ id, code }) => now.has(id) && now.get(id) !== code).map(({ id, code }) => [code, now.get(id)]));
+}
+
 // ---- A station's numbers ---------------------------------------------------------------------------
 
 /** Seconds of the steps a unit with the usual outcome goes through in a line. */
@@ -93,6 +127,7 @@ function motion(spec, only = () => true) {
 const uses = (step, equipment) => step.robot === equipment || (step.equipment ?? []).includes(equipment);
 /** Steps the 3D moves as one step of its own; a pick, or a run of screws, is several there. */
 const SEVERAL = new Set(['pickPlace', 'driveScrews']);
+export const severalMoves = (step) => SEVERAL.has(step.action);
 
 /**
  * Gives steps new durations, and carries the difference to every number of the document that counts
@@ -106,7 +141,8 @@ function retime(spec, durations) {
     if (!near(more, 0)) ['min', 'typical', 'max'].forEach((key) => { phase[key] = round(phase[key] + more); });
   });
   const total = (doc) => motion(doc);
-  const more = total(spec) - total(before);
+  // Machines side by side share it: a second less at each of two is half a second less between units.
+  const more = (total(spec) - total(before)) / machinesAt(spec);
   const interval = spec.kpis?.find((kpi) => kpi.id === 'unitInterval');
   if (interval) {
     const was = interval.target;
@@ -117,26 +153,67 @@ function retime(spec, durations) {
     if (check?.kind === 'unitInterval') check.target = round(check.target + more);
     if (check?.kind === 'stateTime') check.target = round(check.target + motion(spec, (step) => check.states.includes(step.state)) - motion(before, (step) => check.states.includes(step.state)));
   });
+  // A slower station can no longer keep a promise it kept before.
+  const paceOf = (doc) => doc.acceptance.find(({ check }) => check?.kind === 'unitInterval')?.check.target ?? 0;
+  spec.kpis?.filter((kpi) => kpi.unit === '1/h').forEach((kpi) => {
+    const [was, now] = [mostPerHour(kpi, paceOf(before)), mostPerHour(kpi, paceOf(spec))];
+    if (now && now < was && kpi.target > now) kpi.target = now;
+  });
 }
 
 /** Changes the steps of `chosen` by `factor` of their time; refuses what the 3D can't follow. */
 function repace(spec, chosen, factor, what) {
   if (!(factor >= 1 / PACE[1] - 1e-9 && factor <= 1 / PACE[0] + 1e-9)) throw new Refused(`${what} can be between ${PACE[0]} and ${PACE[1]} times as fast as it is now.`);
   const durations = new Map(chosen.map((step) => [step.id, step.duration * factor]));
-  // The 3D finds a step by its name. One it moves in several parts is only found by its state, so
-  // everything in that state has to change alike.
-  const stuck = chosen.find((step) => SEVERAL.has(step.action) && spec.process.steps.some((other) => other.state === step.state && other.duration > 0 && !durations.has(other.id)));
-  if (stuck) throw new Refused(`"${stuck.name}" is several movements in the 3D, together with other steps, so it can't be sped up or slowed down on its own. Ask for it as a change to the station instead: that builds the station again.`, { label: 'build', simulate: true });
+  // The 3D finds a step by its name. One it moves in several parts is only found by its state, so there
+  // the whole state goes at the pace that gives the right time (stationPace, line-files.mjs).
+  const steps = spec.process.steps;
+  const blended = chosen.filter((step) => severalMoves(step) && steps.some((other) => other.state === step.state && other.duration > 0 && !durations.has(other.id)));
+  const split = blended.find((step) => steps.some((other) => other.state === step.state && other.duration > 0 && other.phase !== step.phase));
+  if (split) throw new Refused(`"${split.name}" is several movements in the 3D, mixed with steps of another part of the cycle, so its time can't be changed on its own. Ask for it as a change to the station instead: that builds the station again.`, { label: 'build', simulate: true });
   retime(spec, durations);
+  return blended.length ? ` ${blended.map((step) => `"${step.name}"`).join(' and ')} ${blended.length === 1 ? 'is' : 'are'} several movements there, so the other movements around ${blended.length === 1 ? 'it' : 'them'} change pace a little too; the time is exact.` : '';
 }
 
 const isRide = (step) => step.action === 'conveyorTravel';
+/** Waiting for the units to come (a carton for its cars): they decide how long it is, no machine does. */
+const isWait = (step) => step.phase === 'intake' && step.action === 'wait';
+/** Whether a faster machine makes this step shorter. */
+const canHurry = (step) => step.duration > 0 && !isRide(step) && !isWait(step);
 
-function setScrap(spec, code, to) {
+/**
+ * How short and how long a phase can be made, and the steps that make it so: { min, max, seconds (of
+ * those steps), rides (seconds on a belt, which can't be hurried), steps }, or null when it is all ride.
+ */
+export function phaseRange(spec, which) {
+  const phase = spec.simulation.phases.find((entry) => entry.phase === which);
+  const steps = spec.process.steps.filter((step) => step.phase === which && canHurry(step) && !step.standAloneOnly);
+  const seconds = motion(spec, (step) => steps.includes(step));
+  if (!phase || !(seconds > 0)) return null;
+  const tenth = (value, way) => way(value * 10 + (way === Math.ceil ? -1e-6 : 1e-6)) / 10;
+  return {
+    min: Math.max(0.1, tenth(phase.typical - seconds * (1 - 1 / PACE[1]), Math.ceil)), max: Math.min(3600, tenth(phase.typical + seconds * (1 / PACE[0] - 1), Math.floor)),
+    seconds: round(seconds), rides: round(motion(spec, (step) => step.phase === which && isRide(step)), 2), steps,
+  };
+}
+
+/** Whether a station can take a bad unit out: by itself, as it was built, or with a reject gate behind it. */
+export const canReject = (station, spec) => Boolean(station.gate || (spec.simulation.scrapRate ?? 0) > 0 || (spec.process.outcomes ?? []).length > 1);
+
+/** Whether there is room for a reject gate behind a station: not between two that touch. */
+export const gateFits = (line, id) => joinAfter(line, id)?.kind !== 'direct';
+
+/** Sets a station's scrap; gives why the scene changes, when it gets a reject gate or loses it again. */
+function setScrap(line, station, spec, to) {
+  const { code } = station;
   const was = spec.simulation.scrapRate ?? 0;
   number(to, { min: 0, max: 0.5, what: `${code}'s scrap`, share: true });
   const outcomes = spec.process.outcomes ?? [];
-  if (to > 0 && was === 0 && outcomes.length < 2) throw new Refused(`${code} never rejects a unit today: it has no step or bin for one. Ask for it as a change to the station: that builds the station again.`, { label: 'build', simulate: true });
+  const gate = to > 0 && !canReject(station, spec);
+  if (gate && !gateFits(line, station.id)) throw new Refused(`${code} never rejects a unit, and it touches the next station: there is no room for a reject bin between them.`);
+  const gone = to === 0 && station.gate;
+  if (gate) station.gate = true;
+  if (gone) delete station.gate;
   spec.simulation.scrapRate = to;
   // The same number where the document says it again: its outcomes, its yield and its rejects.
   if (outcomes.length === 2 && near(outcomes[1].share, was)) {
@@ -147,6 +224,7 @@ function setScrap(spec, code, to) {
     if (kpi.unit === 'fraction' && near(kpi.target, 1 - was) && was > 0) kpi.target = round(1 - to);
     else if (was > 0 && /reject|scrap/i.test(`${kpi.id} ${kpi.name}`) && kpi.unit !== 'fraction') kpi.target = round((kpi.target * to) / was, 1);
   });
+  return gate ? `${code} never rejected a unit, so it gets a reject gate behind it: a pusher and a bin.` : gone ? `The reject gate behind ${code} goes.` : null;
 }
 
 // ---- Taking a station out --------------------------------------------------------------------------
@@ -304,13 +382,20 @@ function make(docs, change, said) {
       if (['direct', 'carried'].includes(mine.kind)) throw new Refused(`${name} holds one product at a time: there is no belt between these stations.`);
       // An overhead rail or a roller conveyor has a spacing of its own.
       const { pitch } = mine;
-      const gap = Math.ceil(((mine.own?.gap ?? lineSpec.layout.gap) + to * pitch - mine.length) * 100 - 1e-6) / 100;
-      if (gap > 50) throw new Refused(`${to} places need a belt of ${round(to * pitch, 1)} m, longer than the 50 m a belt may be.`);
+      let gap = Math.ceil((gapAfter(lineSpec, index) + to * pitch - mine.length) * 100 - 1e-6) / 100;
+      // Around a corner the line also makes a belt longer to keep its stations apart: that part may shrink as the rest grows.
+      for (let tries = 0; tries < 8 && gap <= LONGEST; tries += 1) {
+        setBuffer(lineSpec, from, { gap, capacity: null });
+        const short = to * pitch - (beltsOf(docs)[index]?.length ?? Infinity);
+        if (short <= 1e-6) break;
+        gap = Math.ceil((gap + short) * 100 - 1e-6) / 100;
+      }
+      if (gap > LONGEST) throw new Refused(`${to} places need a belt of ${round(to * pitch, 1)} m, longer than the ${LONGEST} m a belt may be.`);
       setBuffer(lineSpec, from, { gap, capacity: null });
       const now = beltsOf(docs)[index];
       if (now && now.fits < to) throw new Refused(`${name} can't be made long enough for ${to} places.`);
       if (now && now.fits > to) setBuffer(lineSpec, from, { capacity: to });
-      return { from: was, text: `${name}: ${was} → ${to} place${to === 1 ? '' : 's'}`, label: 'scene', why: `${mine.fits} fit on it today, so the belt becomes ${now ? round(now.length, 2) : round(to * pitch, 2)} m long, from ${round(mine.length, 2)} m.` };
+      return { from: was, text: `${name}: ${was} → ${to} place${to === 1 ? '' : 's'}`, label: 'scene', length: { from: round(mine.length), to: round(now ? now.length : to * pitch) }, why: `${mine.fits} fit on it today, so the belt becomes ${now ? round(now.length, 2) : round(to * pitch, 2)} m long, from ${round(mine.length, 2)} m.` };
     }
     if (field === 'gap') {
       const was = stale(mine.own?.gap ?? lineSpec.layout.gap);
@@ -337,8 +422,9 @@ function make(docs, change, said) {
   switch (kind) {
     case 'scrapRate': {
       const was = stale(spec.simulation.scrapRate ?? 0);
-      setScrap(spec, code, to);
-      return { from: was, text: `${code} scrap: ${percent(was)} → ${percent(to)}`, label: 'ready' };
+      const why = setScrap(lineSpec, station, spec, to);
+      // The gate's own rule in the 3D follows the share too.
+      return { from: was, text: `${code} scrap: ${percent(was)} → ${percent(to)}`, label: why || station.gate ? 'scene' : 'ready', ...(why ? { why } : {}) };
     }
     case 'powerKw': {
       const was = stale(spec.simulation.powerKw ?? null);
@@ -356,7 +442,7 @@ function make(docs, change, said) {
     }
     case 'timing': {
       const item = stop();
-      const was = stale(!item.planned ? 'unplanned' : item.inBreak ? 'break' : 'due');
+      const was = stale(!isPlanned(item) ? 'unplanned' : item.inBreak ? 'break' : 'due');
       if (!TIMINGS[to]) throw new Refused('Choose when the stop happens.');
       const [planned, inBreak] = TIMINGS[to];
       item.planned = planned;
@@ -369,40 +455,68 @@ function make(docs, change, said) {
       if (!step) throw new Refused(`${code} has no such step.`);
       const was = stale(step.duration);
       if (isRide(step)) throw new Refused(`"${step.name}" is a ride on a belt: its time follows from the distance and the belt's speed.`);
+      if (isWait(step)) throw new Refused(`"${step.name}" takes as long as the units take to come: make the stations before it faster instead.`);
       number(to, { min: 0.05, max: 3600, what: `"${step.name}" (s)` });
       if (!(was > 0)) throw new Refused(`"${step.name}" takes no time of its own.`);
-      repace(spec, [step], to / was, `"${step.name}"`);
-      return { from: was, text: `${code} ${step.name}: ${was} → ${to} s`, label: 'scene', why: 'The machine moves at the new pace in the 3D too.' };
+      const around = repace(spec, [step], to / was, `"${step.name}"`);
+      return { from: was, text: `${code} ${step.name}: ${was} → ${to} s`, label: 'scene', why: `The machine moves at the new pace in the 3D too.${around}` };
     }
     case 'pace': {
       const item = spec.equipment.find((entry) => entry.id === which);
       if (!item) throw new Refused(`${code} has no such machine.`);
-      const steps = spec.process.steps.filter((step) => uses(step, which) && !isRide(step) && step.duration > 0);
-      if (!steps.length) throw new Refused(`${code}'s ${item.name ?? which} has no step whose time it decides${spec.process.steps.some((step) => uses(step, which)) ? ' (a belt\'s ride follows from its speed)' : ''}.`);
+      const steps = spec.process.steps.filter((step) => uses(step, which) && canHurry(step));
+      if (!steps.length) throw new Refused(`${code}'s ${item.name ?? which} has no step whose time it decides${spec.process.steps.some((step) => uses(step, which)) ? ' (a belt\'s ride follows from its speed, and waiting from the stations before)' : ''}.`);
       number(to, { min: PACE[0], max: PACE[1], what: 'How fast the machine works (1 = as now)' });
       stale(1);
       if (near(to, 1)) throw new Refused('That is what it is already.', { same: true });
       const was = motion(spec, (step) => steps.includes(step));
       // "Twice as fast" is as it was when asked: a line that has been sped up since would get it twice.
       if (change.base !== undefined && !near(change.base, round(was))) throw new Refused(`This was asked when ${code}'s ${item.name ?? which} took ${change.base} s a unit; it takes ${round(was, 2)} s now. Ask again.`);
-      repace(spec, steps, 1 / to, `${code}'s ${item.name ?? which}`);
-      return { from: 1, text: `${code} ${item.name ?? which}: ${to} times as fast (${round(was, 2)} → ${round(motion(spec, (step) => steps.some(({ id }) => id === step.id)), 2)} s a unit)`, label: 'scene', why: 'The machine moves at the new pace in the 3D too.' };
+      const around = repace(spec, steps, 1 / to, `${code}'s ${item.name ?? which}`);
+      return { from: 1, text: `${code} ${item.name ?? which}: ${to} times as fast (${round(was, 2)} → ${round(motion(spec, (step) => steps.some(({ id }) => id === step.id)), 2)} s a unit)`, label: 'scene', why: `The machine moves at the new pace in the 3D too.${around}` };
     }
     case 'phase': {
       const phase = spec.simulation.phases.find((entry) => entry.phase === which);
       if (!phase) throw new Refused(`${code} has no ${which} time.`);
       const was = stale(phase.typical);
       number(to, { min: 0.1, max: 3600, what: `${code}'s ${which} time (s)` });
-      const moving = motion(spec, (step) => step.phase === which);
-      if (to < was) throw new Refused(`${code}'s ${which} time can't just be shorter: its machines need ${round(moving, 2)} s to move. Make a machine or a step faster instead.`, { simulate: true });
-      const steps = spec.process.steps.filter((step) => step.phase === which && !isRide(step) && step.duration > 0 && !step.standAloneOnly);
-      const mine = motion(spec, (step) => steps.includes(step));
-      if (!(mine > 0)) throw new Refused(`${code}'s ${which} time is a ride on a belt: it follows from the belt's speed.`, { simulate: true });
-      repace(spec, steps, (mine + to - was) / mine, `${code}'s ${which}`);
-      return { from: was, text: `${code} ${which} time: ${was} → ${to} s`, label: 'scene', why: 'The steps are slower in the 3D too.' };
+      const range = phaseRange(spec, which);
+      if (!range) throw new Refused(`${code}'s ${which} time is a ride on a belt: it follows from the belt's speed.`, { simulate: true });
+      if (to < range.min || to > range.max) throw new Refused(`${code}'s ${which} time can be between ${range.min} and ${range.max} s: its machines can go up to ${PACE[1]} times as fast or as slow as now${range.rides ? `, and ${range.rides} s of it is a ride on a belt` : ''}.`);
+      const around = repace(spec, range.steps, (range.seconds + to - was) / range.seconds, `${code}'s ${which}`);
+      return { from: was, text: `${code} ${which} time: ${was} → ${to} s`, label: 'scene', why: `Every machine step of it is ${to < was ? 'faster' : 'slower'} in the 3D too.${around}` };
     }
-    case 'machines':
-      throw new Refused(`The 3D line can't have two machines side by side at ${code}. Try it as a what-if: the simulation can.`, { simulate: true });
+    case 'machines': {
+      const own = machinesAt(spec);
+      const was = stale(own * (station.machines ?? 1));
+      number(to, { min: own, max: mostMachines(own), whole: true, what: `The machines at ${code}` });
+      // The line can only put the whole station there again, with all the machines it is built with.
+      if (to % own) throw new Refused(`${code} is built with ${own} machines in one, and a copy adds all of them: it can have ${Array.from({ length: mostMachines(own) / own }, (_, n) => (n + 1) * own).join(', ')}.`);
+      const copies = to / own;
+      if (copies > 1) station.machines = copies;
+      else { delete station.machines; delete station.feed; }
+      return { from: was, text: `${code} machines: ${was} → ${to}`, label: 'scene', why: copies > 1 ? `${code} stands in the line ${copies} times, side by side. Belts beside it share out the units and bring them back together.` : `${code} stands in the line once again.` };
+    }
+    case 'feed': {
+      if (!FEEDS[to]) throw new Refused('Choose where the units come in.');
+      if (!((station.machines ?? 1) > 1)) throw new Refused(`${code} stands in the line once: only a station with copies side by side has a middle.`);
+      if (lineSpec.stations[0] === station) throw new Refused(`${code} is the first station: nothing stands before it.`);
+      const was = stale(station.feed ?? 'first');
+      if (to === 'middle') station.feed = to;
+      else delete station.feed;
+      const before = lineSpec.stations[lineSpec.stations.indexOf(station) - 1];
+      return { from: was, text: `${before.code} stands ${FEEDS[to].replace('copies', `copies of ${code}`).replace('copy A', `${code} A`)}`, label: 'scene', why: `The copies of ${code} and what comes after them stay where they are; ${before.code} and its belt move.` };
+    }
+    case 'code': {
+      const was = stale(code);
+      if (!/^[A-Z0-9]{1,8}$/.test(to)) throw new Refused('A station\'s code is 1 to 8 capital letters and digits, such as ST0.');
+      const other = lineSpec.stations.find((entry) => entry !== station && entry.code === to);
+      if (other) throw new Refused(`${other.name} is called ${to} already.`);
+      const codes = new Map([[was, to]]);
+      docs.lineSpec = recode(lineSpec, codes);
+      docs.stationSpecs = recode(stationSpecs, codes);
+      return { from: was, text: `${was} ${station.name} is now called ${to}`, label: 'scene', why: 'Its sign, its panel and the texts that name it say the new code.' };
+    }
     case 'remove': {
       const { after, writer } = removeStation(docs, target, to ?? {});
       const neighbour = after ?? lineSpec.stations.at(-1);
@@ -448,7 +562,7 @@ export function applyChanges(docs, changes) {
     const next = copyOf(current);
     let name = null;
     try {
-      const { from, text, label, why = null, writer = null } = make(next, change, (words) => { name = words; });
+      const { from, text, label, why = null, writer = null, length = null } = make(next, change, (words) => { name = words; });
       joinDocs(next);
       // The document's own sentences may still say the old number, so it says what was changed.
       const { meta } = next.stationSpecs[change.target] ?? {};
@@ -457,7 +571,7 @@ export function applyChanges(docs, changes) {
       const broken = writer ? [] : docProblems(next, { asked: change.target === 'line' }).filter((problem) => !had.has(problem));
       if (broken.length) throw new Refused(`${text} doesn't work: ${broken[0].replace(/^(\w+): \/\S*: /, '$1: ')}`);
       current = next;
-      return { change: { ...change, from }, text, label, why, ...(writer ? { writer } : {}) };
+      return { change: { ...change, from }, text, label, why, ...(writer ? { writer } : {}), ...(length ? { length } : {}) };
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
       const { label = 'no', ...more } = error.more;
@@ -469,33 +583,64 @@ export function applyChanges(docs, changes) {
 
 // ---- What a form can offer -------------------------------------------------------------------------
 
+/** A stop comes less often than it lasts, or the station would be stopped more than it works. */
+export const leastBetween = ({ mttr }) => Math.floor(mttr) + 1;
+export const longestStop = ({ mtbf }) => Math.max(1, Math.ceil(mtbf) - 1);
+
+/** The longest belt between two stations, in metres between them, and the most places one may be asked for. */
+const LONGEST = 50;
+const MOST_PLACES = 200;
+
+/** The most places the belt at `index` can have: as many as its longest length holds, and as the floor has room for. */
+export function mostPlaces(docs, index, mine = beltsOf(docs)[index]) {
+  if (['direct', 'carried'].includes(mine.kind)) return mine.fits;
+  const { lineSpec } = docs;
+  const long = Math.min(MOST_PLACES, Math.max(mine.fits, Math.floor((LONGEST - gapAfter(lineSpec, index) + mine.length) / mine.pitch - 1e-6)));
+  const can = (to) => to <= mine.fits || !applyChanges(docs, [{ target: `belt:${mine.after.id}`, field: 'capacity', to }]).results[0].refused || to === (mine.own?.capacity ?? mine.fits);
+  // On a straight line with the floor to itself a belt only gets longer.
+  if ((lineSpec.layout.template === 'straight' && !lineSpec.layout.floor) || can(long)) return long;
+  let [low, high] = [mine.fits, long];
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (can(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+
 export function changeOptions(docs) {
   const { lineSpec, stationSpecs } = docs;
   const rows = [];
-  lineSpec.stations.forEach(({ id, code, name }) => {
+  lineSpec.stations.forEach((entry) => {
+    const { id, code, name } = entry;
     const spec = stationSpecs[id];
     if (!spec) return;
     const { simulation, process } = spec;
+    const own = machinesAt(spec);
     const fields = [
-      { field: 'scrapRate', label: 'Scrap', unit: '%', scale: 100, value: simulation.scrapRate ?? 0, min: 0, max: 0.5, step: 0.1 },
+      { field: 'machines', label: 'Machines side by side', unit: '', value: own * (entry.machines ?? 1), min: own, max: mostMachines(own), step: own, hint: own > 1 ? `Built with ${own}: a copy of the station adds ${own} more` : 'Each one is a copy of the whole station' },
+      ...((entry.machines ?? 1) > 1 && entry !== lineSpec.stations[0] ? [{ field: 'feed', label: 'Where the station before it stands', choices: Object.entries(FEEDS), value: entry.feed ?? 'first' }] : []),
+      // Not where no bad unit can be taken out.
+      ...(canReject(entry, spec) || gateFits(lineSpec, id) ? [{ field: 'scrapRate', label: 'Scrap', unit: '%', scale: 100, value: simulation.scrapRate ?? 0, min: 0, max: 0.5, step: 0.1 }] : []),
       ...simulation.breakdowns.flatMap((stop, b) => [
-        { field: `mtbf:${b}`, label: `${stop.name}: every`, unit: 's of work', value: stop.mtbf, min: 1, step: 10 },
-        { field: `mttr:${b}`, label: `${stop.name}: lasts`, unit: 's', value: stop.mttr, min: 1, step: 1 },
-        { field: `timing:${b}`, label: `${stop.name}: when`, choices: Object.entries(TIMING_WORDS), value: !stop.planned ? 'unplanned' : stop.inBreak ? 'break' : 'due' },
+        { field: `mtbf:${b}`, label: `${stop.name}: every`, unit: 's of work', value: stop.mtbf, min: leastBetween(stop), step: 10 },
+        { field: `mttr:${b}`, label: `${stop.name}: lasts`, unit: 's', value: stop.mttr, min: 1, max: longestStop(stop), step: 1 },
+        { field: `timing:${b}`, label: `${stop.name}: when`, choices: Object.entries(TIMING_WORDS), value: !isPlanned(stop) ? 'unplanned' : stop.inBreak ? 'break' : 'due' },
       ]),
-      ...process.steps.filter((step) => step.duration > 0 && !isRide(step) && !SEVERAL.has(step.action)).map((step) => ({ field: `step:${step.id}`, label: step.name, unit: 's', value: step.duration, min: 0.05, step: 0.1 })),
+      ...process.steps.filter((step) => canHurry(step) && !severalMoves(step)).map((step) => ({ field: `step:${step.id}`, label: step.name, unit: 's', value: step.duration, min: 0.05, step: 0.1 })),
       // A machine with tools, or one that leads a step, that can go faster or slower (tried, since the 3D has a say in it).
-      ...spec.equipment.filter(({ id: machine, tools }) => (tools?.length > 0 || process.steps.some((step) => step.equipment?.[0] === machine && !isRide(step) && step.duration > 0)) && !applyChanges(docs, [{ target: id, field: `pace:${machine}`, to: 1.25 }]).results[0].refused)
+      ...spec.equipment.filter(({ id: machine, tools }) => (tools?.length > 0 || process.steps.some((step) => step.equipment?.[0] === machine && canHurry(step))) && !applyChanges(docs, [{ target: id, field: `pace:${machine}`, to: 1.25 }]).results[0].refused)
         .map((machine) => ({ field: `pace:${machine.id}`, label: `Speed of the ${machine.name ?? machine.id}`, unit: '× as now', value: 1, min: PACE[0], max: PACE[1], step: 0.05, hint: '2 is twice as fast. Its movements go at that speed in the 3D too' })),
+      { field: 'code', label: 'Its code, on the sign', unit: '', value: code },
       { field: 'powerKw', label: 'Power while it works', unit: 'kW', value: simulation.powerKw ?? null, min: 0, step: 0.1 },
     ];
     rows.push({ target: id, kind: 'station', code, name, fields });
   });
   let belts = [];
   try { belts = beltsOf(docs); } catch { /* a layout that doesn't work has no belts to offer */ }
-  belts.forEach(({ after, before, fits, own }) => rows.push({
+  belts.forEach(({ after, before, fits, own }, index) => rows.push({
     target: `belt:${after.id}`, kind: 'belt', code: `${after.code} → ${before.code}`, name: 'Belt',
-    fields: [{ field: 'capacity', label: 'Places on the belt', unit: 'units', value: Math.min(fits, own?.capacity ?? fits), min: 1, max: 200, step: 1, hint: `${fits} fit on it today; more make it longer` }],
+    fields: [{ field: 'capacity', label: 'Places on the belt', unit: 'units', value: Math.min(fits, own?.capacity ?? fits), min: 1, max: mostPlaces(docs, index, belts[index]), step: 1, hint: `${fits} fit on it today; more make it longer` }],
   }));
   rows.push({ target: 'line', kind: 'line', code: 'Line', name: lineSpec.meta.name, fields: Object.entries(LINE_FIELDS).map(([field, { name, unit, min, max, whole }]) => ({ field, label: name, unit: field in MONEY ? lineSpec.production?.currency ?? 'EUR' : unit, value: field === 'runSize' ? lineSpec.runSize : lineSpec.production?.[field] ?? null, min, max, step: whole ? 1 : 0.1 })) });
   return rows;
@@ -522,7 +667,7 @@ function lineLabel({ path }) {
   return 'scene';
 }
 
-export const needsBuild = (one, two) => diffSpecs(one, two).some((change) => !/^\/products\/\d+\/arrives\/stage$/.test(change.path) && stationLabel(change) === 'build');
+export const needsBuild = (one, two) => diffSpecs(one.meta.code === two.meta.code ? one : recode(one, new Map([[one.meta.code, two.meta.code]])), two).some((change) => !/^\/products\/\d+\/arrives\/stage$/.test(change.path) && stationLabel(change) === 'build');
 
 /**
  * What it takes to go from one set of documents to the other: a line per difference with its label,
@@ -531,6 +676,10 @@ export const needsBuild = (one, two) => diffSpecs(one, two).some((change) => !/^
  */
 export function affects(before, after) {
   const items = [];
+  // A new name is no other work: what is left after it is compared.
+  const codes = renamedCodes(before.lineSpec, after.lineSpec);
+  codes.forEach((to, from) => items.push({ id: after.lineSpec.stations.find(({ code }) => code === to).id, code: to, label: 'scene', text: `It was called ${from}: its sign, its panel and the texts that name it change` }));
+  before = recode(before, codes);
   const build = new Set();
   const was = new Map(before.lineSpec.stations.map((station) => [station.id, station]));
   const now = new Map(after.lineSpec.stations.map((station) => [station.id, station]));
@@ -581,6 +730,9 @@ export function affects(before, after) {
 
 // ---- The same changes as numbers of params.json ------------------------------------------------------
 
+/** The resource of a station's machines: the one its first phase holds. */
+export const machineResource = (station) => station.phases[['intake', 'work', 'output'].find((phase) => station.phases[phase])].resource;
+
 /** The belts whose own places or length changed, in words. */
 function beltWords(before, after) {
   const own = (line) => new Map((line.buffers ?? []).map((buffer) => [buffer.after, buffer]));
@@ -590,13 +742,21 @@ function beltWords(before, after) {
 }
 
 /** The steps a change of pace moves, and the seconds it adds to each phase (less than 0: faster). */
-export function stepsMoved(spec, { field, to }) {
+export function stepsMoved(spec, { field, to }, { packs = 1 } = {}) {
   const [kind, which] = field.split(':');
-  const steps = spec.process.steps.filter((step) => step.duration > 0 && !isRide(step) && (kind === 'step' ? step.id === which : uses(step, which)));
+  const steps = spec.process.steps.filter((step) => canHurry(step) && (kind === 'step' ? step.id === which : uses(step, which)));
   const longer = (step) => (kind === 'step' ? to - step.duration : step.duration / to - step.duration);
   const phases = {};
+  // A station that packs gets its carton ready first and then waits for the units: the simulation has the
+  // first as a time of its own and works the second out (packing(), params.mjs).
+  const intake = spec.process.steps.filter((step) => step.phase === 'intake' && !step.standAloneOnly);
+  const waits = packs > 1 ? intake.findIndex((step) => step.action === 'wait') : -1;
+  const partOf = (step) => {
+    const at = waits < 0 ? -1 : intake.indexOf(step);
+    return at < 0 || at > waits ? step.phase : at < waits ? 'prepare' : null;
+  };
   // As retime() counts them: only the steps every good unit goes through in a line.
-  steps.filter((step) => motion(spec, (other) => other === step) > 0).forEach((step) => { phases[step.phase] = round((phases[step.phase] ?? 0) + longer(step)); });
+  steps.filter((step) => partOf(step) && motion(spec, (other) => other === step) > 0).forEach((step) => { const part = partOf(step); phases[part] = round((phases[part] ?? 0) + longer(step)); });
   return { steps: steps.map((step) => step.id), phases, seconds: round(motion(spec, (step) => steps.includes(step))) };
 }
 
@@ -647,12 +807,19 @@ export function overridesOf(params, changes, stationSpecs = null) {
     if (['scrapRate', 'powerKw'].includes(kind)) set[`${at}/${kind}`] = to;
     else if (['mtbf', 'mttr'].includes(kind) && station.breakdowns[which]) set[`${at}/breakdowns/${which}/${kind}`] = to;
     else if (kind === 'timing' && TIMINGS[to]) [set[`${at}/breakdowns/${which}/planned`], set[`${at}/breakdowns/${which}/inBreak`]] = TIMINGS[to];
-    else if (kind === 'machines') set[`${at}/resources/${station.phases[station.phases.work ? 'work' : Object.keys(station.phases)[0]].resource}/capacity`] = to;
+    else if (kind === 'machines') {
+      // Every resource of the station comes again with it; the ways to the copies are added in resolveChanges (what-if.mjs).
+      const { capacity } = station.resources[machineResource(station)];
+      Object.entries(station.resources).forEach(([id, resource]) => { set[`${at}/resources/${id}/capacity`] = Math.max(1, Math.round((resource.capacity * to) / capacity)); });
+    }
     else if (kind === 'phase' && station.phases[which]) {
+      if (which === 'intake' && station.packs > 1) throw new Error(`${station.code} spends its intake time waiting for the ${station.packs} units it packs: change its work time instead, or one of its machines.`);
       const p = station.phases[which];
-      Object.assign(set, { [`${at}/phases/${which}/min`]: round((p.min * to) / p.typical), [`${at}/phases/${which}/typical`]: round(to), [`${at}/phases/${which}/max`]: round((p.max * to) / p.typical) });
+      // Its shortest and longest move with it, as retime() writes them in the document; by share where that leaves nothing.
+      const moved = p.min + to - p.typical > 0 ? (value) => value + to - p.typical : (value) => (value * to) / p.typical;
+      ['min', 'typical', 'max'].forEach((key) => { set[`${at}/phases/${which}/${key}`] = round(moved(p[key])); });
     } else if (['pace', 'step'].includes(kind) && stationSpecs?.[target]) {
-      const { steps, phases } = stepsMoved(stationSpecs[target], change);
+      const { steps, phases } = stepsMoved(stationSpecs[target], change, station);
       if (!steps.length) refuse();
       const sofar = moved.get(index) ?? { steps: new Set(), phases: {} };
       if (steps.some((id) => sofar.steps.has(id))) throw new Error(`Two of these changes speed up the same steps of ${station.code}: choose one of them.`);
@@ -664,6 +831,7 @@ export function overridesOf(params, changes, stationSpecs = null) {
   // A machine's own pace moves its seconds of a phase and leaves the rest of the phase alone.
   moved.forEach(({ phases }, index) => Object.entries(phases).forEach(([phase, more]) => {
     const station = params.stations[index];
+    if (phase === 'prepare') { set[`/stations/${index}/prepareSeconds`] = round(station.prepareSeconds + more); return; }
     const p = station.phases[phase];
     if (!p || near(more, 0)) return;
     const at = `/stations/${index}/phases/${phase}`;
@@ -694,11 +862,19 @@ export function changesFromSet(params, set, source = 'whatif') {
     }
     const [, list, index, part, which, last] = pointer.split('/');
     const item = params[list]?.[index];
+    // A belt that only got longer because a station beside it needs more room.
+    if (list === 'belts' && part === undefined) return;
+    // The ride over a longer belt comes along with its places.
+    if (list === 'belts' && part === 'travelSeconds' && `/belts/${index}/capacity` in set) return;
     if (list === 'belts' && part === 'capacity' && item) { changes.push({ target: `belt:${item.from}`, field: 'capacity', to, source }); return; }
     if (list !== 'stations' || !item) { left.push(pointer); return; }
     const add = (field, value = to) => changes.push({ target: item.id, field, to: value, source });
     if (part === 'scrapRate' || part === 'powerKw') add(part);
-    else if (part === 'resources' && last === 'capacity') add('machines');
+    else if (part === 'resources' && last === 'capacity') {
+      // A station's resources grow together: one of them says how many machines it has.
+      const lead = machineResource(item);
+      if (which === lead || !(`/stations/${index}/resources/${lead}/capacity` in set)) add('machines');
+    } else if (part === 'lanes') return; // they come with the machines
     else if (part === 'breakdowns' && ['mtbf', 'mttr'].includes(last)) add(`${last}:${which}`);
     else if (part === 'breakdowns' && last === 'planned') add(`timing:${which}`, !to ? 'unplanned' : set[`/stations/${index}/breakdowns/${which}/inBreak`] ? 'break' : 'due');
     else if (part === 'phases' && last === 'typical') add(`phase:${which}`);

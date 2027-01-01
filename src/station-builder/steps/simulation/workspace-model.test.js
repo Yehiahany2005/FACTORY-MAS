@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerOf, comparedIds, configOf, figureRows, mapRows, neckMove, neckOf, priceOf, roleOf, shelfCards, stationRowsOf } from './workspace-model.js';
+import { answerOf, comparedIds, configOf, figureRows, filledTicks, mapRows, neckMove, neckOf, priceOf, roleOf, shelfCards, stationRowsOf, draftAnswer } from './workspace-model.js';
 
 const one = (mean, low = mean, high = mean) => ({ mean, low, high });
 const station = (u, starved, blocked, neck, down = 10) => ({ units: one(100), oee: one(u), utilisation: one(u), starvedShare: one(starved), blockedShare: one(blocked), downMinutes: one(down), stops: one(2), bottleneckShare: one(neck) });
@@ -20,6 +20,9 @@ describe('the line now', () => {
     expect(rows[1]).toMatchObject({ bottleneck: true, code: 'ST2' });
     expect(rows[1].down).toBeCloseTo(0.03);
     expect(rows.map((row) => roleOf(row).id)).toEqual(['blocked', 'neck']);
+  });
+  it('fills a dial as far as its percentage, never full or empty by rounding alone', () => {
+    expect([0, 0.004, 0.006, 0.5, 0.64, 0.994, 0.996, 1].map((share) => filledTicks(share, 72))).toEqual([0, 0, 1, 36, 46, 71, 72, 72]);
   });
 });
 
@@ -69,5 +72,12 @@ describe('two side by side', () => {
   it('says what it costs', () => {
     expect(priceOf(a, 'EUR')).toBeNull();
     expect(priceOf(b, 'EUR').payback).toBe('Pays back in 200 shifts');
+  });
+
+  it('says what a finished version gives over the one it was made from', () => {
+    const say = (text, tone) => draftAnswer('Version 4', 'the original', { difference: { text, tone } }).text;
+    expect(say('+3.2', 'better')).toBe('Version 4 makes 3.2 more good units a shift than the original.');
+    expect(say('−1.0', 'unclear')).toBe('No clear winner: Version 4 averages 1.0 fewer units a shift than the original, which may be luck.');
+    expect(say('the same', 'same')).toBe('Version 4 makes as many units a shift as the original.');
   });
 });

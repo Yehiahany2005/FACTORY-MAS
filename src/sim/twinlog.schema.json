@@ -44,6 +44,7 @@
           "label": { "description": "What the 3D line shows for the station ('ST1 Drill axle holes').", "type": "string" },
           "packs": { "description": "How many units it packs into each one it hands on. Left out: 1.", "type": "integer", "minimum": 2 },
           "machines": { "description": "How many machines it has side by side, each working on a unit of its own. Left out: 1.", "type": "integer", "minimum": 2 },
+          "copies": { "description": "How many times the line has the station side by side, each copy at the end of a lane of its own (split and clear events). Left out: once.", "type": "integer", "minimum": 2 },
           "stateToPhase": {
             "description": "Which phase each of the station's step states belongs to (from its spec's process steps), so the 3D player and recorder know a running step's phase.",
             "type": "object",
@@ -99,6 +100,8 @@
     "time": { "type": "number", "minimum": 0 },
     "unit": { "type": "integer", "minimum": 1 },
     "phase": { "enum": ["intake", "work", "output"] },
+    "machine": { "description": "Which of the station's machines, at a station with several. Left out: its only one, or (down, up) the whole station.", "type": "integer", "minimum": 1 },
+    "copy": { "description": "Which copy of a station that the line has several times.", "type": "integer", "minimum": 1 },
     "event": {
       "type": "object",
       "required": ["t", "kind"],
@@ -115,7 +118,9 @@
         { "$ref": "#/$defs/reject" },
         { "$ref": "#/$defs/exit" },
         { "$ref": "#/$defs/down" },
-        { "$ref": "#/$defs/up" }
+        { "$ref": "#/$defs/up" },
+        { "$ref": "#/$defs/split" },
+        { "$ref": "#/$defs/clear" }
       ]
     },
     "release": {
@@ -126,12 +131,12 @@
     "wait": {
       "description": "The station has nothing to take (starved) until its next arrive.",
       "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "reason"],
-      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "wait" }, "station": { "type": "string" }, "reason": { "type": "string" } }
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "wait" }, "station": { "type": "string" }, "reason": { "type": "string" }, "machine": { "$ref": "#/$defs/machine" } }
     },
     "arrive": {
       "description": "The station takes the unit from its source: 'source' (the line's supply) or a belt id.",
       "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "source"],
-      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "arrive" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "source": { "type": "string" } }
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "arrive" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "source": { "type": "string" }, "machine": { "$ref": "#/$defs/machine" } }
     },
     "start": {
       "description": "A phase of the station's cycle begins on the unit.",
@@ -171,12 +176,22 @@
     "down": {
       "description": "A breakdown stops the station until the matching up.",
       "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "name", "resource"],
-      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "down" }, "station": { "type": "string" }, "name": { "type": "string" }, "resource": { "type": "string" } }
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "down" }, "station": { "type": "string" }, "name": { "type": "string" }, "resource": { "type": "string" }, "machine": { "$ref": "#/$defs/machine" } }
     },
     "up": {
       "description": "The breakdown is repaired.",
       "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "name", "resource"],
-      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "up" }, "station": { "type": "string" }, "name": { "type": "string" }, "resource": { "type": "string" } }
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "up" }, "station": { "type": "string" }, "name": { "type": "string" }, "resource": { "type": "string" }, "machine": { "$ref": "#/$defs/machine" } }
+    },
+    "split": {
+      "description": "The unit leaves the belt (or the supply) for the lane of one copy of the station; its arrive there has the source 'lane'.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "source", "copy"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "split" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "source": { "type": "string" }, "copy": { "$ref": "#/$defs/copy" } }
+    },
+    "clear": {
+      "description": "The copy has handed the unit onto its lane back to the line and is free; the unit's leave or exit comes when it is back.",
+      "type": "object", "additionalProperties": false, "required": ["t", "kind", "station", "unit", "copy"],
+      "properties": { "t": { "$ref": "#/$defs/time" }, "kind": { "const": "clear" }, "station": { "type": "string" }, "unit": { "$ref": "#/$defs/unit" }, "copy": { "$ref": "#/$defs/copy" } }
     }
   }
 }

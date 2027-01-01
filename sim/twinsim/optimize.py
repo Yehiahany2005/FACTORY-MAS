@@ -7,17 +7,23 @@ nothing. A study says what may change and what "best" means:
 
     { "goal": "throughput" | "profit" | "leadTime" | "energy",
       "levers": [ { "id", "name", "options": [ { "text", "set": {"/pointer": value}, "cost", "current"? } ] } ],
+      "secondGoal": null,     another goal, or "cost" (of the changes): the answer is then a trade-off curve
       "keepOutput": true,     no fewer good units than the line makes now (within SLACK)
       "within": 0.01,         results this close to the best count as equal: the cheaper one is taken
-      "spread": 500 }         a change's one-off cost is spread over this many shifts (profit goal)
+      "spread": 500,          a change's one-off cost is spread over this many shifts (profit goal)
+      "limit": 1000,          different configurations at most; when there are no more than that, all are tried
+      "population": 40, "patience": 8, "seed": 1,     of the genetic algorithm (search_nsga2.py)
+      "starts": [[0, 2, …]] } configurations for its first generation, as option positions, one for each lever
 
 Three stages, each on its own seeds, so no result is judged by the luck that found it:
 
     1. search   the average of SEARCH_RUNS runs, seeds 401-405, for each combination: all of them when there
-                are at most `limit`, else a guided search of that many (the same one every time). Every
-                combination meets the same luck, so what differs between two is what was changed
-    2. check    the best five on seeds 1-30, beside the line as it is; when none of them holds the
-                limits there, the one that came nearest with one lever moved a step, up to MAX_ROUNDS times
+                are at most `limit`, else NSGA-II, a genetic algorithm (the same search every time). Every
+                combination meets the same luck, so what differs between two is what was changed. With one goal
+                NSGA-II's answer is then tidied: each change is undone in turn, and stays undone if nothing is lost
+    2. check    five of the best, at different prices (`finalists`), on seeds 1-30, beside the line as it is; when none of them holds the
+                limits there, the one that came nearest with one lever moved a step, up to MAX_ROUNDS times. With one
+                goal the winner of NSGA-II is tidied here once more, now that 30 runs judge the limits
     3. confirm  the winner against the line as it is on fresh seeds 101-130 it was not chosen on, paired,
                 with 95 % ranges. If they don't show the gain, the verdict says so
 
@@ -26,13 +32,16 @@ after it the low end of its 95 % range must. "No fewer units than now" is held t
 end of the paired difference, and more strictly in stage 2 than in stage 3: a choice made on some shifts
 looks a little better on them than it will on others. The line as it is takes part in every stage, so the answer
 can be to change nothing.
+
+With a second goal the search ends in a curve: the configurations where one goal can't get better without the
+other getting worse. At most FRONT of them, spread along it, go through stage 2, and all that hold the limits
+and aren't beaten there through stage 3. One is suggested, the nearest to the best of both (`suggest`).
 """
 import argparse
 import itertools
 import json
 import math
 import os
-import random
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -40,13 +49,17 @@ from pathlib import Path
 from .experiment import COMPARED, LINE_METRICS, _one, experiment
 from .params import Params, ParamsError
 from .run import load_model
+from .search_nsga2 import area, dominates, front_of, nsga2
 
 FORMAT = 'twinsim-optimization'
 FORMAT_VERSION = 1
-LIMIT = 400
+LIMIT = 1000  # different configurations, when the study names no other
+POPULATION = 40
+PATIENCE = 8
 SEARCH_SEEDS = 401
 SEARCH_RUNS = 5
 CONFIRM = 5
+FRONT = 8
 MAX_ROUNDS = 4
 CHECK_SEEDS = 1
 FRESH_SEEDS = 101
@@ -68,6 +81,9 @@ class Study:
         self.goal = raw.get('goal')
         if self.goal not in GOALS:
             raise ParamsError(f"the goal is one of {', '.join(GOALS)}, not {self.goal!r}")
+        self.second = raw.get('secondGoal') or None
+        if self.second and (self.second == self.goal or self.second not in (*GOALS, 'cost')):
+            raise ParamsError(f"the second goal is another of {', '.join(GOALS)}, or cost, not {self.second!r}")
         self.levers = raw.get('levers') or []
         if not self.levers:
             raise ParamsError('choose at least one thing that may change')
@@ -80,7 +96,14 @@ class Study:
         self.keep_output = raw.get('keepOutput', True)
         self.within = float(raw.get('within', 0.01))
         self.spread = max(1, int(raw.get('spread', 500)))
-        self.limit = max(1, int(raw.get('limit', LIMIT)))
+        self.limit = max(1, int(raw.get('limit') or LIMIT))
+        self.population = max(4, int(raw.get('population') or POPULATION))
+        self.patience = max(1, int(raw.get('patience') or PATIENCE))
+        self.seed = int(raw.get('seed') or 1)
+        self.starts = [tuple(choice) for choice in raw.get('starts') or []]
+        for choice in self.starts:
+            if len(choice) != len(self.levers) or not all(isinstance(i, int) and 0 <= i < len(lever['options']) for i, lever in zip(choice, self.levers)):
+                raise ParamsError('a start names one option of every lever')
         self.current = tuple(next(i for i, o in enumerate(lever['options']) if o.get('current')) for lever in self.levers)
         self.combinations = math.prod(len(lever['options']) for lever in self.levers)
         self.target = (data['operations'].get('target') or {}).get('perShift')
@@ -101,11 +124,18 @@ class Study:
         """The combinations with one lever moved to the option next to it."""
         return [choice[:i] + (choice[i] + by,) + choice[i + 1:] for i, lever in enumerate(self.levers) for by in (-1, 1) if 0 <= choice[i] + by < len(lever['options'])]
 
-    def score(self, value, cost):
+    def score(self, value, cost, goal=None):
         """More is better. Only money can have the cost taken off it; for the others it is shown beside the gain."""
+        goal = goal or self.goal
         if value is None:
             return -math.inf
-        return value * GOALS[self.goal][1] - (cost / self.spread if self.goal == 'profit' else 0)
+        return value * GOALS[goal][1] - (cost / self.spread if goal == 'profit' else 0)
+
+    def second_score(self, read, cost):
+        """The same for the second goal, None without one. read(kpi) gives the KPI's value."""
+        if not self.second:
+            return None
+        return -cost if self.second == 'cost' else self.score(read(GOALS[self.second][0]), cost, self.second)
 
     def shortfall(self, output, change, today, slack=SLACK):
         """How many units a result is short of its limits (0: it holds them). In the search `output`
@@ -135,21 +165,38 @@ def rank(study, rows):
     return [first, *rest]
 
 
+def finalists(study, rows, tidied=()):
+    """One goal: the order for the 30-run check. The preferred one, the tidied ones, then the best that each price
+    buys among those within `within` of the best: five near-copies of the best would all be dear, and would
+    all fail together. The rest follow by the goal."""
+    ranked = rank(study, rows)
+    if not ranked:
+        return []
+    top = max(row['score'] for row in rows)
+    near = [row for row in rows if row['score'] >= top - abs(top) * study.within - 1e-12]
+    ladder = spread_out(front_of(near, _priced), CONFIRM, _priced)
+    return list({row['choice']: row for row in [ranked[0], *tidied, *ladder, *ranked]}.values())
+
+
 class Search:
     """Stage 1: every combination on the same few seeds, each worked out once."""
 
     def __init__(self, study, run_many, report):
         self.study, self.run_many, self.report = study, run_many, report
         self.seen = {}
+        self.generation = -1  # 0 is the first; the searches without generations stay at -1
+        self.generations = []
 
-    def evaluate(self, choices):
-        """Runs those not run yet, never more than the limit in all; returns the rows of those it has."""
-        fresh = [c for c in dict.fromkeys(choices) if c not in self.seen][:max(0, self.study.limit - len(self.seen))]
+    def evaluate(self, choices, beyond=False):
+        """Runs those not run yet, never more than the limit in all (unless `beyond`); returns the rows of those it has."""
+        fresh = [c for c in dict.fromkeys(choices) if c not in self.seen]
+        if not beyond:
+            fresh = fresh[:max(0, self.study.limit - len(self.seen))]
         for choice, metrics in zip(fresh, self.run_many([self.study.set_of(c) for c in fresh])):
             cost = self.study.cost_of(choice)
-            self.seen[choice] = {'choice': choice, 'cost': cost, 'metrics': metrics, 'score': self.study.score(metrics[GOALS[self.study.goal][0]], cost)}
+            self.seen[choice] = {'choice': choice, 'cost': cost, 'metrics': metrics, 'generation': max(0, self.generation), 'score': self.study.score(metrics[GOALS[self.study.goal][0]], cost), 'score2': self.study.second_score(metrics.get, cost)}
         if fresh:
-            self.report(len(self.seen))
+            self.report(self, [self.seen[c] for c in fresh])
         return [self.seen[c] for c in choices if c in self.seen]
 
     @property
@@ -160,49 +207,49 @@ class Search:
         today = self.seen[self.study.current]['metrics']['output']
         return self.study.shortfall(row['metrics']['output'], row['metrics']['output'] - today, today)
 
-    def better(self, row):
-        """Sorts a row: within the limits before outside them, nearer to them first, then the score."""
-        short = self.short(row)
-        return (short <= 0, -short if short > 0 else 0, row['score'], -row['cost'], tuple(-i for i in row['choice']))
+    def good(self):
+        """Those within the limits."""
+        return [row for row in self.seen.values() if min(row['score'], row['score2'] or 0) > -math.inf and self.short(row) <= 0]
+
+    def best(self):
+        """The best value of the goal so far within the limits, or None."""
+        good = self.good()
+        return max(good, key=lambda row: row['score'])['metrics'][GOALS[self.study.goal][0]] if good else None
+
+    def close_generation(self):
+        self.generations.append({'tried': len(self.seen), 'best': self.best(), 'withinLimits': len(self.good())})
+
+    def areas(self):
+        """With two goals: how much of the box between the worst and the best of both the curve covered after each generation."""
+        good = self.good()
+        both = lambda row: (row['score'], row['score2'])  # noqa: E731
+        low, high = [min(both(r)[i] for r in good) for i in (0, 1)], [max(both(r)[i] for r in good) for i in (0, 1)]
+        return [round(area([both(r) for r in good if r['generation'] <= n], low, high), 4) for n in range(len(self.generations))]
+
+    def point(self, row):
+        """A configuration as the page draws it: [generation, goal, second goal or cost, 1 within the limits]."""
+        second = self.study.second
+        across = row['cost'] if second in (None, 'cost') else row['metrics'][GOALS[second][0]]
+        return [row['generation'], row['metrics'][GOALS[self.study.goal][0]], across, int(self.short(row) <= 0)]
+
+    def tidy(self, row, within):
+        """Undoes the changes of a configuration one at a time, the dearest first, and leaves one undone when the rest
+        still holds the limits and stays within `within` (a share) of the best. A genetic algorithm that looks at
+        the goal alone carries changes along that do nothing. A few runs more than the limit are allowed for it."""
+        while True:
+            start = row
+            for i in sorted(self.study.changed(row['choice']), key=lambda i: (-self.study.levers[i]['options'][row['choice'][i]].get('cost', 0), i)):
+                undone = self.evaluate([row['choice'][:i] + (self.study.current[i],) + row['choice'][i + 1:]], beyond=True)[0]
+                top = max(r['score'] for r in self.good())
+                if self.short(undone) <= 0 and undone['score'] >= top - abs(top) * within - 1e-12:
+                    row = undone
+            if row is start:
+                return row
 
     def everything(self, batch=64):
         every = itertools.product(*(range(len(lever['options'])) for lever in self.study.levers))
         while chunk := list(itertools.islice(every, batch)):
             self.evaluate(chunk)
-
-    def guided(self):
-        """From today's settings, then from others: change one lever at a time to its best value until
-        none helps, then two at a time. The starts are drawn with a fixed seed, so it is the same search every time."""
-        levers = self.study.levers
-        draw = random.Random(1)
-        smallest = tuple(0 for _ in levers)
-        largest = tuple(len(lever['options']) - 1 for lever in levers)
-        starts = itertools.chain([self.study.current, smallest, largest], (tuple(draw.randrange(len(lever['options'])) for lever in levers) for _ in itertools.count()))
-        idle = 0
-        for start in starts:
-            before = len(self.seen)
-            if self.full or idle >= 50:  # everything near has been seen
-                return
-            rows = self.evaluate([start])
-            if not rows:
-                return
-            here = rows[0]
-            while not self.full:
-                ones = [here['choice'][:i] + (o,) + here['choice'][i + 1:] for i, lever in enumerate(levers) for o in range(len(lever['options'])) if o != here['choice'][i]]
-                best = max(self.evaluate(ones), key=self.better, default=here)
-                if self.better(best) <= self.better(here):
-                    pairs = [self._step(here['choice'], i, a, j, b) for i, j in itertools.combinations(range(len(levers)), 2) for a in (-1, 1) for b in (-1, 1)]
-                    best = max(self.evaluate([p for p in pairs if p]), key=self.better, default=here)
-                    if self.better(best) <= self.better(here):
-                        break
-                here = best
-            idle = idle + 1 if len(self.seen) == before else 0
-
-    def _step(self, choice, i, a, j, b):
-        moved = list(choice)
-        moved[i] += a
-        moved[j] += b
-        return tuple(moved) if all(0 <= moved[k] < len(self.study.levers[k]['options']) for k in (i, j)) else None
 
 
 def _average(runs):
@@ -242,31 +289,49 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
         return out
 
     of = min(study.combinations, study.limit)
-    search = Search(study, run_many, lambda done: report(stage='search', done=done, of=of))
+
+    def tell(search, rows):
+        if study.current in search.seen:
+            report(stage='search', done=len(search.seen), of=of, generation=max(0, search.generation), best=search.best(), points=[search.point(row) for row in rows])
+
+    search, tidied = Search(study, run_many, tell), []
     try:
         report(stage='search', done=0, of=of)
-        search.evaluate([study.current])
         exhaustive = study.combinations <= study.limit
         if exhaustive:
+            search.evaluate([study.current])
             search.everything()
+            stopped_by = 'every'
         else:
-            search.guided()
+            stopped_by = nsga2(search)
+            if not study.second and search.good():
+                for row, within in ((rank(study, search.good())[0], study.within), (max(search.good(), key=lambda r: r['score']), study.within / 4)):
+                    tidied.append(search.tidy(row, within))
     finally:
         if pool:
             pool.shutdown(cancel_futures=True)
 
     today = search.seen[study.current]
-    good = [row for row in search.seen.values() if search.short(row) <= 0 and row['score'] > -math.inf]
-    order = rank(study, good)
+    good = search.good()
+    # The ones to check: with one goal the preferred one first (`finalists`), with two along the curve.
+    curve = front_of(sorted(good, key=lambda r: (r['cost'], len(study.changed(r['choice'])), r['choice'])), _both) if study.second else []
+    order = spread_out(curve, FRONT) if study.second else finalists(study, good, tidied)
     changed = [row for row in order if row['choice'] != study.current]
-    # The five to check: the preferred one first, then the best by the goal alone.
+    most = FRONT if study.second else CONFIRM
     result = {
         'format': FORMAT, 'formatVersion': FORMAT_VERSION, 'line': data.get('line'), 'name': data.get('name'), 'modelHash': load_model(model_path)[1],
         'goal': study.goal, 'metric': GOALS[study.goal][0], 'better': GOALS[study.goal][1], 'target': study.target, 'keepOutput': study.keep_output, 'within': study.within, 'spread': study.spread, 'slack': SLACK,
         'search': {'seeds': [seeds[0], seeds[-1]], 'combinations': study.combinations, 'tried': len(search.seen), 'every': exhaustive, 'withinLimits': len(good),
-                   'today': _search_row(study, today), 'best': [_search_row(study, row) for row in changed[:CONFIRM]]},
-        'check': None, 'winner': None, 'fresh': None, 'verdict': None,
+                   'today': _search_row(study, today), 'best': [_search_row(study, row) for row in changed[:most]],
+                   'algorithm': 'every' if exhaustive else 'nsga2', 'stopped': stopped_by, 'limit': study.limit, 'generations': search.generations, 'points': [search.point(row) for row in search.seen.values()],
+                   **({'population': study.population, 'patience': study.patience, 'seed': study.seed} if search.generations else {})},
+        'secondGoal': study.second, 'check': None, 'winner': None, 'fresh': None, 'verdict': None, 'front': None,
     }
+    if study.second:
+        result['search']['curve'] = [search.point(row) for row in curve]
+        if search.generations and good:
+            for generation, covered in zip(search.generations, search.areas()):
+                generation['area'] = covered
 
     goal = GOALS[study.goal][0]
     compared = tuple(dict.fromkeys((*COMPARED, 'wipMean', 'energyPerUnit')))
@@ -278,7 +343,7 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
         return experiment(model_path, data, scenarios=scenarios, runs=RUNS, first_seed=first_seed, reference=False, workers=workers, compared=compared)
 
     # Stage 2: on 30 runs, today's line beside them.
-    candidates, rounds, base, batch = [], 0, None, list(enumerate(changed[:CONFIRM]))
+    candidates, rounds, base, batch = [], 0, None, list(enumerate(changed[:most]))
     while True:
         report(stage='check', done=len(candidates), of=len(candidates) + len(batch))
         seen = on_seeds(batch, CHECK_SEEDS)
@@ -297,12 +362,40 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
             break
     now = base['kpis']
     now_ok = study.shortfall_on_seeds(base, base) <= 0
-    current = {'id': 'today', 'choice': study.current, 'changes': [], 'set': {}, 'cost': 0, 'kpis': _pick(now), 'vsToday': None, 'score': study.score(now[goal]['mean'], 0), 'short': 0 if now_ok else round(study.target - now['output']['low'], 1), 'ok': now_ok}
-    ranked = rank(study, [c for c in [current, *candidates] if c['ok']])
-    winner = ranked[0] if ranked else None
-    top = max((c['score'] for c in ranked), default=None)
-    for c in [current, *candidates]:
-        c['why'] = _why(study, c, winner, top)
+    current = {'id': 'today', 'choice': study.current, 'changes': [], 'set': {}, 'cost': 0, 'kpis': _pick(now), 'vsToday': None, 'score': study.score(now[goal]['mean'], 0), 'score2': study.second_score(lambda kpi: now[kpi]['mean'], 0), 'short': 0 if now_ok else round(study.target - now['output']['low'], 1), 'ok': now_ok}
+    held = [c for c in [current, *candidates] if c['ok']]
+    if study.second:
+        standing = [c for c in held if not any(dominates(_both(o), _both(c)) for o in held)]
+        winner = suggest([c for c in standing if c is not current] or standing, standing)
+        for c in [current, *candidates]:
+            c['why'] = 'limits' if not c['ok'] else 'winner' if c is winner else 'curve' if c in standing else 'behind'
+    else:
+        ranked = rank(study, held)
+        winner = ranked[0] if ranked else None
+        if winner and not exhaustive:
+            # The search undid what did nothing on its 5 runs; the limits are held for sure only on these 30.
+            by_choice, i = {c['choice']: c for c in candidates}, 0
+            dearest = sorted(study.changed(winner['choice']), key=lambda i: (-study.levers[i]['options'][winner['choice'][i]].get('cost', 0), i))
+            for lever in dearest if len(dearest) > 1 else []:
+                report(stage='check', done=len(candidates) + i, of=len(candidates) + len(dearest))
+                i += 1
+                choice = winner['choice'][:lever] + (study.current[lever],) + winner['choice'][lever + 1:]
+                undone = by_choice.get(choice)
+                if undone is None:
+                    n = len(candidates)
+                    row = {'choice': choice, 'cost': study.cost_of(choice)}
+                    seen = on_seeds([(n, row)], CHECK_SEEDS)['scenarios']
+                    undone = _seeds_row(study, row, seen[1], seen[0], f'c{n}')
+                top = max(c['score'] for c in held)
+                if undone['ok'] and undone['score'] >= top - abs(top) * study.within - 1e-12:
+                    if choice not in by_choice:
+                        candidates.append(undone)
+                        held.append(undone)
+                    winner = undone
+            ranked = [winner, *(c for c in rank(study, held) if c is not winner)]
+        top = max((c['score'] for c in ranked), default=None)
+        for c in [current, *candidates]:
+            c['why'] = _why(study, c, winner, top)
     result['check'] = {'seeds': [CHECK_SEEDS, CHECK_SEEDS + RUNS - 1], 'rounds': rounds, 'today': _public(current), 'candidates': [_public(c) for c in candidates]}
 
     # Stage 3: fresh runs it was not chosen on.
@@ -313,18 +406,70 @@ def optimize(model_path, data, raw, workers=None, report=lambda **_: None, stopp
     if winner is current:
         result['verdict'] = {'id': 'today', 'ok': True, 'gain': None}
         return result
-    report(stage='confirm', done=0, of=1)
-    fresh = on_seeds([(int(winner['id'][1:]), winner)], FRESH_SEEDS)
+    points = [c for c in standing if c is not current] if study.second else [winner]
+    report(stage='confirm', done=0, of=len(points))
+    fresh = on_seeds([(int(c['id'][1:]), c) for c in points], FRESH_SEEDS)
     result['fresh'] = fresh
-    before, after = fresh['scenarios']
-    gain = after['vsBase'][goal]
-    if study.goal == 'profit':
-        gain = _shifted(gain, winner['cost'] / study.spread)
-    real = gain['low'] > 0 if GOALS[study.goal][1] > 0 else gain['high'] < 0
-    held = study.shortfall_on_seeds(after, before) <= 0
-    result['verdict'] = {'id': 'confirmed' if real and held else 'limits' if real else 'luck', 'ok': real and held, 'gain': gain}
-    report(stage='confirm', done=1, of=1)
+    before, *after = fresh['scenarios']
+    judged = {c['id']: judge(study, c, scenario, before) for c, scenario in zip(points, after)}
+    if study.second:
+        # Of those whose gain is there on the fresh runs too, when there are any: a choice between them isn't luck.
+        sure = [c for c in points if judged[c['id']]['ok']]
+        winner = suggest(sure or points, [current, *points] if current in standing else points)
+        result['winner'] = {key: winner[key] for key in ('id', 'changes', 'set', 'cost')}
+        for c in points:
+            c['why'] = 'winner' if c is winner else 'curve'
+        result['check'].update(today=_public(current), candidates=[_public(c) for c in candidates])
+        result['front'] = [{**{key: c[key] for key in ('id', 'changes', 'set', 'cost')}, 'kpis': _pick(scenario['kpis']), 'vsToday': scenario['vsBase'], 'verdict': judged[c['id']], 'suggested': c is winner} for c, scenario in zip(points, after)]
+    result['verdict'] = judged[winner['id']]
+    report(stage='confirm', done=len(points), of=len(points))
     return result
+
+
+def _both(row):
+    return (row['score'], row['score2'])
+
+
+def _near(points, key=_both):
+    """Both scores of each point as shares, 0 the worst among the points and 1 the best."""
+    lows, highs = zip(*((min(v), max(v)) for v in zip(*map(key, points))))
+    return lambda row: tuple((v - low) / (high - low) if high > low else 1.0 for v, low, high in zip(key(row), lows, highs))
+
+
+def _priced(row):
+    return row['score'], -row['cost']
+
+
+def spread_out(curve, most, key=_both):
+    """At most `most` points of a curve: its two ends, then again and again the one farthest from those taken."""
+    if len(curve) <= most:
+        return list(curve)
+    share = _near(curve, key)
+    taken = [0, len(curve) - 1]
+    while len(taken) < most:
+        taken.append(max((i for i in range(len(curve)) if i not in taken), key=lambda i: (min(math.dist(share(curve[i]), share(curve[t])) for t in taken), -i)))
+    return [curve[i] for i in sorted(taken)]
+
+
+def suggest(rows, among):
+    """The one of `rows` nearest to the point that is best on both goals, each counted from the worst to the best of `among`."""
+    if not rows:
+        return None
+    share = _near(among)
+    return min(rows, key=lambda r: (math.dist(share(r), (1, 1)), r['cost'], r['choice']))
+
+
+def judge(study, row, scenario, before):
+    """What the fresh runs say of a configuration: { id, ok, gain } and, with two goals, gain2 (None for the cost, which is no guess)."""
+    def gain_of(goal):
+        gain = scenario['vsBase'][GOALS[goal][0]]
+        return _shifted(gain, row['cost'] / study.spread) if goal == 'profit' else gain
+
+    real = lambda goal: gain_of(goal)['low'] > 0 if GOALS[goal][1] > 0 else gain_of(goal)['high'] < 0  # noqa: E731
+    second = study.second if study.second in GOALS else None
+    better = real(study.goal) or bool(second and real(second))
+    held = study.shortfall_on_seeds(scenario, before) <= 0
+    return {'id': 'confirmed' if better and held else 'limits' if better else 'luck', 'ok': better and held, 'gain': gain_of(study.goal), **({'gain2': gain_of(second) if second else None} if study.second else {})}
 
 
 def describe_choice(study, choice):
@@ -347,7 +492,7 @@ def _seeds_row(study, row, scenario, base, cid):
     kpis = scenario['kpis']
     short = study.shortfall_on_seeds(scenario, base, SLACK / 2)
     return {'id': cid, 'choice': row['choice'], 'changes': _changes(study, row['choice']), 'set': study.set_of(row['choice']), 'cost': row['cost'],
-            'kpis': _pick(kpis), 'vsToday': scenario['vsBase'], 'score': study.score(kpis[GOALS[study.goal][0]]['mean'], row['cost']), 'short': round(short, 1), 'ok': short <= 0}
+            'kpis': _pick(kpis), 'vsToday': scenario['vsBase'], 'score': study.score(kpis[GOALS[study.goal][0]]['mean'], row['cost']), 'score2': study.second_score(lambda kpi: kpis[kpi]['mean'], row['cost']), 'short': round(short, 1), 'ok': short <= 0}
 
 
 def _why(study, row, winner, top):
@@ -360,7 +505,7 @@ def _why(study, row, winner, top):
 
 
 def _public(row):
-    return {key: value for key, value in row.items() if key not in ('choice', 'score')}
+    return {key: value for key, value in row.items() if key not in ('choice', 'score', 'score2')}
 
 
 def main(argv=None):

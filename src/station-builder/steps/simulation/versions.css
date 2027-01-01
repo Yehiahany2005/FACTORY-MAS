@@ -1,0 +1,136 @@
+/* The Versions page (versions-view.js): one card for each version, the default one lit. Tokens are the
+ * workspace's (workspace.css) and the page's (station-builder.css). */
+.vs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.vs-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; }
+.vs-head h2 { font-size: 27px; font-weight: 600; line-height: 1.22; letter-spacing: -0.025em; }
+.vs-head p { margin-top: 4px; color: var(--muted); font-size: 15px; }
+.vs-head p b { color: var(--accent-text); font-weight: 600; }
+.vs-new { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- where each came from ---------- */
+.vs-family { position: relative; overflow-x: auto; padding: 0 12px; border-radius: 14px; background: linear-gradient(180deg, #12181a, var(--panel)); }
+.vs-family svg { position: absolute; top: 10px; left: 12px; display: block; width: calc(100% - 24px); min-width: calc(var(--n) * 96px); height: 38px; overflow: visible; }
+.vs-family path { fill: none; stroke: var(--border-strong); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.vs-family path.is-lit { stroke: var(--accent); }
+.vs-family ol { display: grid; grid-template-columns: repeat(var(--n), minmax(96px, 1fr)); }
+.vs-family button { position: relative; display: grid; justify-items: center; gap: 1px; width: 100%; padding: 60px 6px 14px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.vs-family button:hover, .vs-family .is-used button { color: var(--text); }
+.vs-family button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 10px; }
+.vs-family span { font-weight: 550; }
+.vs-family small { color: var(--subtle); font-size: 12.5px; }
+.vs-family .is-used small { color: var(--accent-text); }
+.vs-family i { position: absolute; top: 38px; left: 50%; width: 15px; height: 15px; margin-left: -7.5px; border: 2px solid var(--subtle); border-radius: 50%; background: var(--panel); transition: transform 0.2s var(--ease); }
+.vs-family button:hover i { transform: scale(1.2); }
+.vs-family .is-lit i { border-color: var(--accent); }
+.vs-family .is-used i { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 5px rgba(0, 193, 182, 0.16), 0 0 18px rgba(0, 193, 182, 0.55); }
+
+/* ---------- a version ---------- */
+.vs-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.vs-card { display: grid; grid-template-columns: minmax(280px, 34%) minmax(0, 1fr); overflow: hidden; border-radius: 14px; background: var(--panel); scroll-margin-top: 90px; position: relative; }
+/* The outline lies over the picture too. */
+.vs-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--border); pointer-events: none; }
+.vs-card.is-used { background: linear-gradient(110deg, #11211f, var(--panel) 65%); }
+.vs-card.is-used::after { box-shadow: inset 0 0 0 1.5px rgba(0, 193, 182, 0.6); }
+.vs-figure { position: relative; min-height: 270px; background: radial-gradient(75% 70% at 50% 45%, #2a2f35, #15181b 80%); }
+.vs-pic { position: absolute; inset: 14px 14px 46px; display: grid; place-items: center; }
+.vs-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: vs-in 0.45s var(--ease) both; transition: opacity 0.25s var(--ease); }
+@keyframes vs-in { from { opacity: 0; } }
+.vs-pic .is-before, .vs-pic.shows-before:has(.is-before) .is-now { opacity: 0; animation: none; }
+.vs-pic.shows-before .is-before { opacity: 1; }
+.vs-wait { color: #4a525b; }
+.vs-scene { position: absolute; top: 14px; left: 16px; color: var(--muted); font-size: 13px; }
+.vs-flip { position: absolute; bottom: 12px; left: 50%; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(10, 11, 13, 0.82); box-shadow: inset 0 0 0 1px var(--border-strong); transform: translateX(-50%); }
+.vs-flip button { height: 28px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+.vs-flip button[aria-pressed="true"] { background: var(--raise-2); color: var(--text); }
+.vs-flip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.vs-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; min-width: 0; padding: 20px 24px; }
+.vs-body > header, .vs-draft > header { display: flex; align-items: center; gap: 14px; }
+.vs-body > header > div { min-width: 0; }
+.vs-n { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--raise-2); color: var(--text); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.is-used .vs-n { background: var(--accent); color: var(--on-accent); }
+.vs h3 { font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.018em; }
+.vs header h3 + p { color: var(--muted); font-size: 13.5px; }
+.vs-used { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 12px 5px 9px; border-radius: 999px; background: rgba(0, 193, 182, 0.16); color: var(--accent-text); font-size: 13px; font-weight: 550; }
+.vs-what { display: grid; gap: 4px; }
+.vs-kind { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+.vs-asked { max-width: 76ch; font-size: 15.5px; line-height: 1.45; }
+.vs-asked li { overflow-wrap: anywhere; }
+.vs-asked li + li { margin-top: 4px; }
+.vs-why { color: var(--muted); font-size: 13.5px; }
+.vs h4 { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; font-weight: 600; }
+.vs h4 small { color: var(--subtle); font-weight: 400; font-size: 12.5px; }
+.vs-changed { display: grid; justify-items: start; gap: 8px; }
+.vs-changed ul { display: grid; gap: 6px; width: 100%; }
+.vs-changed li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 9px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); font-size: 13px; line-height: 1.4; }
+.vs-changed li > * { min-width: 0; overflow-wrap: anywhere; }
+.vs-changed .vs-where { grid-column: 1 / -1; color: var(--subtle); font-size: 12.5px; }
+.vs-changed li:not(:has(del)) { grid-template-columns: minmax(0, 1fr); }
+.vs-changed del { color: var(--muted); text-decoration-color: rgba(240, 138, 128, 0.55); }
+.vs-changed ins { color: var(--text); text-decoration: none; }
+.vs-changed li .ag-icon { color: var(--accent); }
+.vs-changed .is-short { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.vs-changed .is-short .vs-where { grid-column: auto; color: var(--text); font-size: 13px; }
+.vs-changed .is-short ins { font-size: 15px; font-weight: 600; }
+.vs-effect { display: grid; gap: 8px; }
+.vs-effect ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.vs-effect li { display: grid; gap: 1px; padding: 11px 14px; border-radius: 10px; background: rgba(0, 193, 182, 0.08); }
+.vs-effect li.is-worse { background: rgba(240, 138, 128, 0.08); }
+.vs-effect li span { color: var(--muted); font-size: 12.5px; }
+.vs-effect li b { color: #4fd8ce; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.vs-effect li.is-worse b { color: #f08a80; }
+.vs-effect li small { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.vs-same, .vs-checks { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; }
+.vs-checks .ag-icon { flex: none; color: var(--accent); }
+.vs-checks.is-bad .ag-icon { color: var(--warn); }
+.vs footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vs-body > :is(footer, .vs-ask) { margin-top: 2px; padding-top: 16px; border-top: 1px solid var(--border); }
+.vs-delete { margin-left: auto; color: var(--muted); }
+.vs-delete:hover:not(:disabled) { color: #f08a80; }
+.vs-ask { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; animation: vs-ask 0.22s var(--ease) both; }
+@keyframes vs-ask { from { opacity: 0; transform: translateY(6px); } }
+.vs-ask label { flex: 1 1 260px; display: grid; gap: 6px; font-size: 14px; font-weight: 550; }
+.vs-ask.is-delete { align-items: center; }
+.vs-ask p { flex: 1 1 260px; color: var(--muted); font-size: 14px; }
+.vs-ask p b { color: var(--text); font-weight: 600; }
+.vs-danger { border-color: transparent; background: #74423f; color: #fff; }
+.vs-danger:hover:not(:disabled) { background: #8a4e4a; }
+
+/* ---------- the version being made ---------- */
+.vs-draft { display: grid; gap: 14px; padding: 20px 24px; border: 1.5px dashed rgba(0, 193, 182, 0.4); border-radius: 14px; }
+.vs-draft .vs-n { background: none; box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent-text); }
+.vs-draft header p { display: flex; align-items: center; gap: 7px; }
+.vs-draft li { display: flex; align-items: center; gap: 12px; padding: 9px 0; font-size: 14px; }
+.vs-draft li + li { border-top: 1px solid var(--border); }
+.vs-draft li > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vs-draft li small { display: block; color: var(--muted); font-size: 12.5px; }
+
+/* ---------- what was ---------- */
+.vs-past { display: grid; gap: 2px; }
+.vs-past summary { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 8px 0; color: var(--muted); font-size: 14px; list-style: none; cursor: pointer; }
+.vs-past summary::-webkit-details-marker { display: none; }
+.vs-past summary:hover { color: var(--text); }
+.vs-past summary .ag-icon { transition: rotate 0.2s var(--ease); }
+.vs-past details[open] summary .ag-icon { rotate: 90deg; }
+.vs-past ul { margin-bottom: 12px; padding: 4px 18px; border-radius: 12px; background: var(--panel); }
+.vs-past li { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 11px 0; font-size: 13.5px; }
+.vs-past li + li { border-top: 1px solid var(--border); }
+.vs-past li > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.vs-past b { font-weight: 550; }
+.vs-past :is(li span, time) { color: var(--muted); }
+.vs-past :is(small, time) { color: var(--subtle); font-size: 12.5px; }
+.vs-past li > :last-child:not(:first-child) { flex: none; }
+
+@media (max-width: 1000px) {
+  .vs-card { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .vs-head h2 { font-size: 22px; }
+  .vs-figure { min-height: 230px; }
+  .vs-body, .vs-draft { padding: 16px; }
+  .vs-changed li:not(.is-short) { grid-template-columns: 16px minmax(0, 1fr); }
+  .vs-changed li:not(.is-short) del { grid-column: 1 / -1; }
+  .vs-used { padding: 5px 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-pic img, .vs-ask { animation: none; }
+}

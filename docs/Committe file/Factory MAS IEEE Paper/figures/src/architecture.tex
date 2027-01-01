@@ -1,0 +1,30 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,c/.style={box,text width=2.75cm,minimum height=.72cm},g/.style={draw=line!70,rounded corners=4pt,inner sep=5pt},t/.style={font=\bfseries\fs}]
+\node[human,text width=2.75cm](eng) at (0,2.65){Engineer};
+\node[c](ui) at (0,1.1){{\bfseries Pipeline page}\\{\fsx Crew, Brief, Documents,\\Build, Simulation}};
+\node[c](vw) at (0,-.45){{\bfseries 3D viewer}\\{\fsx Three.js, plays event logs}};
+\node[code,c](orc) at (4.75,1.55){{\bfseries Orchestrator}\\{\fsx LangGraph.js, 5 gates}};
+\node[code,c](pip) at (4.75,.35){{\bfseries Pipeline services}\\{\fsx documents, builds,\\reviews, versions}};
+\node[code,c](chk) at (4.75,-1.0){{\bfseries Validators}\\{\fsx schema, movement, layout,\\Sim validator}};
+\node[ai,c](s1) at (9.75,1.75){{\bfseries Chat sandbox}\\{\fsx Clarifier, Spec writer,\\Sim modeller, Analyst;\\no tools}};
+\node[ai,c](s2) at (9.75,.35){{\bfseries Build sandbox}\\{\fsx Builder, Fixer\\4 cores, 6\,GB, 45 min}};
+\node[ai,c](s3) at (9.75,-1.05){{\bfseries Review sandbox}\\{\fsx Chromium pictures offline;\\Visual reviewer read-only}};
+\node[box,c,dashed](api) at (14.6,1.55){{\bfseries Claude API}\\{\fsx the only host allowed}};
+\node[code,c](sim) at (14.6,.2){{\bfseries twinsim (SimPy)}\\{\fsx models, 30 paired runs,\\Optimizer; no network}};
+\node[code,c](rep) at (14.6,-1.15){{\bfseries Files}\\{\fsx documents, 3D code, params,\\trials, build records}};
+\begin{scope}[on background layer]
+\node[g,fit=(ui)(vw)](G1){};\node[g,fit=(orc)(pip)(chk),fill=codebg!35](G2){};\node[g,fit=(s1)(s2)(s3),fill=tealbg!35,draw=teal](G3){};
+\end{scope}
+\node[t,anchor=south] at (G1.south){};
+\node[t,anchor=north] at (G1.south){Browser};\node[t,anchor=south] at (G2.north){Agent server (Node.js, trusted)};\node[t,anchor=south,text=teal] at (G3.north){Docker sandboxes (untrusted)};
+\draw[ar,<->](eng)--(ui);
+\draw[ar,<->](G1.east|-orc)--node[lab,above]{REST, SSE}(G2.west|-orc);
+\draw[ar,<->](G2.east|-pip)--node[lab,above]{prompts,}node[lab,below]{checked replies}(G3.west|-pip);
+\draw[ar](G3.east|-api)--node[lab,above]{HTTPS}(api.west);
+\draw[ar,<->](G3.east|-rep)--node[lab,above]{own folder}(rep.west);
+\draw[ar,<->](sim)--(rep);
+\draw[ar](chk.south)++(0,-.0)|-($(G3.south)+(0,-.42)$)-|node[lab,pos=.12]{runs models and experiments}($(sim.east)+(.3,0)$)--(sim.east);
+\end{tikzpicture}
+\end{document}

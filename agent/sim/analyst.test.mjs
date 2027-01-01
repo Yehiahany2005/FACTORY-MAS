@@ -97,7 +97,7 @@ describe('what a plan may change and buy', () => {
     const { plan, problems } = check([{ id: 'both', name: 'Camera and queue', why: 'ST3 limits the line.', upgrades: ['camera-st3'], changes: [{ target: 'toy-car-line-drill', field: 'mttr:0', to: 15 }] }]);
     expect(problems).toEqual([]);
     expect(plan.scenarios[0]).toMatchObject({ kind: 'investment', price: 5000, label: 'scene', why: 'ST3 limits the line.', set: { '/stations/2/phases/work/typical': 3.5, '/stations/0/breakdowns/0/mttr': 15 } });
-    expect(check([{ id: 'two', why: 'w', upgrades: ['second-st3'] }]).plan.scenarios[0]).toMatchObject({ label: 'sim', labelWhy: expect.stringContaining('side by side') });
+    expect(check([{ id: 'two', why: 'w', upgrades: ['second-st3'] }]).plan.scenarios[0]).toMatchObject({ label: 'scene' });
   });
 
   it('refuses an upgrade the line has no equipment for, a price of its own, and a scenario without a reason', () => {
@@ -113,7 +113,7 @@ describe('what a plan may change and buy', () => {
     const text = planInput({ params, docs, thread: [] });
     expect(text).toContain('"field":"pace:AxleRobot"');
     expect(text).toMatch(/"id": "camera-st3"[^}]*"label": "Updates the scene"/);
-    expect(text).toMatch(/"id": "second-st3"[^}]*"label": "Simulation only"/);
+    expect(text).toMatch(/"id": "second-st3"[^}]*"label": "Updates the scene"/);
     expect(analystPrompt()).toMatch(/Never write a price of your own/);
     expect(analystPrompt()).not.toMatch(/JSON pointer/);
   });
@@ -170,7 +170,7 @@ describe('a chat turn', () => {
 });
 
 describe.skipIf(!hasLocalPython())('the report, on a real experiment', () => {
-  const plan = checkPlan(saved.plan.plan, params).plan;
+  const plan = checkPlan(saved.plan.plan, params, { docs: loadLine(path.join(GENERATED, 'toy-car-line-sonnet')) }).plan;
   const experiment = runExperiment({ modelPath: path.join(MODEL_DIR, 'model.py'), params, scenarios: scenariosOf(plan), runs: plan.runs, mode: 'local' });
 
   it('gives the report the chosen KPIs with their ranges, the paired gain and the payback', async () => {
@@ -180,11 +180,11 @@ describe.skipIf(!hasLocalPython())('the report, on a real experiment', () => {
     expect(compact).toMatchObject({ runs: 30, bottleneck: 'ST3', currency: 'EUR', ratesAssumed: true, target: 1530 });
     const [base, second] = compact.scenarios;
     expect(base.kpis.output).toEqual({ mean: 1666.2, low: 1658.3, high: 1674.1 });
-    expect(second.vsBase.output).toMatchObject({ mean: 427.6, changePercent: 25.7 });
-    expect(second.payback).toEqual({ shifts: 9.5, weeks: 1 });
+    expect(second.vsBase.output).toMatchObject({ mean: 427.2, changePercent: 25.6 });
+    expect(second.payback).toEqual({ shifts: 9.6, weeks: 1 });
     expect(compact.week.output.mean).toBe(16661.7);
     expect(overviewOf(results)).toMatchObject({ runs: 30, bottleneck: 'toy-car-line-check' });
-    expect(reportInput({ plan, compact })).toContain('"changePercent": 25.7');
+    expect(reportInput({ plan, compact })).toContain('"changePercent": 25.6');
   }, 60_000);
 
   it('passes the saved report first time: every number is in the results', async () => {
@@ -197,13 +197,13 @@ describe.skipIf(!hasLocalPython())('the report, on a real experiment', () => {
 
   it('sends back a report with invented numbers, and says what is left after two rewrites', async () => {
     const { results } = await experiment;
-    const invented = { ...saved.report, answer: 'Yes: about 430 more cars, roughly 2,100 a shift.' };
+    const invented = { ...saved.report, answer: 'Yes: about 440 more cars, roughly 2,140 a shift.' };
     const once = scripted([invented, saved.report]);
     const fixed = await analystReport({ call: once.call, plan, results, params });
     expect(fixed).toMatchObject({ unknown: [], rounds: 2 });
-    expect(once.seen[1]).toMatch(/<rejected>[\s\S]*"430"[\s\S]*"2,100"/);
+    expect(once.seen[1]).toMatch(/<rejected>[\s\S]*"440"[\s\S]*"2,140"/);
     const never = scripted([invented]);
     const left = await analystReport({ call: never.call, plan, results, params });
-    expect(left).toMatchObject({ unknown: ['430', '2,100'], rounds: 3 });
+    expect(left).toMatchObject({ unknown: ['440', '2,140'], rounds: 3 });
   }, 60_000);
 });

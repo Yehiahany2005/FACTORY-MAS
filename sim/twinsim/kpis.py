@@ -37,7 +37,7 @@ in short:
                     power is known (powerKw); else none, never a guess
 """
 from .params import PHASES
-from .recorder import Packs, machine_waits, machines_of
+from .recorder import Packs, close_down, close_wait, copies_of, down_share, machine_waits, machines_of
 
 EPS = 1e-9
 
@@ -63,6 +63,18 @@ def _overlap(intervals, windows):
 
 def _inside(t, windows):
     return any(begin - EPS <= t <= end + EPS for begin, end in windows)
+
+
+def _gone(held, blocks, event):
+    """A unit leaves a station's machine: it is no longer held there, or blocked. (On the way from a copy back to
+    the line it is neither: its `clear` came before its `leave`.)"""
+    span = held.get(event['unit'])
+    if span and span[1] is None:
+        span[1] = event['t']
+    if event['kind'] in ('leave', 'clear'):
+        for span in blocks[-64:]:
+            if span[1] is None and span[2] == event['unit']:
+                span[1] = event['t']
 
 
 def _merge(intervals, gap=1e-6):
@@ -175,7 +187,7 @@ def kpis(log, params):
     bottleneck = max(ids, key=lambda s: ideal[s])
 
     phases = {s: [] for s in ids}
-    downs = {s: [] for s in ids}          # [start, stop, name]
+    downs = {s: [] for s in ids}          # [start, stop, name, machine]
     waits = {s: [] for s in ids}
     blocks = {s: [] for s in ids}
     held = {s: {} for s in ids}           # unit -> [taken, gone]
@@ -198,24 +210,20 @@ def kpis(log, params):
             if begun is not None:
                 phases[s].append((begun, t))
         elif kind == 'down':
-            downs[s].append([t, None, event['name']])
+            downs[s].append([t, None, event['name'], event.get('machine')])
         elif kind == 'up':
-            if downs[s] and downs[s][-1][1] is None:
-                downs[s][-1][1] = t
+            close_down(downs[s], event)
         elif kind == 'wait':
-            waits[s].append([t, None])
+            waits[s].append([t, None, event.get('machine')])
         elif kind == 'arrive':
-            if waits[s] and waits[s][-1][1] is None:
-                waits[s][-1][1] = t
-            held[s][event['unit']] = [t, None]
+            close_wait(waits[s], event)
+            held[s][event['unit']] = [t, None, event.get('machine')]
         elif kind == 'block':
             blocks[s].append([t, None, event['unit']])
+        elif kind in ('clear', 'pack'):
+            _gone(held[s], blocks[s], event)
         elif kind in ('leave', 'exit', 'reject'):
-            if event['unit'] in held[s]:
-                held[s][event['unit']][1] = t
-            for span in blocks[s][-machines_of(params.station(s)):]:
-                if kind == 'leave' and span[1] is None and span[2] == event['unit']:
-                    span[1] = t
+            _gone(held[s], blocks[s], event)
             if in_shift:
                 handed[s] += size
                 if kind == 'reject':
@@ -240,14 +248,15 @@ def kpis(log, params):
     per_station, raw = {}, {}
     for s in ids:
         busy = _overlap(phases[s], windows)
-        down = _overlap([(a, b) for a, b, _ in downs[s]], windows)
         machines = machines_of(params.station(s))
-        starved = _overlap(machine_waits(waits[s], list(held[s].values()), machines), windows) / machines
+        # One of two machines stopped for ten minutes is five minutes of the station's time.
+        down = sum((_overlap([(a, b)], windows) * down_share(machine, machines) for a, b, _, machine in downs[s]), 0.0)
+        starved = _overlap(machine_waits(waits[s], list(held[s].values()), machines, copies_of(params.station(s))), windows) / machines
         blocked = _overlap([(a, b) for a, b, _ in blocks[s]], windows) / machines
         units, good_here = handed[s], handed[s] - scrapped[s]
         causes = {}
-        for a, b, name in downs[s]:
-            seconds = _overlap([(a, b)], windows)
+        for a, b, name, machine in downs[s]:
+            seconds = _overlap([(a, b)], windows) * down_share(machine, machines)
             entry = causes.setdefault(name, {'seconds': 0.0, 'stops': 0})
             entry['seconds'] += seconds
             if start - EPS <= a <= end + EPS:
@@ -272,6 +281,8 @@ def kpis(log, params):
             'performance': _r(performance),
             'quality': _r(quality),
             'oee': _r(_ratio(good_here * ideal[s], planned)),
+            # How long the repairs themselves took, where `down` counts only the share of the station they stopped.
+            **({'repairSeconds': _r(_overlap([(a, b) for a, b, *_ in downs[s]], windows))} if machines > 1 else {}),
         }
 
     # The line, measured at its bottleneck.
@@ -308,7 +319,9 @@ def kpis(log, params):
     lead = sorted(t - released[unit] for t, unit in exits if start - EPS <= t <= end + EPS and unit in released)
     p95 = lead[min(len(lead) - 1, int(0.95 * len(lead)))] if lead else None
 
-    active = {s: _merge(all_busy(phases[s], machines_of(params.station(s))) + [(a, c) for a, c, _ in downs[s]]) for s in ids}
+    # A station limits the line while every one of its machines works or is stopped.
+    own = lambda s: [(a, c) for a, c, _, machine in downs[s] if machine is not None]
+    active = {s: _merge(all_busy(phases[s] + own(s), machines_of(params.station(s))) + [(a, c) for a, c, _, machine in downs[s] if machine is None]) for s in ids}
     share = _bottleneck_share(active, windows, end)
 
     economics = params.economics

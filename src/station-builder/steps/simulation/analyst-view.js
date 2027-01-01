@@ -5,12 +5,10 @@ import { h, icon } from '../../common/dom.js';
 import { money } from '../../common/api.js';
 import { thread } from '../../common/thread.js';
 import { analystBot, followPointer } from './art.js';
-import { buildButton } from './lab.js';
-import { resultRows } from './lab-model.js';
-import { goTo, see } from './places.js';
-import { analystNow, cash, downtimeRows, markUnknown, num, numberCheckBadge, planScenarios, signed } from './sim-model.js';
-import { changeLabel, table, whereFrom } from './sim-parts.js';
-import { MOST } from './workspace-model.js';
+import { firstSentence } from './report-model.js';
+import { reportCard } from './report-view.js';
+import { analystNow, cash, downtimeRows, num, planScenarios } from './sim-model.js';
+import { changeLabel } from './sim-parts.js';
 
 const TYPE = { investment: 'Investment', capacity: 'Capacity', bottleneck: 'Bottleneck', breakdowns: 'Breakdowns', whatif: 'What-if' };
 const KPI_NAME = { output: 'Good output', oee: 'OEE', contribution: 'Contribution', hit: 'Target hit', downtime: 'Downtime', availability: 'Availability', performance: 'Performance', quality: 'Quality', scrap: 'Scrap' };
@@ -75,7 +73,9 @@ export function analystView(state, sim, results, actions) {
   const chosen = state.crew?.crew?.roles?.analyst;
   const onMock = (analyst?.runsOn ?? chosen?.runsOn) === 'mock';
   if (!analyst?.thread?.length) return welcome(state, sim, results, actions, onMock);
-  const items = analyst.thread.map((t) => ({ from: t.role === 'user' ? 'you' : 'analyst', text: t.kind === 'report' ? `${t.text}\n\nThe full report is beside this.` : t.text }));
+  // The report beside the talk has the whole answer: here its first sentence is enough. An earlier report is no longer shown, so its answer stays whole.
+  const shown = analyst.report ? analyst.thread.findLast((t) => t.kind === 'report') : null;
+  const items = analyst.thread.map((t) => ({ from: t.role === 'user' ? 'you' : 'analyst', text: t === shown ? `${firstSentence(t.text)[0]}\n\nThe full report is beside this.` : t.text }));
   const stages = stagesOf(analyst);
   const { plan, report } = analyst;
   return h('section', { class: 'an', id: 'ag-sim-analyst', 'aria-label': 'Ask the Analyst' },
@@ -107,7 +107,7 @@ function welcome(state, sim, results, actions, onMock) {
   const input = h('textarea', { rows: 1, maxlength: 4000, placeholder: 'Would a second machine pay for itself?', 'aria-label': 'Ask the Analyst about the line', value: state.simAsk ?? '',
     oninput: (event) => { state.simAsk = event.target.value; }, onkeydown: (event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send(); } } });
   return followPointer(h('section', { class: 'an-hello', id: 'ag-sim-analyst', 'aria-label': 'Ask the Analyst', 'aria-busy': state.busy ? 'true' : null },
-    h('div', { class: 'an-hello-bot' }, h('p', {}, state.busy ? 'Let me think about it…' : 'Hi! What do you want to know?'), analystBot(state.busy ? 'busy' : 'idle')),
+    h('div', { class: 'an-hello-bot' }, analystBot(state.busy ? 'busy' : 'idle'), h('p', {}, state.busy ? 'Reading your question' : 'Ready')),
     h('div', { class: 'an-hello-words' },
       h('h2', {}, 'Consult the agent that knows your line'),
       h('p', {}, 'Ask in your own words. The Analyst plans an experiment, runs it once you say yes, and explains what came out.'),
@@ -138,35 +138,4 @@ function planCard(state, sim, analyst, actions) {
     !ran && h('footer', {},
       ok ? h('p', {}, 'Nothing runs until you say so.') : h('p', { class: 'ag-sim-error' }, 'The plan still has a problem after two repairs: ask the Analyst to change it.'),
       h('button', { type: 'button', class: 'ag-btn is-primary', disabled: state.busy || !ok, onclick: () => actions.simRun() }, icon('play', 15), 'Run the experiment')));
-}
-
-function reportCard(state, sim, results, analyst, actions) {
-  const { report, compact } = analyst;
-  const badge = numberCheckBadge(analyst);
-  const marked = (text) => markUnknown(text, analyst.unknown).map((part) => (part.unknown ? h('mark', { class: 'ag-sim-unknown', title: 'Not in the results' }, part.text) : part.text));
-  const currency = compact?.currency ?? 'EUR';
-  // What the plan ran is in "My configurations": each can go straight to a version of the line.
-  const listed = resultRows(sim, results);
-  const tried = (analyst.plan?.scenarios ?? []).map((s) => listed.find((entry) => entry.id === analyst.resultIds?.[s.id] && entry.status === 'done')).filter(Boolean);
-  const comparable = tried.filter((entry) => entry.comparable).slice(0, MOST - 1);
-  return h('article', { class: 'an-report' },
-    h('p', { class: 'an-answer' }, marked(report.answer)),
-    h('p', { class: `an-badge is-${badge.ok ? 'ok' : 'bad'}` }, icon(badge.ok ? 'shield-check' : 'triangle-alert', 14), badge.text),
-    tried.length > 0 && h('div', { class: 'an-tried' },
-      h('ul', {}, tried.map((entry) => h('li', {},
-        h('div', {}, h('b', {}, entry.item.name), h('span', {}, [entry.row.text, entry.worth && `${entry.worth.text}.`].filter(Boolean).join(' ')), entry.build.refused && h('small', {}, entry.build.refused)),
-        state.build.versions && buildButton(state, entry, actions)))),
-      comparable.length > 0 && h('button', { type: 'button', class: 'ag-btn', onclick: () => { state.simPicked = ['base', ...comparable.map((entry) => entry.id)]; goTo('compare'); } }, icon('git-compare-arrows', 15), comparable.length > 1 ? 'Compare them' : 'Compare with the line now')),
-    report.sections.map((s) => h('section', {}, s.heading && h('h4', {}, s.heading), h('p', {}, marked(s.text)))),
-    report.caveats.length > 0 && h('ul', { class: 'an-caveats' }, report.caveats.map((c) => h('li', {}, icon('info', 14), h('span', {}, marked(c))))),
-    compact && h('details', { class: 'an-more' },
-      h('summary', {}, icon('layout-grid', 14), 'The numbers it was written from'),
-      h('div', { class: 'ag-sim-table-scroll' }, table(['', 'Good a shift', '95 % range', 'Against the line now', 'Contribution', 'Payback', ''], compact.scenarios.map((s) => [
-        s.name, num(s.kpis.output?.mean, 1), `${num(s.kpis.output?.low, 1)} to ${num(s.kpis.output?.high, 1)}`,
-        s.vsBase?.output ? `${signed(s.vsBase.output.mean)} (${signed(s.vsBase.output.changePercent)} %)` : '–',
-        s.kpis.contribution ? cash(s.kpis.contribution.mean, currency, 1) : '–',
-        !s.price ? '–' : s.payback?.shifts ? `${num(s.payback.shifts, 1)} shifts` : 'never',
-        s.kind === 'base' || s.kind === 'reference' ? '' : h('button', { type: 'button', class: 'wc-see', title: `See ${s.name} in 3D`, 'aria-label': `See ${s.name} in 3D`, onclick: () => see({ a: 'base', b: analyst.resultIds?.[s.id] ?? s.id, which: 'typical' }) }, icon('boxes', 14)),
-      ])))),
-    whereFrom(analyst.source, { result: 'analyst', state, sim, actions }));
 }

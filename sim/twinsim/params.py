@@ -61,7 +61,8 @@ def set_pointer(data, pointer, value):
     last = keys[-1]
     if isinstance(node, list):
         node[int(last)] = value
-    elif last in node:
+    elif last in node or (last == 'lanes' and keys[0] == 'stations' and len(keys) == 3):
+        # The lanes to a station's copies are the one thing an override may add.
         node[last] = value
     else:
         raise ParamsError(f"'{pointer}' names nothing in params.json")

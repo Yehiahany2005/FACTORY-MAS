@@ -6,6 +6,7 @@
 // The page moves to the next step by itself when one is done. Long steps run on the server; the
 // page follows them through its events (and asks again every few seconds while one runs).
 import { api, ApiUnavailable, follow } from '../common/api.js';
+import { tell } from '../common/ask.js';
 import { h, icon, notice, prose, toast } from '../common/dom.js';
 import { renderSpec } from './documents/spec-cards.js';
 import { writingView } from './documents/spec-writing.js';
@@ -19,6 +20,7 @@ import { draftWhatIf } from './simulation/lab.js';
 import { optimizerShape } from './simulation/optimizer-model.js';
 import { goTo as goToPlace } from './simulation/places.js';
 import { renderSim } from './simulation/sim-view.js';
+import { closeLineStage } from './simulation/line-stage.js';
 import { closeTheatre } from './simulation/theatre-room.js';
 import { readingView, thinkingCard } from '../common/reading.js';
 import { botHead } from '../common/bots.js';
@@ -59,6 +61,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     closeLook();
     closeLineEdits();
     closeTheatre();
+    closeLineStage();
   };
 
   const saved = localStorage.getItem(BUILD_KEY);
@@ -108,6 +111,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
 
   function take(next) {
     if (!alive) return;
+    // An answer can come after the event that followed it: what is newer stays.
+    if (state.build?.id === next.id && next.updatedAt < state.build.updatedAt) return;
     const before = shape(state.build);
     const wasError = state.build?.error;
     state.build = next;
@@ -138,6 +143,10 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       return true;
     } catch (error) {
       if (error instanceof ApiUnavailable) root.replaceChildren(unavailable(error));
+      // The server doesn't know this action, or can't hide the line's own upgrade: it was started before that was written.
+      else if ((error.status === 404 && error.message === 'Not found.') || (action === 'sim/remove' && !state.build.simulation?.hidden)) tell({ title: 'Restart the agent server first', text: 'It was started before this feature was added, so nothing was changed. Run this command in a terminal in the project folder, then refresh the page.', code: 'npm run agent:restart' });
+      // Why a change can't be built is worth more than a moment.
+      else if (action === 'version/edit') tell({ title: 'This can\'t be built yet', text: error.message, mark: 'info' });
       else toast(error.message, 'error');
       return null;
     } finally {
@@ -232,16 +241,16 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     simTrial: (body) => post('sim/trial', body),
     /** An upgrade's price, effect, power, equipment and source, or the payback limit. */
     simUpgrade: (body) => post('sim/upgrade', body),
-    /** The Optimizer: a search with its settings, its stop, a sentence read as settings, the four-way comparison. */
+    /** The Optimizer: a search with its settings, its stop, the four-way comparison. */
     simOptimize: (body) => post('sim/optimize', body),
     simOptimizeStop: () => post('sim/optimize/stop'),
-    simOptimizeWords: (body) => post('sim/optimize/words', body),
+    simOptimizePick: (body) => post('sim/optimize/pick', body),
     simOptimizeUpgrade: (body) => post('sim/optimize/upgrade', body),
     /** A result run again on what it ran on; the line in use compared at every stage. */
     simRecheck: (result) => post('sim/recheck', { result }),
-    simMatch: () => post('sim/match'),
     simSave: (body) => post('sim/save', body),
     simForget: (id) => post('sim/forget', { id }),
+    simRemove: (id) => post('sim/remove', { id }),
     /** The line the twin shows: the Part editor's saved version of the built line, or null for the built one. */
     simTwinLine: (line) => post('sim/twin-line', { line }),
     /** "Try a what-if here" from the theatre's station panel: the form, on that station. */
@@ -264,6 +273,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     versionKeep: (reason) => post('version/keep', { reason }),
     versionDiscard: () => post('version/discard'),
     versionDefault: (body) => post('version/default', body),
+    versionRemove: (n) => post('version/remove', { n }),
+    versionBringBack: (n) => post('version/bring-back', { n }),
     /** Line Edits: a request, the answer to its plan and to its documents, and the version it made. */
     lineAsk: (body) => post('line/ask', body),
     lineYes: (body = {}) => post('line/yes', body),
@@ -272,6 +283,22 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
     lineCorrect: (text) => post('line/correct', { text }),
     lineAgain: (body = {}) => post('line/again', body),
     lineKeep: () => post('line/keep'),
+    /** The looks kept in the Editor Agent, as a version of the line. */
+    looksSave: async () => {
+      state.sending = true;
+      paint();
+      try {
+        await api(`/builds/${state.build.id}/look/save`, { method: 'POST', body: {} });
+        take(await api(`/builds/${state.build.id}`));
+        return true;
+      } catch (error) {
+        toast(error.message, 'error');
+        return null;
+      } finally {
+        state.sending = false;
+        if (alive) paint();
+      }
+    },
     lineDiscard: () => post('line/discard'),
     lineStop: () => post('line/stop'),
     reviewStart: () => post('review/start'),
@@ -296,6 +323,7 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
   function paint() {
     if (!alive) return;
     const b = state.build;
+    const y = window.scrollY;
     state.busy = Boolean(state.sending || b?.busy);
     // The top bar's emblem and its chip show that a crew is at work.
     document.body.classList.toggle('ag-is-working', Boolean(state.busy || b?.build?.status === 'running' || b?.review?.status === 'running'));
@@ -355,6 +383,8 @@ export async function renderNew(root, { refreshSpend, step = 'brief', setReach =
       again.focus({ preventScroll: true });
       if (keep.at != null) again.setSelectionRange?.(keep.at, keep.at);
     } else view.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
+    // The page is short for a moment while it is painted: it goes back to where you were reading.
+    if (step === 'simulation' && window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
   }
 
   /** Autopilot (autopilot.js): take the next step once, through the same actions as the buttons. */

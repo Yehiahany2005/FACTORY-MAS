@@ -19,7 +19,7 @@
  * A change of the product and of stations together is a full change (full-change.mjs): the same way, with a
  * limit on what it may cost.
  *
- *   new LineEdits(pipeline, build, { choice, engine, saveLooks, team })
+ *   new LineEdits(pipeline, build, { choice, engine, noUnsavedLooks, team })
  *     ask({ request, parts, bigger, find })   bigger: the look edit found that it is more than a look
  *     yes({ limitUsd }) · no() · approve(accept) · correct(words) · again({ limitUsd }) · keep(reason) · discard() · stop()
  *   settleLineEdits(build, why)      a turn the server stopped in the middle of
@@ -45,8 +45,8 @@ export function settleLineEdits(build, why) {
 }
 
 export class LineEdits {
-  constructor(pipeline, build, { choice, engine = planner, saveLooks = null, team }) {
-    Object.assign(this, { pipeline, build, choice, engine, saveLooks, team });
+  constructor(pipeline, build, { choice, engine = planner, noUnsavedLooks = null, team }) {
+    Object.assign(this, { pipeline, build, choice, engine, noUnsavedLooks, team });
   }
 
   get record() {
@@ -73,6 +73,27 @@ export class LineEdits {
     if (!record.turn) return;
     record.log = [...record.log, { request: record.turn.request, parts: record.turn.parts, answer, kind, at: now() }].slice(-KEPT_TURNS);
     record.turn = null;
+  }
+
+  /**
+   * A change handed over from the simulation. The request before it makes room, so that the agent speaks of this
+   * one: a version that was made or failed has a change more now, and has to be made again. A change that can't be
+   * taken leaves the conversation as it was.
+   */
+  given(edit) {
+    const { turn } = this;
+    let taken;
+    try {
+      taken = edit();
+    } catch (error) {
+      // Handed over twice: it is in the version that is being made, and the conversation goes on there.
+      if (error.already && this.build.versions?.draft?.steps.length) return undefined;
+      throw error;
+    }
+    if (turn && turn === this.turn && !['reading', 'making', 'approve'].includes(turn.status)) {
+      this.close(turn.status === 'visual' ? 'visual' : 'none', turn.plan && turn.status === 'plan' ? `Plan not used: ${turn.plan.title}` : turn.message);
+    }
+    return taken;
   }
 
   // ---- The request --------------------------------------------------------------------------------------
@@ -150,8 +171,8 @@ export class LineEdits {
     const full = ['line', 'steps'].includes(plan.way);
     const limit = full ? readLimit(limitUsd) : null;
     if (full && this.build.versions?.draft) throw new Error(`Keep version ${this.build.versions.draft.n} or throw it away first: a change of this size starts from a line that is finished.`);
-    // Looks that were kept but not saved go along: the version is made from the line you see.
-    this.saveLooks?.();
+    // Looks that were kept have to be saved on Compare first: the version is made from the line that is saved.
+    this.noUnsavedLooks?.();
     this.set({ status: 'making' });
     return this.go(async () => {
       const versions = this.versions();

@@ -1,0 +1,1639 @@
+{
+  "$schema": "../../../spec/station-spec.schema.json",
+  "format": "twingen-station-spec",
+  "formatVersion": 1,
+  "meta": {
+    "id": "rim-line-sonnet-v5-st2",
+    "code": "ST2",
+    "name": "Painting",
+    "summary": "Sprays the rim glossy black in a closed glass-fronted booth on a turntable, checks it with a camera, and pushes bad rims onto the reject table.",
+    "status": "approved",
+    "revision": 1,
+    "line": {
+      "id": "rim-line",
+      "name": "Rim machining and painting line",
+      "order": 2
+    },
+    "color": "#7a3fb0",
+    "units": {
+      "length": "m",
+      "time": "s",
+      "angle": "deg"
+    },
+    "notes": [
+      "Station 2 of 2: the last station of the line, so nothing is downstream.",
+      "Line build copy: meta.id set to rim-line-sonnet-v5-st2."
+    ]
+  },
+  "layout": {
+    "footprint": {
+      "shape": "rectangle",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        5.5,
+        4.5
+      ]
+    },
+    "maxHeight": 3.35,
+    "flowDirection": "+X",
+    "operatorSide": "+Z",
+    "workPosition": [
+      0,
+      0.9,
+      0
+    ],
+    "ports": {
+      "input": {
+        "at": [
+          -1.6,
+          0.9,
+          0
+        ],
+        "edge": [
+          -2.75,
+          0.9,
+          0
+        ],
+        "details": [
+          "Rim centre where the station takes a rim over from the belt, just outside the booth's entry door (the door is at x = -1.2)."
+        ]
+      },
+      "output": {
+        "at": [
+          2.5,
+          0.9,
+          0
+        ],
+        "edge": [
+          2.75,
+          0.9,
+          0
+        ],
+        "details": [
+          "Rim centre where a good rim leaves; the rim then rests on the end of the belt with its edge inside the footprint."
+        ]
+      }
+    },
+    "zones": [
+      {
+        "id": "Walkway",
+        "name": "Operator walkway",
+        "x": [
+          -2.75,
+          2.75
+        ],
+        "z": [
+          1.4,
+          2.25
+        ]
+      },
+      {
+        "id": "BoothZone",
+        "name": "Spray booth",
+        "x": [
+          -1.25,
+          1.25
+        ],
+        "z": [
+          -1.25,
+          1.25
+        ]
+      },
+      {
+        "id": "RejectZone",
+        "name": "Reject table area",
+        "x": [
+          1.6,
+          2.4
+        ],
+        "z": [
+          0.3,
+          0.9
+        ]
+      }
+    ],
+    "details": [
+      "The belt runs along z = 0 at 0.9 m. It is two pieces with the turntable between them (the turntable top is also at 0.9 m), so a rim slides straight from the belt onto the turntable and off again.",
+      "The booth fills x -1.25 to 1.25 and z -1.25 to 1.25, 2.6 m high, with an entry door on the left and an exit door on the right.",
+      "The camera and the reject table are right of the booth at x = 2.0, the rim's stopping place for the check."
+    ]
+  },
+  "products": [
+    {
+      "id": "CarRim",
+      "name": "Aluminium car rim",
+      "description": "Five-spoke aluminium car wheel rim, 0.45 m across and 0.20 m wide, lying flat and riding loose on the belt (no pallet).",
+      "size": [
+        0.45,
+        0.2,
+        0.45
+      ],
+      "madeHere": false,
+      "arrives": {
+        "stage": "machined",
+        "description": "Shiny silver, surface cut smooth, centre hole and 5 bolt holes."
+      },
+      "leaves": {
+        "stage": "painted",
+        "description": "Glossy black painted rim, camera-checked."
+      },
+      "frame": {
+        "description": "Rim space: origin at the bottom centre of the rim, on the belt top (or turntable top), in the middle of the rim's axis. Axes as the station's; the rim never moves relative to its own frame, only the turntable turns it.",
+        "originAtWork": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      "parts": [
+        {
+          "id": "RimBody",
+          "name": "Rim body",
+          "size": [
+            0.45,
+            0.2,
+            0.45
+          ],
+          "looks": "Five-spoke aluminium rim lying flat. It arrives shiny silver and turns glossy black as it is sprayed: after the first pass the hub and spokes are black, after the second the whole rim is.",
+          "handledHere": false,
+          "start": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.1,
+              0
+            ]
+          },
+          "end": {
+            "place": "assembled",
+            "at": [
+              0,
+              0.1,
+              0
+            ]
+          },
+          "details": [
+            "Origin: the centre of the rim's bounding box (0.45 x 0.2 x 0.45); its bottom is on the belt.",
+            "Round barrel 0.45 m across, 0.2 m high with a 0.02 m lip at top and bottom; five spokes 0.04 m wide join the barrel to a hub plate near the middle; centre hole 0.074 m across; five bolt holes 0.016 m across on a 0.114 m circle.",
+            "Painting changes only the colour (silver to glossy black), not the shape."
+          ]
+        }
+      ]
+    }
+  ],
+  "equipment": [
+    {
+      "id": "StationBase",
+      "name": "Floor slab",
+      "kind": "floor",
+      "kit": "createStationBase",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        5.5,
+        0.02,
+        4.5
+      ],
+      "options": {
+        "bounds": {
+          "minX": -2.75,
+          "maxX": 2.75,
+          "minZ": -2.25,
+          "maxZ": 2.25
+        },
+        "walkwayZ": 1.85
+      },
+      "details": [
+        "Epoxy slab with a safety-yellow walkway line and the guard fence along the rear (the kit draws both)."
+      ]
+    },
+    {
+      "id": "InfeedBelt",
+      "name": "Infeed belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        -1.575,
+        0
+      ],
+      "size": [
+        2.35,
+        0.9,
+        0.55
+      ],
+      "options": {
+        "start": -2.75,
+        "end": -0.4,
+        "beltHeight": 0.9,
+        "width": 0.55
+      },
+      "details": [
+        "Straight belt from the station's left edge to the turntable, belt top at 0.9 m, 0.55 m wide, passing through the entry door slot."
+      ]
+    },
+    {
+      "id": "OutfeedBelt",
+      "name": "Outfeed belt",
+      "kind": "beltConveyor",
+      "kit": "createLineConveyor",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "envelopeCenter": [
+        1.575,
+        0
+      ],
+      "size": [
+        2.35,
+        0.9,
+        0.55
+      ],
+      "options": {
+        "start": 0.4,
+        "end": 2.75,
+        "beltHeight": 0.9,
+        "width": 0.55
+      },
+      "details": [
+        "Straight belt from the turntable to the station's right edge, through the exit door slot.",
+        "Its side guides are flush with the belt top and left out between x 1.8 and 2.2, so a rim can be pushed off sideways there."
+      ]
+    },
+    {
+      "id": "Turntable",
+      "name": "Turntable",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.64,
+        1,
+        0.64
+      ],
+      "details": [
+        "Centred at x = 0, z = 0; its top is at y = 0.9, level with the belts, 0.08 m clear of each belt end.",
+        "Drum: stainless cylinder 0.44 m across, y 0 to 0.82. Top disc: 0.64 m across, y 0.82 to 0.9, brushed steel with a rubber ring.",
+        "Hub spigot: 0.07 m across, y 0.9 to 0.98, with three small dark jaws that open into the rim's centre hole to clamp it (it clamps while the table turns).",
+        "The whole top turns about its vertical axis: one turn in 14 s while spraying, one turn in 10 s while drying."
+      ]
+    },
+    {
+      "id": "PaintRobot",
+      "name": "Painting robot",
+      "kind": "sixAxisArm",
+      "kit": "createSixAxisArm",
+      "position": [
+        0,
+        0,
+        -0.95
+      ],
+      "size": [
+        0.5,
+        1.5,
+        0.5
+      ],
+      "options": {
+        "heading": -1.5708,
+        "maxGap": 0.2
+      },
+      "workspace": {
+        "x": [
+          -0.45,
+          0.45
+        ],
+        "y": [
+          1,
+          1.5
+        ],
+        "z": [
+          -0.5,
+          0.3
+        ],
+        "reach": 1.3
+      },
+      "home": {
+        "x": 0.4,
+        "y": 1.3,
+        "z": -0.55,
+        "yaw": 0
+      },
+      "tools": [
+        {
+          "id": "SprayGun",
+          "name": "Spray gun",
+          "kind": "custom",
+          "details": [
+            "Replaces the gripper on the arm's wrist; the spray nozzle is the tool point, pointing straight down.",
+            "Dark grey gun body 0.05 x 0.14 x 0.05 m with a small red trigger and a black paint hose that follows the arm to its base.",
+            "While spraying, a thin translucent black cone 0.1 m high shows under the nozzle; it is hidden otherwise."
+          ]
+        }
+      ],
+      "details": [
+        "Orange six-axis arm on a floor base at the back of the booth, 0.95 m behind the turntable, facing the turntable.",
+        "It sprays from 0.1 m above the rim top (tool at y 1.2): pass 1 sweeps the nozzle along z from -0.03 to -0.16 at x = 0 (hub and spokes), pass 2 along z from -0.16 to -0.27 (rim face and lip), while the turntable turns under it.",
+        "The arm stays at least 0.5 m from its base axis; its paint hose runs to a grommet in the booth's left rear wall."
+      ]
+    },
+    {
+      "id": "BoothBackWall",
+      "name": "Booth back wall",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        -1.225
+      ],
+      "size": [
+        2.5,
+        2.6,
+        0.05
+      ],
+      "details": [
+        "Light grey painted steel panel, 2.5 m wide, 2.6 m high, 0.05 m thick, with a small dark extraction louvre at y 2.3."
+      ]
+    },
+    {
+      "id": "BoothFrontWall",
+      "name": "Booth front wall (glass)",
+      "kind": "custom",
+      "position": [
+        0,
+        0,
+        1.225
+      ],
+      "size": [
+        2.5,
+        2.6,
+        0.05
+      ],
+      "details": [
+        "Faces the operator. Light grey frame with two glass windows, each 1.0 m wide and 1.2 m high, at y 0.9 to 2.1, centred at x = -0.55 and x = 0.55 (glass material, see-through).",
+        "A solid grey strip 0.9 m high below the windows and 0.5 m above."
+      ]
+    },
+    {
+      "id": "EntryJambBack",
+      "name": "Entry wall, rear part",
+      "kind": "custom",
+      "position": [
+        -1.2,
+        0,
+        -0.825
+      ],
+      "size": [
+        0.1,
+        2.6,
+        0.75
+      ],
+      "details": [
+        "Light grey wall panel beside the entry door slot, z -1.2 to -0.45, with a round grommet 0.04 m across at y 1.0, z -0.9 where the paint hose enters."
+      ]
+    },
+    {
+      "id": "EntryJambFront",
+      "name": "Entry wall, front part",
+      "kind": "custom",
+      "position": [
+        -1.2,
+        0,
+        0.825
+      ],
+      "size": [
+        0.1,
+        2.6,
+        0.75
+      ],
+      "details": [
+        "Light grey wall panel beside the entry door slot, z 0.45 to 1.2, with a small glass window 0.3 m square at y 1.5."
+      ]
+    },
+    {
+      "id": "EntryDoor",
+      "name": "Entry door",
+      "kind": "custom",
+      "position": [
+        -1.2,
+        0.92,
+        0
+      ],
+      "size": [
+        0.1,
+        1.68,
+        0.9
+      ],
+      "details": [
+        "A fixed lintel (grey, y 1.4 to 2.6) over a slot 0.9 m wide; a door panel of dark glass-fronted steel, 0.9 m wide, 0.48 m high, closes the slot from y 0.92 to 1.4.",
+        "Opening: the panel slides straight up into the lintel by 0.48 m in 1.0 s; closing is the same back down. The slot's lower edge is the belt top (the belt passes under with 0.02 m clear)."
+      ]
+    },
+    {
+      "id": "ExitJambBack",
+      "name": "Exit wall, rear part",
+      "kind": "custom",
+      "position": [
+        1.2,
+        0,
+        -0.825
+      ],
+      "size": [
+        0.1,
+        2.6,
+        0.75
+      ],
+      "details": [
+        "Light grey wall panel beside the exit door slot, z -1.2 to -0.45."
+      ]
+    },
+    {
+      "id": "ExitJambFront",
+      "name": "Exit wall, front part",
+      "kind": "custom",
+      "position": [
+        1.2,
+        0,
+        0.825
+      ],
+      "size": [
+        0.1,
+        2.6,
+        0.75
+      ],
+      "details": [
+        "Light grey wall panel beside the exit door slot, z 0.45 to 1.2, with a small glass window 0.3 m square at y 1.5."
+      ]
+    },
+    {
+      "id": "ExitDoor",
+      "name": "Exit door",
+      "kind": "custom",
+      "position": [
+        1.2,
+        0.92,
+        0
+      ],
+      "size": [
+        0.1,
+        1.68,
+        0.9
+      ],
+      "details": [
+        "Same as the entry door: fixed lintel y 1.4 to 2.6, a door panel 0.9 x 0.48 m closing the slot from y 0.92 to 1.4, sliding up into the lintel in 1.0 s to open."
+      ]
+    },
+    {
+      "id": "BoothRoof",
+      "name": "Booth roof and extraction",
+      "kind": "custom",
+      "position": [
+        0,
+        2.6,
+        0
+      ],
+      "size": [
+        2.5,
+        0.45,
+        2.5
+      ],
+      "details": [
+        "Light grey roof slab 2.5 x 0.1 x 2.5 m at y 2.6 to 2.7.",
+        "On it, at x = 0.6, z = -0.6: a round extraction duct 0.3 m across rising to y 3.05, with a small dark fan housing on top.",
+        "Two white LED light strips under the roof are not needed; the interior is lit by the scene."
+      ]
+    },
+    {
+      "id": "PaintSupply",
+      "name": "Paint supply unit",
+      "kind": "custom",
+      "position": [
+        -1.9,
+        0,
+        -1.2
+      ],
+      "size": [
+        0.7,
+        1.2,
+        0.6
+      ],
+      "details": [
+        "Beside the booth, left rear: x -2.25 to -1.55, z -1.5 to -0.9, outside the booth wall.",
+        "Dark grey cabinet 0.7 x 0.9 x 0.6 m on four rubber feet, with a black glossy-paint drum (0.3 m across, 0.35 m high) standing on top, a small pump motor on the front and a gauge.",
+        "A black paint hose 0.02 m thick leaves the cabinet's top, runs to the grommet in the entry wall at [-1.2, 1.0, -0.9] and on to the base of the painting robot; both hose ends are in fittings."
+      ]
+    },
+    {
+      "id": "PaintCamera",
+      "name": "Paint check camera",
+      "kind": "custom",
+      "position": [
+        2.2625,
+        1.45,
+        -0.225
+      ],
+      "size": [
+        0.625,
+        0.35,
+        0.55
+      ],
+      "details": [
+        "Hangs from a horizontal arm over the belt at x 1.95 to 2.575, z -0.5 to 0.05, y 1.45 to 1.8.",
+        "The arm: a grey box beam 0.06 x 0.06 m at y 1.7 running left from the camera post to x = 2.05, then forward to z = -0.1.",
+        "The camera: dark grey body 0.12 x 0.1 x 0.1 m at [2.05, 1.55, -0.1] pointing straight down, with a black glossy lens and a white ring light 0.3 m across underneath at y 1.5. The ring light flashes green when it checks.",
+        "The camera sees a rim stopped at x = 2.0."
+      ]
+    },
+    {
+      "id": "CameraPost",
+      "name": "Camera post",
+      "kind": "custom",
+      "position": [
+        2.65,
+        0,
+        -0.45
+      ],
+      "size": [
+        0.15,
+        1.8,
+        0.15
+      ],
+      "details": [
+        "Grey steel post 0.15 m square, 1.8 m high, on a 0.3 x 0.3 x 0.02 m base plate (the plate is slightly wider than the post); the camera arm is fixed to its left face at y 1.7."
+      ]
+    },
+    {
+      "id": "RejectPusher",
+      "name": "Reject pusher",
+      "kind": "custom",
+      "position": [
+        2,
+        0.93,
+        -0.55
+      ],
+      "size": [
+        0.3,
+        0.14,
+        1.9
+      ],
+      "details": [
+        "A pneumatic pusher on the rear side of the belt at x = 2.0, axis along z, 1.0 m above the floor.",
+        "Cylinder body: blue, 0.08 m across, 0.7 m long, z -1.5 to -0.8, on the stand behind it.",
+        "Rod: chrome, 0.03 m across, reaching from the cylinder to a flat pusher plate 0.3 m wide, 0.14 m high and 0.02 m thick (y 0.93 to 1.07).",
+        "Rest position: plate face at z -0.35. It pushes a rim 0.735 m straight along +z in 1.2 s to the rim centre z = 0.6 on the reject table, then goes back in 0.3 s."
+      ]
+    },
+    {
+      "id": "PusherStand",
+      "name": "Pusher stand",
+      "kind": "custom",
+      "position": [
+        2,
+        0,
+        -1.1
+      ],
+      "size": [
+        0.4,
+        0.93,
+        0.5
+      ],
+      "details": [
+        "Yellow-grey steel frame: a base plate 0.4 x 0.5 m, 0.02 m thick, with two posts 0.06 m square up to y 0.93 and a top plate carrying the cylinder's mount bracket (the bracket lifts the cylinder 0.03 m above the stand)."
+      ]
+    },
+    {
+      "id": "RejectTable",
+      "name": "Reject table",
+      "kind": "table",
+      "kit": "createTable",
+      "position": [
+        2,
+        0,
+        0.6
+      ],
+      "size": [
+        0.8,
+        0.9,
+        0.6
+      ],
+      "options": {
+        "length": 0.8,
+        "width": 0.6,
+        "height": 0.9
+      },
+      "details": [
+        "Stainless work table beside the belt: x 1.6 to 2.4, z 0.3 to 0.9, top at y 0.9 level with the belt. A rejected rim slides onto it and rests with its centre at [2.0, 0.9, 0.6]. It keeps the last 3 rejected rims."
+      ]
+    },
+    {
+      "id": "ControlPanel",
+      "name": "Operator panel (HMI)",
+      "kind": "controlPanel",
+      "kit": "createControlPanel",
+      "position": [
+        -2.2,
+        0,
+        1.45
+      ],
+      "yaw": 17.2,
+      "size": [
+        0.68,
+        1.44,
+        0.46
+      ],
+      "details": [
+        "Pedestal with a live screen at the front left, angled towards the operator; see states.panel."
+      ]
+    },
+    {
+      "id": "StackLight",
+      "name": "Stack light",
+      "kind": "stackLight",
+      "kit": "createStackLight",
+      "position": [
+        2.5,
+        0,
+        -1.2
+      ],
+      "size": [
+        0.12,
+        2.11,
+        0.12
+      ]
+    },
+    {
+      "id": "StationSign",
+      "name": "Station sign",
+      "kind": "sign",
+      "kit": "createStationSign",
+      "position": [
+        0,
+        0,
+        -1.8
+      ],
+      "size": [
+        2,
+        3.33,
+        0.08
+      ],
+      "options": {
+        "code": "ST2",
+        "title": "Painting",
+        "color": "#7a3fb0"
+      }
+    }
+  ],
+  "process": {
+    "summary": "A machined rim rides in on the belt and stops on the turntable inside the booth; the doors close and the clamp holds it. The robot sprays it in two passes while the table turns, the paint dries, the exit door opens, and the rim goes to the camera. A good rim leaves on the belt; a bad one is pushed onto the reject table.",
+    "recipes": {
+      "conveyorTravel": {
+        "kit": "trapezoidTravel",
+        "speed": 0.5,
+        "ramp": 0.4
+      }
+    },
+    "outcomes": [
+      {
+        "id": "good",
+        "name": "Good rim",
+        "when": "The camera finds the paint even and complete.",
+        "share": 0.98
+      },
+      {
+        "id": "reject",
+        "name": "Rejected rim",
+        "when": "The camera finds a paint fault: the rim is pushed onto the reject table.",
+        "share": 0.02
+      }
+    ],
+    "steps": [
+      {
+        "id": "door-in-open",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Entry door opening",
+        "action": "custom",
+        "duration": 1,
+        "equipment": [
+          "EntryDoor"
+        ],
+        "status": {
+          "door": "OPEN",
+          "conveyor": "STOPPED",
+          "passes": 0,
+          "camera": "IDLE",
+          "spray": "OFF",
+          "turntable": "STOPPED",
+          "robot": "HOME"
+        }
+      },
+      {
+        "id": "rim-in",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Rim carried into booth",
+        "action": "conveyorTravel",
+        "distance": 1.6,
+        "duration": 3.6,
+        "equipment": [
+          "InfeedBelt",
+          "Turntable"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "door-in-close",
+        "phase": "intake",
+        "state": "INFEED",
+        "name": "Entry door closing",
+        "action": "custom",
+        "duration": 1,
+        "equipment": [
+          "EntryDoor"
+        ],
+        "status": {
+          "door": "CLOSED",
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "clamp",
+        "phase": "work",
+        "state": "PAINTING",
+        "name": "Rim clamped on turntable",
+        "action": "custom",
+        "duration": 1,
+        "equipment": [
+          "Turntable"
+        ],
+        "status": {
+          "turntable": "CLAMPED"
+        }
+      },
+      {
+        "id": "arm-start",
+        "phase": "work",
+        "state": "PAINTING",
+        "name": "Painting robot moving to start",
+        "action": "toolMove",
+        "duration": 2,
+        "robot": "PaintRobot",
+        "tool": "SprayGun",
+        "status": {
+          "robot": "MOVING"
+        }
+      },
+      {
+        "id": "spray-1",
+        "phase": "work",
+        "state": "PAINTING",
+        "name": "Spraying hub and spokes",
+        "action": "toolMove",
+        "duration": 14,
+        "robot": "PaintRobot",
+        "tool": "SprayGun",
+        "part": "RimBody",
+        "status": {
+          "robot": "SPRAYING",
+          "spray": "SPRAYING",
+          "turntable": "TURNING",
+          "passes": 0
+        },
+        "details": [
+          "The nozzle sweeps from z -0.03 to -0.16 over the hub and spokes while the turntable makes one turn; they turn black as it passes."
+        ]
+      },
+      {
+        "id": "spray-2",
+        "phase": "work",
+        "state": "PAINTING",
+        "name": "Spraying rim face and lip",
+        "action": "toolMove",
+        "duration": 14,
+        "robot": "PaintRobot",
+        "tool": "SprayGun",
+        "part": "RimBody",
+        "status": {
+          "robot": "SPRAYING",
+          "spray": "SPRAYING",
+          "turntable": "TURNING",
+          "passes": 1
+        },
+        "details": [
+          "The nozzle sweeps from z -0.16 to -0.27 over the barrel face and lip while the turntable makes one turn; the whole rim ends glossy black."
+        ]
+      },
+      {
+        "id": "arm-home",
+        "phase": "work",
+        "state": "PAINTING",
+        "name": "Painting robot returning home",
+        "action": "toolMove",
+        "duration": 2,
+        "robot": "PaintRobot",
+        "tool": "SprayGun",
+        "status": {
+          "robot": "HOME",
+          "spray": "OFF",
+          "passes": 2
+        }
+      },
+      {
+        "id": "dry",
+        "phase": "work",
+        "state": "DRYING",
+        "name": "Paint drying",
+        "action": "wait",
+        "duration": 10,
+        "equipment": [
+          "Turntable"
+        ],
+        "status": {
+          "turntable": "TURNING"
+        },
+        "details": [
+          "Fast-drying paint; the turntable keeps turning slowly for even drying."
+        ]
+      },
+      {
+        "id": "unclamp",
+        "phase": "work",
+        "state": "DRYING",
+        "name": "Rim released from turntable",
+        "action": "custom",
+        "duration": 0.8,
+        "equipment": [
+          "Turntable"
+        ],
+        "status": {
+          "turntable": "STOPPED"
+        }
+      },
+      {
+        "id": "door-out-open",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Exit door opening",
+        "action": "custom",
+        "duration": 1,
+        "equipment": [
+          "ExitDoor"
+        ],
+        "status": {
+          "door": "OPEN"
+        }
+      },
+      {
+        "id": "to-camera",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Rim carried to camera",
+        "action": "conveyorTravel",
+        "distance": 2,
+        "duration": 4.4,
+        "equipment": [
+          "OutfeedBelt",
+          "Turntable"
+        ],
+        "status": {
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "door-out-close",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Exit door closing",
+        "action": "custom",
+        "duration": 1,
+        "equipment": [
+          "ExitDoor"
+        ],
+        "status": {
+          "door": "CLOSED",
+          "conveyor": "STOPPED"
+        }
+      },
+      {
+        "id": "camera",
+        "phase": "output",
+        "state": "INSPECTING",
+        "name": "Camera checking paint",
+        "action": "inspect",
+        "duration": 2.8,
+        "equipment": [
+          "PaintCamera"
+        ],
+        "status": {
+          "camera": "CHECKING"
+        }
+      },
+      {
+        "id": "out",
+        "phase": "output",
+        "state": "OUTPUT",
+        "name": "Rim leaving on conveyor",
+        "action": "conveyorTravel",
+        "distance": 0.5,
+        "duration": 1.4,
+        "onlyFor": "good",
+        "equipment": [
+          "OutfeedBelt"
+        ],
+        "status": {
+          "camera": "PASS",
+          "conveyor": "RUNNING"
+        }
+      },
+      {
+        "id": "push-reject",
+        "phase": "output",
+        "state": "REJECTING",
+        "name": "Pusher pushing rim onto reject table",
+        "action": "custom",
+        "duration": 1.5,
+        "onlyFor": "reject",
+        "equipment": [
+          "RejectPusher",
+          "RejectTable"
+        ],
+        "status": {
+          "camera": "FAIL",
+          "conveyor": "STOPPED"
+        }
+      }
+    ],
+    "details": [
+      "The unit counter (completed) goes up when a good rim has left at the output; a rejected rim adds one to the reject counter when it is on the table.",
+      "The times add up to 60 s for a good rim: 5.6 s intake, 43.8 s work, 10.6 s output."
+    ]
+  },
+  "states": {
+    "list": [
+      {
+        "id": "IDLE",
+        "meaning": "Stopped, waiting for Start.",
+        "color": "#f2a516"
+      },
+      {
+        "id": "INFEED",
+        "meaning": "A rim is coming into the booth and the door is closing.",
+        "color": "#4fb3e8"
+      },
+      {
+        "id": "PAINTING",
+        "meaning": "The rim is clamped and the robot is spraying it.",
+        "color": "#a05be0"
+      },
+      {
+        "id": "DRYING",
+        "meaning": "The paint is drying on the turning rim.",
+        "color": "#e3a52b"
+      },
+      {
+        "id": "INSPECTING",
+        "meaning": "The camera is checking the paint.",
+        "color": "#d6e4ec"
+      },
+      {
+        "id": "OUTPUT",
+        "meaning": "The rim is moving out of the booth or off the station.",
+        "color": "#39c46a"
+      },
+      {
+        "id": "REJECTING",
+        "meaning": "A bad rim is being pushed onto the reject table.",
+        "color": "#e05050"
+      },
+      {
+        "id": "WAITING",
+        "meaning": "No rim offered by the Machining station.",
+        "color": "#f2a516",
+        "lineOnly": true
+      },
+      {
+        "id": "HOLDING",
+        "meaning": "Finished, but the belt after the station is full.",
+        "color": "#f2a516",
+        "lineOnly": true
+      }
+    ],
+    "status": [
+      {
+        "key": "state",
+        "name": "Process State",
+        "type": "state"
+      },
+      {
+        "key": "step",
+        "name": "Current Step",
+        "type": "text"
+      },
+      {
+        "key": "unit",
+        "name": "Unit",
+        "type": "text",
+        "meaning": "Serial of the rim in the station (R-0001…), or — when empty."
+      },
+      {
+        "key": "conveyor",
+        "name": "Conveyor",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "RUNNING"
+        ]
+      },
+      {
+        "key": "door",
+        "name": "Booth doors",
+        "type": "text",
+        "values": [
+          "CLOSED",
+          "OPEN"
+        ]
+      },
+      {
+        "key": "turntable",
+        "name": "Turntable",
+        "type": "text",
+        "values": [
+          "STOPPED",
+          "CLAMPED",
+          "TURNING"
+        ]
+      },
+      {
+        "key": "robot",
+        "name": "Painting robot",
+        "type": "text",
+        "values": [
+          "HOME",
+          "MOVING",
+          "SPRAYING"
+        ]
+      },
+      {
+        "key": "spray",
+        "name": "Spray",
+        "type": "text",
+        "values": [
+          "OFF",
+          "SPRAYING"
+        ]
+      },
+      {
+        "key": "camera",
+        "name": "Camera",
+        "type": "text",
+        "values": [
+          "IDLE",
+          "CHECKING",
+          "PASS",
+          "FAIL"
+        ]
+      },
+      {
+        "key": "passes",
+        "name": "Spray passes",
+        "type": "count"
+      },
+      {
+        "key": "passTotal",
+        "name": "Passes per rim",
+        "type": "count",
+        "meaning": "Always 2."
+      },
+      {
+        "key": "completed",
+        "name": "Good rims",
+        "type": "count"
+      },
+      {
+        "key": "rejects",
+        "name": "Rejected rims",
+        "type": "count"
+      },
+      {
+        "key": "speed",
+        "name": "Speed",
+        "type": "number",
+        "meaning": "Playback speed: 1, 2 or 10."
+      }
+    ],
+    "panel": {
+      "title": "ST2 · PAINTING",
+      "rows": [
+        {
+          "label": "Unit",
+          "show": "{unit}"
+        },
+        {
+          "label": "Robot",
+          "show": "{robot}"
+        },
+        {
+          "label": "Spray",
+          "show": "{spray}"
+        },
+        {
+          "label": "Camera",
+          "show": "{camera}"
+        },
+        {
+          "label": "Good rims",
+          "show": "{completed}"
+        },
+        {
+          "label": "Rejected",
+          "show": "{rejects}"
+        }
+      ],
+      "bar": {
+        "value": "passes",
+        "total": "passTotal",
+        "label": "Coats {passes}/{passTotal}   ·   Speed {speed}×"
+      }
+    },
+    "sidebar": [
+      {
+        "label": "Process State",
+        "show": "{state}"
+      },
+      {
+        "label": "Current Step",
+        "show": "{step}"
+      },
+      {
+        "label": "Unit",
+        "show": "{unit}"
+      },
+      {
+        "label": "Conveyor",
+        "show": "{conveyor}"
+      },
+      {
+        "label": "Booth Doors",
+        "show": "{door}"
+      },
+      {
+        "label": "Turntable",
+        "show": "{turntable}"
+      },
+      {
+        "label": "Painting Robot",
+        "show": "{robot}"
+      },
+      {
+        "label": "Camera",
+        "show": "{camera}"
+      },
+      {
+        "label": "Spray Passes",
+        "show": "{passes} / {passTotal}"
+      },
+      {
+        "label": "Good Rims",
+        "show": "{completed}"
+      },
+      {
+        "label": "Rejected Rims",
+        "show": "{rejects}"
+      }
+    ],
+    "stackLight": {
+      "off": "Stopped",
+      "run": "Running",
+      "wait": "WAITING or HOLDING",
+      "alarm": "Breakdown or booth clean-out"
+    }
+  },
+  "connections": {
+    "upstream": {
+      "station": "rim-line-machining",
+      "name": "ST1 · Machining",
+      "stage": "machined"
+    },
+    "downstream": null,
+    "interface": {
+      "kind": "beltConveyor",
+      "height": 0.9,
+      "options": {
+        "width": 0.55
+      },
+      "details": [
+        "The rim rides loose on the line's belt, 0.55 m wide, belt top at 0.9 m. This is the last station: nothing follows it."
+      ]
+    },
+    "handshake": "One rim at a time. The station takes a rim only when the belt before it offers one (otherwise WAITING) and sends a good rim on only when the belt after it has room (otherwise HOLDING).",
+    "standAlone": "Alone, a new machined silver rim appears on the infeed belt at the input every time the station is ready, and a good painted rim is removed at the output end of the belt. A rejected rim stays on the reject table; the table keeps the last 3 and older ones are removed. Rims are numbered R-0001, R-0002, …"
+  },
+  "kpis": [
+    {
+      "id": "throughput",
+      "name": "Rims per hour",
+      "unit": "1/h",
+      "target": 60,
+      "headline": true,
+      "how": "3600 ÷ the unit-to-unit time of 60 s, counting every rim that goes through, good or bad."
+    },
+    {
+      "id": "unitInterval",
+      "name": "Unit-to-unit time",
+      "unit": "s",
+      "target": 60,
+      "headline": true,
+      "how": "Time between two rims leaving the station."
+    },
+    {
+      "id": "firstPassYield",
+      "name": "First-pass yield",
+      "unit": "fraction",
+      "target": 0.98,
+      "headline": true,
+      "how": "Good rims ÷ all rims checked by the camera."
+    },
+    {
+      "id": "rejectsPerShift",
+      "name": "Rejects per 8-hour shift",
+      "unit": "count",
+      "target": 9.6,
+      "how": "480 rims per shift × 2% rejected."
+    },
+    {
+      "id": "utilisation",
+      "name": "Booth busy",
+      "unit": "fraction",
+      "target": 0.73,
+      "how": "Painting and drying time (43.8 s) ÷ the unit-to-unit time (60 s)."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-unit-interval",
+      "text": "A good rim leaves every 60 s ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "unitInterval",
+        "counter": "completed",
+        "target": 60,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-work-time",
+      "text": "Painting and drying take 43.8 s per rim ±10%.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stateTime",
+        "states": [
+          "PAINTING",
+          "DRYING"
+        ],
+        "counter": "completed",
+        "target": 43.8,
+        "tolerance": 0.1
+      }
+    },
+    {
+      "id": "AC-order",
+      "text": "Each rim goes in, is clamped, gets both spray passes, dries, is checked by the camera and leaves, in that order.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "stepOrder",
+        "contains": [
+          "Rim carried into booth",
+          "Rim clamped",
+          "Spraying hub and spokes",
+          "Spraying rim face and lip",
+          "Paint drying",
+          "Camera checking paint",
+          "Rim leaving on conveyor"
+        ]
+      }
+    },
+    {
+      "id": "AC-passes",
+      "text": "Both spray passes are done on every rim.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statusReaches",
+        "field": "passes",
+        "value": 2
+      }
+    },
+    {
+      "id": "AC-states",
+      "text": "The station shows each of its working states.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "statesSeen",
+        "states": [
+          "INFEED",
+          "PAINTING",
+          "DRYING",
+          "INSPECTING",
+          "OUTPUT"
+        ]
+      }
+    },
+    {
+      "id": "AC-automatic",
+      "text": "The automatic checks pass: every object named, nothing below the floor or outside the footprint, robot within reach, no arm flips.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "automaticChecks"
+      }
+    },
+    {
+      "id": "AC-names",
+      "text": "Every machine, tool, product and part in this spec is an object of the same name in the scene.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "objectNames"
+      }
+    },
+    {
+      "id": "AC-budget",
+      "text": "At most 60,000 triangles and 700 meshes at the busiest moment.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "budget",
+        "triangles": 60000,
+        "meshes": 700
+      }
+    },
+    {
+      "id": "AC-placement",
+      "text": "The rim ends within 10 mm of its place on the turntable and belt.",
+      "checkedBy": "code",
+      "check": {
+        "kind": "partPlacement",
+        "parts": [
+          "RimBody"
+        ],
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "AC-look-booth",
+      "text": "The booth is closed (both doors shut) while the rim is sprayed, and its glass windows in the front wall and wall panels show the robot and the turntable inside.",
+      "checkedBy": "reviewer",
+      "views": [
+        "iso",
+        "front"
+      ],
+      "times": [
+        15,
+        30
+      ]
+    },
+    {
+      "id": "AC-look-paint",
+      "text": "The rim arrives shiny silver, its hub and spokes turn black after the first pass, and the whole rim is glossy black after the second.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:CarRim",
+        "iso"
+      ],
+      "times": [
+        3,
+        20,
+        40,
+        52
+      ]
+    },
+    {
+      "id": "AC-look-robot",
+      "text": "The robot holds the spray gun pointing down over the turning rim with a spray cone shown while spraying, and no part of the arm passes through the booth wall or the rim.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:SprayGun",
+        "front",
+        "top"
+      ],
+      "times": [
+        12,
+        28
+      ]
+    },
+    {
+      "id": "AC-look-camera",
+      "text": "The camera hangs over the belt at the exit with its ring light on and looks down at the stopped rim.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:PaintCamera",
+        "iso"
+      ],
+      "times": [
+        57
+      ]
+    },
+    {
+      "id": "AC-look-reject",
+      "text": "When a rim fails the camera check, the pusher visibly slides it sideways off the belt onto the reject table. For the review, the second rim made fails the check.",
+      "checkedBy": "reviewer",
+      "views": [
+        "focus:RejectPusher",
+        "top",
+        "iso"
+      ],
+      "times": [
+        117,
+        119
+      ]
+    }
+  ],
+  "simulation": {
+    "resources": [
+      {
+        "id": "booth",
+        "equipment": [
+          "Turntable",
+          "PaintRobot",
+          "EntryDoor",
+          "ExitDoor"
+        ],
+        "capacity": 1
+      }
+    ],
+    "phases": [
+      {
+        "phase": "intake",
+        "resource": "booth",
+        "distribution": "triangular",
+        "min": 5.6,
+        "typical": 5.6,
+        "max": 5.9
+      },
+      {
+        "phase": "work",
+        "resource": "booth",
+        "distribution": "triangular",
+        "min": 43.8,
+        "typical": 43.8,
+        "max": 46
+      },
+      {
+        "phase": "output",
+        "resource": "booth",
+        "distribution": "triangular",
+        "min": 10.6,
+        "typical": 10.6,
+        "max": 11.1
+      }
+    ],
+    "breakdowns": [
+      {
+        "resource": "booth",
+        "name": "Short stop",
+        "mtbf": 14400,
+        "mttr": 120
+      },
+      {
+        "resource": "booth",
+        "name": "Booth clean-out",
+        "mtbf": 28800,
+        "mttr": 600,
+        "planned": true
+      }
+    ],
+    "scrapRate": 0.02,
+    "details": [
+      "The station holds one rim at a time from intake to output, so all three phases use the same resource.",
+      "The clean-out is once per 8-hour shift."
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "A-parts",
+      "text": "One rim per unit, and the paint is not a part you can pick: it shows as the rim changing from silver to glossy black.",
+      "refs": [
+        "/products/0/parts/0/looks"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply",
+      "text": "The paint comes from a supply unit outside the booth, left rear, with a hose through the wall to the robot. I chose its size and place.",
+      "refs": [
+        "/equipment/14"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-tooling",
+      "text": "The painting robot is a six-axis arm with a spray gun. The camera hangs over the belt at the exit, and a pneumatic pusher stands behind the belt at the same place. I chose all their sizes.",
+      "refs": [
+        "/equipment/4/tools",
+        "/equipment/15",
+        "/equipment/17"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-robot-reach",
+      "text": "The six-axis arm sprays from above only (the tool points straight down), so the rim's barrel side is covered by the lip pass, not by spraying from the side.",
+      "refs": [
+        "/equipment/4"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-times",
+      "text": "I chose the step times so they add to 60 s: doors 1 s each, clamp 1 s, two spray passes of 14 s each, drying 10 s, camera check 2.8 s.",
+      "refs": [
+        "/process/steps/5",
+        "/process/steps/6",
+        "/process/steps/8"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-belt-speed",
+      "text": "Inside the station the belts move a rim at 0.5 m/s (the line's belt between stations runs at 0.2 m/s); the rim stops on the turntable at x = 0 and at the camera at x = 2.0.",
+      "refs": [
+        "/process/recipes/conveyorTravel",
+        "/layout/ports"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-controls",
+      "text": "The control panel stands at the front left at 1.4 m; the stack light is at the rear right. Amber means waiting, red means a breakdown or clean-out.",
+      "refs": [
+        "/states/stackLight",
+        "/equipment/20"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-space",
+      "text": "The station fits in 5.5 × 4.5 m with the operator side at the front, and it is 3.35 m high at most.",
+      "refs": [
+        "/layout/footprint",
+        "/layout/maxHeight"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-reject-table",
+      "text": "The reject table keeps the last 3 rejected rims; older ones are removed. For the review, the second rim made fails the check so the pusher can be seen; normally 2 in 100 fail.",
+      "refs": [
+        "/connections/standAlone",
+        "/equipment/19"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-variation",
+      "text": "Step times vary by up to +5% (never shorter than the 3D cycle). A 2-minute stop happens about every 4 hours; the planned clean-out is about 10 minutes once per 8-hour shift.",
+      "refs": [
+        "/simulation/phases",
+        "/simulation/breakdowns"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-kpis",
+      "text": "The measures are rims per hour, first-pass yield (98%), rejects per shift (about 10) and booth utilisation (73%).",
+      "refs": [
+        "/kpis"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-mustshow",
+      "text": "What must be seen: the closed booth with glass windows while spraying, the rim turning glossy black, and rejects pushed onto the reject table.",
+      "refs": [
+        "/acceptance"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "A-supply-places",
+      "text": "Rims wait on the belt before the booth, where the Machining station leaves them; the rim's start place is the belt and it stays in the rim's own frame. The paint is kept in the supply unit beside the booth (left rear), not in a tray or container.",
+      "refs": [
+        "/products/0/parts/0/start",
+        "/equipment/14"
+      ],
+      "confirmed": true
+    }
+  ]
+}

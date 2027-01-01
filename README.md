@@ -66,6 +66,7 @@ npm ci
 python3 -m venv sim/.venv && sim/.venv/bin/pip install -r sim/requirements.txt
 
 npm run agent   # terminal 1: the agent server, http://127.0.0.1:5175/agent-api
+npm run agent:restart   # instead, when an older agent server still has the port
 npm run dev     # terminal 2: the web app (Vite prints the address, usually http://localhost:5173)
 ```
 

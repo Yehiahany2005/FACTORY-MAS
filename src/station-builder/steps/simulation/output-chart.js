@@ -56,8 +56,8 @@ function draw(sa, sb, a, b) {
   const say = (share) => {
     const [va, vb] = [at(ta, share), at(tb, share)];
     said.replaceChildren(h('time', {}, share >= 1 ? 'At the end' : `At ${clock(ta.start + share * span, ta.start).slice(0, 5)}`),
-      h('span', { class: 'is-a' }, 'A ', h('b', {}, num(va))), h('span', { class: 'is-b' }, 'B ', h('b', {}, num(vb))),
-      h('span', {}, 'Gap ', h('b', {}, signed(vb - va, 0))),
+      h('span', { class: 'oc-big' }, h('b', {}, signed(vb - va, 0)), ' units, B against A'),
+      h('span', { class: 'is-a' }, h('i'), 'A ', h('b', {}, num(va))), h('span', { class: 'is-b' }, h('i'), 'B ', h('b', {}, num(vb))),
       share >= 1 && split !== null ? h('span', { class: 'oc-part' }, `They part at ${clock(split, ta.start).slice(0, 5)}`) : '');
   };
   say(1);
@@ -84,7 +84,8 @@ function draw(sa, sb, a, b) {
   });
   const hours = Math.round(span / 3600);
   return [
-    h('div', { class: 'oc-key' }, h('span', { class: 'is-a' }, h('i'), `A  ${a.name}`), h('span', { class: 'is-b' }, h('i'), `B  ${b.name}`), ta.target && h('span', { class: 'is-target' }, h('i'), `Target ${num(ta.target)}`), said),
+    h('div', { class: 'oc-key' }, h('span', { class: 'is-a' }, h('i'), `A  ${a.name}`), h('span', { class: 'is-b' }, h('i'), `B  ${b.name}`), ta.target && h('span', { class: 'is-target' }, h('i'), `Target ${num(ta.target)}`)),
+    said,
     plot,
     h('div', { class: 'oc-hours', 'aria-hidden': 'true' }, Array.from({ length: hours + 1 }, (_, k) => h('span', { style: { left: pct((k * 3600) / span, 2).replace(' ', '') } }, `${k} h`))),
   ];

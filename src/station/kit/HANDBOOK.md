@@ -206,6 +206,10 @@ Anything else `three` offers is fine too (rule 1): `THREE.TorusGeometry` for a r
 
 `sequencersOf(cycle)` lists a cycle's sequencers: `cycle.sequencers` when the station has several machines side by side (section 14.3), else its one `cycle.sequencer`. The kit, the checks and the simulation use it; a station doesn't need it.
 
+### `StepPace.js`: a machine made faster or slower
+
+`paceOf(pace)` gives a sequencer's `pace` hook. Only the line uses it, when a document changed how fast a machine works after the station was built; a station never sets it. It finds a step by its label, so give a step that is one movement the spec's step name. Movements with labels of their own are found by time: queue them in the spec's order, and let them take as long together as the spec's step.
+
 ### `Robots.js`: robots
 
 `createScaraRobot({ materials, position, links = [0.55, 0.5], armHeight = 1.45, maxGap = 0.26, name = 'ScaraRobot' })`: a four-axis SCARA standing at `position` (base on the floor). Reach is a ring around it, from `|l1 − l2|` to `l1 + l2` metres. Add `robot.root` to the station root.
@@ -282,8 +286,30 @@ Used by `Line.js` only; a station never calls these. A line spec says for each p
 | Export | Use |
 |---|---|
 | `createLineRollers({ materials, path, height, width, name })` | A roller conveyor along a `LinePath`, its top at `height`. Returns `{ root, advance(distance) }`. |
-| `createLineOverhead({ materials, path, height = 1.8, width, name })` | The overhead rail along a `LinePath`, on posts beside it, with a hook for each product. Returns `{ root, advance(), hang(place, product, heading), hide(from) }`. The hook holds a product at `product.data.hook`, a point in the product's own frame (its origin when it says none). |
+| `createLineOverhead({ materials, path, height = 1.8, width, posts = true, name })` | The overhead rail along a `LinePath`, on posts beside it, with a hook for each product. Returns `{ root, advance(), hang(place, product, heading), hide(from) }`. The hook holds a product at `product.data.hook`, a point in the product's own frame (its origin when it says none). |
 | `createLineShuttle({ materials, path, width, length = 1, name })` | A low transfer car on two floor rails along a `LinePath`. Returns `{ root, reach, set(s, height) }`: `s` is how far along the path its deck's middle stands (kept within `reach`), `height` the deck's top. |
+
+### `GroupLayout.js` and `MachineGroup.js`: a station the line has several times
+
+Used by the line only; **a station never calls these, and needs nothing for them.** When a line has a station several times side by side (`machines` in the line spec), `MachineGroup` holds that many copies of the unchanged station, brings each product to one of them over lanes of its own and back to the line, and looks like one station to the line.
+
+| Export | Use |
+|---|---|
+| `laneKind(join, belt)` | What the lanes are like: the same kind as what stands beside the station; small transfer cars where the line has a shuttle or nothing. |
+| `groupLayout(station, { machines, aisle, before, after })` | Where the copies and their lanes stand, as plain numbers: the 3D, the line's layout and the simulation all use this one answer. |
+| `placesNeeded(lane, { speed, cycle, packs })` | How many products may wait on a lane. |
+| `MachineGroup` | The copies and their lanes in 3D, with the interface of a station. |
+| `gateSize({ pitch, width })` | The reject gate's own sizes, from what carries the products there: `{ start, length, depth, width, room }`. |
+| `withGate(place, size)` | A station at the line's end with the floor its gate takes. |
+
+### `RejectGate.js`: a way out for bad products behind a station built without one
+
+Used by the line only; **a station never calls it, and needs nothing for it.** When a station that never rejected gets a share of scrap, the line puts a pusher and a bin behind it (`gate` in the line spec). The station works on a bad product as on any other and hands it on; the gate takes it instead of the belt.
+
+| Export | What it is |
+|---|---|
+| `RejectGate` | The pusher and the bin in 3D, between a station and the line's ports. |
+| `gatesOf(station)` | The gates of a station of a line, or of its copies. |
 
 ### `Overhead.js`: products that hang
 

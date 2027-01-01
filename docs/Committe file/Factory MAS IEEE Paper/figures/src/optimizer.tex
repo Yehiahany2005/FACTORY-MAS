@@ -1,0 +1,21 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,n/.style={minimum width=5.3cm,minimum height=.62cm}]
+\node[human,n](g) at (0,0){{\bfseries Goal, limits, allowed changes} set by the engineer};
+\node[code,n](i) at (0,-1.15){{\bfseries First generation}: 40 configurations,\\[-1pt]today's line among them};
+\node[code,n](s) at (0,-2.3){{\bfseries Simulate} each one for 5 shifts};
+\node[code,n](e) at (0,-3.3){{\bfseries Keep} the best 40 of parents and children};
+\node[dec](q) at (0,-4.7){8 generations without gain,\\or 1,000 tried?};
+\node[code,n](b) at (0,-6.2){{\bfseries Undo} changes that bring nothing};
+\node[code,n](t) at (0,-7.25){{\bfseries Check} the best five on 30 other seeds,\\[-1pt]then the cheapest within 1\,\%};
+\node[code,n](f) at (0,-8.4){{\bfseries Confirm} the winner on 30 fresh seeds, paired};
+\node[dec](c) at (0,-9.65){Gain clear at 95\,\%?};
+\node[human,text width=2.5cm](y) at (-1.75,-10.95){Recommended:\\engineer decides};\node[bad,text width=2.5cm](x) at (1.75,-10.95){Reported as\\not confirmed};
+\node[code,text width=1.75cm](m) at (4.25,-3.3){{\bfseries New children}\\selection,\\crossover,\\mutation};
+\foreach \a/\b in {g/i,i/s,s/e,e/q,b/t,t/f,f/c}\draw[ar](\a)--(\b);
+\draw[ar](q)--node[lab,right=2pt,pos=.35,fill=none]{yes}(b);
+\draw[ar,teal](q.east)-|node[lab,pos=.25,above,fill=none]{no}(m.south);\draw[ar,teal](m.north)|-(s.east);
+\draw[ar](c.west)-|node[lab,pos=.25,above,fill=none]{yes}(y.north);\draw[ar](c.east)-|node[lab,pos=.25,above,fill=none]{no}(x.north);
+\end{tikzpicture}
+\end{document}

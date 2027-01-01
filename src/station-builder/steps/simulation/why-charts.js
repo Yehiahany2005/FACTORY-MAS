@@ -1,4 +1,4 @@
-// Why the line does as it does: the charts under the line map, one at a time (line-home.js).
+// Line Analysis: the charts under the stations, one at a time (line-home.js).
 //
 //   chartsOf(results, sim)  → [{ id, name, lede, draw }]
 import { h, icon } from '../../common/dom.js';
@@ -16,12 +16,12 @@ export function chartsOf(results, sim) {
   const neck = sim.stations.find((station) => station.id === results.bottleneck);
   const stopped = downtimeRows(results, sim.stations).reduce((sum, row) => sum + row.minutes, 0);
   return [
-    { id: 'lost', name: 'Lost units', icon: 'trending-down', figure: `−${num(steps.capacity - kpis.output.mean, 1)}`, lede: 'What the slowest station could make with no loss at all, and where units go on the way to the good ones you get.', draw: () => lossChart(results) },
+    { id: 'lost', name: 'Lost units', icon: 'trending-down', figure: `${num(steps.capacity - kpis.output.mean, 1)} units lost a shift`, lede: 'What the slowest station could make with no loss at all, and where units go on the way to the good ones you get.', draw: () => lossChart(results) },
     { id: 'stations', name: 'Stations', icon: 'factory', figure: neck ? `${neck.code} is slowest` : String(sim.stations.length), lede: 'What each station does with the shift. The one that works most of it is the one that sets the pace.', draw: () => stationChart(results, sim) },
-    { id: 'oee', name: 'OEE', icon: 'gauge', figure: pct(kpis.oee.mean), lede: 'OEE at the bottleneck is three shares multiplied: how much of the shift it runs, how fast, and how much of it is good.', draw: () => oeeChart(results) },
-    { id: 'money', name: 'Money', icon: 'coins', figure: cash(kpis.contribution.mean, results.economics.currency), lede: 'Follow the money of one shift: what the good units bring in, what is taken off on the way, and what is left.', draw: () => moneyChart(results, sim) },
-    { id: 'stops', name: 'Breakdowns', icon: 'wrench', figure: `${num(stopped, stopped < 10 ? 1 : 0)} min`, lede: 'Minutes stopped a shift, by cause, longest first. The thin line is the 95 % range.', draw: () => stopsChart(results, sim.stations) },
-    strip && { id: 'shifts', name: 'Every run', icon: 'chart-column', figure: strip.target === null ? `${strip.points.length} runs` : `${strip.hits} of ${strip.points.length}`, lede: 'Good units in each of the 30 runs of the shift. They differ by luck alone: when things break, how long that takes, what is scrapped. Select one to watch it in 3D.', draw: () => shiftsChart(results) },
+    { id: 'oee', name: 'OEE', icon: 'gauge', figure: `${pct(kpis.oee.mean)} OEE`, lede: 'OEE at the bottleneck is three shares multiplied: how much of the shift it runs, how fast, and how much of it is good.', draw: () => oeeChart(results) },
+    { id: 'money', name: 'Money', icon: 'coins', figure: null, lede: 'Follow the money of one shift: what the good units bring in, what is taken off on the way, and what is left.', draw: () => moneyChart(results, sim) },
+    { id: 'stops', name: 'Breakdowns', icon: 'wrench', figure: `${num(stopped, stopped < 10 ? 1 : 0)} min stopped a shift`, lede: 'Minutes stopped a shift, by cause, longest first. The thin line is the 95 % range.', draw: () => stopsChart(results, sim.stations) },
+    strip && { id: 'shifts', name: 'Every run', icon: 'chart-column', figure: strip.target === null ? `${strip.points.length} runs` : `${strip.hits} of ${strip.points.length} runs reach the target`, lede: 'Good units in each of the 30 runs of the shift. They differ by luck alone: when things break, how long that takes, what is scrapped. Select one to watch it in 3D.', draw: () => shiftsChart(results) },
   ].filter(Boolean);
 }
 
@@ -117,8 +117,8 @@ function stream(steps, inside, left) {
   });
   const end = Math.max(2, left * scale);
   const svg = drawing(`0 0 ${wide} ${floor}`, `
-    <defs><linearGradient id="mf-gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${wide}" y2="0"><stop offset="0" stop-color="#3b321a"/><stop offset="1" stop-color="#e8c468"/></linearGradient>
-      <linearGradient id="mf-red"><stop offset="0" stop-color="#c9574f" stop-opacity="0"/><stop offset="0.32" stop-color="#c9574f"/></linearGradient></defs>
+    <defs><linearGradient id="mf-in" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${wide}" y2="0"><stop offset="0" stop-color="#12302a"/><stop offset="1" stop-color="#45a88f"/></linearGradient>
+      <linearGradient id="mf-red"><stop offset="0" stop-color="#b5625b" stop-opacity="0"/><stop offset="0.32" stop-color="#b5625b"/></linearGradient></defs>
     <rect class="m-main" x="0" y="${top}" width="${wide}" height="${end}"/>
     ${steps.map((_, i) => { const rest = steps.slice(i).reduce((sum, step) => sum + step.value, Math.max(0, left)); return `<rect class="m-main" x="0" y="${top}" width="${Math.max(0, i * each + each * 0.16)}" height="${rest * scale}"/>`; }).join('')}
     ${off.join('')}

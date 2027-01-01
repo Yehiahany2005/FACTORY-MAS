@@ -99,7 +99,7 @@ export class SavedEdits {
   /** The version the next runs play with; 1 is the original. */
   choose(id, n) {
     const entry = this.get(id);
-    if (!entry || (n !== 1 && !entry.versions.list.some((version) => version.n === n))) throw new Error(`This saved run has no version ${n}.`);
+    if (!entry || (n !== 1 && !entry.versions.list.some((version) => version.n === n && !version.removed))) throw new Error(`This saved run has no version ${n}.`);
     const { versions } = entry;
     if (versions.default === n) return entry;
     versions.history.push({ at: now(), from: versions.default, to: n, reason: 'Chosen in Your changes', dropped: [] });
@@ -143,7 +143,7 @@ export function snapshot(build, folder) {
   return structuredClone({
     folder: rel(folder), line: record.line,
     versions: { default: kept.default, next: kept.next, list: kept.list, history: kept.history },
-    simulation: simulation ? { settings: simulation.settings, saved: simulation.saved ?? [], n: kept.default } : null,
+    simulation: simulation ? { settings: simulation.settings, saved: simulation.saved ?? [], hidden: simulation.hidden ?? [], n: kept.default } : null,
   });
 }
 
@@ -177,6 +177,11 @@ export function merge(build, entry, folder) {
   if (!entry) return;
   build.versions ??= { ...noVersions(), draft: null };
   const { versions } = build;
+  // One that was deleted or brought back since, in the other build, is so here too, unless it is in use here.
+  versions.list.forEach((version) => {
+    const other = entry.versions.list.find(({ line }) => line === version.line);
+    if ((other?.removedAt ?? '') > (version.removedAt ?? '') && version.n !== versions.default) Object.assign(version, { removed: other.removed, removedAt: other.removedAt });
+  });
   const missing = moved(entry.versions.list.filter(({ line }) => !versions.list.some((version) => version.line === line)), entry.folder, rel(folder));
   versions.next = Math.max(versions.next, entry.versions.next);
   // A number both have given: the other build's version gets the next one.
@@ -199,6 +204,6 @@ export function summaryOf(entry) {
   const { list, default: used } = entry.versions;
   return {
     at: entry.at, current: used,
-    versions: [{ n: 1, name: 'Original', kind: 'built', at: null, line: entry.line, changes: [] }, ...list.map(({ n, name, kind, at, line, changes }) => ({ n, name, kind, at, line, changes }))],
+    versions: [{ n: 1, name: 'Original', kind: 'built', at: null, line: entry.line, changes: [] }, ...list.filter((version) => !version.removed).map(({ n, name, kind, at, line, changes }) => ({ n, name, kind, at, line, changes }))],
   };
 }

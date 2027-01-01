@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareRows, nameOf, nextOf, partOf, shown, typed } from './versions-model.js';
+import { compareRows, nameOf, nextOf, partOf, sceneOf, shown, splitChange, typed } from './versions-model.js';
 
 const draft = (more = {}) => ({ status: 'editing', proposal: null, steps: [{}], problems: [], waiting: [], test: null, revision: 3, ...more });
 
@@ -50,5 +50,26 @@ describe('a version beside the one it came from', () => {
     expect(rows.map((row) => [row.key, row.difference, row.tone])).toEqual([['output', '−5.0', 'same'], ['contribution', '+€100', 'better'], ['wipMean', '−12.0', 'better'], ['oee', 'the same', 'same']]);
     expect(rows[1]).toMatchObject({ before: '€8,000', after: '€8,100', range: ['€7,990 to €8,010', '€8,090 to €8,110'] });
     expect(compareRows(undefined)).toBeNull();
+  });
+
+  it('writes a long time in minutes and a short one in seconds', () => {
+    const at = (mean) => ({ mean, low: mean - 1, high: mean + 1 });
+    const { rows: [row] } = compareRows({ currency: 'EUR', bottleneck: ['a', 'a'], rows: [{ key: 'leadTimeMean', name: 'Time through the line', unit: 's', before: at(2850), after: at(2820) }] });
+    expect(row).toMatchObject({ before: '47.5 min', after: '47.0 min', difference: '−30.0 s', tone: 'better' });
+  });
+});
+
+describe('what a version changed', () => {
+  it('knows what to show it on', () => {
+    expect(sceneOf({ documents: ['ST1: Equipment › Cell: 1 → 2', 'ST1: Scrap: 2 % → 1 %'] })).toBe('st1');
+    expect(sceneOf({ documents: ['ST1: Scrap: 2 % → 1 %', 'ST2: Scrap: 2 % → 1 %'] })).toBe('line');
+    expect(sceneOf({ documents: ['Line: Product › Looks › #1: "a" → "b"', 'Products › Table › Looks: "a" → "b"'] })).toBe('product');
+    expect(sceneOf({})).toBe('line');
+  });
+
+  it('parts a line of the documents into where, before and now', () => {
+    expect(splitChange('ST1: Details › #8: "Rail: [2.0]" → "Door: glass"')).toEqual({ where: 'ST1: Details › #8', from: 'Rail: [2.0]', to: 'Door: glass' });
+    expect(splitChange('Belt ST1 → ST2: 23 → 1 place')).toEqual({ where: 'Belt ST1 → ST2', from: '23', to: '1 place' });
+    expect(splitChange('ST4 added')).toEqual({ where: null, from: null, to: 'ST4 added' });
   });
 });

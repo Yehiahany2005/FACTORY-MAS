@@ -116,7 +116,10 @@ describe('editing a line', () => {
     await versions().edit({ changes: [...camera, { target: CHECK, field: 'scrapRate', to: 0.05, source: 'whatif' }] });
     expect(build.versions.draft.steps[0]).toMatchObject({ source: 'upgrade', text: 'ST3 Camera checking four wheels: 3 → 1.5 s' }); // the scrap was 5 % already
     expect(() => versions().edit({ changes: camera })).toThrow('Ask again');
-    expect(() => versions().edit({ changes: [{ target: CHECK, field: 'machines', to: 2, source: 'upgrade' }] })).toThrow('side by side');
+
+    // Two machines and a bin: the program writes both into the line.
+    await versions().edit({ changes: [{ target: CHECK, field: 'machines', to: 2, source: 'upgrade' }, { target: DRILL, field: 'scrapRate', to: 0.02, source: 'whatif' }] });
+    expect(build.versions.draft.steps.map(({ text }) => text)).toContain('ST3 machines: 1 → 2; ST1 scrap: 0 % → 2 %');
   });
 
   it('settles a draft the server stopped in the middle of', async () => {
@@ -218,7 +221,7 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     const { starts } = shownSim().optimizer;
     expect(starts).toMatchObject([{ n: 1, default: true, goals: expect.any(Array) }]);
     // Small on purpose: one belt.
-    const settings = { goal: 'leadTime', levers: Object.fromEntries(starts[0].levers.map(({ id }) => [id, id === `buffer:${DRILL}` ? { on: true, min: 5 } : { on: false }])) };
+    const settings = { goal: 'leadTime', levers: Object.fromEntries(starts[0].levers.map(({ id }) => [id, id === `buffer:${DRILL}` ? { on: true, min: 5, max: 23 } : { on: false }])) };
     expect(() => pipeline.simOptimize(build, { settings: { ...settings, goal: 'co2' } })).toThrow('best');
     expect(() => pipeline.simOptimizeStop(build)).toThrow('No search');
 
@@ -268,6 +271,31 @@ describe.skipIf(!hasLocalPython()).concurrent('a version, all the way', () => {
     versions().keep({ reason: 'optimized' });
     expect(shownSim()).toMatchObject({ version: { n }, optimizer: { last: null, starts: [{ n: 1, default: false }, { n, default: true }] } });
     expect(shownSim().optimizer.starts[1].levers.find((lever) => lever.id === `buffer:${DRILL}`).now).toBeLessThan(23);
+  }, 2 * SLOW);
+
+  it('the Optimizer with two goals: a curve, and another point of it taken', async () => {
+    const { build, pipeline } = setup('optimizer-two');
+    const last = () => view(build).simulation.optimizer.last;
+    const { starts } = view(build).simulation.optimizer;
+    const settings = { goal: 'leadTime', secondGoal: 'cost', levers: Object.fromEntries(starts[0].levers.map(({ id, kind }) => [id, { on: id === `buffer:${DRILL}` || kind === 'repair', ...(id === `buffer:${DRILL}` ? { min: 5, max: 23 } : {}) }])) };
+    const seen = [];
+    const publish = pipeline.publish.bind(pipeline);
+    pipeline.publish = (about) => { const run = about.simulation?.optimizer; if (run?.points) seen.push([run.points.length, run.track.length]); return publish(about); };
+    await pipeline.simOptimize(build, { settings });
+    expect(build.error).toBeNull();
+    expect(seen.length).toBeGreaterThan(1);
+    expect(last()).not.toHaveProperty('points');
+    const { front, winner } = last().result;
+    expect(front.length).toBeGreaterThan(1);
+    expect(winner.id).toBe(front.find((point) => point.suggested).id);
+    const other = front.find((point) => !point.suggested);
+    await pipeline.simOptimizePick(build, { id: other.id });
+    expect(build.error).toBeNull();
+    expect(last().result).toMatchObject({ winner: { id: other.id, cost: other.cost }, verdict: other.verdict });
+    expect(last().result.fresh.winner.leadTimeMean.mean).toBeCloseTo(other.kpis.leadTimeMean.mean, 6);
+    expect(last().source.run).toBeTruthy();
+    await pipeline.simOptimizePick(build, { id: 'c99' });
+    expect(build.error).toMatch(/not on the curve/);
   }, 2 * SLOW);
 
   it('the Optimizer\'s settings from a sentence: nothing changes before you say yes', async () => {

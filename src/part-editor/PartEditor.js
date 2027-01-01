@@ -94,18 +94,20 @@ export class PartEditor {
   /**
    * onSaved(saved): where the saved line opens. Without it the page goes to the twin's scene of
    * that name (the Station viewer); the Simulation step passes its own, which keeps its page.
+   * onSave(): instead of saving, where the saving is done elsewhere (the station builder's Compare page).
    * saveWith: more for the server's save (the Simulation step's { build }).
    * api, preview: where the line comes from, and how its versions are shown, when it is not a finished
    * line in its own scene (the look room, src/station-builder/steps/look/).
    * sort({ request, parts }): Line Edits; resolves to true when the request is a look of the chosen parts.
    */
-  constructor({ view, builtIn, onSaved = null, saveWith = {}, api = lineApi, preview = (host) => new LinePreview({ builtIn: host }), sort = null }) {
+  constructor({ view, builtIn, onSaved = null, onSave = null, saveWith = {}, api = lineApi, preview = (host) => new LinePreview({ builtIn: host }), sort = null }) {
     this.api = api;
     this.sort = sort;
     this.makePreview = preview;
     this.view = view;
     this.builtIn = builtIn;
     this.onSaved = onSaved;
+    this.onSave = onSave;
     this.saveWith = saveWith;
     this.active = false;
     this.ticket = 0;
@@ -393,6 +395,7 @@ export class PartEditor {
   }
 
   save() {
+    if (this.onSave) return this.onSave();
     return this.task(async () => {
       const { saved } = await this.api.act(this.line, 'save', this.saveWith);
       this.say(`Saved as ${saved}. Opening it…`);
@@ -675,7 +678,7 @@ export class PartEditor {
     this.stateText = el('span', 'pe-state');
     this.runButton = button('pe-button', '', () => this.setRunning(!this.running));
     this.undoButton = button('pe-button', 'Undo', () => this.answer('undo'), Undo2);
-    this.saveButton = button('pe-button is-primary', 'Save line', () => this.save(), Save);
+    this.saveButton = button('pe-button is-primary', this.onSave ? 'Compare and save' : 'Save line', () => this.save(), Save);
     this.barNote = el('span', 'pe-bar-label');
     this.barNote.setAttribute('role', 'status');
     this.bar = el('div', 'pe-bar', el('span', 'pe-bar-label', 'Editing'), this.title, this.barNote, this.stateText, this.runButton, this.undoButton, this.saveButton, button('pe-button', 'Done', () => this.exit()));

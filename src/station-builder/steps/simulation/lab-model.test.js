@@ -1,6 +1,6 @@
 // The Analyst tab's one results list, results side by side, and the catalogue's order.
 import { describe, expect, it } from 'vitest';
-import { againOf, catalogueGroups, resultRows, stepOf } from './lab-model.js';
+import { againOf, catalogueGroups, resultRows } from './lab-model.js';
 
 const sure = (mean) => ({ n: 30, mean, low: mean, high: mean });
 const base = { output: sure(1700), throughputPerHour: sure(226.7), contribution: sure(8300), leadTimeMean: sure(300), oee: sure(0.9), runningCost: sure(0), profit: sure(8300) };
@@ -36,6 +36,11 @@ describe('the one results list', () => {
     expect(resultRows(sim([{ ...same, rev: 1 }]), results).map((row) => row.id)).toEqual(['what-if-1', 'second-st3']);
   });
 
+  it('leaves out an investment you deleted, but not the same machine tried by you', () => {
+    expect(resultRows(sim([], { hidden: ['second-st3'] }), results)).toEqual([]);
+    expect(resultRows(sim([item(1, { set: { '/machines': 2 } })], { hidden: ['second-st3'] }), results).map((row) => row.id)).toEqual(['what-if-1']);
+  });
+
   it('sends a result to "Build this version" as its changes, or says why the line can\'t have it', () => {
     const rows = resultRows(sim([item(1, { changes }), item(2, { label: 'sim', labelWhy: 'Two machines.' }), item(3)]), results);
     expect(rows.find((row) => row.id === 'what-if-1').build.body.changes[0]).toEqual({ target: 'st3', field: 'step:camera-check', from: 3, to: 1.5, source: 'upgrade' });
@@ -47,21 +52,17 @@ describe('the one results list', () => {
   });
 });
 
-describe('the catalogue', () => {
-  it('lists the station that limits the line first, and the belts last', () => {
-    expect(catalogueGroups(sim([]), 'st3').map((group) => [group.code, group.limits])).toEqual([['ST3', true], ['ST1', false], ['Belts', false]]);
+describe('an upgrade of the overview', () => {
+  it('is built from the upgrade\'s own changes, not from the numbers of the simulation', () => {
+    const camera = { id: 'second-st3', target: 'st3', label: 'scene', changes: [{ target: 'st3', field: 'step:look', from: 3, to: 1.5, source: 'upgrade' }] };
+    const [row] = resultRows({ ...sim([]), upgrades: [camera] }, results);
+    expect(row.build).toEqual({ body: { changes: camera.changes } });
+    expect(row.item.changes).toEqual([]);
   });
 });
 
-describe('what an upgrade moves', () => {
-  it('reads both values from its words, with their unit', () => {
-    expect(stepOf('ST1 Six-axis loading arm: 1.25 times as fast (25.5 → 20.4 s a unit)')).toEqual({ before: '25.5 s a unit', after: '20.4 s a unit', share: 0.8 });
-    expect(stepOf('ST1 machines 1 → 2')).toEqual({ before: '1', after: '2', share: 2 });
-    expect(stepOf('Belt ST1 → ST2: 6 → 8 places').after).toBe('8 places');
-    expect(stepOf('ST2 scrap rate 2 % → 1 %')).toEqual({ before: '2 %', after: '1 %', share: 0.5 });
-    expect(stepOf('ST1 Machine stop: MTBF 14400 s → 28800 s').before).toBe('240 min');
-    expect(stepOf('ST1 Machine stop: MTTR 120 s → 60 s').after).toBe('1 min');
-    expect(stepOf('ST2 Camera checking paint: 2.8 s → 1.4 s').after).toBe('1.4 s');
-    expect(stepOf('Nothing to read here')).toBeNull();
+describe('the catalogue', () => {
+  it('lists the station that limits the line first, and the belts last', () => {
+    expect(catalogueGroups(sim([]), 'st3').map((group) => [group.code, group.limits])).toEqual([['ST3', true], ['ST1', false], ['Belts', false]]);
   });
 });

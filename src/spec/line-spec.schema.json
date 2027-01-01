@@ -144,6 +144,9 @@
         "does": { "description": "What the station does to the product, in one sentence.", "$ref": "#/$defs/text" },
         "takes": { "description": "The product stage it takes in.", "$ref": "#/$defs/stage" },
         "gives": { "description": "The product stage it hands on (the same stage for a station that only checks).", "$ref": "#/$defs/stage" },
+        "machines": { "description": "How many times the line has this station side by side, each copy doing the same work on a unit of its own. The program sets it when the user adds a machine; leave it out of a new line.", "type": "integer", "minimum": 1, "maximum": 6 },
+        "feed": { "description": "Only for a station with machines: where the belt before it comes in. first: in line with the first copy (A). middle: at the middle of all copies, so the station before them stands centred on them. Left out: first. The program sets it; leave it out of a new line.", "enum": ["first", "middle"] },
+        "gate": { "description": "True when the program put a reject gate (a pusher and a bin) behind a station that was built without a way out for bad units. Leave it out of a new line.", "type": "boolean" },
         "packs": { "description": "How many units it takes for each one it hands on, for a station that packs units together (4 cars in a carton: 4). Left out: 1.", "type": "integer", "minimum": 1, "maximum": 500 }
       }
     },

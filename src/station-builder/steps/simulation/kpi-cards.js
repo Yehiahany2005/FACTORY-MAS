@@ -1,6 +1,6 @@
 // The line in four figures, each with its own small picture of where the number comes from: the 30 runs
 // against the target, the three shares of the OEE, the week in shifts, the causes of the stops.
-// Every card opens its chart under "Why the line does as it does" (line-home.js).
+// Every card opens its chart under "Line Analysis" (line-home.js).
 import { h, icon } from '../../common/dom.js';
 import { drawing } from './art.js';
 import { baseOf, cash, downtimeRows, num, pct, shiftStrip } from './sim-model.js';
@@ -47,18 +47,10 @@ function rings(k) {
     h('span', { class: 'kc-key' }, list.map(([name, share], i) => h('span', {}, h('i', { class: `is-${i}` }), name, h('b', {}, pct(share, 0))))));
 }
 
-/** One coin for each shift of the week, in piles. */
+/** A bar for each shift of the week. */
 function week(shifts) {
   const count = Math.max(1, Math.round(shifts || 1));
-  const high = Math.max(2, Math.ceil(count / 3));
-  const piles = Math.ceil(count / high);
-  const step = Math.min(9, 54 / high);
-  const width = piles * 26 + 4;
-  const coins = Array.from({ length: count }, (_, i) => {
-    const [x, y] = [16 + Math.floor(i / high) * 26, 66 - (i % high) * step];
-    return `<g class="k-coin" style="--i:${i}"><path d="M${x - 11} ${y}v${step - 2}c0 2.600 5 4.500 11 4.500s11-1.900 11-4.500v-${step - 2}"/><ellipse cx="${x}" cy="${y}" rx="11" ry="4.500"/></g>`;
-  });
-  return h('span', { class: 'kc-week' }, drawing(`0 0 ${width} 80`, coins.join('')), h('small', {}, `${count} shift${count === 1 ? '' : 's'} a week`));
+  return h('span', { class: 'kc-week' }, h('span', { class: 'kc-shifts', 'aria-hidden': 'true' }, Array.from({ length: count }, (_, i) => h('i', { style: { '--i': i } }))), h('small', {}, `${count} shift${count === 1 ? '' : 's'} a week`));
 }
 
 /** The stopped minutes, split by cause. */

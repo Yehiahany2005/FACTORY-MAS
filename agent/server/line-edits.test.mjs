@@ -17,7 +17,8 @@ const folders = vi.hoisted(() => {
 const { hasLocalPython } = await import('../sim/python.mjs');
 const { loadLine } = await import('../sim/params.mjs');
 const { readLine } = await import('../editor/context.mjs');
-const { findParts, readPlan, sortByRules } = await import('../editor/line-plan.mjs');
+const { findParts, planMessage, readPlan, sortByRules } = await import('../editor/line-plan.mjs');
+const { applyChanges } = await import('../sim/changes.mjs');
 const { defaultCrew } = await import('./crew.mjs');
 const { LineEdits, settleLineEdits } = await import('./line-edits.mjs');
 const { Pipeline, view } = await import('./pipeline.mjs');
@@ -65,6 +66,25 @@ describe('what a request is', () => {
     expect(sort('make the robot in ST4 orange')).toMatchObject({ kind: 'found', find: [{ station: 'st4', id: 'BoxingRobot' }] });
     expect(sort('make the robot yellow')).toMatchObject({ kind: 'asks', options: [{ label: 'Assembly SCARA' }, {}, { label: 'Both' }] });
     expect(ids({ find: findParts('make the legs black', at('dining-table-line-sonnet').read).parts })).toContain('LegFL');
+  });
+
+  it('a second machine is the program\'s own change, never a station an agent writes', () => {
+    const rim = at('rim-line-sonnet');
+    [true, false].forEach((free) => expect(sortByRules({ request: 'add a second ST1 machine', ...rim, free })).toMatchObject({ kind: 'plan', plan: { way: 'numbers', title: 'ST1 machines: 1 → 2', ready: true, who: ['No agent is needed', expect.any(String)], cost: { high: 0 } } }));
+    expect(sort('add a second machine')).toMatchObject({ kind: 'asks', options: expect.arrayContaining([expect.objectContaining({ request: 'Add a second machine at ST1' })]) });
+    const reply = { kind: 'add', add: { after: rim.docs.lineSpec.stations[0].id, request: 'A second ST1 machining station side by side' } };
+    expect(readPlan(reply, { ...rim, free: false, request: 'I want more machining' })).toMatchObject({ plan: { way: 'numbers', title: 'ST1 machines: 1 → 2' } });
+  });
+
+  it('a new code, and a place in the middle of the copies, are the program\'s own changes too', () => {
+    const rim = at('rim-line-sonnet');
+    const [machining, painting] = rim.docs.lineSpec.stations.map(({ id }) => id);
+    const docs = applyChanges(rim.docs, [{ target: painting, field: 'machines', to: 2 }]).docs;
+    const message = planMessage({ request: 'x', ...rim, docs });
+    expect(message).toContain('"field":"feed"');
+    expect(message).toContain('"choices":["first","middle"]');
+    const reply = { kind: 'numbers', changes: [{ target: machining, field: 'code', to: 'ST0' }, { target: painting, field: 'feed', to: 'middle' }] };
+    expect(readPlan(reply, { ...rim, docs, free: false, request: 'Call ST1 ST0 and put it in the middle of ST2A and ST2B' })).toMatchObject({ kind: 'plan', plan: { way: 'numbers', ready: true, cost: { high: 0 }, title: 'ST1 Machining is now called ST0; ST0 stands centred on the copies of ST2', who: ['No agent is needed', expect.any(String)] } });
   });
 
   it('takes every part that a sentence names, and never leaves one out silently', () => {
@@ -139,6 +159,28 @@ describe('the conversation', () => {
     edits().ask({ request: 'make the car blue' });
     expect(turn()).toMatchObject({ status: 'visual', find: [{ product: true }] });
     nothingMade(build);
+  });
+
+  it('takes a change from the simulation: a plan that waits makes room for it', () => {
+    const { edits, turn } = setup('given');
+    edits().ask({ request: 'the belt after ST1 holds 4' });
+    expect(turn()).toMatchObject({ status: 'plan' });
+    // One that can't be taken leaves the plan where it is.
+    expect(() => edits().given(() => { throw new Error('No.'); })).toThrow('No.');
+    expect(turn()).toMatchObject({ status: 'plan' });
+    expect(edits().given(() => 'edited')).toBe('edited');
+    expect(turn()).toBeNull();
+  });
+
+  it('speaks of a new change after a version was made, and goes on when the same one comes twice', () => {
+    const { build, edits, turn } = setup('twice');
+    build.lineEdits = { turn: { request: 'x', parts: [], status: 'made', plan: null, message: null }, log: [] };
+    edits().given(() => 'edited');
+    expect(turn()).toBeNull();
+    const again = () => { throw Object.assign(new Error('Already.'), { already: true }); };
+    expect(() => edits().given(again)).toThrow('Already.');
+    build.versions = { ...build.versions, draft: { steps: [{ text: 'the belt' }] } };
+    expect(edits().given(again)).toBeUndefined();
   });
 
   it('asks the Editor Agent what rules can\'t tell, once more when its reply can\'t be used, and says what it cost', async () => {

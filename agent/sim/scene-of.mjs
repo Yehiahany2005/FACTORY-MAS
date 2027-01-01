@@ -9,17 +9,26 @@ import * as THREE from 'three';
 
 const round = (value, digits = 3) => Number(value.toFixed(digits));
 
-function sceneOfStation(station, spec) {
+/** `place`: where the line's belts join it, which at a station standing several times is where its lanes meet. */
+function sceneOfStation(station, spec, place = spec.ports) {
   station.root.updateWorldMatrix(true, false);
   const at = new THREE.Vector3();
   station.root.getWorldPosition(at);
   const facing = new THREE.Vector3(1, 0, 0).transformDirection(station.root.matrixWorld);
   const world = (point) => { const v = new THREE.Vector3(...point).applyMatrix4(station.root.matrixWorld); return [round(v.x), round(v.z)]; };
-  return { code: spec.id, takes: spec.takes, gives: spec.gives, position: [round(at.x), round(at.z)], height: round(at.y + spec.ports.input.at[1]), heading: round((Math.atan2(-facing.z, facing.x) * 180) / Math.PI, 1), input: world(spec.ports.input.at), output: world(spec.ports.output.at) };
+  return { code: spec.id, takes: spec.takes, gives: spec.gives, position: [round(at.x), round(at.z)], height: round(at.y + spec.ports.input.at[1]), heading: round((Math.atan2(-facing.z, facing.x) * 180) / Math.PI, 1), input: world(place.input.at), output: world(place.output.at), ...extras(station) };
+}
+
+/** Only where there are any: the copies, by how far each stands to the side, and how many reject gates. */
+function extras(station) {
+  const all = (station.copies ?? []).map((copy) => copy.station);
+  const gates = (all.length ? all : [station]).filter((one) => one.gate).length;
+  return { ...(all.length ? { copies: all.map(({ root }) => round(root.position.z)) } : {}), ...(gates ? { gates } : {}) };
 }
 
 export function sceneOf(line) {
-  const stations = line.stations.map((station, i) => sceneOfStation(station, line.specs[i]));
+  const { places } = line;
+  const stations = line.stations.map((station, i) => sceneOfStation(station, line.specs[i], places?.[i]));
   const near = (point, key) => stations.find((station) => Math.hypot(station[key][0] - point.x, station[key][1] - point.z) <= 0.05)?.code ?? null;
   return {
     stations,

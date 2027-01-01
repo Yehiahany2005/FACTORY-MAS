@@ -75,6 +75,7 @@ Three JSON documents connect the simulation to the rest of Factory MAS:
 | `economics` | the documents, else defaults marked `assumed` | the money rates: `currency`, `marginPerUnit` (what a good unit contributes), `scrapCostPerUnit`, `runningCostPerHour` (every planned hour; 0 when left out), `downtimeCostPerHour` (only what an hour down costs on top); `investments[]`: `id`, `name`, `price`, and `set` (JSON pointer → value, the change the investment makes). By default one: one more machine at the bottleneck (its resources' capacity + 1) |
 | `stations[]` | `line.json` order + each station's approved spec (`line/stations/<st>.json`) | `id` is the line's station id; `label` is what the 3D line shows (`ST1 Drill axle holes`) |
 | `stations[].resources` | `spec.simulation.resources` | by resource id: how many units it works on at once, and the equipment it stands for |
+| `stations[].lanes` | the line's layout (`groupOf()` in `line-files.mjs`) | only at a station the line has several times side by side: for each copy `in` and `out`, its lane from the belt and back (`travelSeconds`, `spacingSeconds`, `places`, and `mergeSeconds` on the way out), null where there is no belt. The resources' capacity counts all copies |
 | `stations[].phases` | `spec.simulation.phases` | by phase (`intake`, `work`, `output`): the resource and the duration's distribution (`fixed`: always `typical`; `triangular`: min, max, mode `typical`; `uniform`: min..max). `validateSpec` keeps `min` at least the 3D cycle's own steps |
 | `stations[].breakdowns` | `spec.simulation.breakdowns` | `mtbf`: mean seconds of **working** between failures; `mttr`: mean seconds to repair; both exponential. `planned`: a stop the crew chooses the time of; `inBreak` (only with `planned`): done in every break |
 | `stations[].powerKw` | the user | power while the station works, for the energy KPIs; left out or null: not known |
@@ -166,10 +167,15 @@ are serials 1…runSize, in release order: the same numbers the 3D products carr
 | `pack` | `station`, `unit`, `into` | the unit becomes part of `into` at this station (a car in a carton) and is not seen again; `into` goes on for both. The first unit a station takes for a pack stands for the pack |
 | `start` / `finish` | `station`, `unit`, `phase` | a phase (`intake`, `work`, `output`) begins / ends |
 | `block` | `station`, `unit`, `belt` | the unit is done but the belt has no room (blocked, HOLDING in 3D), until `leave` |
+| `split` | `station`, `unit`, `source`, `copy` | (a station standing several times) the unit leaves the belt for the lane to copy 1, 2…; its `arrive` there has the `source` `lane` |
+| `clear` | `station`, `unit`, `copy` | (the same) the copy has put the unit on its lane back and is free; its `leave` or `exit` comes when it is back on the line |
 | `leave` | `station`, `unit`, `belt` | the unit goes onto the belt to the next station |
 | `reject` | `station`, `unit`, `reason` | the unit leaves the line here (scrap, a reject bin) |
 | `exit` | `station`, `unit` | the unit leaves the line finished, after the last station |
-| `down` / `up` | `station`, `name`, `resource` | a breakdown stops the station / is repaired |
+| `down` / `up` | `station`, `name`, `resource`, `machine` | a breakdown stops the station / is repaired; `machine` says which one, when only that machine stops |
+
+`arrive` and `wait` also say the `machine` (1, 2…) at a station with several. `stations[].copies` in the header is how
+often a station stands in the line; without it, once.
 
 **In a `twin` log**, recorded from the 3D line:
 
@@ -265,8 +271,8 @@ what-ifs reach the runner this way.
 ## Trials (twinsim-trial v1)
 
 One experiment kept whole in `results/trials/<date>-<name>.json`, so a number in the report can be
-traced to its run and run again (`agent/sim/trials.mjs`). Saved with "Save as trial" on the
-Simulation page, or from the terminal; a file is never written over another.
+traced to its run and run again (`agent/sim/trials.mjs`). Saved with "Keep the result as a file" on the
+Compare page, or from the terminal; a file is never written over another.
 
 ```bash
 npm run trial -- toy-car-line-sonnet --name "Toy car, as built" --compare all
@@ -300,17 +306,27 @@ What `sim/optimize.py` reads (written by `studyOf` in `agent/sim/optimizer.mjs`)
 ```
 
 `goal`: `throughput`, `profit`, `leadTime` or `energy`. `within`: the share that counts as equal.
-`spread`: the shifts a cost is spread over, for profit. `limit` (400): the most configurations the search tries, each on 5 runs.
+`spread`: the shifts a cost is spread over, for profit.
+
+Optional: `secondGoal`, another goal or `cost` (none: one goal); `limit` (1000), the most different configurations the
+search tries, each on 5 runs; `population` (40), `patience` (8: generations in a row without a gain before it stops) and
+`seed` (1) of the genetic algorithm; `starts`, configurations for its first generation, each the position of one option
+for every lever.
 
 | Result | Meaning |
 |---|---|
-| `search` | `seeds` (401 to 405), `combinations` there are, `tried`, `every` (all of them), `withinLimits`, `today` and the `best` five |
+| `search` | `seeds` (401 to 405), `combinations` there are, `tried`, `every` (all of them), `withinLimits`, `today` and the `best` five (eight with two goals). `algorithm`: `every` or `nsga2`; `stopped`: `every`, `converged` or `limit`; `generations`: after each one `tried`, `best` and `withinLimits` so far, with two goals also `area`, the share of the box between the worst and the best of both that the curve covers; `points`: each configuration as [generation, goal, second goal or cost, 1 within the limits]; `curve`: the same for those on the trade-off curve. Results from before 31 December 2026 have none of these |
 | `check` | on seeds 1–30: `today` and each candidate with its `changes`, `set`, `cost`, `kpis`, `vsToday` (paired), `short` (units short of the limits) and `why`: `winner`, `limits`, `dearer` (as good, costs or changes more) or `behind` |
 | `winner` | its `changes`, `set` and `cost`; null when nothing holds the limits; no changes when the line is best as it is |
 | `fresh` | the winner beside today on seeds 101–130, a results.json |
 | `verdict` | `confirmed`, `limits` (better, but an unlucky shift may break them), `luck` (the gain may be none), `today` or `none`, with the paired `gain` |
+| `secondGoal`, `front` | with two goals: the curve after the check, each point with its `changes`, `set`, `cost`, its `kpis`, `vsToday` and `verdict` on seeds 101–130, and `suggested` for the one that is `winner`. In the check `why` can also be `curve` |
 
-While it runs it prints one JSON line a batch: `{ "stage": "search", "done": 320, "of": 800 }`.
+While it runs it prints one JSON line a generation: `{ "stage": "search", "done": 320, "of": 1000, "generation": 7,
+"best": 141.4, "points": […] }`, then lines with `stage` `check` and `confirm`.
+
+`results/search-benchmark/*-search-trace.json` (`sim/trace_search.py`) is one study and result with `trace`: for each
+generation the parents it kept and, for each child, its two tournaments, the genes after the crossover and the genes redrawn.
 
 ## timeline.json (twinsim-timeline v1, batch 8)
 

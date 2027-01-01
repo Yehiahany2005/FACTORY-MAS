@@ -64,6 +64,7 @@
 .tr-tag[data-state="down"] { background: #4a1d20; }
 .tr-tag[data-state="down"] span { color: #ffc9c9; }
 .tr-tag.is-other { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7); }
+.tr-tag.is-neck::after { content: "Slowest"; margin-left: 3px; padding: 0 7px; border-radius: 999px; background: #dfeaee; color: #12191c; font-size: 11.5px; font-weight: 600; line-height: 1.5; }
 .tr-tag.is-picked { box-shadow: 0 0 0 2px var(--accent); }
 .tr-clock { position: absolute; top: 68px; left: 18px; z-index: 3; display: grid; pointer-events: none; }
 .tr-clock strong { font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }

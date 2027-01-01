@@ -6,14 +6,16 @@
  *   robot     a faster robot          the steps of that robot only
  *   camera    a faster camera (or     the checking steps only: what follows from the result, such as
  *             tester)                 deciding or a light, takes as long as before
- *   machine   one more machine        parallel capacity: simulation only, the 3D line has no place for it
+ *   machine   one more machine        the whole station again beside it (all the machines it is built with)
  *   buffer    a bigger buffer         places on one belt
  *   reliable  a more reliable part    MTBF of one stop
  *   repair    quicker repairs         MTTR of one stop
  *   tooling   better tooling          the scrap rate
  *
  *   upgradeCatalogue({ params, docs, values })  → [{ id, kind, target, code, name, equipment, amount,
- *       amountAbout, price, powerKw, source, assumed, edited, changes, text, label, why, problem }]
+ *       amountAbout, price, powerKw, source, assumed, edited, changes, text, label, why, problem,
+ *       lever }]   lever: the one number of the line it moves, { field, to }; of a robot or a camera also
+ *       { name, seconds, inWork, steps }, and of a camera its `parts` [{ field, seconds }], one for each check
  *       values: what the user set, { id: { amount, price, powerKw, equipment, source } }
  *   whyMissing(params, catalogue, id)    why an upgrade asked for isn't in it
  *   checkUpgrade(entry, input)           the edit form, checked → { value, problems }
@@ -24,7 +26,8 @@
  * writes where theirs comes from. The power is what the upgrade adds to its station while that works;
  * nobody knows it at first, so it is left out (null), never guessed.
  */
-import { changesFromSet, stepsMoved } from './changes.mjs';
+import { asked, changesFromSet, machineResource, stepsMoved } from './changes.mjs';
+import { joinAfter } from '../../src/spec/lineJoins.js';
 import { DEFAULT_RATES } from './params.mjs';
 import { resolveChanges, scenarioProblem } from './what-if.mjs';
 
@@ -46,6 +49,13 @@ const KINDS = {
 const round = (value, digits = 4) => Number(Number(value).toFixed(digits));
 const slug = (code) => code.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
+/** What a machine's steps take, from what half their time would save: a unit's `seconds`, those `inWork`, and the `steps`. */
+function timeOf(spec, station, ...halved) {
+  const work = station.phases.work ? 'work' : Object.keys(station.phases)[0];
+  const sum = (of) => round(halved.reduce((total, moved) => total + of(moved), 0));
+  return { seconds: sum((moved) => moved.seconds), inWork: sum((moved) => -2 * (moved.phases[work] ?? 0)), steps: halved.flatMap((moved) => moved.steps) };
+}
+
 /** Every upgrade this line has the equipment for: { id, kind, target, code, name, equipment, make(amount) → changes }. */
 function candidates(params, docs) {
   const out = [];
@@ -66,6 +76,7 @@ function candidates(params, docs) {
       });
       many('robot', robots, ({ items }) => ({
         kind: 'robot', name: `Faster ${items.map((item) => item.name ?? item.id).join(' and ')} at ${code}`, equipment: ROBOTS[items[0].kind],
+        lever: { name: items.map((item) => item.name ?? item.id).join(' and '), ...timeOf(spec, station, stepsMoved(spec, { field: `pace:${items[0].id}`, to: 2 })) },
         make: (amount) => [{ target, field: `pace:${items[0].id}`, to: amount }],
       }));
       const cameras = new Map();
@@ -77,12 +88,14 @@ function candidates(params, docs) {
         const name = spec.equipment.find((item) => item.id === lead)?.name ?? lead;
         return {
           kind: 'camera', name: `Faster ${name} at ${code}`, equipment: /camera|vision|scan/i.test(`${lead} ${name}`) ? 'Inspection camera' : 'Test equipment',
+          lever: { field: `check:${lead}`, name, ...timeOf(spec, station, ...steps.map((step) => stepsMoved(spec, { field: `step:${step.id}`, to: step.duration / 2 }))), parts: steps.map((step) => ({ field: `step:${step.id}`, seconds: step.duration })) },
           make: (amount) => steps.map((step) => ({ target, field: `step:${step.id}`, to: round(step.duration / amount) })),
         };
       });
     }
-    const machines = station.resources[(station.phases.work ?? Object.values(station.phases)[0]).resource].capacity;
-    out.push({ target, code, id: `${machines === 1 ? 'second' : 'extra'}-${tag}`, kind: 'machine', name: `${machines === 1 ? 'Second' : 'Extra'} ${station.label} machine`, equipment: 'The same machine again', make: () => [{ target, field: 'machines', to: machines + 1 }] });
+    const machines = station.resources[machineResource(station)].capacity;
+    const copies = station.lanes?.length ?? 1;
+    out.push({ target, code, id: `${machines === 1 ? 'second' : 'extra'}-${tag}`, kind: 'machine', name: `${machines === 1 ? 'Second' : 'Extra'} ${station.label} machine`, equipment: 'The same machine again', make: () => [{ target, field: 'machines', to: machines + machines / copies }] });
     const stops = station.breakdowns.map((stop, b) => ({ stop, b }));
     // A stop the crew plans (cleaning, a bit change) comes when it is due: only its length can be bought down.
     many('reliable', stops.filter(({ stop }) => !stop.planned), ({ stop, b }) => ({ kind: 'reliable', name: `More reliable parts at ${code} (${stop.name})`, equipment: 'Better parts', make: (amount) => [{ target, field: `mtbf:${b}`, to: round(stop.mtbf * amount, 1) }] }));
@@ -90,6 +103,8 @@ function candidates(params, docs) {
     if (station.scrapRate > 0) out.push({ target, code, id: `tooling-${tag}`, kind: 'tooling', name: `Better tooling at ${code}`, equipment: 'Tooling', make: (amount) => [{ target, field: 'scrapRate', to: round(station.scrapRate * (1 - amount), 6) }] });
   });
   params.belts.forEach((belt) => {
+    // Where a shuttle or nothing stands between two stations, there is no belt to make bigger.
+    if (docs && ['direct', 'carried'].includes(joinAfter(docs.lineSpec, belt.from)?.kind)) return;
     const code = (id) => params.stations.find((station) => station.id === id)?.code ?? id;
     const [one, two] = [code(belt.from), code(belt.to)];
     out.push({ target: `belt:${belt.from}`, code: `${one} → ${two}`, id: `buffer-${slug(one)}-${slug(two)}`, kind: 'buffer', name: `Bigger buffer between ${one} and ${two}`, equipment: 'Belt conveyor', start: Math.max(1, Math.ceil(belt.capacity * 0.25)), make: (amount) => [{ target: `belt:${belt.from}`, field: 'capacity', to: belt.capacity + amount }] });
@@ -99,7 +114,7 @@ function candidates(params, docs) {
 
 export function upgradeCatalogue({ params, docs = null, values = {} }) {
   const listed = (params.economics?.investments ?? []);
-  return candidates(params, docs).map(({ make, start, ...entry }) => {
+  return candidates(params, docs).map(({ make, start, lever, ...entry }) => {
     const about = KINDS[entry.kind];
     const set = values?.[entry.id] ?? {};
     const amount = set.amount ?? start ?? about.amount;
@@ -110,10 +125,11 @@ export function upgradeCatalogue({ params, docs = null, values = {} }) {
     const station = params.stations.find((item) => item.id === entry.target);
     if (powerKw && station?.powerKw != null) changes.push({ target: entry.target, field: 'powerKw', to: round(station.powerKw + powerKw), source: 'upgrade' });
     const made = resolveChanges({ params, docs }, changes);
+    const moves = { field: changes[0].field, ...lever, to: entry.kind === 'camera' ? amount : changes[0].to };
     return {
       ...entry, equipment: set.equipment ?? entry.equipment, amount, amountAbout: about.about,
-      price: set.price ?? investment?.price ?? about.price, powerKw, source: set.source ?? null, assumed: !set.source, edited: Object.keys(set).length > 0, changes,
-      ...(made.problem ? { text: null, label: 'no', why: made.problem, problem: made.problem } : { text: made.changes.map((change) => change.text).join(' + '), label: made.label, why: made.why, problem: null }),
+      price: set.price ?? investment?.price ?? about.price, powerKw, source: set.source ?? null, assumed: !set.source, edited: Object.keys(set).length > 0, changes, lever: moves,
+      ...(made.problem ? { text: null, label: 'no', why: made.problem, problem: made.problem } : { changes: made.changes.map(asked), text: made.changes.map((change) => change.text).join(' + '), label: made.label, why: made.why, problem: null }),
     };
   });
 }

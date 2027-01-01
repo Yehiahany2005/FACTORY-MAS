@@ -136,7 +136,8 @@
    "t": 0,
    "kind": "wait",
    "station": "bmx-bike-line-welding",
-   "reason": "Waiting for ST1 Tube cutting"
+   "reason": "Waiting for ST1 Tube cutting",
+   "machine": 1
   },
   {
    "t": 0,
@@ -148,7 +149,8 @@
    "t": 0,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 0,
@@ -237,7 +239,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 1,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 109,
@@ -327,7 +330,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 2,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 259,
@@ -479,7 +483,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 3,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 409,
@@ -659,7 +664,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 4,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 559,
@@ -805,7 +811,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 5,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 709,
@@ -951,7 +958,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 1,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 802.5,
@@ -1069,7 +1077,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 6,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 859,
@@ -1200,7 +1209,8 @@
    "t": 952.5,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 959.016667,
@@ -1221,7 +1231,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 2,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 982.5,
@@ -1339,7 +1350,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 7,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1009,
@@ -1470,7 +1482,8 @@
    "t": 1132.5,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 1139.023333,
@@ -1519,7 +1532,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 8,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1159,
@@ -1533,7 +1547,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 3,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 1162.5,
@@ -1693,7 +1708,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 9,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 1309,
@@ -1734,7 +1750,8 @@
    "t": 1312.5,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 1313.75,
@@ -1810,7 +1827,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 4,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 1342.5,
@@ -1936,7 +1954,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 10,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1459,
@@ -2046,7 +2065,8 @@
    "t": 1492.5,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 1499.036667,
@@ -2067,7 +2087,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 5,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 1522.5,
@@ -2198,7 +2219,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 11,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1609,
@@ -2336,7 +2358,8 @@
    "t": 1672.5,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 1679.043333,
@@ -2371,7 +2394,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 6,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 1702.5,
@@ -2474,7 +2498,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 12,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 1759,
@@ -2640,7 +2665,8 @@
    "t": 1852.5,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 1859.05,
@@ -2661,7 +2687,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 7,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 1882.5,
@@ -2731,7 +2758,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 13,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1909,
@@ -2930,7 +2958,8 @@
    "t": 2032.5,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 2039.056667,
@@ -2979,7 +3008,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 14,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2059,
@@ -2993,7 +3023,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 8,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 2062.5,
@@ -3221,7 +3252,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 15,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 2209,
@@ -3262,7 +3294,8 @@
    "t": 2212.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 2213.75,
@@ -3338,7 +3371,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 9,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 2242.45,
@@ -3497,7 +3531,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 16,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2359,
@@ -3607,7 +3642,8 @@
    "t": 2392.4,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 2399.07,
@@ -3628,7 +3664,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 10,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 2422.9,
@@ -3759,7 +3796,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 17,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2509,
@@ -3897,7 +3935,8 @@
    "t": 2572.85,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 2579.076667,
@@ -3932,7 +3971,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 11,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 2602.85,
@@ -4035,7 +4075,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 18,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 2659,
@@ -4201,7 +4242,8 @@
    "t": 2752.8,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 2759.083333,
@@ -4222,7 +4264,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 12,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 2782.8,
@@ -4292,7 +4335,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 19,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2809,
@@ -4491,7 +4535,8 @@
    "t": 2932.75,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 2939.09,
@@ -4540,7 +4585,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 20,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2959,
@@ -4554,7 +4600,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 13,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 2962.75,
@@ -4782,7 +4829,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 21,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 3109,
@@ -4823,7 +4871,8 @@
    "t": 3112.7,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 3113.75,
@@ -4899,7 +4948,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 14,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 3142.7,
@@ -5058,7 +5108,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 22,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 3259,
@@ -5168,7 +5219,8 @@
    "t": 3292.65,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 3299.103333,
@@ -5189,7 +5241,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 15,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 3322.65,
@@ -5320,7 +5373,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 23,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 3409,
@@ -5458,7 +5512,8 @@
    "t": 3472.6,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 3479.11,
@@ -5493,7 +5548,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 16,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 3502.6,
@@ -5596,7 +5652,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 24,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 3559,
@@ -5762,7 +5819,8 @@
    "t": 3652.55,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 3659.116667,
@@ -5783,7 +5841,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 17,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 3682.55,
@@ -5853,7 +5912,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 25,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 3709,
@@ -6052,7 +6112,8 @@
    "t": 3832.5,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 3839.123333,
@@ -6101,7 +6162,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 26,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 3859,
@@ -6115,7 +6177,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 18,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 3863,
@@ -6343,7 +6406,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 27,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 4009,
@@ -6384,7 +6448,8 @@
    "t": 4012.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 4013.75,
@@ -6460,7 +6525,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 19,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 4042.95,
@@ -6619,7 +6685,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 28,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 4159,
@@ -6729,7 +6796,8 @@
    "t": 4192.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 4199.136667,
@@ -6750,7 +6818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 20,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 4222.95,
@@ -6881,7 +6950,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 29,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4309,
@@ -7019,7 +7089,8 @@
    "t": 4372.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 4379.143333,
@@ -7054,7 +7125,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 21,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 4402.95,
@@ -7157,7 +7229,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 30,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 4459,
@@ -7323,7 +7396,8 @@
    "t": 4552.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 4559.15,
@@ -7344,7 +7418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 22,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 4582.95,
@@ -7414,7 +7489,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 31,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 4609,
@@ -7613,7 +7689,8 @@
    "t": 4732.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 4739.156667,
@@ -7662,7 +7739,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 32,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4759,
@@ -7676,7 +7754,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 23,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 4762.95,
@@ -7939,7 +8018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 33,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 4911.5,
@@ -7952,7 +8032,8 @@
    "t": 4912.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 4916.25,
@@ -8028,7 +8109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 24,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 4942.95,
@@ -8236,7 +8318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 34,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 5091.5,
@@ -8249,7 +8332,8 @@
    "t": 5092.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 5096.25,
@@ -8325,7 +8409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 25,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 5122.95,
@@ -8533,7 +8618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 35,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 5271.5,
@@ -8546,7 +8632,8 @@
    "t": 5272.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 5276.25,
@@ -8622,7 +8709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 26,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 5302.95,
@@ -8830,7 +8918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 36,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 5451.5,
@@ -8843,7 +8932,8 @@
    "t": 5452.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 5456.25,
@@ -8919,7 +9009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 27,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 5482.95,
@@ -9127,7 +9218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 37,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 5631.5,
@@ -9140,7 +9232,8 @@
    "t": 5632.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 5636.25,
@@ -9216,7 +9309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 28,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 5662.95,
@@ -9424,7 +9518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 38,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 5811.5,
@@ -9437,7 +9532,8 @@
    "t": 5812.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 5816.25,
@@ -9513,7 +9609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 29,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 5842.95,
@@ -9721,7 +9818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 39,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 5991.5,
@@ -9734,7 +9832,8 @@
    "t": 5992.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 5996.25,
@@ -9810,7 +9909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 30,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 6022.95,
@@ -10018,7 +10118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 40,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6171.5,
@@ -10031,7 +10132,8 @@
    "t": 6172.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 6176.25,
@@ -10107,7 +10209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 31,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 6202.95,
@@ -10315,7 +10418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 41,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 6351.5,
@@ -10328,7 +10432,8 @@
    "t": 6352.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 6356.25,
@@ -10404,7 +10509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 32,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 6382.95,
@@ -10612,7 +10718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 42,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 6531.5,
@@ -10625,7 +10732,8 @@
    "t": 6532.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 6536.25,
@@ -10701,7 +10809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 33,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 6562.95,
@@ -10909,7 +11018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 43,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6711.5,
@@ -10922,7 +11032,8 @@
    "t": 6712.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 6716.25,
@@ -10998,7 +11109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 34,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 6742.95,
@@ -11206,7 +11318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 44,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 6891.5,
@@ -11219,7 +11332,8 @@
    "t": 6892.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 6896.25,
@@ -11295,7 +11409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 35,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 6922.95,
@@ -11503,7 +11618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 45,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 7071.5,
@@ -11516,7 +11632,8 @@
    "t": 7072.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 7076.25,
@@ -11592,7 +11709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 36,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 7102.95,
@@ -11800,7 +11918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 46,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 7251.5,
@@ -11813,7 +11932,8 @@
    "t": 7252.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 7256.25,
@@ -11889,7 +12009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 37,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 7282.95,
@@ -12097,7 +12218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 47,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 7431.5,
@@ -12110,7 +12232,8 @@
    "t": 7432.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 7436.25,
@@ -12186,7 +12309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 38,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 7462.95,
@@ -12394,7 +12518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 48,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 7611.5,
@@ -12407,7 +12532,8 @@
    "t": 7612.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 7616.25,
@@ -12483,7 +12609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 39,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 7642.95,
@@ -12691,7 +12818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 49,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 7791.5,
@@ -12704,7 +12832,8 @@
    "t": 7792.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 7796.25,
@@ -12780,7 +12909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 40,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 7822.95,
@@ -12988,7 +13118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 50,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 7971.5,
@@ -13001,7 +13132,8 @@
    "t": 7972.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 7976.25,
@@ -13077,7 +13209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 41,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 8002.95,
@@ -13285,7 +13418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 51,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 8151.5,
@@ -13298,7 +13432,8 @@
    "t": 8152.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 8156.25,
@@ -13374,7 +13509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 42,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 8182.95,
@@ -13582,7 +13718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 52,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 8331.5,
@@ -13595,7 +13732,8 @@
    "t": 8332.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 8336.25,
@@ -13671,7 +13809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 43,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 8362.95,
@@ -13879,7 +14018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 53,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 8511.5,
@@ -13892,7 +14032,8 @@
    "t": 8512.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 8516.25,
@@ -13968,7 +14109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 44,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 8542.95,
@@ -14176,7 +14318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 54,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 8691.5,
@@ -14189,7 +14332,8 @@
    "t": 8692.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 8696.25,
@@ -14265,7 +14409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 45,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 8722.95,
@@ -14473,7 +14618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 55,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 8871.5,
@@ -14486,7 +14632,8 @@
    "t": 8872.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 8876.25,
@@ -14562,7 +14709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 46,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 8902.95,
@@ -14770,7 +14918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 56,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 9051.5,
@@ -14783,7 +14932,8 @@
    "t": 9052.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 9056.25,
@@ -14859,7 +15009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 47,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 9082.95,
@@ -15067,7 +15218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 57,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 9231.5,
@@ -15080,7 +15232,8 @@
    "t": 9232.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 9236.25,
@@ -15156,7 +15309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 48,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 9262.95,
@@ -15364,7 +15518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 58,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 9411.5,
@@ -15377,7 +15532,8 @@
    "t": 9412.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 9416.25,
@@ -15453,7 +15609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 49,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 9442.95,
@@ -15661,7 +15818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 59,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 9591.5,
@@ -15674,7 +15832,8 @@
    "t": 9592.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 9596.25,
@@ -15750,7 +15909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 50,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 9622.95,
@@ -15958,7 +16118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 60,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 9771.5,
@@ -15971,7 +16132,8 @@
    "t": 9772.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 9776.25,
@@ -16047,7 +16209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 51,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 9802.95,
@@ -16255,7 +16418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 61,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 9951.5,
@@ -16268,7 +16432,8 @@
    "t": 9952.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 9956.25,
@@ -16344,7 +16509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 52,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 9982.95,
@@ -16552,7 +16718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 62,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 10131.5,
@@ -16565,7 +16732,8 @@
    "t": 10132.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 10136.25,
@@ -16641,7 +16809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 53,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 10162.95,
@@ -16849,7 +17018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 63,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 10311.5,
@@ -16862,7 +17032,8 @@
    "t": 10312.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 10316.25,
@@ -16938,7 +17109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 54,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 10342.95,
@@ -17146,7 +17318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 64,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 10491.5,
@@ -17159,7 +17332,8 @@
    "t": 10492.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 10496.25,
@@ -17235,7 +17409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 55,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 10522.95,
@@ -17443,7 +17618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 65,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 10671.5,
@@ -17456,7 +17632,8 @@
    "t": 10672.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 10676.25,
@@ -17532,7 +17709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 56,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 10702.95,
@@ -17740,7 +17918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 66,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 10851.5,
@@ -17753,7 +17932,8 @@
    "t": 10852.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 10856.25,
@@ -17829,7 +18009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 57,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 10882.95,
@@ -18037,7 +18218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 67,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 11031.5,
@@ -18050,7 +18232,8 @@
    "t": 11032.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 11036.25,
@@ -18126,7 +18309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 58,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 11062.95,
@@ -18334,7 +18518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 68,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 11211.5,
@@ -18347,7 +18532,8 @@
    "t": 11212.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 11216.25,
@@ -18423,7 +18609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 59,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 11242.95,
@@ -18631,7 +18818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 69,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 11391.5,
@@ -18644,7 +18832,8 @@
    "t": 11392.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 11396.25,
@@ -18720,7 +18909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 60,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 11422.95,
@@ -18928,7 +19118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 70,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 11571.5,
@@ -18941,7 +19132,8 @@
    "t": 11572.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 11576.25,
@@ -19017,7 +19209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 61,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 11602.95,
@@ -19225,7 +19418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 71,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 11751.5,
@@ -19238,7 +19432,8 @@
    "t": 11752.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 11756.25,
@@ -19314,7 +19509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 62,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 11782.95,
@@ -19522,7 +19718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 72,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 11931.5,
@@ -19535,7 +19732,8 @@
    "t": 11932.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 11936.25,
@@ -19611,7 +19809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 63,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 11962.95,
@@ -19819,7 +20018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 73,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 12111.5,
@@ -19832,7 +20032,8 @@
    "t": 12112.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 12116.25,
@@ -19908,7 +20109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 64,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 12142.95,
@@ -20116,7 +20318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 74,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12291.5,
@@ -20129,7 +20332,8 @@
    "t": 12292.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 12296.25,
@@ -20205,7 +20409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 65,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 12322.95,
@@ -20413,7 +20618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 75,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 12471.5,
@@ -20426,7 +20632,8 @@
    "t": 12472.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 12476.25,
@@ -20502,7 +20709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 66,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 12502.95,
@@ -20710,7 +20918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 76,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 12651.5,
@@ -20723,7 +20932,8 @@
    "t": 12652.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 12656.25,
@@ -20799,7 +21009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 67,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 12682.95,
@@ -21007,7 +21218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 77,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12831.5,
@@ -21020,7 +21232,8 @@
    "t": 12832.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 12836.25,
@@ -21096,7 +21309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 68,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 12862.95,
@@ -21304,7 +21518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 78,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 13011.5,
@@ -21317,7 +21532,8 @@
    "t": 13012.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 13016.25,
@@ -21393,7 +21609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 69,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 13042.95,
@@ -21601,7 +21818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 79,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 13191.5,
@@ -21614,7 +21832,8 @@
    "t": 13192.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 13196.25,
@@ -21690,7 +21909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 70,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 13222.95,
@@ -21898,7 +22118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 80,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 13371.5,
@@ -21911,7 +22132,8 @@
    "t": 13372.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 13376.25,
@@ -21987,7 +22209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 71,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 13402.95,
@@ -22195,7 +22418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 81,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 13551.5,
@@ -22208,7 +22432,8 @@
    "t": 13552.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 13556.25,
@@ -22284,7 +22509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 72,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 13582.95,
@@ -22492,7 +22718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 82,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 13731.5,
@@ -22505,7 +22732,8 @@
    "t": 13732.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 13736.25,
@@ -22581,7 +22809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 73,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 13762.95,
@@ -22789,7 +23018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 83,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 13911.5,
@@ -22802,7 +23032,8 @@
    "t": 13912.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 13916.25,
@@ -22878,7 +23109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 74,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 13942.95,
@@ -23086,7 +23318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 84,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 14092,
@@ -23099,7 +23332,8 @@
    "t": 14092.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 14096.75,
@@ -23175,7 +23409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 75,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 14122.95,
@@ -23383,7 +23618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 85,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14272,
@@ -23396,7 +23632,8 @@
    "t": 14272.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 14276.75,
@@ -23472,7 +23709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 76,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 14302.95,
@@ -23680,7 +23918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 86,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 14452,
@@ -23693,7 +23932,8 @@
    "t": 14452.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 14456.75,
@@ -23769,7 +24009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 77,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 14482.95,
@@ -23977,7 +24218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 87,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 14632,
@@ -23990,7 +24232,8 @@
    "t": 14632.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 14636.75,
@@ -24066,7 +24309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 78,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 14662.95,
@@ -24274,7 +24518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 88,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14812,
@@ -24287,7 +24532,8 @@
    "t": 14812.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 14816.75,
@@ -24363,7 +24609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 79,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 14842.95,
@@ -24571,7 +24818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 89,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 14992,
@@ -24584,7 +24832,8 @@
    "t": 14992.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 14996.75,
@@ -24660,7 +24909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 80,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 15022.95,
@@ -24868,7 +25118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 90,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 15172,
@@ -24881,7 +25132,8 @@
    "t": 15172.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 15176.75,
@@ -24957,7 +25209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 81,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 15202.95,
@@ -25165,7 +25418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 91,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 15352,
@@ -25178,7 +25432,8 @@
    "t": 15352.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 15356.75,
@@ -25254,7 +25509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 82,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 15382.95,
@@ -25462,7 +25718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 92,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 15532,
@@ -25475,7 +25732,8 @@
    "t": 15532.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 15536.75,
@@ -25551,7 +25809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 83,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 15562.95,
@@ -25759,7 +26018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 93,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 15712,
@@ -25772,7 +26032,8 @@
    "t": 15712.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 15716.75,
@@ -25848,7 +26109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 84,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 15742.95,
@@ -26056,7 +26318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 94,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 15892,
@@ -26069,7 +26332,8 @@
    "t": 15892.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 15896.75,
@@ -26145,7 +26409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 85,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 15923.45,
@@ -26353,7 +26618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 95,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16072,
@@ -26366,7 +26632,8 @@
    "t": 16073.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 16076.75,
@@ -26442,7 +26709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 86,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 16103.45,
@@ -26650,7 +26918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 96,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 16252,
@@ -26663,7 +26932,8 @@
    "t": 16253.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 16256.75,
@@ -26739,7 +27009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 87,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 16283.45,
@@ -26947,7 +27218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 97,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 16432,
@@ -26960,7 +27232,8 @@
    "t": 16433.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 16436.75,
@@ -27036,7 +27309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 88,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 16463.45,
@@ -27244,7 +27518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 98,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16612,
@@ -27257,7 +27532,8 @@
    "t": 16613.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 16616.75,
@@ -27333,7 +27609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 89,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 16643.45,
@@ -27541,7 +27818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 99,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 16792,
@@ -27554,7 +27832,8 @@
    "t": 16793.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 16796.75,
@@ -27630,7 +27909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 90,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 16823.45,
@@ -27838,7 +28118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 100,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 16972,
@@ -27851,7 +28132,8 @@
    "t": 16973.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 16976.75,
@@ -27927,7 +28209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 91,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 17003.45,
@@ -28135,7 +28418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 101,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 17152,
@@ -28148,7 +28432,8 @@
    "t": 17153.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 17156.75,
@@ -28224,7 +28509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 92,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 17183.45,
@@ -28432,7 +28718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 102,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 17332,
@@ -28445,7 +28732,8 @@
    "t": 17333.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 17336.75,
@@ -28521,7 +28809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 93,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 17363.45,
@@ -28729,7 +29018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 103,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 17512,
@@ -28742,7 +29032,8 @@
    "t": 17513.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 17516.75,
@@ -28818,7 +29109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 94,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 17543.45,
@@ -29026,7 +29318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 104,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 17692,
@@ -29039,7 +29332,8 @@
    "t": 17693.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 17696.75,
@@ -29115,7 +29409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 95,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 17723.45,
@@ -29323,7 +29618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 105,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 17872,
@@ -29336,7 +29632,8 @@
    "t": 17873.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 17876.75,
@@ -29412,7 +29709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 96,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 17903.45,
@@ -29620,7 +29918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 106,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18052,
@@ -29633,7 +29932,8 @@
    "t": 18053.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 18056.75,
@@ -29709,7 +30009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 97,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 18083.45,
@@ -29917,7 +30218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 107,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 18232,
@@ -29930,7 +30232,8 @@
    "t": 18233.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 18236.75,
@@ -30006,7 +30309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 98,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 18263.45,
@@ -30214,7 +30518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 108,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 18412,
@@ -30227,7 +30532,8 @@
    "t": 18413.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 18416.75,
@@ -30303,7 +30609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 99,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 18443.45,
@@ -30511,7 +30818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 109,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18592,
@@ -30524,7 +30832,8 @@
    "t": 18593.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 18596.75,
@@ -30600,7 +30909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 100,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 18623.45,
@@ -30808,7 +31118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 110,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 18772,
@@ -30821,7 +31132,8 @@
    "t": 18773.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 18776.75,
@@ -30897,7 +31209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 101,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 18803.45,
@@ -31105,7 +31418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 111,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 18952,
@@ -31118,7 +31432,8 @@
    "t": 18953.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 18956.75,
@@ -31194,7 +31509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 102,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 18983.45,
@@ -31402,7 +31718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 112,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 19132,
@@ -31415,7 +31732,8 @@
    "t": 19133.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 19136.75,
@@ -31491,7 +31809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 103,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 19163.45,
@@ -31699,7 +32018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 113,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 19312,
@@ -31712,7 +32032,8 @@
    "t": 19313.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 19316.75,
@@ -31788,7 +32109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 104,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 19343.45,
@@ -31996,7 +32318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 114,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 19492,
@@ -32009,7 +32332,8 @@
    "t": 19493.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 19496.75,
@@ -32085,7 +32409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 105,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 19523.45,
@@ -32293,7 +32618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 115,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 19672,
@@ -32306,7 +32632,8 @@
    "t": 19673.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 19676.75,
@@ -32382,7 +32709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 106,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 19703.45,
@@ -32590,7 +32918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 116,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 19852,
@@ -32603,7 +32932,8 @@
    "t": 19853.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 19856.75,
@@ -32679,7 +33009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 107,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 19883.45,
@@ -32887,7 +33218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 117,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 20032,
@@ -32900,7 +33232,8 @@
    "t": 20033.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 20036.75,
@@ -32976,7 +33309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 108,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 20063.45,
@@ -33184,7 +33518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 118,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 20212,
@@ -33197,7 +33532,8 @@
    "t": 20213.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 20216.75,
@@ -33273,7 +33609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 109,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 20243.45,
@@ -33481,7 +33818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 119,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20392,
@@ -33494,7 +33832,8 @@
    "t": 20393.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 20396.75,
@@ -33570,7 +33909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 110,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 20423.45,
@@ -33778,7 +34118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 120,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 20572,
@@ -33791,7 +34132,8 @@
    "t": 20573.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 20576.75,
@@ -33867,7 +34209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 111,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 20603.45,
@@ -34075,7 +34418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 121,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 20752,
@@ -34088,7 +34432,8 @@
    "t": 20753.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 20756.75,
@@ -34164,7 +34509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 112,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 20783.45,
@@ -34372,7 +34718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 122,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20932,
@@ -34385,7 +34732,8 @@
    "t": 20933.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 20936.75,
@@ -34461,7 +34809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 113,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 20963.45,
@@ -34669,7 +35018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 123,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 21112,
@@ -34682,7 +35032,8 @@
    "t": 21113.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 21116.75,
@@ -34758,7 +35109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 114,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 21143.45,
@@ -34966,7 +35318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 124,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 21292,
@@ -34979,7 +35332,8 @@
    "t": 21293.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 21296.75,
@@ -35055,7 +35409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 115,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 21323.45,
@@ -35263,7 +35618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 125,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 21472,
@@ -35276,7 +35632,8 @@
    "t": 21473.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 21476.75,
@@ -35352,7 +35709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 116,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 21503.45,
@@ -35560,7 +35918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 126,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 21652,
@@ -35573,7 +35932,8 @@
    "t": 21653.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 21656.75,
@@ -35649,7 +36009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 117,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 21683.45,
@@ -35857,7 +36218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 127,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 21832,
@@ -35870,7 +36232,8 @@
    "t": 21833.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 21836.75,
@@ -35946,7 +36309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 118,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 21863.45,
@@ -36154,7 +36518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 128,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 22012,
@@ -36167,7 +36532,8 @@
    "t": 22013.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 22016.75,
@@ -36243,7 +36609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 119,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 22043.45,
@@ -36451,7 +36818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 129,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 22192,
@@ -36464,7 +36832,8 @@
    "t": 22193.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 22196.75,
@@ -36540,7 +36909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 120,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 22223.45,
@@ -36748,7 +37118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 130,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22372,
@@ -36761,7 +37132,8 @@
    "t": 22373.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 22376.75,
@@ -36837,7 +37209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 121,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 22403.45,
@@ -37045,7 +37418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 131,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 22552,
@@ -37058,7 +37432,8 @@
    "t": 22553.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 22556.75,
@@ -37134,7 +37509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 122,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 22583.45,
@@ -37342,7 +37718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 132,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 22732,
@@ -37355,7 +37732,8 @@
    "t": 22733.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 22736.75,
@@ -37431,7 +37809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 123,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 22763.45,
@@ -37639,7 +38018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 133,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22912,
@@ -37652,7 +38032,8 @@
    "t": 22913.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 22916.75,
@@ -37728,7 +38109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 124,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 22943.45,
@@ -37936,7 +38318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 134,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 23092,
@@ -37949,7 +38332,8 @@
    "t": 23093.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 23096.75,
@@ -38025,7 +38409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 125,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 23123.45,
@@ -38233,7 +38618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 135,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 23272,
@@ -38246,7 +38632,8 @@
    "t": 23273.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 23276.75,
@@ -38322,7 +38709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 126,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 23303.45,
@@ -38530,7 +38918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 136,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 23452,
@@ -38543,7 +38932,8 @@
    "t": 23453.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 23456.75,
@@ -38619,7 +39009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 127,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 23483.45,
@@ -38827,7 +39218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 137,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 23632,
@@ -38840,7 +39232,8 @@
    "t": 23633.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 23636.75,
@@ -38916,7 +39309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 128,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 23663.45,
@@ -39124,7 +39518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 138,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 23812,
@@ -39137,7 +39532,8 @@
    "t": 23813.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 23816.75,
@@ -39213,7 +39609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 129,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 23843.45,
@@ -39421,7 +39818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 139,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 23992,
@@ -39434,7 +39832,8 @@
    "t": 23993.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 23996.75,
@@ -39510,7 +39909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 130,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 24023.45,
@@ -39718,7 +40118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 140,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24172,
@@ -39731,7 +40132,8 @@
    "t": 24173.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 24176.75,
@@ -39807,7 +40209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 131,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 24203.45,
@@ -40015,7 +40418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 141,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 24352,
@@ -40028,7 +40432,8 @@
    "t": 24353.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 24356.75,
@@ -40104,7 +40509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 132,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 24383.45,
@@ -40312,7 +40718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 142,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 24532,
@@ -40325,7 +40732,8 @@
    "t": 24533.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 24536.75,
@@ -40401,7 +40809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 133,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 24563.45,
@@ -40609,7 +41018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 143,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24712,
@@ -40622,7 +41032,8 @@
    "t": 24713.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 24716.75,
@@ -40698,7 +41109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 134,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 24743.45,
@@ -40906,7 +41318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 144,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 24892,
@@ -40919,7 +41332,8 @@
    "t": 24893.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 24896.75,
@@ -40995,7 +41409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 135,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 24923.45,
@@ -41203,7 +41618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 145,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 25072,
@@ -41216,7 +41632,8 @@
    "t": 25073.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 25076.75,
@@ -41292,7 +41709,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 136,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 25103.45,
@@ -41500,7 +41918,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 146,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 25252,
@@ -41513,7 +41932,8 @@
    "t": 25253.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 25256.75,
@@ -41589,7 +42009,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 137,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 25283.45,
@@ -41797,7 +42218,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 147,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 25432,
@@ -41810,7 +42232,8 @@
    "t": 25433.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 25436.75,
@@ -41886,7 +42309,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 138,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 25463.45,
@@ -42094,7 +42518,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 148,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 25612,
@@ -42107,7 +42532,8 @@
    "t": 25613.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 25616.75,
@@ -42183,7 +42609,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 139,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 25643.45,
@@ -42391,7 +42818,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 149,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 25792,
@@ -42404,7 +42832,8 @@
    "t": 25793.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 25796.75,
@@ -42480,7 +42909,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 140,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 25823.45,
@@ -42688,7 +43118,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 150,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 25972,
@@ -42701,7 +43132,8 @@
    "t": 25973.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 25976.75,
@@ -42777,7 +43209,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 141,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 26003.45,
@@ -42985,7 +43418,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 151,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 26152,
@@ -42998,7 +43432,8 @@
    "t": 26153.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 26156.75,
@@ -43074,7 +43509,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 142,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 26183.45,
@@ -43282,7 +43718,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 152,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 26332,
@@ -43295,7 +43732,8 @@
    "t": 26333.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 26336.75,
@@ -43371,7 +43809,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 143,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 26363.45,
@@ -43579,7 +44018,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 153,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 26512,
@@ -43592,7 +44032,8 @@
    "t": 26513.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 26516.75,
@@ -43668,7 +44109,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 144,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 26543.45,
@@ -43876,7 +44318,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 154,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 26692,
@@ -43889,7 +44332,8 @@
    "t": 26693.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 26696.75,
@@ -43965,7 +44409,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 145,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 26723.45,
@@ -44173,7 +44618,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 155,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 26872,
@@ -44186,7 +44632,8 @@
    "t": 26873.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 26876.75,
@@ -44234,7 +44681,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 146,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 26903.45,
@@ -44428,7 +44876,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 156,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 27052,
@@ -44441,7 +44890,8 @@
    "t": 27053.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 27059.983333,
@@ -44476,7 +44926,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 147,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 27083.45,
@@ -44670,7 +45121,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 157,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 27232,
@@ -44683,7 +45135,8 @@
    "t": 27233.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 27239.99,
@@ -44718,7 +45171,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 148,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 27263.45,
@@ -44912,7 +45366,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 158,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 27412,
@@ -44925,7 +45380,8 @@
    "t": 27413.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 27419.996666,
@@ -44960,7 +45416,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 149,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 27443.45,
@@ -45154,7 +45611,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 159,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 3
   },
   {
    "t": 27592.5,
@@ -45167,7 +45625,8 @@
    "t": 27593.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 27600.003333,
@@ -45202,7 +45661,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 150,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 27623.45,
@@ -45396,7 +45856,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-welding",
    "unit": 160,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 27772.5,
@@ -45409,7 +45870,8 @@
    "t": 27773.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 27780.01,
@@ -45444,7 +45906,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 151,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 27803.45,
@@ -45637,13 +46100,15 @@
    "t": 27952.5,
    "kind": "wait",
    "station": "bmx-bike-line-welding",
-   "reason": "Waiting for ST1 Tube cutting"
+   "reason": "Waiting for ST1 Tube cutting",
+   "machine": 2
   },
   {
    "t": 27953.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 27960.016666,
@@ -45664,7 +46129,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 152,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 27983.45,
@@ -45857,7 +46323,8 @@
    "t": 28133.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 28140.023333,
@@ -45878,7 +46345,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 153,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 28163.45,
@@ -46071,7 +46539,8 @@
    "t": 28313.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 28320.03,
@@ -46092,7 +46561,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 154,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 28343.45,
@@ -46250,7 +46720,8 @@
    "t": 28493.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 28500.036666,
@@ -46271,7 +46742,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 155,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 28523.45,
@@ -46429,7 +46901,8 @@
    "t": 28673.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 28680.043333,
@@ -46450,7 +46923,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 156,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 28703.45,
@@ -46608,7 +47082,8 @@
    "t": 28853.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 28860.05,
@@ -46629,7 +47104,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 157,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 1
   },
   {
    "t": 28883.45,
@@ -46787,7 +47263,8 @@
    "t": 29033.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 2
   },
   {
    "t": 29040.056666,
@@ -46808,7 +47285,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 158,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 2
   },
   {
    "t": 29063.45,
@@ -46966,7 +47444,8 @@
    "t": 29213.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 3
   },
   {
    "t": 29220.063333,
@@ -46987,7 +47466,8 @@
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 159,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 3
   },
   {
    "t": 29243.45,
@@ -47137,14 +47617,16 @@
    "t": 29393.45,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 4
   },
   {
    "t": 29423.95,
    "kind": "arrive",
    "station": "bmx-bike-line-assembly",
    "unit": 160,
-   "source": "belt-3"
+   "source": "belt-3",
+   "machine": 4
   },
   {
    "t": 29423.95,
@@ -47260,7 +47742,8 @@
    "t": 29573.95,
    "kind": "wait",
    "station": "bmx-bike-line-assembly",
-   "reason": "Waiting for ST3 Painting"
+   "reason": "Waiting for ST3 Painting",
+   "machine": 1
   },
   {
    "t": 29610,

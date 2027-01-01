@@ -13,10 +13,12 @@
  *   4. keep      the draft becomes a line of its own (src/station/generated/<line>-v<n>/), or discard
  *      The one kept last is the one in use
  *   5. default   another version in use, with a reason; going back is the same step
+ *   6. remove    a version nobody needs leaves the page; its files stay, so others made from it still
+ *                work and it can come back
  *
  * build.versions: { default, next, list [{ n, name, kind ('edit' or 'looks'), parent, line, sim,
  *   runsIn, stamp, at, reason, changes [text], label, test, revision, twinLine }], history [{ at, from, to,
- *   reason, dropped }], draft }. draft: { n, parent, line, at, status ('editing', 'writing',
+ *   reason, dropped }], draft }. One that was deleted has `removed: true` and `removedAt`. draft: { n, parent, line, at, status ('editing', 'writing',
  *   'building', 'testing'), spec (a LineSpecWriter record with its thread), steps [{ text, label,
  *   why, source, before, after, at }], full (a change of the product and several stations together, made by
  *   the Editor Agent instead of the builder: full-change.mjs), waiting (the step its proposal becomes), built { station id:
@@ -24,7 +26,7 @@
  *   error }. build.versionBuild: the builder's run for a draft (lines, events, run), like build.build.
  *
  *   new Versions(pipeline, build)    edit, request, decide, undo, build, test, keep, discard,
- *                                    makeDefault, addLooks
+ *                                    makeDefault, remove, bringBack, addLooks
  *   versionsView(build)              what the page gets
  *   settleVersions(build, why)       marks what still ran as ended (an error, a server restart)
  *   remapSettings(record, from, to)  a page's own numbers, moved to another version's stations
@@ -39,6 +41,7 @@ import { affects, applyChanges, changeOptions, changesFromSet, docProblems, need
 import { buildParams, GENERATED, loadLine } from '../sim/params.mjs';
 import { layoutDiff } from '../sim/layout-diff.mjs';
 import { runExperiment, runModel, runPython } from '../sim/python.mjs';
+import { notAsAsked } from '../spec-writer/as-asked.mjs';
 import { readChange } from '../sim/read-change.mjs';
 import { sourceOf } from '../sim/source.mjs';
 import { validateModel } from '../sim/validator.mjs';
@@ -164,7 +167,7 @@ export function versionsView(build, lineDocuments = null) {
     const { spec, built, ...rest } = draft;
     shown = {
       ...rest, ...(rest.full ? { full: { ...rest.full, documentsUsd: spec.costUsd ?? 0 } } : {}), revision: spec.current.meta.revision, runsOn: spec.runsOn, thread: spec.thread, stations: spec.current.stations.map(({ id, code, name }) => ({ id, code, name })),
-      proposal: spec.proposal && { request: spec.proposal.request, message: spec.proposal.message, lines: spec.proposal.lines, problems: spec.proposal.problems, warnings: spec.proposal.warnings, affects: proposalAffects(draft) },
+      proposal: spec.proposal && { request: spec.proposal.request, message: spec.proposal.message, lines: spec.proposal.lines, problems: spec.proposal.problems, warnings: spec.proposal.warnings, affects: proposalAffects(draft), differs: proposalDiffers(draft) },
       built: Object.fromEntries(Object.entries(built).map(([id, { by, run, at }]) => [id, { by, run, at }])),
       ...about(build, draft),
     };
@@ -172,7 +175,8 @@ export function versionsView(build, lineDocuments = null) {
   return {
     default: active.n,
     line: active.line,
-    list: [{ n: 1, name: 'Original', kind: 'built', parent: null, line: record.line, at: record.finishedAt, reason: null, changes: [], label: null, test: null }, ...versions.list],
+    list: [{ n: 1, name: 'Original', kind: 'built', parent: null, line: record.line, at: record.finishedAt, reason: null, changes: [], label: null, test: null }, ...versions.list.filter((item) => !item.removed)],
+    deleted: versions.list.filter((item) => item.removed).map(({ n, name, removedAt, changes }) => ({ n, name, removedAt, changes })),
     history: versions.history,
     // Kept versions never change, so their documents are read once.
     documents: active.n > 1 && lineDocuments ? documentsView(active.line, lineDocuments) : null,
@@ -186,6 +190,14 @@ function proposalAffects(draft) {
   const { proposal } = draft.spec;
   const { label, items } = needsOf(draft, docsOf(draft), { lineSpec: proposal.line, stationSpecs: proposal.stations });
   return { label, items };
+}
+
+/** Where the document of a new station is not the station that was asked for, in sentences: read before a build is paid. */
+function proposalDiffers(draft) {
+  const { proposal, current } = draft.spec;
+  const fresh = proposal.line.stations.filter(({ id }) => !current.stations.some((station) => station.id === id));
+  const asked = draft.full?.plan?.stations?.map(({ request }) => request) ?? [proposal.request];
+  return fresh.flatMap((entry, i) => (asked[i] ? notAsAsked(asked[i], { entry, spec: proposal.stations[entry.id] }) : []));
 }
 
 export function settleVersions(build, why) {
@@ -368,10 +380,11 @@ export class Versions {
     const fresh = !this.build.versions?.draft;
     const draft = this.editable(true);
     try {
+      if (list.some(({ target, field }) => field === 'code' && draft.built[target])) throw new Error('This station was built for the version you are making. Keep the version first, then give the station another code.');
       const { docs, results } = applyChanges(docsOf(draft), list);
       // What a what-if changes may be in the documents already (it ran on your own settings too).
       const said = results.filter((result) => result.same && result.change.source !== 'you');
-      if (said.length === results.length) throw new Error('This version says all of that already.');
+      if (said.length === results.length) throw Object.assign(new Error('This version says all of that already.'), { already: true });
       const refused = results.filter((result) => result.refused && !said.includes(result));
       if (refused.length) throw new Error(refused.map((result) => (result.why.includes(result.text) ? result.why : `${result.text}: ${result.why}`)).join(' '));
       const hard = results.filter((result) => result.writer);
@@ -445,6 +458,7 @@ export class Versions {
     const read = readChange(words, base);
     if (read.kind === 'looks') throw new Error('That is about how it looks: ask for it in Line Edits.');
     if (read.kind === 'change') return this.edit({ changes: [read.change] });
+    if (read.kind === 'machines') throw new Error('Say at which station the machine should come, for example "a second machine at ST1".');
     if (read.kind === 'add') return this.edit({ changes: [{ target: 'line', field: 'add', to: { after: read.after, request: words }, source: 'you' }] });
     return this.words(words);
   }
@@ -841,7 +855,7 @@ export class Versions {
   makeDefault({ n, reason } = {}) {
     this.ready();
     const to = versionOf(this.build, Number(n));
-    if (!to) throw new Error(`There is no version ${n} of this line.`);
+    if (!to || to.own.removed) throw new Error(`There is no version ${n} of this line.`);
     const from = activeVersion(this.build);
     if (to.n === from.n) throw new Error(`${to.name} is the default already.`);
     const why = String(reason ?? '').trim().slice(0, 300);
@@ -849,6 +863,35 @@ export class Versions {
     if (!existsSync(path.join(folderOf(to.line), 'line/manifest.js')) || !existsSync(path.join(REPO, to.sim, 'model.py'))) throw new Error(`The files of ${to.name} are gone.`);
     this.turnTo(to.n, why);
     this.pipeline.ledger(this.build, { role: 'you', what: `made ${to.name.toLowerCase()} the default`, runsOn: 'local', costUsd: 0 });
+    this.pipeline.rememberEdits(this.build);
+    this.pipeline.publish(this.build);
+  }
+
+  // ---- 6. Deleting one ---------------------------------------------------------------------------------------
+
+  remove({ n } = {}) {
+    const versions = this.ready();
+    if (Number(n) === 1) throw new Error('The original is the line as it was built: it stays.');
+    const item = this.keptOne(n, false);
+    if (item.n === versions.default) throw new Error(`${item.name} is in use. Make another version the default first.`);
+    if (item.n === versions.draft?.parent) throw new Error(`Version ${versions.draft.n} is being made from ${item.name.toLowerCase()}. Finish it or throw it away first.`);
+    this.mark(item, true, 'deleted');
+  }
+
+  bringBack({ n } = {}) {
+    this.mark(this.keptOne(n, true), false, 'brought back');
+  }
+
+  /** A kept version that is deleted, or isn't. */
+  keptOne(n, removed) {
+    const item = this.ready().list.find((one) => one.n === Number(n) && Boolean(one.removed) === removed);
+    if (!item) throw new Error(`There is no ${removed ? 'deleted ' : ''}version ${n} of this line.`);
+    return item;
+  }
+
+  mark(item, removed, what) {
+    Object.assign(item, { removed, removedAt: now() });
+    this.pipeline.ledger(this.build, { role: 'you', what: `${what} ${item.name.toLowerCase()}`, runsOn: 'local', costUsd: 0 });
     this.pipeline.rememberEdits(this.build);
     this.pipeline.publish(this.build);
   }

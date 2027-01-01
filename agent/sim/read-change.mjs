@@ -4,17 +4,37 @@
  * the document writer, whose proposal the user accepts or rejects.
  *
  *   readChange(text, docs)  → { kind: 'change', change }      the same change the form would make
+ *                             { kind: 'machines' }            one more machine, without saying at which station
  *                             { kind: 'add', after, request } a new station and its place
  *                             { kind: 'looks', station }      how something looks: the Part editor's
  *                             { kind: 'document' }            for the document writer
  */
+
+import { machinesAt } from '../../src/spec/rates.js';
 
 const clean = (text) => String(text ?? '').trim().replace(/[.!]+$/, '').replace(/^please\s+/i, '');
 const NUMBER = '(\\d+(?:\\.\\d+)?)';
 const LOOKS = /\b(colou?rs?|paint(ed)?|looks?\s+(like|better|nicer|more)|looks|shape|shiny|matte?|texture|prettier|taller|shorter|wider|narrower|(red|blue|green|yellow|black|white|grey|gray|orange|purple|pink)(?=$|\s))\b/i;
 const NUMERIC = /\d|\b(faster|slower|scrap|breakdowns?|target|steps?|minutes?|seconds?)\b/i;
 
-export function readChange(text, { lineSpec }) {
+/** "A second ST1 machine", "ST1 twice": the station again, side by side. Not "a second robot", which is a part of one. */
+const AGAIN = /\b(second|2nd|third|3rd|fourth|4th|another|one more|extra|additional|parallel|duplicate|double|twice|side by side|copy|(?:\d+|two|three|four|five|six) (?:parallel |identical )?machines)\b/i;
+/** All such a sentence is made of, beside the station's name: any other word (a gripper, a place, a speed) is another wish. */
+const PLAIN = new Set(('add put give make have use want need get run let set i we us me my you can could should would like to a an the one two three four five six more of at in on for with and it its is be as '
+  + 'second 2nd third 3rd fourth 4th another extra additional parallel identical same duplicate double twice copy copies side by beside next each other machine machines station stations please now').split(' '));
+const COUNTS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4 };
+
+/** How many machines a sentence asks for, when it has `now`, a copy of the station being `own` of them. */
+function machinesIn(words, { now, own }) {
+  const count = words.match(/\b(\d+|one|two|three|four|five|six)\s+(?:parallel |identical )?machines\b/i)?.[1].toLowerCase();
+  if (count && !/\b(more|extra|additional|another)\b/i.test(words)) return COUNTS[count] ?? Number(count);
+  if (count) return now + (COUNTS[count] ?? Number(count));
+  const nth = words.match(/\b(second|2nd|third|3rd|fourth|4th)\b/i)?.[1].toLowerCase();
+  if (nth) return COUNTS[nth] * own;
+  return /\b(double|duplicate|twice)\b/i.test(words) ? now * 2 : now + own;
+}
+
+export function readChange(text, { lineSpec, stationSpecs = {} }) {
   const words = clean(text);
   const { stations } = lineSpec;
   const named = (part) => {
@@ -26,6 +46,18 @@ export function readChange(text, { lineSpec }) {
   };
   const many = (words.match(/\bst\s?-?\d+\b/gi) ?? []).length;
   const change = (target, field, to) => ({ kind: 'change', change: { target, field, to, source: 'you' } });
+
+  // One more of a station that is there already, for speed. The program makes it: no agent writes a station for it.
+  const own = stations.flatMap(({ name }) => name.toLowerCase().split(/\W+/));
+  const only = words.toLowerCase().replace(/\bst\s?-?\d+\b/g, ' station ').split(/[^a-z0-9]+/).filter(Boolean).every((word) => PLAIN.has(word) || own.includes(word) || /^\d+$/.test(word));
+  if (AGAIN.test(words) && only && /\b(machines?|stations?|cop(?:y|ies)|st\s?-?\d+)\b/i.test(words)) {
+    const station = many <= 1 || new Set(words.match(/\bst\s?-?\d+\b/gi).map((code) => code.toLowerCase())).size === 1 ? named(words) : null;
+    if (station) {
+      const built = stationSpecs[station.id] ? machinesAt(stationSpecs[station.id]) : 1;
+      return change(station.id, 'machines', machinesIn(words, { now: built * (station.machines ?? 1), own: built }));
+    }
+    if (many === 0 && /\bmachines?\b/i.test(words)) return { kind: 'machines' };
+  }
 
   const add = words.match(/^(?:add|insert|put)\b(.*)$/i);
   const place = words.match(/\b(before|after|between)\s+(.+)$/i);

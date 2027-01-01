@@ -134,7 +134,7 @@ export class LineChat extends EditorHud {
       case 'approve': return [...head, this.documentsCard(turn, draft, off)];
       case 'making': return [...head, say('', this.steps(turn, draft), h('div', { class: 'le-buttons' }, stop))];
       case 'made': return [...head, this.madeCard(turn, draft, off)];
-      case 'begun': return [say('', h('p', {}, `Version ${draft.n} was begun with the form: ${draft.steps.map(({ text }) => text).join('; ')}.`), h('div', { class: 'le-buttons' }, drop(), button('Make it', () => actions.lineAgain(), { primary: true, disabled: off })))];
+      case 'begun': return [say('', h('p', {}, `I have your ${draft.steps.length > 1 || draft.steps[0].text.includes('; ') ? 'changes' : 'change'} from the simulation: ${draft.steps.map(({ text }) => text).join('; ')}. Shall I make version ${draft.n} with ${draft.steps.length > 1 || draft.steps[0].text.includes('; ') ? 'them' : 'it'}? You see it in 3D, then compare it with your line before it is saved.`), h('div', { class: 'le-buttons' }, drop(), button('Make it', () => actions.lineAgain(), { primary: true, disabled: off })))];
       default: {
         const more = draft?.full && this.limitField(Math.min(15, Math.max(draft.full.limitUsd, Math.ceil(spentOn(draft) + 2))), 'more');
         const again = button('Try again', () => actions.lineAgain(more ? { limitUsd: more.value() } : {}), { disabled: off });
@@ -157,8 +157,8 @@ export class LineChat extends EditorHud {
   planCard({ plan }, off) {
     const { actions, unsaved } = this.room;
     const limit = hasLimit(plan) ? this.limitField(limitFor(plan), 'limit') : null;
-    const yes = plan.ready && button('Yes, make it', () => actions.lineYes(limit ? { limitUsd: limit.value() } : {}), { primary: true, name: 'check', disabled: off });
-    limit?.needs(yes);
+    const yes = plan.ready && !unsaved && button('Yes, make it', () => actions.lineYes(limit ? { limitUsd: limit.value() } : {}), { primary: true, name: 'check', disabled: off });
+    if (yes) limit?.needs(yes);
     return h('article', { class: 'le-card le-plan' },
       h('header', {}, h('span', {}, 'The plan'), h('h3', {}, plan.title)),
       plan.message && h('p', { class: 'le-lede' }, plan.message),
@@ -169,10 +169,10 @@ export class LineChat extends EditorHud {
       plan.documents.length > 0 && h('details', {}, h('summary', {}, `${plan.documents.length} ${plan.documents.length === 1 ? 'place' : 'places'} in the documents`), h('dl', { class: 'le-where' }, plan.documents.map(({ code, text }) => [h('dt', {}, code), h('dd', {}, h('span', {}, text))]))),
       h('details', {}, h('summary', {}, 'Who does it'), h('ul', { class: 'le-who' }, plan.who.map((text) => h('li', {}, text)))),
       h('p', { class: 'le-effort' }, icon('hourglass', 15), effort(plan)),
-      limit?.node,
-      plan.ready && unsaved > 0 && h('p', { class: 'le-lede' }, `The ${unsaved === 1 ? 'look' : `${unsaved} looks`} you kept ${unsaved === 1 ? 'is' : 'are'} saved as a version first.`),
+      yes && limit?.node,
+      plan.ready && unsaved > 0 && h('p', { class: 'le-notyet' }, icon('info', 15), h('span', {}, `Save the ${unsaved === 1 ? 'look' : `${unsaved} looks`} you kept first. This change is made from the line that is saved.`)),
       !plan.ready && h('p', { class: 'le-notyet' }, icon('info', 15), h('span', {}, plan.why)),
-      h('footer', { class: 'le-buttons' }, button(plan.ready ? 'No, leave it' : 'Close the plan', () => actions.lineNo(), { disabled: off }), yes));
+      h('footer', { class: 'le-buttons' }, button(plan.ready ? 'No, leave it' : 'Close the plan', () => actions.lineNo(), { disabled: off }), yes, plan.ready && unsaved > 0 && button('Compare and save', () => this.room.compare(), { primary: true, name: 'git-compare-arrows', disabled: off })));
   }
 
   steps(turn, draft) {
@@ -187,13 +187,15 @@ export class LineChat extends EditorHud {
     const words = draft.full && h('textarea', { rows: 2, 'data-keep': 'correct', placeholder: 'Not quite? Say what should be different.', 'aria-label': 'What should be different in the documents' });
     const send = words && button('Correct them', () => this.room.actions.lineCorrect(words.value.trim()), { disabled: true });
     words?.addEventListener('input', () => { send.disabled = off || !words.value.trim(); });
+    const differs = proposal.differs ?? [];
     return h('article', { class: 'le-card' },
+      differs.length > 0 && h('div', { class: 'le-differs', role: 'alert' }, icon('circle-alert', 17), h('div', {}, h('b', {}, 'This is not what you asked for'), differs.map((text) => h('p', {}, text)))),
       h('header', {}, h('span', {}, 'Documents to approve'), h('h3', {}, turn.plan?.title ?? proposal.request)),
       proposal.message && h('p', { class: 'le-lede' }, proposal.message),
       h('dl', { class: 'le-where is-documents' }, proposal.affects.items.map(({ code, text, why }) => [h('dt', {}, code), h('dd', {}, h('span', {}, text), why && h('small', {}, why))])),
       proposal.problems.length > 0 && h('p', { class: 'le-notyet is-bad' }, icon('circle-alert', 15), h('span', {}, proposal.problems[0])),
       words && h('div', { class: 'le-correct' }, words, send),
-      h('footer', { class: 'le-buttons' }, button('Reject', () => this.room.actions.lineApprove(false), { disabled: off }), button('Approve and go on', () => this.room.actions.lineApprove(true), { primary: true, name: 'check', disabled: off || never })));
+      h('footer', { class: 'le-buttons' }, button('Reject', () => this.room.actions.lineApprove(false), { disabled: off, primary: differs.length > 0 }), button(differs.length ? 'Approve it anyway' : 'Approve and go on', () => this.room.actions.lineApprove(true), { primary: !differs.length, name: 'check', disabled: off || never })));
   }
 
   madeCard(turn, draft, off) {
@@ -212,6 +214,6 @@ export class LineChat extends EditorHud {
       table(first),
       rest.length > 0 && h('details', {}, h('summary', {}, 'The other numbers'), table(rest)),
       draft.full && h('p', { class: 'le-spent' }, `It cost $${spentOn(draft).toFixed(2)}`),
-      h('footer', { class: 'le-buttons' }, button('Throw it away', () => room.discard(), { disabled: off }), button(`Keep version ${draft.n}`, () => room.keep(), { primary: true, name: 'check', disabled: off })));
+      h('footer', { class: 'le-buttons' }, button('Throw it away', () => room.discard(), { disabled: off }), button('Compare and save', () => room.compare(), { primary: true, name: 'git-compare-arrows', disabled: off })));
   }
 }

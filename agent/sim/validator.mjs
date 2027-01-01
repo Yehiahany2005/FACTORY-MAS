@@ -86,7 +86,10 @@ export function checkLog(log, params, { run = 'run' } = {}) {
   const usedBelts = new Set();
   const started = new Map();      // station:unit:phase → t
   const lastPhase = new Map();    // station:unit → index of the last phase started
-  const downs = new Map(order.map((id) => [id, null]));
+  const downs = new Map();         // station, or station:machine → the stop it is in
+  const split = new Map();         // unit → the station whose lane it is on its way down
+  const cleared = new Set();       // units on a lane back to the line: no machine holds them any more
+  const place = ({ station, machine }) => (machine ? `${station}:${machine}` : station);
   const once = new Set();
   const sizes = new Map();        // unit → the released units it stands for (more than 1 once others are packed into it)
   const sizeOf = (unit) => sizes.get(unit) ?? 1;
@@ -97,6 +100,19 @@ export function checkLog(log, params, { run = 'run' } = {}) {
     if (once.has(key)) return;
     once.add(key);
     add(check, message);
+  };
+
+  /** A unit leaves the belt (or the supply) before a station. */
+  const offBelt = ({ station, unit, source }, index, name) => {
+    if (source !== 'source') {
+      if (!onBelt.has(source)) report(`belt:${source}`, 'route', `unit ${unit} comes from '${source}', not a belt of the line`);
+      else {
+        onBelt.set(source, onBelt.get(source) - 1);
+        count.onBelts -= sizeOf(unit);
+        if (onBelt.get(source) < 0) report(`neg:${source}`, 'units', `${source} hands on a unit it never had (unit ${unit})`);
+        if (source !== beltIds[index - 1]) report(`from:${unit}:${station}`, 'route', `${name} takes unit ${unit} from ${source}, but its belt in is ${beltIds[index - 1] ?? 'none (it is the first station)'}`);
+      }
+    } else if (index !== 0) report(`src:${station}`, 'route', `${name} takes units from the supply, but only the first station does`);
   };
 
   log.events.forEach((event) => {
@@ -130,17 +146,22 @@ export function checkLog(log, params, { run = 'run' } = {}) {
           const { count: taken, units } = open.get(station) ?? { count: 0, units: 0 };
           open.set(station, taken + 1 === spec.packs ? { count: 0, units: 0 } : { count: taken + 1, units: units + sizeOf(unit) });
         }
-        if (event.source !== 'source') {
-          if (!onBelt.has(event.source)) report(`belt:${event.source}`, 'route', `unit ${unit} comes from '${event.source}', not a belt of the line`);
-          else {
-            onBelt.set(event.source, onBelt.get(event.source) - 1);
-            count.onBelts -= sizeOf(unit);
-            if (onBelt.get(event.source) < 0) report(`neg:${event.source}`, 'units', `${event.source} hands on a unit it never had (unit ${unit})`);
-            if (event.source !== beltIds[index - 1]) report(`from:${unit}:${station}`, 'route', `${name} takes unit ${unit} from ${event.source}, but its belt in is ${beltIds[index - 1] ?? 'none (it is the first station)'}`);
-          }
-        } else if (index !== 0) report(`src:${station}`, 'route', `${name} takes units from the supply, but only the first station does`);
+        if (event.source === 'lane') {
+          if (split.get(unit) !== station) report(`lane:${station}`, 'route', `${name} takes unit ${unit} from a lane it was never sent down`);
+          split.delete(unit);
+        } else offBelt(event, index, name);
         break;
       }
+      case 'split':
+        if (!((spec.lanes?.length ?? 1) >= event.copy)) report(`copy:${station}`, 'stations', `${name} sends unit ${unit} to its copy ${event.copy}, which it doesn't have`);
+        split.set(unit, station);
+        offBelt(event, index, name);
+        break;
+      case 'clear':
+        if (where.get(unit) !== station) report(`clr:${station}:${unit}`, 'route', `${name} hands on unit ${unit}, which is not at the station`);
+        cleared.add(unit);
+        atStation.set(station, atStation.get(station) - 1);
+        break;
       case 'pack': {
         const key = `${station}:${event.into}`;
         if (!((spec.packs ?? 1) > 1)) report(`nopack:${station}`, 'packs', `${name} packs units together, but params gives it no packs`);
@@ -186,7 +207,7 @@ export function checkLog(log, params, { run = 'run' } = {}) {
           if ((spec.packs ?? 1) > 1 && (inPack.get(`${station}:${unit}`) ?? 1) !== spec.packs) report(`packs:${station}`, 'packs', `${name} hands on unit ${unit} made of ${inPack.get(`${station}:${unit}`) ?? 1}; it packs ${spec.packs} into 1 (params packs)`);
           count.onBelts += sizeOf(unit);
           where.delete(unit);
-          atStation.set(station, atStation.get(station) - 1);
+          if (!cleared.delete(unit)) atStation.set(station, atStation.get(station) - 1);
           if (onBelt.has(event.belt)) {
             onBelt.set(event.belt, onBelt.get(event.belt) + 1);
             usedBelts.add(event.belt);
@@ -210,12 +231,12 @@ export function checkLog(log, params, { run = 'run' } = {}) {
       case 'down':
         if (options.breakdowns === false) report(`downoff:${station}`, 'breakdowns', `${name} breaks down although breakdowns are off in this run`);
         else if (!spec.breakdowns.some((entry) => entry.name === event.name)) report(`downname:${station}:${event.name}`, 'breakdowns', `${name} breaks down with '${event.name}', which is not one of its breakdowns in params`);
-        if (downs.get(station)) report(`down2:${station}`, 'breakdowns', `${name} breaks down again before its last breakdown was repaired`);
-        downs.set(station, event);
+        if (downs.get(place(event))) report(`down2:${place(event)}`, 'breakdowns', `${name} breaks down again before its last breakdown was repaired`);
+        downs.set(place(event), event);
         break;
       case 'up':
-        if (!downs.get(station)) report(`up:${station}`, 'breakdowns', `${name} is repaired without having broken down`);
-        downs.set(station, null);
+        if (!downs.get(place(event))) report(`up:${place(event)}`, 'breakdowns', `${name} is repaired without having broken down`);
+        downs.delete(place(event));
         break;
       default:
     }
@@ -242,16 +263,15 @@ export function checkLog(log, params, { run = 'run' } = {}) {
   });
   beltIds.forEach((id) => { if (!usedBelts.has(id)) add('belts', `${id} never carries a unit`); });
   // A shift can end in the middle of a repair. Only one far longer than its repairs take was never going to end.
-  order.forEach((id) => {
-    const down = downs.get(id);
-    if (!down) return;
+  downs.forEach((down) => {
+    const id = down.station;
     const mttr = stationOf.get(id).breakdowns.find((entry) => entry.name === down.name)?.mttr ?? 0;
     if (shift && shift.end - down.t <= OPEN_REPAIR * mttr) return;
     add('breakdowns', `${stationOf.get(id).label ?? id} breaks down at ${down.t} s and is never repaired`);
   });
 
   // (12) The unit balance: what the counts leave over is what is really standing somewhere.
-  const inLine = [...where.keys()].reduce((sum, unit) => sum + sizeOf(unit), 0) + count.onBelts + [...released].filter((unit) => !visits.has(unit)).length;
+  const inLine = [...where.keys()].reduce((sum, unit) => sum + sizeOf(unit), 0) + [...split.keys()].reduce((sum, unit) => sum + sizeOf(unit), 0) + count.onBelts + [...released].filter((unit) => !visits.has(unit)).length;
   const { good, scrapped } = count;
   if (released.size !== good + scrapped + inLine) add('balance', `the units don't add up: ${released.size} started, but ${good} good + ${scrapped} scrapped + ${inLine} still in the line is ${good + scrapped + inLine}`);
   // A whole run ends with an empty line, so a unit still in it was lost on the way. The exception:

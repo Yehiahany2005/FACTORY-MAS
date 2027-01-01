@@ -16,15 +16,15 @@
     }
   },
   "report": {
-    "answer": "Yes, if the money rates hold. A second ST3 machine lifts output from 1,666 to 2,094 good cars a shift: 427.6 more (95 % range 419.5 to 435.8), or 25.7 %. At the assumed margin the €20,000 machine pays for itself in 9.5 shifts, about 1 week.",
+    "answer": "Yes, if the money rates hold. A second ST3 machine lifts output from 1,666 to 2,093 good cars a shift: 427.2 more (95 % range 419.6 to 434.9), or 25.6 %. At the assumed margin the €20,000 machine pays for itself in 9.6 shifts, about 1 week.",
     "sections": [
       { "heading": "Why ST3", "text": "ST3 is the bottleneck: it works 98.5 % of the shift and limits the line 99.5 % of the time, while ST1 and ST2 stand blocked behind it 18.7 % and 28.4 % of the shift." },
-      { "heading": "Output and money", "text": "The base case makes 1,666 good cars a shift (1,658.3 to 1,674.1) for a contribution of €8,154.9; with the second machine it is 2,093.8 cars and €10,249.5. The gain is €2,094.6 a shift (€2,054.3 to €2,135). Both meet the target of 1,530 in every one of the 30 shifts." },
-      { "heading": "OEE", "text": "OEE at the bottleneck barely moves, from 92.6 % to 93.1 %: the gain is capacity, not efficiency." }
+      { "heading": "Output and money", "text": "The base case makes 1,666 good cars a shift (1,658.3 to 1,674.1) for a contribution of €8,154.9; with the second machine it is 2,093.4 cars and €10,247.7. The gain is €2,092.8 a shift (€2,054.8 to €2,130.9). Both meet the target of 1,530 in every one of the 30 shifts." },
+      { "heading": "OEE", "text": "OEE at the bottleneck barely moves, from 92.6 % to 93 %: the gain is capacity, not efficiency." }
     ],
     "caveats": [
       "The margin (€5 a car), the scrap cost and the target are placeholders until you set them: the payback moves with the margin.",
-      "The 3D line has one ST3 machine, so this scenario can't be played in 3D."
+      "The 3D line has one ST3 machine until this change is built."
     ]
   }
 }

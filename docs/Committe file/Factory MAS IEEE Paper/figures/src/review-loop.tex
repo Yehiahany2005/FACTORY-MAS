@@ -1,0 +1,21 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,n/.style={minimum width=4.3cm,minimum height=.62cm}]
+\node[start](s) at (0,.75){};
+\node[code,n](m) at (0,0){{\bfseries Measure} contacts, support, times, sizes};
+\node[ai,n](r) at (0,-1.05){{\bfseries Review} pictures against the document};
+\node[code,n](c) at (0,-2.1){{\bfseries Confirm} each finding by code or new close-up};
+\node[dec](q) at (0,-3.35){Confirmed\\problem open?};
+\node[dec](t) at (0,-5.05){Time left and\\progress made?};
+\node[ai,n](f) at (0,-6.4){{\bfseries Fix} the worst first, never the same way twice};
+\node[code,n](p) at (0,-7.45){{\bfseries Prove}: rerun every check over the full cycle};
+\node[dec](w) at (0,-8.7){Better and\\nothing worse?};
+\node[human,text width=1.75cm](ok) at (3.45,-3.35){Accepted};\node[human,text width=1.75cm](ho) at (3.45,-5.05){Best version,\\open list shown};
+\node[bad,text width=1.45cm](u) at (3.45,-8.7){Undo the fix};
+\foreach \a/\b in {s/m,m/r,r/c,c/q,f/p,p/w}\draw[ar](\a)--(\b);
+\draw[ar](q)--node[lab,right]{yes}(t);\draw[ar](t)--node[lab,right]{yes}(f);\draw[ar](q)--node[lab,above,fill=none]{no}(ok);\draw[ar](t)--node[lab,above,fill=none]{no}(ho);
+\draw[ar](w)--node[lab,above,fill=none]{no}(u);\draw[ar](w.west)--node[lab,above,fill=none]{keep}++(-1.0,0)|-(q.west);
+\draw[ar](u.north)|-($(u.north)+(0,.6)$)--++(1.05,0)|-($(c.south)!.5!(q.north)$);
+\end{tikzpicture}
+\end{document}

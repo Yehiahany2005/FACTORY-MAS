@@ -10,6 +10,7 @@
 import { isShown } from '../../../part-editor/PartEditor.js';
 import { h, icon, toast } from '../../common/dom.js';
 import { LookRoom } from '../look/look-room.js';
+import { goTo } from '../simulation/places.js';
 import { LineChat } from './line-chat.js';
 import { inStation, showsBest, turnOf } from './line-model.js';
 import './line-edits.css';
@@ -183,7 +184,7 @@ class LineRoom extends LookRoom {
   }
 
   editorOptions() {
-    return { sort: (body) => this.sort(body), onSaved: () => { toast('Saved as a new version, in use now.'); this.renewAll(); } };
+    return { sort: (body) => this.sort(body), onSave: () => { this.state.cmpOther = false; this.close(); goTo('compare'); } };
   }
 
   /** What the editor knows here: of a version being made, also only this product or station. */
@@ -336,7 +337,14 @@ class LineRoom extends LookRoom {
     this.showing = which;
     this.editor.select(null);
     this.draw();
-    await this.editor.showVersion(folder ?? null);
+    try {
+      await this.editor.showVersion(folder ?? null);
+    } catch {
+      // Its files didn't load: the line you have is what you still see.
+      this.showing = 'now';
+      this.draw();
+      toast('The new version could not be opened in 3D. Refresh the page to see it.', 'error');
+    }
     this.frame();
     this.view3d?.drawSigns?.();
     this.chat?.draw();
@@ -348,8 +356,11 @@ class LineRoom extends LookRoom {
     return draft && address.endsWith(`/${draft.folder}`) ? `?at=${Date.parse(draft.at)}` : '';
   }
 
-  async keep() {
-    if (await this.actions.lineKeep()) toast('Kept: this is the line in use now.');
+  /** A version is saved on Compare only, beside the line you have. */
+  compare() {
+    this.state.cmpOther = false;
+    this.close();
+    goTo('compare');
   }
 
   async discard() {

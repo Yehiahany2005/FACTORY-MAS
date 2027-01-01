@@ -1,0 +1,172 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{setspace}
+
+\onehalfspacing
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\title{\textbf{Designing Intelligent Agents (SWE412)}\\[0.3cm]
+\Large Final Project Report : ......}
+\author{Team Members: ....... \\}
+\date{Fall 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\begin{abstract}
+\noindent\textit{Guide: Briefly summarize the project in 150--250 words. State the problem, proposed intelligent-agent solution, main techniques used, implementation approach, and key expected or achieved results.}
+
+\end{abstract}
+
+\newpage
+
+\section{Introduction}
+\noindent\textit{Guide: Introduce the project topic, its background, and why the problem is important. Explain the role of intelligent agents in the selected application domain and give the reader enough context before presenting the problem.}
+
+\subsection{Problem Statement}
+\noindent\textit{Guide: Clearly describe the problem that the project aims to solve. Mention the limitations of existing manual, traditional, or non-intelligent solutions and explain why an intelligent agent is needed.}
+
+\subsection{Objectives}
+\noindent\textit{Guide: List the main goals of the project. Objectives should be specific, measurable, and directly related to the proposed agent, such as reasoning, learning, decision-making, communication, or automation.}
+
+\subsection{Scope of Project}
+\noindent\textit{Guide: Define what is included and excluded in the project. Describe the system boundaries, target users, expected functions, assumptions, and any limitations such as dataset size, hardware, time, or external integration.}
+
+%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Literature Review}
+\noindent\textit{Guide: Review previous studies, systems, tools, or applications related to the project. Focus on intelligent agents, multi-agent systems, reasoning techniques, learning methods, or similar real-world solutions as in Ref. \cite{article}.}
+
+\subsection{Overview of Existing Solutions}
+\noindent\textit{Guide: Describe existing systems or research approaches that solve similar problems. Explain their methods, strengths, and weaknesses, and support the discussion with proper references.}
+
+\subsection{Relevance to Current Project}
+\noindent\textit{Guide: Explain how the reviewed work supports your project. Show what ideas were adopted, improved, or avoided, and clearly identify the gap that your proposed system addresses.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Proposed System Overview}
+\noindent\textit{Guide: Present a high-level overview of the proposed intelligent-agent system. Explain the main idea, user interaction, system flow, and how the proposed solution addresses the stated problem.}
+
+\subsection{Description of the Proposed Solution}
+\noindent\textit{Guide: Describe the proposed system in detail. Explain the type of agent used, its inputs, outputs, reasoning process, learning mechanism if any, and how the system makes decisions or performs actions.}
+
+\subsection{System Architecture Diagram}
+\noindent\textit{Guide: Insert and explain the system architecture diagram. The diagram should show the main modules, data flow, user interaction, agent reasoning layer, knowledge base, learning component, and output. As mentioned in figure \ref{fig:system_architecture}}
+
+\begin{figure}[H]
+    \centering
+     \includegraphics[width=0.85\textwidth]{figures/system_architecture.png}
+    \caption{System Architecture Diagram}
+    \label{fig:system_architecture}
+\end{figure}
+
+\subsection{System Components and Interactions}
+\noindent\textit{Guide: Explain each system component separately and describe how components communicate. For example, discuss the user interface, agent engine, knowledge base, inference module, learning module, and database/API layer.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Requirements}
+\noindent\textit{Guide: State the hardware and software needed to develop, run, and test the project. Mention tools, libraries, frameworks, programming languages, platforms, and any deployment requirements.}
+
+\subsection{Hardware Requirements}
+\noindent\textit{Guide: List the minimum hardware specifications required, such as processor, RAM, storage, GPU, sensors, robot components, or mobile devices. If no special hardware is required, explain that the system is software-based and runs on a standard PC.}
+
+\subsection{Software Requirements}
+\noindent\textit{Guide: List and justify the software tools used in the project, such as Python, Java, JADE, Flask, databases, machine learning libraries, simulation tools, IDEs, or cloud platforms. Briefly state the purpose of each tool.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Design Details}
+\noindent\textit{Guide: Describe the internal design of the system. Explain the agent architecture, decision-making process, data structures, algorithms, and how the system design supports the project objectives.}
+
+\subsection{System Design and Agent Architecture Design}
+\noindent\textit{Guide: Identify the selected agent architecture, such as reactive, logic-based, BDI, hybrid, learning-based, or multi-agent. Justify why this architecture is suitable for the problem and explain the agent perception-action cycle.}
+
+\subsection{UML Diagrams}
+\noindent\textit{Guide: Include relevant UML diagrams such as use case, activity, sequence, class, or state diagrams. In case of hardware (state a circuit diagram). Each diagram must have a caption and a short explanation describing what it represents.}
+
+\begin{figure}[H]
+    \centering
+    % \includegraphics[width=0.85\textwidth]{figures/uml_diagram.png}
+    \caption{UML Diagram}
+    \label{fig:uml_diagram}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Experiments and Performance Analysis}
+\noindent\textit{Guide: Explain how the system was tested and evaluated. Describe the experimental environment, datasets, scenarios, test cases, and performance indicators used to measure the system behavior.}
+
+\subsection{Experimental Setup}
+\noindent\textit{Guide: Describe the setup used to run the experiments, including hardware/software environment, dataset split, simulation settings, model parameters, number of trials, or test conditions.}
+
+\subsection{Data Collection and Tools}
+\noindent\textit{Guide: Explain the source of the data used in the project. Mention whether the data was collected manually, downloaded from public sources, generated synthetically, or obtained through simulation. Describe preprocessing steps and tools used.}
+
+\subsection{Test Scenarios}
+\noindent\textit{Guide: Define the scenarios used to test the system. Each scenario should describe the input, expected behavior, actual behavior, and how it validates one or more project objectives.}
+
+\subsection{Performance Analysis}
+\noindent\textit{Guide: Analyze the system performance using tables, charts, or observations. Discuss accuracy, response time, success rate, learning improvement, robustness, or other relevant indicators.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Evaluation and Discussion}
+\noindent\textit{Guide: Interpret the experimental results and discuss whether the system achieved its objectives. Explain strengths, weaknesses, limitations, and possible reasons behind the results.}
+
+\subsection{Evaluation Metrics}
+\noindent\textit{Guide: Define the metrics used to evaluate the system. Examples include accuracy, precision, recall, F1-score, response time, success rate, convergence steps, user satisfaction, or resource consumption. Explain why each metric is appropriate.}
+
+\subsection{Comparative Discussion}
+\noindent\textit{Guide: Compare the proposed system with existing systems, baseline methods, or alternative approaches. Highlight improvements, trade-offs, and limitations based on evidence from experiments or literature.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Budget and Resources}
+\noindent\textit{Guide: Summarize the resources required to develop the project. Include financial costs, hardware/software constraints, available tools, and any limitations faced during implementation.}
+
+\subsection{Total Costs}
+\noindent\textit{Guide: Provide an estimated cost breakdown for hardware, software, APIs, cloud services, datasets, or other resources. If the project used free tools only, clearly state that the total cost is zero.}
+
+\subsection{Hardware and Software Constraints}
+\noindent\textit{Guide: Discuss limitations related to hardware capacity, software compatibility, library restrictions, dataset availability, execution speed, memory usage, or deployment environment.}
+
+\subsection{Challenges / Workarounds}
+\noindent\textit{Guide: Describe the main challenges faced during development and explain how they were solved or reduced. Examples include lack of data, training time, integration issues, bugs, limited resources, or model instability.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Conclusion}
+\noindent\textit{Guide: Conclude the report by summarizing the project contribution, major findings, and the value of the proposed intelligent-agent solution.}
+
+\subsection{Summary}
+\noindent\textit{Guide: Briefly restate what was built, how it works, and the main technologies or methods used. Focus on the final achieved system rather than repeating the full report.}
+
+\subsection{Expected Outcomes}
+\noindent\textit{Guide: State the expected or achieved outcomes of the project. Mention how the system benefits users, improves decision-making, supports automation, or demonstrates intelligent-agent concepts.}
+
+\subsection{Future Enhancements}
+\noindent\textit{Guide: Suggest realistic improvements for future work, such as adding more data, improving learning algorithms, enhancing user interface, integrating APIs, deploying online, or expanding to multi-agent functionality.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,426 @@
+{
+  "ok": true,
+  "problems": [],
+  "warnings": [],
+  "runs": {
+    "seed A": {
+      "finished": true,
+      "makespan": 19966.2786,
+      "released": 320,
+      "exited": 318,
+      "rejected": 2,
+      "inProcess": 0,
+      "throughputPerHour": 57.3367,
+      "taktSeconds": 62.2498,
+      "steadyPerHour": 57.8315,
+      "leadTime": {
+        "mean": 1632.5895,
+        "min": 233.0887,
+        "max": 2812.6346
+      },
+      "wip": {
+        "mean": 26.1023,
+        "max": 32
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 16303.4149
+        },
+        "belt-2": {
+          "maxUnits": 6,
+          "fullSeconds": 18478.4113
+        }
+      },
+      "stations": {
+        "rim-line-storage-hut": {
+          "units": 320,
+          "busy": 9655.6002,
+          "starved": 0,
+          "blocked": 7989.4586,
+          "down": 187.1366,
+          "breakdowns": 1,
+          "utilisation": 0.4836
+        },
+        "rim-line-machining": {
+          "units": 320,
+          "busy": 14645.0295,
+          "starved": 1216.8518,
+          "blocked": 2746.9197,
+          "down": 931.3365,
+          "breakdowns": 8,
+          "utilisation": 0.7335
+        },
+        "rim-line-painting": {
+          "units": 320,
+          "busy": 19516.1626,
+          "starved": 203.4218,
+          "blocked": 0,
+          "down": 246.6941,
+          "breakdowns": 1,
+          "utilisation": 0.9775
+        }
+      },
+      "bottleneck": "rim-line-painting",
+      "bottleneckKind": "station"
+    },
+    "seed A again": {
+      "finished": true,
+      "makespan": 19966.2786,
+      "released": 320,
+      "exited": 318,
+      "rejected": 2,
+      "inProcess": 0,
+      "throughputPerHour": 57.3367,
+      "taktSeconds": 62.2498,
+      "steadyPerHour": 57.8315,
+      "leadTime": {
+        "mean": 1632.5895,
+        "min": 233.0887,
+        "max": 2812.6346
+      },
+      "wip": {
+        "mean": 26.1023,
+        "max": 32
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 16303.4149
+        },
+        "belt-2": {
+          "maxUnits": 6,
+          "fullSeconds": 18478.4113
+        }
+      },
+      "stations": {
+        "rim-line-storage-hut": {
+          "units": 320,
+          "busy": 9655.6002,
+          "starved": 0,
+          "blocked": 7989.4586,
+          "down": 187.1366,
+          "breakdowns": 1,
+          "utilisation": 0.4836
+        },
+        "rim-line-machining": {
+          "units": 320,
+          "busy": 14645.0295,
+          "starved": 1216.8518,
+          "blocked": 2746.9197,
+          "down": 931.3365,
+          "breakdowns": 8,
+          "utilisation": 0.7335
+        },
+        "rim-line-painting": {
+          "units": 320,
+          "busy": 19516.1626,
+          "starved": 203.4218,
+          "blocked": 0,
+          "down": 246.6941,
+          "breakdowns": 1,
+          "utilisation": 0.9775
+        }
+      },
+      "bottleneck": "rim-line-painting",
+      "bottleneckKind": "station"
+    },
+    "seed B": {
+      "finished": true,
+      "makespan": 20797.6764,
+      "released": 320,
+      "exited": 317,
+      "rejected": 3,
+      "inProcess": 0,
+      "throughputPerHour": 54.8715,
+      "taktSeconds": 65.0797,
+      "steadyPerHour": 55.3168,
+      "leadTime": {
+        "mean": 1786.2436,
+        "min": 232.5028,
+        "max": 3093.6822
+      },
+      "wip": {
+        "mean": 27.4653,
+        "max": 32
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 15423.11
+        },
+        "belt-2": {
+          "maxUnits": 6,
+          "fullSeconds": 19239.199
+        }
+      },
+      "stations": {
+        "rim-line-storage-hut": {
+          "units": 320,
+          "busy": 9656.173,
+          "starved": 0,
+          "blocked": 7768.3563,
+          "down": 1485.6908,
+          "breakdowns": 3,
+          "utilisation": 0.4643
+        },
+        "rim-line-machining": {
+          "units": 320,
+          "busy": 14625.5584,
+          "starved": 1382.6752,
+          "blocked": 4352.0772,
+          "down": 9.9196,
+          "breakdowns": 1,
+          "utilisation": 0.7032
+        },
+        "rim-line-painting": {
+          "units": 320,
+          "busy": 19524.5681,
+          "starved": 202.5944,
+          "blocked": 0,
+          "down": 1070.5138,
+          "breakdowns": 1,
+          "utilisation": 0.9388
+        }
+      },
+      "bottleneck": "rim-line-painting",
+      "bottleneckKind": "station"
+    },
+    "nominal": {
+      "finished": true,
+      "makespan": 19400,
+      "released": 320,
+      "exited": 320,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 59.3814,
+      "taktSeconds": 60.094,
+      "steadyPerHour": 59.9061,
+      "leadTime": {
+        "mean": 1697.098,
+        "min": 230,
+        "max": 2517
+      },
+      "wip": {
+        "mean": 27.9934,
+        "max": 32
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 16660.75
+        },
+        "belt-2": {
+          "maxUnits": 6,
+          "fullSeconds": 17951
+        }
+      },
+      "stations": {
+        "rim-line-storage-hut": {
+          "units": 320,
+          "busy": 9600,
+          "starved": 0,
+          "blocked": 7943,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.4948
+        },
+        "rim-line-machining": {
+          "units": 320,
+          "busy": 14400,
+          "starved": 953.375,
+          "blocked": 3626.625,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.7423
+        },
+        "rim-line-painting": {
+          "units": 320,
+          "busy": 19200,
+          "starved": 200,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.9897
+        }
+      },
+      "bottleneck": "rim-line-painting",
+      "bottleneckKind": "station"
+    },
+    "shift": {
+      "finished": true,
+      "makespan": 28800,
+      "released": 463,
+      "exited": 427,
+      "rejected": 4,
+      "inProcess": 32,
+      "throughputPerHour": 53.375,
+      "taktSeconds": 67.0052,
+      "steadyPerHour": 53.7272,
+      "leadTime": {
+        "mean": 1861.8201,
+        "min": 233.0887,
+        "max": 4357.4648
+      },
+      "wip": {
+        "mean": 28.9671,
+        "max": 32
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 27175.8509
+        },
+        "belt-2": {
+          "maxUnits": 6,
+          "fullSeconds": 27677.8251
+        }
+      },
+      "stations": {
+        "rim-line-storage-hut": {
+          "units": 462,
+          "busy": 13947.696,
+          "starved": 0,
+          "blocked": 12774.5577,
+          "down": 276.2178,
+          "breakdowns": 3,
+          "utilisation": 0.4843
+        },
+        "rim-line-machining": {
+          "units": 438,
+          "busy": 20699.8888,
+          "starved": 86.6782,
+          "blocked": 7040.2694,
+          "down": 931.3365,
+          "breakdowns": 8,
+          "utilisation": 0.7187
+        },
+        "rim-line-painting": {
+          "units": 431,
+          "busy": 26288.1218,
+          "starved": 203.4218,
+          "blocked": 0,
+          "down": 496.4373,
+          "breakdowns": 2,
+          "utilisation": 0.9128
+        }
+      },
+      "bottleneck": "belt-2",
+      "bottleneckKind": "belt"
+    }
+  },
+  "conformance": [
+    {
+      "measure": "makespan (s)",
+      "simpy": 19400,
+      "twin": 19400.5,
+      "difference": 0.5,
+      "allowed": 388,
+      "ok": true
+    },
+    {
+      "measure": "units out",
+      "simpy": 320,
+      "twin": 320,
+      "difference": 0,
+      "allowed": 0,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Storage hut: first unit taken (s)",
+      "simpy": 0,
+      "twin": 0,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Storage hut: intake (s, mean)",
+      "simpy": 2,
+      "twin": 2,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Storage hut: work (s, mean)",
+      "simpy": 4.5,
+      "twin": 4.5,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST3 Storage hut: output (s, mean)",
+      "simpy": 23.5,
+      "twin": 23.5,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: first unit taken (s)",
+      "simpy": 55.125,
+      "twin": 55.5,
+      "difference": 0.375,
+      "allowed": 1.103,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: intake (s, mean)",
+      "simpy": 8.2,
+      "twin": 8.2,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: work (s, mean)",
+      "simpy": 74.5,
+      "twin": 74.5,
+      "difference": 0,
+      "allowed": 1.49,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: output (s, mean)",
+      "simpy": 7.3,
+      "twin": 7.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: first unit taken (s)",
+      "simpy": 170,
+      "twin": 170.5,
+      "difference": 0.5,
+      "allowed": 3.4,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: intake (s, mean)",
+      "simpy": 5.6,
+      "twin": 5.6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: work (s, mean)",
+      "simpy": 43.8,
+      "twin": 43.8,
+      "difference": 0,
+      "allowed": 0.876,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: output (s, mean)",
+      "simpy": 10.6,
+      "twin": 10.6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    }
+  ]
+}

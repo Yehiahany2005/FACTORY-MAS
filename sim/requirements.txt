@@ -1,3 +1,6 @@
 # twinsim and its tests (sim/README.md). Install: python3 -m venv sim/.venv && sim/.venv/bin/pip install -r sim/requirements.txt
 simpy==4.1.2
+# The Optimization Search (twinsim/search_nsga2.py). Both pinned, and the same in agent/pilot/Dockerfile: another version may draw another search.
+optuna==5.1.0
+numpy==2.4.6
 pytest>=8

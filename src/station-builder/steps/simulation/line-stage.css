@@ -1,0 +1,103 @@
+/* The line in 3D at the top of the Line page (line-stage.js): one wide picture, the shift's own clock at its
+ * left, the way to full screen at its right and the four figures along its foot. The pieces of the 3D view
+ * itself (tags, play, the cover) are in theatre.css. */
+.ls {
+  --glass: rgba(13, 21, 24, 0.78); --line: rgba(255, 255, 255, 0.1);
+  position: relative; height: clamp(540px, calc(100dvh - 318px), 780px); overflow: hidden; border-radius: 16px; background: #0d1719;
+  box-shadow: inset 0 0 0 1px rgba(127, 245, 236, 0.09), 0 34px 60px -34px #000;
+}
+.ls [hidden] { display: none !important; }
+.ls :where(button, input) { font: inherit; }
+.ls :where(button, input):focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+.ls-scene, .ls-scene .tr-view { position: absolute; inset: 0; }
+.ls-scene canvas { touch-action: pan-y !important; }
+/* The figures stand on the dark floor, the clock in the dark air. */
+.ls-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(9, 15, 17, 0.55), transparent 24%, transparent 62%, rgba(9, 15, 17, 0.88)); }
+.ls [data-state="working"] > i { --c: #00c1b6; }
+.ls [data-state="blocked"] > i { --c: #f0b429; }
+.ls [data-state="down"] > i { --c: #ff6b6b; }
+.ls .tr-over { z-index: 3; }
+/* Stations close together: only their codes, the slowest one's on white. */
+.ls .tr-tags.is-tight .tr-tag { gap: 5px; padding: 2px 7px 2px 6px; font-size: 12px; }
+.ls .tr-tags.is-tight .tr-tag span, .ls .tr-tags.is-tight .tr-tag::after { display: none; }
+.ls .tr-tags.is-tight .tr-tag.is-neck { background: #dfeaee; color: #12191c; }
+
+.ls-top { position: absolute; inset: 18px 18px auto; z-index: 4; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; pointer-events: none; }
+.ls-top > * { pointer-events: auto; }
+.ls-plate { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 10px 18px 10px 11px; border-radius: 14px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.ls-time { display: flex; align-items: center; gap: 13px; }
+.ls-time > div:not(.ls-speeds) { display: grid; min-width: 118px; }
+.ls-time strong { font-size: 27px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.ls-time span { color: #a9b3b8; font-size: 12.5px; }
+.ls-speeds { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: rgba(255, 255, 255, 0.07); }
+.ls-speeds button { height: 27px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: #b9c0c4; font-size: 12.5px; cursor: pointer; }
+.ls-speeds button:hover { color: var(--text); }
+.ls-speeds button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.16); color: var(--text); font-weight: 600; }
+.ls-plate dl { display: flex; gap: 24px; padding-left: 22px; border-left: 1px solid var(--line); }
+.ls-plate dl > div { display: flex; flex-direction: column-reverse; }
+.ls-plate dd { font-size: 18px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ls-plate dt { color: #a9b3b8; font-size: 12.5px; white-space: nowrap; }
+.ls-pace { max-width: 17ch; font-size: 12.5px; line-height: 1.35; }
+.ls-pace:empty { display: none; }
+.ls-pace[data-tone="good"] { color: #8fe3cf; }
+.ls-pace[data-tone="bad"] { color: #f5a29a; }
+.ls-tools { display: flex; gap: 8px; }
+.ls-tool { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px 0 12px; border: 0; border-radius: 11px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; }
+.ls-tool:hover { background: #143033; box-shadow: inset 0 0 0 1px var(--accent-border); }
+.ls-tool.is-full .ag-icon { color: var(--accent-hover); transition: transform 0.2s var(--ease); }
+.ls-tool.is-full:hover .ag-icon { transform: scale(1.18); }
+
+/* ---------- the foot: the shift as a line, the four figures under it ---------- */
+.ls-foot { position: absolute; inset: auto 18px 18px; z-index: 4; display: grid; gap: 12px; }
+.ls-track { position: relative; height: 18px; }
+.ls-track::before, .ls-track::after { content: ""; position: absolute; top: 7px; left: 0; width: 100%; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.16); }
+.ls-track::after { width: calc(var(--at, 0) * 100%); background: linear-gradient(90deg, rgba(0, 193, 182, 0.35), var(--accent)); pointer-events: none; }
+.ls-marks { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.ls-marks i { position: absolute; top: 7px; min-width: 2px; height: 4px; background: #ff6b6b; }
+.ls-marks i.is-break { top: 4px; height: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.24); }
+.ls-track input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 18px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.ls-track input::-webkit-slider-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(0, 193, 182, 0.28); appearance: none; -webkit-appearance: none; }
+.ls-track input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(0, 193, 182, 0.28); }
+
+.ls .kcs { gap: 10px; }
+.ls .kc { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 0.82fr); gap: 6px 14px; min-height: 126px; padding: 13px 16px 14px; border-radius: 14px; background: linear-gradient(140deg, color-mix(in srgb, var(--ground) 82%, transparent), rgba(13, 21, 24, 0.74)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 24%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.ls .kc:hover { box-shadow: inset 0 0 0 1.5px var(--tint); }
+.ls .kc-name { grid-column: 1 / -1; font-size: 13.5px; }
+.ls .kc-main { align-content: center; }
+.ls .kc strong { font-size: 30px; }
+.ls .kc .kc-note { font-size: 13px; }
+.ls .kc-range { display: none; }
+.ls .kc-runs { height: 52px; gap: 2px; }
+.ls .kc.is-oee { grid-template-columns: auto minmax(0, 1fr); }
+.ls .kc-rings { justify-content: flex-end; gap: 11px; }
+.ls .kc-rings svg { width: 66px; height: 66px; }
+.ls .kc-key { flex: 0 1 112px; gap: 2px; font-size: 12.5px; }
+.ls .kc-key b { white-space: nowrap; }
+.ls .kc-key > span { gap: 6px; }
+.ls .kc-causes { gap: 2px; }
+.ls .kc-causes > span:not(.kc-split) { font-size: 12.5px; }
+
+/* The line can't be drawn here: the numbers still play. */
+.ls.is-flat { height: 480px; }
+
+@media (max-width: 1240px) {
+  .ls { height: auto; }
+  .ls-scene { position: relative; height: clamp(420px, 58vh, 560px); }
+  .ls-foot { position: relative; inset: auto; padding: 0 14px 14px; }
+  .ls .tr-over { bottom: auto; height: clamp(420px, 58vh, 560px); }
+  .ls .kcs { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .ls-top { inset: 10px 10px auto; }
+  .ls-scene, .ls .tr-over { height: 430px; }
+  .ls-plate { padding: 8px 12px 8px 8px; }
+  .ls-plate dl, .ls-pace { display: none; }
+  .ls-time { gap: 9px; }
+  .ls-time > div:not(.ls-speeds) { min-width: 84px; }
+  .ls-time strong { font-size: 20px; }
+  .ls-speeds { display: none; }
+  .ls-tool span { display: none; }
+  .ls-tool { padding: 0 12px; }
+  .ls .kcs { grid-template-columns: minmax(0, 1fr); }
+  .ls .kc { min-height: 104px; }
+}

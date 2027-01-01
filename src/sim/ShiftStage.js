@@ -17,7 +17,7 @@ import { DrawBatcher } from './DrawBatcher.js';
  *   const stage = await ShiftStage.open(container, 'toy-car-line-sonnet')
  *   stage.line                       the ProductionLine
  *   stage.paint({ states, differs, belts: true })   every frame: the stations' states and rings
- *   stage.setInsets({ left, right }) the pixels side cards cover (full screen): the line is framed between them
+ *   stage.setInsets({ top, right, bottom, left }) the pixels cards cover: the whole line is framed between them
  *   stage.setTwinView(on)            the Holo View (HoloView: what hides a robot or the product fades)
  *   stage.setHall(on)                the Factory Hall around the line (EnvironmentManager), or the dark stage
  *   stage.anchors()                  each station's label point on screen: [{ x, y, visible }]
@@ -194,14 +194,19 @@ export class ShiftStage {
     const ring = padTexture({ ring: true });
     this.pads = this.line.stations.map((station, i) => {
       const { center: c = [0, 0], size: s = [2, 2] } = this.line.specs[i].footprint ?? {};
+      // A station that stands there several times has one under each copy, all in the station's colour.
+      const copies = this.line.groupAt(i)?.layout.copies ?? [{ z: 0 }];
       const make = (map, y, grow) => {
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s[0] * grow, s[1] * grow), glow(map));
-        mesh.rotation.x = -Math.PI / 2;
-        mesh.position.set(c[0], y, c[1]);
-        mesh.renderOrder = 2;
-        mesh.userData.ownLook = true; // the Digital Twin View leaves the state colours alone
-        station.root.add(mesh);
-        return mesh;
+        const material = glow(map);
+        copies.forEach(({ z }) => {
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s[0] * grow, s[1] * grow), material);
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.position.set(c[0], y, c[1] + z);
+          mesh.renderOrder = 2;
+          mesh.userData.ownLook = true; // the Digital Twin View leaves the state colours alone
+          station.root.add(mesh);
+        });
+        return { material };
       };
       const top = new THREE.Box3().setFromObject(station.root).max.y;
       return { glow: make(pad, 0.004, 1.5), ring: make(ring, 0.006, 1.62), colour: new THREE.Color(STATE_COLOURS.idle), top, differs: 0 };
@@ -275,23 +280,51 @@ export class ShiftStage {
     if (this.scene.fog) Object.assign(this.scene.fog, this.stageFog);
   }
 
-  /** The camera's resting place: three-quarters from the front, the whole line in view. */
-  home() {
+  /** The part of the picture left free by the cards over it, in pixels. */
+  free() {
     const { clientWidth: w, clientHeight: h } = this.container;
-    const { left = 0, right = 0 } = this.insets ?? {};
-    // The width left free between the side cards (full screen), or the whole width.
-    const aspect = w && h ? Math.max(0.3, (w - left - right) / h) : 16 / 9;
-    const half = THREE.MathUtils.degToRad(this.camera.fov / 2);
-    const across = Math.atan(Math.tan(half) * aspect);
-    // Far enough that the line's length fits the width and its depth the height, with a margin.
-    const distance = Math.max((this.size.x / 2) / Math.tan(across), (Math.max(this.size.z, this.size.y) / 2) / Math.tan(half)) * 1.18;
-    const direction = new THREE.Vector3(0.32, 0.55, 1).normalize();
-    return { position: this.center.clone().addScaledVector(direction, distance), target: this.center.clone().add(new THREE.Vector3(0, this.size.y * 0.1, 0)) };
+    const { top = 0, right = 0, bottom = 0, left = 0 } = this.insets ?? {};
+    return w && h ? { w: Math.max(80, w - left - right), h: Math.max(80, h - top - bottom), full: h } : { w: 16, h: 9, full: 9 };
+  }
+
+  /**
+   * The camera's resting place: three-quarters from the front, as near as the whole line fits, and in the
+   * middle. Worked out from the corners of the line's box: each asks for a distance on both sides, and
+   * where the two sides ask for the same the line stands centred.
+   */
+  home() {
+    const { w, h, full } = this.free();
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const tall = half * (h / full) * 0.9; // a margin around it
+    const wide = half * (w / full) * 0.92;
+    // A long line is seen more from the front: it runs across the picture, not away into a corner.
+    const lean = THREE.MathUtils.clamp(0.32 - (this.size.x / Math.max(this.size.z, 0.1) - 3) * 0.045, 0.1, 0.32);
+    const back = new THREE.Vector3(lean, 0.55, 1).normalize();
+    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
+    const up = back.clone().cross(right);
+    const reach = { right: -Infinity, left: -Infinity, up: -Infinity, down: -Infinity };
+    const corner = new THREE.Vector3();
+    for (let k = 0; k < 8; k += 1) {
+      // The names over the stations need room too.
+      corner.set((k & 1 ? 0.5 : -0.5) * this.size.x, k & 2 ? this.size.y / 2 + 0.3 : -this.size.y / 2, (k & 4 ? 0.5 : -0.5) * this.size.z);
+      const [x, y, z] = [corner.dot(right), corner.dot(up), corner.dot(back)];
+      reach.right = Math.max(reach.right, x / wide + z);
+      reach.left = Math.max(reach.left, -x / wide + z);
+      reach.up = Math.max(reach.up, y / tall + z);
+      reach.down = Math.max(reach.down, -y / tall + z);
+    }
+    const distance = Math.max((reach.right + reach.left) / 2, (reach.up + reach.down) / 2);
+    const target = this.center.clone().addScaledVector(right, (wide * (reach.right - reach.left)) / 2).addScaledVector(up, (tall * (reach.up - reach.down)) / 2);
+    return { position: target.clone().addScaledVector(back, distance), target, distance };
   }
 
   /** Frames the line with a short flight in (the first time) or a glide (later). */
   frame({ fly = true } = {}) {
-    const { position, target } = this.home();
+    const { position, target, distance } = this.home();
+    // In a narrow window the camera stands far away: the fog begins behind the line all the same.
+    this.stageFog = { near: Math.max(this.span * 1.6, distance + this.span * 0.4), far: Math.max(this.span * 4.2, distance * 2.2) };
+    this.controls.maxDistance = Math.max(this.span * 4, distance * 1.6);
+    if (!this.hall) this.restoreStage();
     const from = fly && !this.flown
       ? { position: position.clone().sub(target).multiplyScalar(1.9).add(target).add(new THREE.Vector3(0, this.span * 0.8, 0)), target: target.clone() }
       : { position: this.camera.position.clone(), target: this.controls.target.clone() };
@@ -306,13 +339,12 @@ export class ShiftStage {
   focus(index) {
     const station = this.line?.stations[index];
     if (!station) return;
-    const { center = [0, 0], size = [2, 2] } = this.line.specs[index].footprint ?? {};
+    const { center = [0, 0], size = [2, 2] } = this.line.places[index].footprint ?? {};
     const height = this.pads[index].top;
     const target = station.root.localToWorld(new THREE.Vector3(center[0], 0, center[1])).setY(height * 0.4);
-    const { clientWidth: w, clientHeight: h } = this.container;
-    const { left = 0, right = 0 } = this.insets ?? {};
-    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const aspect = w && h ? Math.max(0.3, (w - left - right) / h) : 16 / 9;
+    const { w, h, full } = this.free();
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * (h / full);
+    const aspect = Math.max(0.3, w / h);
     const reach = Math.hypot(size[0], size[1]) / 2;
     const distance = Math.max(reach / (half * aspect), (height / 2 + reach * 0.4) / half) * 1.1;
     const direction = this.camera.position.clone().sub(this.controls.target).normalize();
@@ -412,24 +444,18 @@ export class ShiftStage {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
-    // With side cards over the view (full screen), the picture's centre moves to the middle of the
-    // space between them: the canvas shows a window of a wider frame.
-    const { left = 0, right = 0 } = this.insets ?? {};
-    const dx = (left - right) / 2;
-    if (Math.abs(dx) > 0.5) {
-      const wide = w + 2 * Math.abs(dx);
-      this.camera.aspect = wide / h;
-      this.camera.setViewOffset(wide, h, Math.abs(dx) - dx, 0, w, h);
-    } else {
-      this.camera.clearViewOffset();
-      this.camera.aspect = w / h;
-    }
+    // With cards over the view, the picture's centre moves to the middle of the space between them: the
+    // canvas shows a window of a larger frame. The field of view stays the canvas's own.
+    const { top = 0, right = 0, bottom = 0, left = 0 } = this.insets ?? {};
+    this.camera.aspect = w / h;
+    if (Math.abs(left - right) > 1 || Math.abs(top - bottom) > 1) this.camera.setViewOffset(w, h, (right - left) / 2, (bottom - top) / 2, w, h);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
 
-  /** The pixels the side cards cover, { left, right } (full screen), or null; the camera glides to fit. */
+  /** The pixels the cards cover, { top, right, bottom, left }, or null; the camera glides to fit. */
   setInsets(insets) {
-    const same = (this.insets?.left ?? 0) === (insets?.left ?? 0) && (this.insets?.right ?? 0) === (insets?.right ?? 0);
+    const same = ['top', 'right', 'bottom', 'left'].every((side) => (this.insets?.[side] ?? 0) === (insets?.[side] ?? 0));
     this.insets = insets;
     this.resize();
     if (!same) this.frame({ fly: false });

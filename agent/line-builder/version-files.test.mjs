@@ -52,6 +52,9 @@ describe('a version of the toy car line', () => {
     ['no-first', 'the first station taken out', [{ target: drill, field: 'remove', to: null }]],
     ['only', 'only the middle station left', [{ target: drill, field: 'remove', to: null }, { target: check, field: 'remove', to: null }]],
     ['faster', 'a faster step', [{ target: check, field: `step:${stationSpecs[check].process.steps.find((step) => step.duration > 0 && !['conveyorTravel', 'pickPlace', 'driveScrews'].includes(step.action)).id}`, to: 0.6 }]],
+    ['twice', 'a second machine in the middle', [{ target: axle, field: 'machines', to: 2 }]],
+    ['bin', 'a bin for bad units behind a station that never rejects', [{ target: axle, field: 'scrapRate', to: 0.05 }]],
+    ['together', 'three machines at the start with a bin each, a longer belt and quicker repairs', [{ target: drill, field: 'machines', to: 3 }, { target: drill, field: 'scrapRate', to: 0.05 }, { target: `belt:${axle}`, field: 'capacity', to: 9 }, { target: drill, field: 'mttr:0', to: 20 }]],
   ];
 
   it.skipIf(!hasLocalPython()).each(CASES)('%s: %s is the same in the document, SimPy and 3D', async (name, _about, changes) => {
@@ -78,6 +81,17 @@ describe('a version of the toy car line', () => {
     expect(manifest).toContain(`id: "${path.basename(to)}"`);
     expect(manifest).toContain('(version 2)"');
     expect(readFileSync(path.join(to, 'st1/manifest.js'), 'utf8')).toContain(`id: '${path.basename(to)}-st1'`);
+  });
+
+  it('moves a station to its new code, and leaves the names in its code alone', () => {
+    const { to, missing } = version('renamed', [{ target: check, field: 'code', to: 'ST0' }, { target: axle, field: 'code', to: 'ST3' }]);
+    expect(missing).toEqual([]);
+    expect(readdirSync(to).filter((name) => name.startsWith('st')).sort()).toEqual(['st0', 'st1', 'st3']);
+    const manifest = (folder) => readFileSync(path.join(to, folder, 'manifest.js'), 'utf8');
+    expect(manifest('st0')).toContain(`id: '${path.basename(to)}-st0'`);
+    expect(manifest('st3')).toContain(`id: '${path.basename(to)}-st3'`);
+    const { diff } = look(to, 'renamed');
+    expect(diff.rows.filter((row) => !row.ok)).toEqual([]);
   });
 
   it('says which stations still have to be built, and keeps the ones that were', () => {

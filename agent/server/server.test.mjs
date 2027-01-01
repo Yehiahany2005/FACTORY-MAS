@@ -1200,6 +1200,8 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
   it('plays in 3D only what the 3D line can show', () => {
     expect(playable({ '/stations/1/breakdowns/0/mttr': 15, '/stations/2/scrapRate': 0.02 })).toBe(true);
     expect(playable({ '/stations/2/resources/cell/capacity': 2 })).toBe(false);
+    expect(playable({ '/stations/0/scrapRate': 0.02 }, [0])).toBe(false);
+    expect(playable({ '/stations/0/scrapRate': 0 }, [0])).toBe(true);
     expect(playable({ '/stations/1/phases/work/typical': 6 })).toBe(false);
   });
 
@@ -1230,7 +1232,7 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         await sim.overview();
         const overview = build.simulation.overview;
         expect(overview.status).toBe('done');
-        expect(overview.results.scenarios.map((s) => [s.id, s.kpis.output.mean])).toEqual([['base', 1666.1667], ['second-st3', 2093.8], ['no-breakdowns', 1684.9333]]);
+        expect(overview.results.scenarios.map((s) => [s.id, s.kpis.output.mean])).toEqual([['base', 1666.1667], ['second-st3', 2093.4], ['no-breakdowns', 1684.9333]]);
 
         const item = await sim.whatIf({ changes: [{ target: 'toy-car-line-axle', field: 'mttr:0', to: 15 }] });
         expect(item).toMatchObject({ id: 'what-if-1', status: 'done', playable: true, name: 'ST2 Jammed insertion: MTTR 30 s → 15 s' });
@@ -1274,7 +1276,7 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         expect(build.simulation.overview.rev).toBe(1);
         await sim.analystRun();
         expect(build.simulation.analyst.status).toBe('reported');
-        expect(build.simulation.analyst.unknown).toContain('10,249.5');
+        expect(build.simulation.analyst.unknown).toContain('10,247.7');
         expect(build.simulation.analyst.rounds).toBe(3);
 
         // A new model starts the step afresh, keeping the settings.
@@ -1319,10 +1321,25 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         sim.forgetScenario({ id: 'saved-1' });
         expect(build.simulation.saved.map((x) => x.id)).toEqual(['saved-2']);
         expect(() => sim.forgetScenario({ id: 'saved-1' })).toThrow(/No saved/);
+        // A deleted result is gone from every list, and the next one doesn't get its number.
+        build.simulation.whatIfs[0].status = 'running';
+        expect(() => sim.removeResult({ id: item.id })).toThrow(/still running/);
+        build.simulation.whatIfs[0].status = 'done';
+        sim.removeResult({ id: item.id });
+        expect(build.simulation.whatIfs).toEqual([]);
+        expect(simulationView(build).scenarios.some(({ id }) => id === item.id)).toBe(false);
+        expect(() => sim.removeResult({ id: item.id })).toThrow(/not in the list/);
+        expect((await sim.whatIf({ saved: 'saved-2' })).n).toBe(item.n + 1);
+        // The machine the line's own run tries by itself can be deleted too: it stays away, also after another run.
+        sim.removeResult({ id: 'second-st3' });
+        expect(simulationView(build).hidden).toEqual(['second-st3']);
+        expect(simulationView(build).scenarios.some(({ id }) => id === 'second-st3')).toBe(false);
+        expect(() => sim.removeResult({ id: 'second-st3' })).toThrow(/not in the list/);
         // A new model keeps the saved scenarios.
         build.build.sim.finishedAt = '2026-12-16T12:00:00.000Z';
         sim.record();
         expect(build.simulation.saved.map((x) => x.name)).toEqual(['Quick repairs']);
+        expect(build.simulation.hidden).toEqual(['second-st3']);
       } finally {
         rmSync(folder, { recursive: true, force: true });
       }
@@ -1374,6 +1391,11 @@ describe('the Simulation step (simulation crew, batches 6 and 7)', () => {
         expect(camera.scenario.vsBase.output.mean).toBeGreaterThan(100);
         expect(camera.scenario.payback.shifts).toBeGreaterThan(0);
         const queue = await sim.whatIf({ changes: [buffer] });
+        // A search's result keeps its name and what its changes cost, so Compare can say when it pays back.
+        const found = await sim.whatIf({ changes: [buffer], name: 'Best settings found', cost: 500, assumed: true });
+        expect(found).toMatchObject({ name: 'Best settings found', price: 500, cost: 500, costAssumed: true });
+        expect(found.scenario.price).toBe(500);
+        await expect(sim.whatIf({ changes: [buffer], cost: -1 })).rejects.toThrow('0 or more');
         expect(queue.scenario.vsBase.leadTimeMean.mean).toBeLessThan(-100);
         const both = await sim.whatIf({ upgrades: ['camera-st3'], changes: [buffer] });
         expect(both.set).toEqual({ ...camera.set, ...queue.set });

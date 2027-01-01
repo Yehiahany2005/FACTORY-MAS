@@ -152,7 +152,7 @@ electricity × a factor you can set (0.4 kg a kWh, assumed), shown only when eve
 | Losses (cars/shift) | breakdowns 19.3 · starved 6.9 · speed 19.6 (ST3's work averages 5.17 s instead of 5 s) · after the bottleneck 88 (scrap) |
 | Downtime | 26 min/shift; ST2's jams 18.4 min of it, but ST2 is not the bottleneck, so the belt after ST1 hides most of it |
 | Breakdowns cost | **18.8 (12.3 – 25.3)** cars/shift ≈ €181/shift ≈ €1 812/week |
-| Second ST3 machine | **+428 (+420 – +436)** cars/shift (ST1 at 12 s becomes the limit); +€2 095/shift; pays back €20 000 in about **9.5 shifts** |
+| Second ST3 machine | **+430 (+422 – +437)** cars/shift (ST1 at 12 s becomes the limit); +€2 104/shift; pays back €20 000 in about **9.5 shifts** |
 | ST2 repairs twice as fast | +0.3 (0.0 – 0.6) cars/shift: not worth anything, since ST2 is not the bottleneck |
 
 ## 4. results.json (`twinsim-results` v1)

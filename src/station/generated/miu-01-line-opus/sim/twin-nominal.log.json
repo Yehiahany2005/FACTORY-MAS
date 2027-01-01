@@ -190,7 +190,8 @@
    "t": 0,
    "kind": "wait",
    "station": "painting",
-   "reason": "Waiting for ST1 Molding"
+   "reason": "Waiting for ST1 Molding",
+   "machine": 1
   },
   {
    "t": 0,
@@ -309,7 +310,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 1,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 48,
@@ -336,7 +338,8 @@
    "t": 63.5,
    "kind": "wait",
    "station": "painting",
-   "reason": "Waiting for ST1 Molding"
+   "reason": "Waiting for ST1 Molding",
+   "machine": 2
   },
   {
    "t": 70.9,
@@ -405,7 +408,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 2,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 88,
@@ -585,7 +589,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 3,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 168,
@@ -731,7 +736,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 4,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 208,
@@ -995,7 +1001,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 5,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 288,
@@ -1160,7 +1167,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 6,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 328,
@@ -1478,7 +1486,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 7,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 408,
@@ -1680,7 +1689,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 8,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 448,
@@ -1998,7 +2008,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 9,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 528,
@@ -2171,7 +2182,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 10,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 568,
@@ -2496,7 +2508,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 11,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 648,
@@ -2698,7 +2711,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 12,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 688,
@@ -2974,7 +2988,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 13,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 768,
@@ -3139,7 +3154,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 14,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 808,
@@ -3410,7 +3426,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 15,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 888,
@@ -3633,7 +3650,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 16,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 928,
@@ -3930,7 +3948,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 17,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1008,
@@ -4101,7 +4120,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 18,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1048,
@@ -4371,7 +4391,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 19,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1128,
@@ -4566,7 +4587,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 20,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1168,
@@ -4865,7 +4887,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 21,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1248,
@@ -5120,7 +5143,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 22,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1301.5,
@@ -5396,7 +5420,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 23,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1381.5,
@@ -5666,7 +5691,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 24,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1461.5,
@@ -5951,7 +5977,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 25,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1541.5,
@@ -6262,7 +6289,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 26,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1621.5,
@@ -6538,7 +6566,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 27,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1701.5,
@@ -6808,7 +6837,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 28,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1781.5,
@@ -7093,7 +7123,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 29,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 1861.5,
@@ -7404,7 +7435,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 30,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 1941.5,
@@ -7680,7 +7712,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 31,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2021.5,
@@ -7950,7 +7983,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 32,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2101.5,
@@ -8235,7 +8269,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 33,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2181.5,
@@ -8546,7 +8581,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 34,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2261.5,
@@ -8822,7 +8858,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 35,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2341.5,
@@ -9092,7 +9129,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 36,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2421.5,
@@ -9377,7 +9415,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 37,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2501.5,
@@ -9688,7 +9727,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 38,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2581.5,
@@ -9964,7 +10004,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 39,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2661.5,
@@ -10234,7 +10275,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 40,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2741.5,
@@ -10519,7 +10561,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 41,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2821.5,
@@ -10830,7 +10873,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 42,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 2901.5,
@@ -11106,7 +11150,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 43,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 2981.5,
@@ -11376,7 +11421,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 44,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 3061.5,
@@ -11661,7 +11707,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 45,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 3141.5,
@@ -11972,7 +12019,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 46,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 3221.5,
@@ -12248,7 +12296,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 47,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 3301.5,
@@ -12518,7 +12567,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 48,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 3381.5,
@@ -12803,7 +12853,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 49,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 3461.5,
@@ -13114,7 +13165,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 50,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 3541.5,
@@ -13390,7 +13442,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 51,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 3621.5,
@@ -13660,7 +13713,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 52,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 3701.5,
@@ -13945,7 +13999,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 53,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 3781.5,
@@ -14256,7 +14311,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 54,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 3861.5,
@@ -14532,7 +14588,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 55,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 3941.5,
@@ -14802,7 +14859,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 56,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4021.5,
@@ -15087,7 +15145,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 57,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 4101.5,
@@ -15398,7 +15457,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 58,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4181.5,
@@ -15674,7 +15734,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 59,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 4261.5,
@@ -15944,7 +16005,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 60,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4341.5,
@@ -16229,7 +16291,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 61,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 4421.5,
@@ -16540,7 +16603,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 62,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4501.5,
@@ -16816,7 +16880,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 63,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 4581.5,
@@ -17086,7 +17151,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 64,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4661.5,
@@ -17371,7 +17437,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 65,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 4741.5,
@@ -17682,7 +17749,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 66,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4821.5,
@@ -17958,7 +18026,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 67,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 4901.5,
@@ -18228,7 +18297,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 68,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 4981.5,
@@ -18513,7 +18583,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 69,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 5061.5,
@@ -18824,7 +18895,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 70,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 5141.5,
@@ -19100,7 +19172,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 71,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 5221.5,
@@ -19370,7 +19443,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 72,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 5301.5,
@@ -19655,7 +19729,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 73,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 5381.5,
@@ -19966,7 +20041,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 74,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 5461.5,
@@ -20257,7 +20333,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 75,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 5541.5,
@@ -20527,7 +20604,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 76,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 5621.5,
@@ -20812,7 +20890,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 77,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 5701.5,
@@ -21170,7 +21249,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 78,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 5781.5,
@@ -21460,7 +21540,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 79,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 5861.5,
@@ -21744,7 +21825,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 80,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 5941.5,
@@ -22029,7 +22111,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 81,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6021.5,
@@ -22382,7 +22465,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 82,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 6101.5,
@@ -22691,7 +22775,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 83,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6181.5,
@@ -22961,7 +23046,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 84,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 6261.5,
@@ -23246,7 +23332,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 85,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6341.5,
@@ -23557,7 +23644,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 86,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 6421.5,
@@ -23833,7 +23921,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 87,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6501.5,
@@ -24103,7 +24192,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 88,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 6581.5,
@@ -24388,7 +24478,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 89,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6661.5,
@@ -24699,7 +24790,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 90,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 6741.5,
@@ -24975,7 +25067,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 91,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6821.5,
@@ -25245,7 +25338,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 92,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 6901.5,
@@ -25530,7 +25624,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 93,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 6981.5,
@@ -25841,7 +25936,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 94,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 7061.5,
@@ -26117,7 +26213,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 95,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 7141.5,
@@ -26387,7 +26484,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 96,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 7221.5,
@@ -26672,7 +26770,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 97,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 7301.5,
@@ -26983,7 +27082,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 98,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 7381.5,
@@ -27259,7 +27359,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 99,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 7461.5,
@@ -27529,7 +27630,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 100,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 7541.5,
@@ -27814,7 +27916,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 101,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 7621.5,
@@ -28125,7 +28228,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 102,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 7701.5,
@@ -28401,7 +28505,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 103,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 7781.5,
@@ -28671,7 +28776,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 104,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 7861.5,
@@ -28956,7 +29062,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 105,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 7941.5,
@@ -29267,7 +29374,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 106,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 8021.5,
@@ -29543,7 +29651,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 107,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 8101.5,
@@ -29813,7 +29922,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 108,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 8181.5,
@@ -30098,7 +30208,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 109,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 8261.5,
@@ -30409,7 +30520,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 110,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 8341.5,
@@ -30685,7 +30797,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 111,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 8421.5,
@@ -30955,7 +31068,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 112,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 8501.5,
@@ -31240,7 +31354,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 113,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 8581.5,
@@ -31551,7 +31666,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 114,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 8661.5,
@@ -31827,7 +31943,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 115,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 8741.5,
@@ -32097,7 +32214,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 116,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 8821.5,
@@ -32382,7 +32500,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 117,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 8901.5,
@@ -32693,7 +32812,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 118,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 8981.5,
@@ -32969,7 +33089,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 119,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 9061.5,
@@ -33239,7 +33360,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 120,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 9141.5,
@@ -33524,7 +33646,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 121,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 9221.5,
@@ -33835,7 +33958,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 122,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 9301.5,
@@ -34111,7 +34235,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 123,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 9381.5,
@@ -34381,7 +34506,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 124,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 9461.5,
@@ -34666,7 +34792,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 125,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 9541.5,
@@ -34977,7 +35104,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 126,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 9621.5,
@@ -35253,7 +35381,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 127,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 9701.5,
@@ -35523,7 +35652,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 128,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 9781.5,
@@ -35808,7 +35938,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 129,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 9861.5,
@@ -36119,7 +36250,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 130,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 9941.5,
@@ -36395,7 +36527,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 131,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 10021.5,
@@ -36665,7 +36798,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 132,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 10101.5,
@@ -36950,7 +37084,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 133,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 10181.5,
@@ -37261,7 +37396,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 134,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 10261.5,
@@ -37537,7 +37673,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 135,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 10341.5,
@@ -37807,7 +37944,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 136,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 10421.5,
@@ -38092,7 +38230,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 137,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 10501.5,
@@ -38403,7 +38542,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 138,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 10581.5,
@@ -38694,7 +38834,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 139,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 10661.5,
@@ -38964,7 +39105,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 140,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 10741.5,
@@ -39249,7 +39391,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 141,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 10821.5,
@@ -39607,7 +39750,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 142,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 10901.5,
@@ -39897,7 +40041,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 143,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 10981.5,
@@ -40181,7 +40326,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 144,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 11061.5,
@@ -40466,7 +40612,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 145,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 11141.5,
@@ -40819,7 +40966,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 146,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 11221.5,
@@ -41128,7 +41276,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 147,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 11301.5,
@@ -41398,7 +41547,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 148,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 11381.5,
@@ -41683,7 +41833,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 149,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 11461.5,
@@ -41994,7 +42145,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 150,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 11541.5,
@@ -42270,7 +42422,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 151,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 11621.5,
@@ -42540,7 +42693,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 152,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 11701.5,
@@ -42825,7 +42979,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 153,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 11781.5,
@@ -43136,7 +43291,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 154,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 11861.5,
@@ -43412,7 +43568,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 155,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 11941.5,
@@ -43682,7 +43839,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 156,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12021.5,
@@ -43967,7 +44125,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 157,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 12101.5,
@@ -44278,7 +44437,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 158,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12181.5,
@@ -44554,7 +44714,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 159,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 12261.5,
@@ -44824,7 +44985,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 160,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12341.5,
@@ -45109,7 +45271,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 161,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 12421.5,
@@ -45420,7 +45583,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 162,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12501.5,
@@ -45696,7 +45860,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 163,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 12581.5,
@@ -45966,7 +46131,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 164,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12661.5,
@@ -46251,7 +46417,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 165,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 12741.5,
@@ -46562,7 +46729,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 166,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12821.5,
@@ -46838,7 +47006,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 167,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 12901.5,
@@ -47108,7 +47277,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 168,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 12981.5,
@@ -47393,7 +47563,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 169,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 13061.5,
@@ -47704,7 +47875,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 170,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 13141.5,
@@ -47980,7 +48152,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 171,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 13221.5,
@@ -48250,7 +48423,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 172,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 13301.5,
@@ -48535,7 +48709,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 173,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 13381.5,
@@ -48846,7 +49021,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 174,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 13461.5,
@@ -49122,7 +49298,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 175,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 13541.5,
@@ -49392,7 +49569,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 176,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 13621.5,
@@ -49677,7 +49855,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 177,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 13701.5,
@@ -49988,7 +50167,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 178,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 13781.5,
@@ -50264,7 +50444,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 179,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 13861.5,
@@ -50534,7 +50715,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 180,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 13941.5,
@@ -50819,7 +51001,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 181,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14021.5,
@@ -51130,7 +51313,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 182,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 14101.5,
@@ -51406,7 +51590,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 183,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14181.5,
@@ -51676,7 +51861,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 184,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 14261.5,
@@ -51961,7 +52147,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 185,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14341.5,
@@ -52272,7 +52459,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 186,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 14421.5,
@@ -52548,7 +52736,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 187,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14501.5,
@@ -52818,7 +53007,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 188,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 14581.5,
@@ -53103,7 +53293,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 189,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14661.5,
@@ -53414,7 +53605,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 190,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 14741.5,
@@ -53690,7 +53882,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 191,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14821.5,
@@ -53960,7 +54153,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 192,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 14901.5,
@@ -54245,7 +54439,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 193,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 14981.5,
@@ -54556,7 +54751,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 194,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 15061.5,
@@ -54832,7 +55028,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 195,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 15141.5,
@@ -55102,7 +55299,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 196,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 15221.5,
@@ -55387,7 +55585,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 197,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 15301.5,
@@ -55698,7 +55897,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 198,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 15381.5,
@@ -55974,7 +56174,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 199,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 15461.5,
@@ -56244,7 +56445,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 200,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 15541.5,
@@ -56529,7 +56731,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 201,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 15621.5,
@@ -56840,7 +57043,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 202,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 15701.5,
@@ -57131,7 +57335,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 203,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 15781.5,
@@ -57401,7 +57606,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 204,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 15861.5,
@@ -57686,7 +57892,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 205,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 15941.5,
@@ -58044,7 +58251,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 206,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16021.5,
@@ -58334,7 +58542,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 207,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 16101.5,
@@ -58618,7 +58827,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 208,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16181.5,
@@ -58903,7 +59113,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 209,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 16261.5,
@@ -59256,7 +59467,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 210,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16341.5,
@@ -59565,7 +59777,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 211,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 16421.5,
@@ -59835,7 +60048,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 212,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16501.5,
@@ -60120,7 +60334,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 213,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 16581.5,
@@ -60431,7 +60646,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 214,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16661.5,
@@ -60707,7 +60923,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 215,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 16741.5,
@@ -60977,7 +61194,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 216,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16821.5,
@@ -61262,7 +61480,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 217,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 16901.5,
@@ -61573,7 +61792,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 218,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 16981.5,
@@ -61849,7 +62069,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 219,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 17061.5,
@@ -62119,7 +62340,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 220,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 17141.5,
@@ -62404,7 +62626,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 221,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 17221.5,
@@ -62715,7 +62938,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 222,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 17301.5,
@@ -62991,7 +63215,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 223,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 17381.5,
@@ -63261,7 +63486,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 224,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 17461.5,
@@ -63546,7 +63772,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 225,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 17541.5,
@@ -63857,7 +64084,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 226,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 17621.5,
@@ -64133,7 +64361,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 227,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 17701.5,
@@ -64403,7 +64632,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 228,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 17781.5,
@@ -64688,7 +64918,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 229,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 17861.5,
@@ -64999,7 +65230,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 230,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 17941.5,
@@ -65275,7 +65507,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 231,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18021.5,
@@ -65545,7 +65778,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 232,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 18101.5,
@@ -65830,7 +66064,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 233,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18181.5,
@@ -66141,7 +66376,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 234,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 18261.5,
@@ -66417,7 +66653,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 235,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18341.5,
@@ -66687,7 +66924,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 236,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 18421.5,
@@ -66972,7 +67210,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 237,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18501.5,
@@ -67283,7 +67522,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 238,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 18581.5,
@@ -67559,7 +67799,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 239,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18661.5,
@@ -67829,7 +68070,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 240,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 18741.5,
@@ -68114,7 +68356,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 241,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18821.5,
@@ -68425,7 +68668,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 242,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 18901.5,
@@ -68701,7 +68945,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 243,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 18981.5,
@@ -68971,7 +69216,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 244,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 19061.5,
@@ -69256,7 +69502,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 245,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 19141.5,
@@ -69567,7 +69814,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 246,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 19221.5,
@@ -69843,7 +70091,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 247,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 19301.5,
@@ -70113,7 +70362,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 248,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 19381.5,
@@ -70398,7 +70648,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 249,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 19461.5,
@@ -70709,7 +70960,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 250,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 19541.5,
@@ -70985,7 +71237,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 251,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 19621.5,
@@ -71255,7 +71508,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 252,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 19701.5,
@@ -71540,7 +71794,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 253,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 19781.5,
@@ -71851,7 +72106,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 254,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 19861.5,
@@ -72127,7 +72383,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 255,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 19941.5,
@@ -72397,7 +72654,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 256,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20021.5,
@@ -72682,7 +72940,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 257,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 20101.5,
@@ -72993,7 +73252,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 258,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20181.5,
@@ -73269,7 +73529,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 259,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 20261.5,
@@ -73539,7 +73800,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 260,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20341.5,
@@ -73824,7 +74086,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 261,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 20421.5,
@@ -74135,7 +74398,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 262,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20501.5,
@@ -74411,7 +74675,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 263,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 20581.5,
@@ -74681,7 +74946,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 264,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20661.5,
@@ -74966,7 +75232,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 265,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 20741.5,
@@ -75277,7 +75544,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 266,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20821.5,
@@ -75568,7 +75836,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 267,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 20901.5,
@@ -75838,7 +76107,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 268,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 20981.5,
@@ -76123,7 +76393,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 269,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 21061.5,
@@ -76481,7 +76752,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 270,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 21141.5,
@@ -76771,7 +77043,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 271,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 21221.5,
@@ -77055,7 +77328,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 272,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 21301.5,
@@ -77340,7 +77614,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 273,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 21381.5,
@@ -77693,7 +77968,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 274,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 21461.5,
@@ -78002,7 +78278,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 275,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 21541.5,
@@ -78272,7 +78549,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 276,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 21621.5,
@@ -78557,7 +78835,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 277,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 21701.5,
@@ -78868,7 +79147,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 278,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 21781.5,
@@ -79144,7 +79424,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 279,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 21861.5,
@@ -79414,7 +79695,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 280,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 21941.5,
@@ -79699,7 +79981,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 281,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22021.5,
@@ -80010,7 +80293,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 282,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 22101.5,
@@ -80286,7 +80570,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 283,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22181.5,
@@ -80556,7 +80841,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 284,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 22261.5,
@@ -80841,7 +81127,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 285,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22341.5,
@@ -81152,7 +81439,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 286,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 22421.5,
@@ -81428,7 +81716,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 287,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22501.5,
@@ -81698,7 +81987,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 288,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 22581.5,
@@ -81983,7 +82273,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 289,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22661.5,
@@ -82294,7 +82585,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 290,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 22741.5,
@@ -82570,7 +82862,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 291,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22821.5,
@@ -82840,7 +83133,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 292,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 22901.5,
@@ -83125,7 +83419,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 293,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 22981.5,
@@ -83436,7 +83731,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 294,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 23061.5,
@@ -83712,7 +84008,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 295,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 23141.5,
@@ -83982,7 +84279,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 296,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 23221.5,
@@ -84267,7 +84565,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 297,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 23301.5,
@@ -84578,7 +84877,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 298,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 23381.5,
@@ -84854,7 +85154,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 299,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 23461.5,
@@ -85124,7 +85425,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 300,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 23541.5,
@@ -85409,7 +85711,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 301,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 23621.5,
@@ -85720,7 +86023,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 302,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 23701.5,
@@ -85996,7 +86300,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 303,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 23781.5,
@@ -86266,7 +86571,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 304,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 23861.5,
@@ -86551,7 +86857,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 305,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 23941.5,
@@ -86862,7 +87169,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 306,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24021.5,
@@ -87138,7 +87446,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 307,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 24101.5,
@@ -87408,7 +87717,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 308,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24181.5,
@@ -87693,7 +88003,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 309,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 24261.5,
@@ -88004,7 +88315,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 310,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24341.5,
@@ -88280,7 +88592,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 311,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 24421.5,
@@ -88550,7 +88863,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 312,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24501.5,
@@ -88835,7 +89149,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 313,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 24581.5,
@@ -89146,7 +89461,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 314,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24661.5,
@@ -89422,7 +89738,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 315,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 24741.5,
@@ -89636,7 +89953,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 316,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24821.5,
@@ -89852,7 +90170,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 317,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 24901.5,
@@ -90094,7 +90413,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 318,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 24981.5,
@@ -90301,7 +90621,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 319,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 1
   },
   {
    "t": 25061.5,
@@ -90502,7 +90823,8 @@
    "kind": "arrive",
    "station": "painting",
    "unit": 320,
-   "source": "belt-1"
+   "source": "belt-1",
+   "machine": 2
   },
   {
    "t": 25141.5,
@@ -90717,7 +91039,8 @@
    "t": 25221.5,
    "kind": "wait",
    "station": "painting",
-   "reason": "Waiting for ST1 Molding"
+   "reason": "Waiting for ST1 Molding",
+   "machine": 1
   },
   {
    "t": 25227.9,

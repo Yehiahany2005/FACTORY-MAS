@@ -1,15 +1,14 @@
 // The places of the simulation's workspace and the way between them. The page (sim-view.js) says how to
 // go; every part of it only asks: goTo('compare'), see({ a: 'base', b: 'what-if-1' }).
 //
-//   Line       the line now: its map, its figures, why it does as it does
+//   Line       the line now: in 3D with its figures, station by station, and why it does as it does
 //   Improve    change it yourself, ask the Analyst, or search for the best settings
-//   Compare    configurations side by side, in numbers
-//   3D view    one shift on the line's own stations, over the whole window (theatre-room.js)
+//   Compare    configurations side by side, and the only place where a change is saved
+// The 3D view over the whole window (theatre-room.js) opens from Line's own picture and wherever a result is shown.
 export const PLACES = [
   ['line', 'route', 'Line'],
   ['improve', 'sparkles', 'Improve'],
   ['compare', 'git-compare-arrows', 'Compare'],
-  ['3d', 'boxes', '3D view'],
 ];
 /** Beside them, quieter: what you need now and then. */
 export const TOOLS = [

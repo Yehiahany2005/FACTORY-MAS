@@ -1,0 +1,31 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+ st/.style={box,minimum width=2.95cm,minimum height=1.62cm,text width=2.75cm,align=left,inner sep=3pt},
+ sts/.style={st,draw=teal,line width=.9pt}]
+\newcommand{\stg}[4]{{\color{teal}\bfseries\fontsize{8}{9}\selectfont #1}\hfill{\bfseries\fontsize{7.6}{9}\selectfont #2}\\[1.5pt]{\fsx #3}\\[1.5pt]{\fsx\color{teal}#4}}
+\node[sts](s1) at (0,0){\stg{01}{Spec extraction}{text $\to$ documents,\\engineer approves}{Clarifier, Spec writer}};
+\node[st](s2) at (4.1,1.35){\stg{02}{Sim model}{documents $\to$ SimPy model}{Sim modeller}};
+\node[st](s3) at (7.6,1.35){\stg{03}{Sim validation}{lint, 5 runs, 12 checks}{Sim validator (code),\\Sim fixer}};
+\node[st](s4) at (11.1,1.35){\stg{04}{Experiments}{KPIs, bottleneck, what-ifs:\\own changes or planned}{Engineer, Analyst}};
+\node[st](s5) at (14.6,1.35){\stg{05}{Optimization}{genetic search for the\\best settings for a goal}{Optimizer (code)}};
+\node[st](s6) at (4.1,-1.75){\stg{06}{Station build}{documents $\to$ 3D code\\on the kit}{Builder}};
+\node[st](s7) at (7.6,-1.75){\stg{07}{Checks + review}{measurements, pictures}{Checks (code), Visual\\reviewer, Fixer}};
+\node[st](s8) at (11.1,-1.75){\stg{08}{Live 3D line}{simulated events\\drive the scene}{Editor Agent}};
+\begin{scope}[on background layer]
+\node[draw=line!55,rounded corners=4pt,fill=codebg!45,fit={($(s2.north west)+(-.12,.36)$)($(s5.south east)+(.12,-.42)$)},inner sep=1pt](A){};
+\node[draw=line!55,rounded corners=4pt,fill=codebg!45,fit={($(s6.north west)+(-.12,.36)$)($(s8.south east)+(.12,-.42)$)},inner sep=1pt](B){};
+\end{scope}
+\node[anchor=north west,font=\bfseries\fsx,text=teal] at ($(A.north west)+(.05,-.02)$){BRANCH A: SIMULATION};
+\node[anchor=north west,font=\bfseries\fsx,text=teal] at ($(B.north west)+(.05,-.02)$){BRANCH B: SCENE};
+\node[anchor=south west,font=\bfseries\fsx,text=teal] at ($(s1.north west)+(0,.03)$){SHARED START};
+\draw[ar,teal,line width=.9pt](s1.east)--++(.42,0)|-(s2.west);\draw[ar,teal,line width=.9pt](s1.east)--++(.42,0)|-(s6.west);
+\foreach \a/\b in {s2/s3,s3/s4,s4/s5,s6/s7,s7/s8}\draw[ar](\a)--(\b);
+\draw[ar,redc]($(s3.south)+(0,0)$)--++(0,-.22)-|(s2.south);\node[lab,text=redc,fill=none] at (5.85,.2){fails: at most 2 fixes};
+\draw[ar,redc]($(s7.south)$)--++(0,-.22)-|(s6.south);\node[lab,text=redc,fill=none] at (5.85,-2.9){fails: capped by rounds and time};
+\draw[dar,redc](s7.south east)++(-.3,0)--++(0,-.95)-|node[lab,pos=.25,text=redc]{the document itself is wrong: back to 01}(s1.south);
+\draw[dar,teal](s8.north)--node[lab,right,pos=.5,text=teal,xshift=1pt]{event log\,/\,own run}(s4.south);
+\node[code,text width=3.1cm,align=flush left] (or) at (15.05,-1.75){{\bfseries Orchestrator}\\{\fsx LangGraph state graph: decides what runs next, waits for the engineer at five gates, saves its state}};
+\end{tikzpicture}
+\end{document}

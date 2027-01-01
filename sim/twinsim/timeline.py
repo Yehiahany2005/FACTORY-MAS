@@ -20,8 +20,8 @@ the same definitions as kpis.py (sim/KPIS.md), so the last minute is the shift's
 """
 import math
 
-from .kpis import EPS, ideal_cycle, kpis
-from .recorder import Packs, machine_waits, machines_of
+from .kpis import EPS, _gone, ideal_cycle, kpis
+from .recorder import Packs, close_down, close_wait, copies_of, down_share, machine_waits, machines_of
 
 FORMAT = 'twinsim-timeline'
 VERSION = 1
@@ -99,24 +99,18 @@ def shift_timeline(log, params, step=60):
             if begun is not None:
                 phases[s].append((begun, t))
         elif kind == 'down':
-            downs[s].append([t, None, event['name']])
+            downs[s].append([t, None, event['name'], event.get('machine')])
         elif kind == 'up':
-            if downs[s] and downs[s][-1][1] is None:
-                downs[s][-1][1] = t
+            close_down(downs[s], event)
         elif kind == 'wait':
-            waits[s].append([t, None])
+            waits[s].append([t, None, event.get('machine')])
         elif kind == 'arrive':
-            if waits[s] and waits[s][-1][1] is None:
-                waits[s][-1][1] = t
-            held[s][event['unit']] = [t, None]
+            close_wait(waits[s], event)
+            held[s][event['unit']] = [t, None, event.get('machine')]
         elif kind == 'block':
             blocks[s].append([t, None, event['unit']])
-        elif kind == 'leave':
-            for span in blocks[s][-machines_of(params.station(s)):]:
-                if span[1] is None and span[2] == event['unit']:
-                    span[1] = t
-        if kind in ('leave', 'exit', 'reject') and s in held and event['unit'] in held[s]:
-            held[s][event['unit']][1] = t
+        if kind in ('pack', 'clear', 'leave', 'exit', 'reject') and s in held:
+            _gone(held[s], blocks[s], event)
         if kind in ('exit', 'reject') and start - EPS <= t <= end + EPS:
             (exits if kind == 'exit' else rejects).extend([(t, s, event['unit'])] * size)
         if kind in ('leave', 'exit', 'reject') and start - EPS <= t <= end + EPS and s in handed:
@@ -130,7 +124,7 @@ def shift_timeline(log, params, step=60):
                     span[1] = end
     # By the machine, as kpis.py counts them: shares are of the time of all a station's machines.
     machine_count = {s: machines_of(params.station(s)) for s in ids}
-    waits = {s: machine_waits(waits[s], list(held[s].values()), machine_count[s]) for s in ids}
+    waits = {s: machine_waits(waits[s], list(held[s].values()), machine_count[s], copies_of(params.station(s))) for s in ids}
     blocks = {s: [(a, b) for a, b, _ in blocks[s]] for s in ids}
 
     def counts(times):
@@ -139,11 +133,19 @@ def shift_timeline(log, params, step=60):
             bins[min(count - 1, max(0, int((t - start) // step)))] += 1
         return _cumulative(bins, 0)
 
+    def stopped(s):
+        """The station's stopped seconds in each step; a stop of one of its machines counts for its share."""
+        shares = {}
+        for a, b, _, machine in downs[s]:
+            shares.setdefault(down_share(machine, machine_count[s]), []).append((a, b))
+        rows = [[value * share for value in _spread(_clip(spans, windows), start, step, count)] for share, spans in shares.items()]
+        return [sum(values) for values in zip(*rows)] if rows else [0.0] * count
+
     planned = _cumulative(_spread(windows, start, step, count))
     good = counts([t for t, _, _ in exits])
     scrap = counts([t for t, _, _ in rejects])
-    down_b = _cumulative(_spread(_clip([(a, b) for a, b, _ in downs[bottleneck]], windows), start, step, count))
-    down_all = _cumulative([sum(values) for values in zip(*[_spread(_clip([(a, b) for a, b, _ in downs[s]], windows), start, step, count) for s in ids])])
+    down_b = _cumulative(stopped(bottleneck))
+    down_all = _cumulative([sum(values) for values in zip(*[stopped(s) for s in ids])])
 
     economics = params.economics
     series = {key: [] for key in ('t', 'planned', 'good', 'scrap', 'oee', 'availability', 'performance', 'quality', 'downMinutes', 'bottleneckDownMinutes', 'contribution', 'downtimeCost', 'targetPace')}
@@ -176,7 +178,7 @@ def shift_timeline(log, params, step=60):
         units = counts(handed[s])
         scraps = counts([t for t, who, _ in rejects if who == s])
         busy = _cumulative(_spread(_clip(phases[s], windows), start, step, count))
-        down = _cumulative(_spread(_clip([(a, b) for a, b, _ in downs[s]], windows), start, step, count))
+        down = _cumulative(stopped(s))
         starved = _cumulative(_spread(_clip(waits[s], windows), start, step, count))
         blocked = _cumulative(_spread(_clip(blocks[s], windows), start, step, count))
         machines = machine_count[s]
@@ -199,7 +201,7 @@ def shift_timeline(log, params, step=60):
         # a station holds through it, so a minute's shares never add up to more than the minute.
         lane = {
             'busy': _spread(_clip(phases[s], windows), start, step, count),
-            'down': _spread(_clip([(a, b) for a, b, _ in downs[s]], windows), start, step, count),
+            'down': stopped(s),
             'starved': _spread(_clip(waits[s], windows), start, step, count),
             'blocked': _spread(_clip(blocks[s], windows), start, step, count),
             'break': breaks,
@@ -209,7 +211,7 @@ def shift_timeline(log, params, step=60):
 
     events = [{'kind': 'break', 'name': b.get('name', 'Break'), 'start': b['start'], 'end': b['end']} for b in shift.get('breaks', [])]
     for s in ids:
-        events += [{'kind': 'down', 'station': s, 'name': name, 'start': _r(a, 3), 'end': _r(b, 3)} for a, b, name in downs[s] if b > start and a < end]
+        events += [{'kind': 'down', 'station': s, 'name': name, 'start': _r(a, 3), 'end': _r(b, 3), **({} if machine is None else {'machine': machine})} for a, b, name, machine in downs[s] if b > start and a < end]
     events += [{'kind': 'scrap', 'station': s, 't': _r(t, 3), 'unit': unit} for t, s, unit in dict.fromkeys(rejects)]
     if target:
         reached = next((t for i, (t, _, _) in enumerate(sorted(exits)) if i + 1 >= target), None)
@@ -230,7 +232,8 @@ def shift_timeline(log, params, step=60):
         'idealCycle': _r(cycle),
         'target': target,
         'currency': economics['currency'],
-        'stations': [{'id': s, 'code': params.station(s).get('code'), 'name': params.station(s).get('name')} for s in ids],
+        'stations': [{'id': s, 'code': params.station(s).get('code'), 'name': params.station(s).get('name'),
+                      **({'machines': machine_count[s]} if machine_count[s] > 1 else {}), **({'copies': copies_of(params.station(s))} if copies_of(params.station(s)) > 1 else {})} for s in ids],
         'series': series,
         'stationSeries': station_series,
         'lanes': lanes,

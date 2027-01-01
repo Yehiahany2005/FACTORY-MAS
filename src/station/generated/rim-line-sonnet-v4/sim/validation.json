@@ -1,0 +1,329 @@
+{
+  "ok": true,
+  "problems": [],
+  "warnings": [],
+  "runs": {
+    "seed A": {
+      "finished": true,
+      "makespan": 19880.7652,
+      "released": 320,
+      "exited": 318,
+      "rejected": 2,
+      "inProcess": 0,
+      "throughputPerHour": 57.5833,
+      "taktSeconds": 62.1499,
+      "steadyPerHour": 57.9245,
+      "leadTime": {
+        "mean": 1131.8681,
+        "min": 179.2432,
+        "max": 2261.1384
+      },
+      "wip": {
+        "mean": 18.2198,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 18487.0717
+        }
+      },
+      "stations": {
+        "rim-line-machining": {
+          "units": 320,
+          "busy": 14633.7188,
+          "starved": 1130.1736,
+          "blocked": 2759.3952,
+          "down": 931.3365,
+          "breakdowns": 8,
+          "utilisation": 0.7361
+        },
+        "rim-line-painting": {
+          "units": 320,
+          "busy": 19516.1626,
+          "starved": 117.9084,
+          "blocked": 0,
+          "down": 246.6941,
+          "breakdowns": 1,
+          "utilisation": 0.9817
+        }
+      },
+      "bottleneck": "rim-line-painting",
+      "bottleneckKind": "station"
+    },
+    "seed A again": {
+      "finished": true,
+      "makespan": 19880.7652,
+      "released": 320,
+      "exited": 318,
+      "rejected": 2,
+      "inProcess": 0,
+      "throughputPerHour": 57.5833,
+      "taktSeconds": 62.1499,
+      "steadyPerHour": 57.9245,
+      "leadTime": {
+        "mean": 1131.8681,
+        "min": 179.2432,
+        "max": 2261.1384
+      },
+      "wip": {
+        "mean": 18.2198,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 18487.0717
+        }
+      },
+      "stations": {
+        "rim-line-machining": {
+          "units": 320,
+          "busy": 14633.7188,
+          "starved": 1130.1736,
+          "blocked": 2759.3952,
+          "down": 931.3365,
+          "breakdowns": 8,
+          "utilisation": 0.7361
+        },
+        "rim-line-painting": {
+          "units": 320,
+          "busy": 19516.1626,
+          "starved": 117.9084,
+          "blocked": 0,
+          "down": 246.6941,
+          "breakdowns": 1,
+          "utilisation": 0.9817
+        }
+      },
+      "bottleneck": "rim-line-painting",
+      "bottleneckKind": "station"
+    },
+    "seed B": {
+      "finished": true,
+      "makespan": 20710.4715,
+      "released": 320,
+      "exited": 317,
+      "rejected": 3,
+      "inProcess": 0,
+      "throughputPerHour": 55.1026,
+      "taktSeconds": 64.9831,
+      "steadyPerHour": 55.399,
+      "leadTime": {
+        "mean": 1323.3702,
+        "min": 175.8093,
+        "max": 2433.0897
+      },
+      "wip": {
+        "mean": 20.4293,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 19328.7023
+        }
+      },
+      "stations": {
+        "rim-line-machining": {
+          "units": 320,
+          "busy": 14623.4431,
+          "starved": 880.2493,
+          "blocked": 4769.4136,
+          "down": 9.9196,
+          "breakdowns": 1,
+          "utilisation": 0.7061
+        },
+        "rim-line-painting": {
+          "units": 320,
+          "busy": 19524.5681,
+          "starved": 115.3895,
+          "blocked": 0,
+          "down": 1070.5138,
+          "breakdowns": 1,
+          "utilisation": 0.9427
+        }
+      },
+      "bottleneck": "rim-line-painting",
+      "bottleneckKind": "station"
+    },
+    "nominal": {
+      "finished": true,
+      "makespan": 19314.875,
+      "released": 320,
+      "exited": 320,
+      "rejected": 0,
+      "inProcess": 0,
+      "throughputPerHour": 59.6432,
+      "taktSeconds": 60,
+      "steadyPerHour": 60,
+      "leadTime": {
+        "mean": 1204.8125,
+        "min": 174.875,
+        "max": 1977
+      },
+      "wip": {
+        "mean": 19.9608,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 17956
+        }
+      },
+      "stations": {
+        "rim-line-machining": {
+          "units": 320,
+          "busy": 14400,
+          "starved": 867,
+          "blocked": 3627.875,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.7455
+        },
+        "rim-line-painting": {
+          "units": 320,
+          "busy": 19200,
+          "starved": 114.875,
+          "blocked": 0,
+          "down": 0,
+          "breakdowns": 0,
+          "utilisation": 0.9941
+        }
+      },
+      "bottleneck": "rim-line-painting",
+      "bottleneckKind": "station"
+    },
+    "shift": {
+      "finished": true,
+      "makespan": 28800,
+      "released": 456,
+      "exited": 429,
+      "rejected": 4,
+      "inProcess": 23,
+      "throughputPerHour": 53.625,
+      "taktSeconds": 66.8176,
+      "steadyPerHour": 53.878,
+      "leadTime": {
+        "mean": 1299.2682,
+        "min": 179.2432,
+        "max": 3772.79
+      },
+      "wip": {
+        "mean": 20.2292,
+        "max": 23
+      },
+      "belts": {
+        "belt-1": {
+          "maxUnits": 6,
+          "fullSeconds": 27771.9988
+        }
+      },
+      "stations": {
+        "rim-line-machining": {
+          "units": 440,
+          "busy": 20781.0615,
+          "starved": 0,
+          "blocked": 7045.8251,
+          "down": 931.3365,
+          "breakdowns": 8,
+          "utilisation": 0.7216
+        },
+        "rim-line-painting": {
+          "units": 433,
+          "busy": 26409.2588,
+          "starved": 117.9084,
+          "blocked": 0,
+          "down": 496.4373,
+          "breakdowns": 2,
+          "utilisation": 0.917
+        }
+      },
+      "bottleneck": "belt-1",
+      "bottleneckKind": "belt"
+    }
+  },
+  "conformance": [
+    {
+      "measure": "makespan (s)",
+      "simpy": 19314.875,
+      "twin": 19315,
+      "difference": 0.125,
+      "allowed": 386.298,
+      "ok": true
+    },
+    {
+      "measure": "units out",
+      "simpy": 320,
+      "twin": 320,
+      "difference": 0,
+      "allowed": 0,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: first unit taken (s)",
+      "simpy": 0,
+      "twin": 0,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: intake (s, mean)",
+      "simpy": 8.2,
+      "twin": 8.2,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: work (s, mean)",
+      "simpy": 74.5,
+      "twin": 74.5,
+      "difference": 0,
+      "allowed": 1.49,
+      "ok": true
+    },
+    {
+      "measure": "ST1 Machining: output (s, mean)",
+      "simpy": 7.3,
+      "twin": 7.3,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: first unit taken (s)",
+      "simpy": 114.875,
+      "twin": 115,
+      "difference": 0.125,
+      "allowed": 2.298,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: intake (s, mean)",
+      "simpy": 5.6,
+      "twin": 5.6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: work (s, mean)",
+      "simpy": 43.8,
+      "twin": 43.8,
+      "difference": 0,
+      "allowed": 0.876,
+      "ok": true
+    },
+    {
+      "measure": "ST2 Painting: output (s, mean)",
+      "simpy": 10.6,
+      "twin": 10.6,
+      "difference": 0,
+      "allowed": 0.6,
+      "ok": true
+    }
+  ]
+}

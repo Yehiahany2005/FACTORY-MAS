@@ -57,6 +57,8 @@ src/station-builder/
 │   ├── controls.js           the crew console in the footer (status, Autopilot, Start over)
 │   ├── thread.js             the chat thread + composer (Clarifier, Spec writer, Analyst)
 │   ├── reading.js            the "agent at work" views
+│   ├── ask.js                the page's own questions: yes or no, a name, something to do first
+│   ├── waiting-looks.js      looks kept in the Editor Agent that wait to be saved on Compare
 │   ├── gallery.js            screenshot strips and their full-size viewer
 │   ├── spotlight.js          the soft light that follows the pointer over panels
 │   ├── brand.js              the badge in the top bar's medallion (from src/brand/)
@@ -70,9 +72,9 @@ src/station-builder/
 │   ├── documents/            STEP 3 · spec-cards.js (the spec in tabs), spec-writing.js (while it is written), line-docs.js (a line's documents), check-notices.js (what the checks found, in plain words, with "Try to fix again" and "Tell it how"), line-sketch.js / line-plan.js (the whole line from above)
 │   ├── build/                STEP 4 · run-view.js (one station: build, checks, review), line-build-view.js (a line, station by station)
 │   └── simulation/           STEP 5 · sim-view.js (the frame: the line's name on its sign, the places, the notices), places.js (the way between them), workspace.css, improve.css, art.js (the drawings).
-│                             Line: line-home.js, line-map.js (the stations as one line), kpi-cards.js (the four figures), why-charts.js · Improve: improve-view.js, lab.js (change it yourself: the workbench), bench-values.js (its sliders),
-│                             analyst-view.js, optimizer.js · Compare: compare-view.js, output-chart.js · config-shelf.js (My configurations, at the foot) ·
-│                             Versions: edit-line.js · Settings: settings-view.js · 3D view: theatre-room.js (the room), sim-theatre.js (what plays, on one clock),
+│                             Line: line-home.js, line-stage.js (the line in 3D at its top; it lends its picture to the 3D view), kpi-cards.js (the four figures), station-dials.js (Station Analysis: a dial for each station), line-map.js (a station's picture and its shift as a bar), why-charts.js (Line Analysis) · Improve: improve-view.js, lab.js (change it yourself: the workbench), bench-values.js (its sliders),
+│                             analyst-view.js, report-view.js, report-model.js and report.css (its report), optimizer.js and search-chart.js (the Optimization Search) · Compare, the only place a change is saved: compare-view.js, compare-figures.js (the full table), compare-parts.js (what folds), compare.css · config-shelf.js (My configurations, at the foot) ·
+│                             Versions: edit-line.js · Settings: settings-view.js · 3D view, full screen: theatre-room.js (the room), sim-theatre.js (what plays, on one clock),
 │                             theatre-view.js (one 3D view; two are the split), theatre-numbers.js, theatre-timeline.js, theatre.css, shift-data.js (whole shifts, kept).
 │                             Their logic, unit-tested: workspace-model.js, sim-model.js, lab-model.js, optimizer-model.js, theatre-model.js, versions-model.js,
 │                             source-model.js · editor-hud.js (the Part editor's HUD)
@@ -120,7 +122,7 @@ Plain Three.js plumbing both pages and the stations build on. Nothing in here kn
 
 | Path | What it is |
 |---|---|
-| `kit/` | **the station kit**: the building blocks every generated station must use (conveyors, robots, ports, step sequencer, control panels…). `kit/HANDBOOK.md` is what the Builder agent reads. |
+| `kit/` | **the station kit**: the building blocks every generated station must use (conveyors, robots, ports, step sequencer, control panels…). `kit/HANDBOOK.md` is what the Builder agent reads. What the program adds to a line without an agent is here too: the same station several times side by side (`MachineGroup.js`, its places and lanes in `GroupLayout.js`), the reject gate with its bin (`RejectGate.js`) and a machine's own speed (`StepPace.js`). |
 | `generated/<slug>/` | **stations and lines the Builder agent wrote**. A line has `line/`, `product/` and one folder per station. Generated code may import only `kit/`, its own folder and `three` (`importRules.js`, checked by `npm run check:imports`). |
 | `examples/` | small reference stations the Builder copies patterns from (an arm, a pick-and-place cell, a demo line with its product) |
 | `printer-line/` | the hand-written 6-station 3D printer assembly line (ST2's spec is the pilot's test case) |
@@ -169,7 +171,7 @@ are read by the code at run time: keep their names and places.
 | `pilot/` | **Builder**: Claude Code in an offline Docker sandbox writes the station (`PROMPT*.md`, `run-pilot.sh`) | `pilot/README.md` |
 | `review/` | **Visual reviewer** and **Fixer**: judge screenshots against the spec, fix, repeat (`REVIEWER.md`, `FIXER*.md`) | `review/README.md` |
 | `line-builder/` | plain code that lays out a line's files and its review criteria, writes a version's files (`version-files.mjs`) and the team's inspection station (`inspection-station.mjs`) | – |
-| `sim/` | **simulation crew**: Sim modeller / fixer (`modeller.mjs`, `prompt.mjs`), the plain-code Sim validator, the **Analyst**, the Optimizer's settings (`optimizer.mjs`; the search is `sim/twinsim/optimize.py`); the one format for a change to a line (`changes.mjs`) and the matching report over documents, params, SimPy run and 3D (`layout-diff.mjs`); where a result came from (`source.mjs`); the evaluation's plain code (`evaluate.mjs`, `accuracy.mjs`, `results-table.mjs`) | – |
+| `sim/` | **simulation crew**: Sim modeller / fixer (`modeller.mjs`, `prompt.mjs`), the plain-code Sim validator, the **Analyst**, the Optimizer's settings (`optimizer.mjs`; the search is `sim/twinsim/optimize.py`, its genetic algorithm `search_nsga2.py`); the one format for a change to a line (`changes.mjs`) and the matching report over documents, params, SimPy run and 3D (`layout-diff.mjs`); where a result came from (`source.mjs`); two tests that everything Improve offers can be built, on every line (`buildable.test.mjs`), and that a faster machine is faster in 3D (`played-speed.test.mjs`); the evaluation's plain code (`evaluate.mjs`, `accuracy.mjs`, `results-table.mjs`) | – |
 | `editor/` | **Part editor** agent: one sentence about one part → a new version of the line | – |
 | `mock/` | saved runs every role can replay for free (**Mock** in step 1) | `mock/README.md` |
 | `config/` | `prices.json` (model prices); `crew.json` is this machine's crew choice (git-ignored) | – |
@@ -193,6 +195,7 @@ line's `model.py` and `params.json`. Tests in `sim/tests/` (`npm run test:sim`).
 | `layout-diff.mjs` | `npm run layout-diff -- <line>` | counts where a line's documents, params, SimPy run and 3D line differ |
 | `record-trial.mjs` | `npm run trial -- <line>` | keeps a run in `results/trials/`; `--check <file>` runs one again and compares |
 | `improve.mjs` | `npm run improve -- <line>` | the line as it is, tuned, with an upgrade, and both, twice on fresh shifts |
+| `benchmark-search.mjs` | `npm run benchmark-search` | the genetic algorithm beside random search and TPE, on three lines (`sim/benchmark_search.py`, `benchmark_report.py`). By hand: `sim/benchmark_parameters.py` (the algorithm's own numbers and its stopping rule) and `sim/trace_search.py` (one search written down) |
 | `trace.mjs` | `npm run trace -- <line>` | follows one version, or one change, through every stage |
 | `scalability.mjs` | `npm run scalability` | lines of 3 to 24 stations: run times, wrong links, misplaced stations |
 | `robustness.mjs` | `npm run robustness` | a fixed set of wrong and right inputs (`robustness-cases.mjs`) through the checks |

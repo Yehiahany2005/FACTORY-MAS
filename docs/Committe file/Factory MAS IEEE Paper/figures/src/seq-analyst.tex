@@ -1,0 +1,18 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\input{seq}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\def\e{0}\def\s{4.1}\def\a{8.6}\def\m{12.3}\def\v{15.9}
+\life{E}{\e}{Engineer}{-7.35}{human}\life{S}{\s}{Agent server}{-7.35}{code}\life{A}{\a}{Analyst}{-7.35}{ai}\life{M}{\m}{twinsim runner}{-7.35}{code}\life{V}{\v}{3D viewer}{-7.35}{box}
+\msg{\e}{\s}{-.85}{question in plain words}\msg{\s}{\a}{-.85}{line, base case, allowed changes}
+\ret{\a}{\s}{-1.4}{plan: changes, KPIs, reasons}\self{\s}{-1.65}{plan checks (at most 2 repairs)}
+\ret{\s}{\e}{-2.3}{plan to approve}\msg{\e}{\s}{-2.75}{Run it}
+\msg{\s}{\m}{-2.75}{base case and up to 6 scenarios}\self{\m}{-3.0}{30 paired runs each}
+\ret{\m}{\s}{-3.65}{means, 95\,\% ranges, paired differences}
+\frag{3.0}{-3.95}{12.0}{-5.55}{loop}{at most 2 rewrites}
+\msg{\s}{\a}{-4.6}{results}\ret{\a}{\s}{-5.05}{report}\self{\s}{-5.15}{is every number in the results?}
+\ret{\s}{\e}{-5.95}{answer, evidence, caveats}
+\msg{\e}{\s}{-6.4}{watch a run}\msg{\s}{\v}{-6.4}{event log of the chosen run}\ret{\v}{\e}{-6.95}{the 3D line replays the same events}
+\end{tikzpicture}
+\end{document}

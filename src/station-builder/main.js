@@ -17,6 +17,7 @@ import { leaveNew, renderNew } from './steps/brief-to-build.js';
 import { emblem } from './common/brand.js';
 import { spotlight } from './common/spotlight.js';
 import { crewConsole } from './common/controls.js';
+import { footSlot } from './common/foot-slot.js';
 
 export const STEPS = [
   { id: 'crew', short: 'Crew', title: 'Meet the crew' },
@@ -169,12 +170,13 @@ function paintChrome() {
       'aria-selected': String(i === nav.pips.at), 'aria-label': label, title: label, onclick: () => nav.pips.onPick(i) })));
   // Three balanced zones: going back and where you are; the crew console (always there: what the
   // crew is doing, Stop, Start over); going on.
-  footer.replaceChildren(h('div', { class: 'ag-stepfoot-inner' },
+  footer.replaceChildren(h('div', { class: `ag-stepfoot-inner${inTwin ? ' is-twin' : ''}` },
     h('div', { class: 'ag-stepfoot-start' },
-      nav?.prev ? own(nav.prev, 'is-ghost') : prev && h('a', { class: 'ag-btn is-ghost', href: `#/${prev.id}` }, icon('arrow-left', 16), prev.short),
-      pips || (inTwin
-        ? h('span', { class: 'ag-stepfoot-count is-twin' }, h('i', { class: 'ag-stepfoot-twin', 'aria-hidden': 'true' }), 'Live simulation')
-        : h('span', { class: 'ag-stepfoot-count' },
+      nav?.prev ? own(nav.prev, 'is-ghost') : inTwin
+        // The same shape and width as "My configurations" at the other end, with the crew between them.
+        ? h('a', { class: 'ag-foot-back', href: `#/${prev.id}`, 'aria-label': `Back to ${prev.short}` }, h('i', { 'aria-hidden': 'true' }, icon('arrow-left', 15)), h('span', {}, h('strong', {}, prev.short), h('small', {}, 'Back a step')))
+        : prev && h('a', { class: 'ag-btn is-ghost', href: `#/${prev.id}` }, icon('arrow-left', 16), prev.short),
+      pips || (!inTwin && h('span', { class: 'ag-stepfoot-count' },
           h('span', { class: 'ag-stepfoot-segs', 'aria-hidden': 'true' }, STEPS.slice(0, SHOWN).map((_, i) => h('i', { class: i < current ? 'is-done' : i === current ? 'is-current' : '' }))),
           `Step ${current + 1} of ${SHOWN}`))),
     crewBox.el,
@@ -188,8 +190,8 @@ function paintChrome() {
       ? nextOpen
         ? h('a', { class: 'ag-btn is-primary', href: `#/${next.id}` }, `Next: ${next.short}`, icon('arrow-right', 16))
         : h('span', { class: 'ag-stepfoot-locked' }, h('small', {}, LOCKED[next.id]), h('button', { type: 'button', class: 'ag-btn is-primary', disabled: true }, `Next: ${next.short}`, icon('arrow-right', 16)))
-      // The simulation is the last place: nothing after it.
-      : h('span', { 'aria-hidden': 'true' })));
+      // The simulation is the last place: nothing after it, so its configurations stand here.
+      : footSlot));
 }
 
 /** The notch: a way into the digital twin once it is open, with the twin's name under it. */
@@ -242,6 +244,7 @@ async function route() {
   if (`#/${STEPS[index].id}` !== location.hash) history.replaceState(null, '', `#/${STEPS[index].id}`);
   current = index;
   leaveNew(); // the last step stops following its build
+  footSlot.replaceChildren();
   const step = STEPS[index];
   const twinTitle = localStorage.getItem(TWIN_KEY);
   document.title = step.id === 'simulation' && twinTitle ? `${twinTitle} · Live simulation · Factory MAS` : `${step.title} · Factory MAS Station Builder`;

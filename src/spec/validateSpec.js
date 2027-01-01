@@ -1,6 +1,6 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import { checkMovement } from './checkMovement.js';
-import { machinesAt, unitSeconds } from './rates.js';
+import { machinesAt, mostPerHour, unitSeconds } from './rates.js';
 import { reachProblem } from './reach.js';
 import schema from './station-spec.schema.json';
 
@@ -477,11 +477,9 @@ function checkSimulation(spec, index, { error }) {
     error('/simulation/phases', `the simulated phases take ${round3(simulated)} s a unit${machines > 1 ? ` with ${machines} machines side by side` : ''}${alone > 0 ? ` (${round3(simulated + alone)} s with the steps it only does on its own)` : ''}, but the station is accepted at one every ${round3(said + alone)} s (/acceptance/${interval}/check/target): two rates for one station`, `${machines > 1 ? `set the interval to the time of one unit ÷ ${machines}: ${round3(simulated + alone)} s` : `make the phases add up to ${round3(said)} s`}, or change the interval it is accepted at`);
   }
   // And a third: what it promises an hour. Less than it could do is fine: the line may ask no more of it.
-  // A station that hands on several units at once says how many where it explains the number.
   const pace = interval >= 0 ? spec.acceptance[interval].check.target : 0;
   spec.kpis.forEach((kpi, k) => {
-    const batch = Number(String(kpi.how ?? '').match(/(\d+)\s*[×x*]\s*3,?600/)?.[1] ?? 1);
-    const most = pace > 0 ? Math.round((36000 * batch) / pace) / 10 : 0;
+    const most = mostPerHour(kpi, pace);
     if (kpi.unit !== '1/h' || !most || kpi.target <= most * (1 + RATE_SLACK)) return;
     error(`/kpis/${k}/target`, `'${kpi.name}' promises ${kpi.target} an hour, but one unit every ${round3(pace)} s (/acceptance/${interval}/check/target) is ${most} an hour: two rates for one station`, `lower it to ${most}, or change the interval it is accepted at`);
   });

@@ -1,0 +1,215 @@
+{
+  "meta": {
+    "id": "bmx-bike-line",
+    "name": "BMX bike production line",
+    "summary": "Long steel tubes are cut, welded into a frame, painted red, built into a complete bike and brake-tested, in a straight line of five stations.",
+    "status": "approved",
+    "revision": 2,
+    "units": {
+      "length": "m",
+      "time": "s"
+    }
+  },
+  "product": {
+    "id": "BmxBike",
+    "name": "BMX bike",
+    "description": "A small, low BMX bike with 20-inch wheels. It starts as long silver steel tubes, travels as a tube set in a tray, then hangs from an overhead hook through welding, painting, assembly and testing. After testing it is rolled on its own wheels.",
+    "size": [
+      1.5,
+      0.95,
+      0.72
+    ],
+    "carrier": {
+      "id": "TubeTray",
+      "name": "Tube tray",
+      "size": [
+        0.8,
+        0.1,
+        0.4
+      ]
+    },
+    "stages": [
+      {
+        "stage": "long-tubes",
+        "description": "Long silver steel tubes, as they come from the rack."
+      },
+      {
+        "stage": "cut-set",
+        "description": "A set of about 10 short frame and fork tubes with angled ends, lying flat in a tray."
+      },
+      {
+        "stage": "welded",
+        "description": "One bare silver welded frame and fork, hanging on an overhead hook."
+      },
+      {
+        "stage": "painted",
+        "description": "Glossy bright red frame and fork, hanging on the hook."
+      },
+      {
+        "stage": "assembled",
+        "description": "Complete bike with wheels, handlebars, seat, pedals, chain and brakes, hanging on the hook."
+      },
+      {
+        "stage": "tested",
+        "description": "Brake-tested bike that passed, ready to be rolled to storage."
+      }
+    ],
+    "looks": [
+      "Frame and fork: glossy bright red steel, no writing.",
+      "Tires and rims: black.",
+      "Handlebars: high, black, with red grips.",
+      "Seat: slim, low, black.",
+      "Pedals: black. Chain: silver.",
+      "Raw tubes and the bare welded frame: silver steel.",
+      "Welding shows blue-white light and sparks; the test stand shows a green light."
+    ]
+  },
+  "stations": [
+    {
+      "id": "bmx-bike-line-cutting",
+      "code": "ST1",
+      "name": "Tube cutting",
+      "does": "One machine cuts long silver steel tubes into a set of short frame and fork tubes with angled ends and places the set flat in a tray.",
+      "takes": "long-tubes",
+      "gives": "cut-set"
+    },
+    {
+      "id": "bmx-bike-line-welding",
+      "code": "ST2",
+      "name": "Frame welding",
+      "does": "Three identical robot arms each load a tray's tubes, weld them into one bare silver frame and fork and hang it on an overhead hook.",
+      "takes": "cut-set",
+      "gives": "welded"
+    },
+    {
+      "id": "bmx-bike-line-painting",
+      "code": "ST3",
+      "name": "Painting",
+      "does": "One booth sprays the hanging frame and fork glossy red.",
+      "takes": "welded",
+      "gives": "painted",
+      "machines": 2
+    },
+    {
+      "id": "bmx-bike-line-assembly",
+      "code": "ST4",
+      "name": "Parts assembly",
+      "does": "Four identical benches fit wheels, handlebars, seat, pedals, chain and brakes to the painted frame and hang the complete bike back on the hook.",
+      "takes": "painted",
+      "gives": "assembled"
+    },
+    {
+      "id": "bmx-bike-line-testing",
+      "code": "ST5",
+      "name": "Brake testing",
+      "does": "One test stand spins the wheels, applies the brakes and shows a green light, then releases the bike to be rolled to storage.",
+      "takes": "assembled",
+      "gives": "tested"
+    }
+  ],
+  "layout": {
+    "template": "straight",
+    "gap": 8.2,
+    "radius": 0.8,
+    "aisle": 1.5,
+    "floor": null
+  },
+  "belt": {
+    "height": 0.9,
+    "width": 0.5,
+    "speed": 0.3,
+    "pitch": 0.9
+  },
+  "buffers": [
+    {
+      "after": "bmx-bike-line-cutting",
+      "capacity": 5,
+      "gap": 4.6
+    },
+    {
+      "after": "bmx-bike-line-assembly",
+      "capacity": 5
+    }
+  ],
+  "joins": [
+    {
+      "after": "bmx-bike-line-welding",
+      "kind": "overhead",
+      "height": 1.8,
+      "width": 0.8,
+      "speed": 0.3,
+      "pitch": 1.6
+    },
+    {
+      "after": "bmx-bike-line-painting",
+      "kind": "overhead",
+      "height": 1.8,
+      "width": 0.8,
+      "speed": 0.3,
+      "pitch": 1.6
+    },
+    {
+      "after": "bmx-bike-line-assembly",
+      "kind": "overhead",
+      "height": 1.8,
+      "width": 0.8,
+      "speed": 0.3,
+      "pitch": 1.6
+    }
+  ],
+  "runSize": 160,
+  "production": {
+    "lengthHours": 8
+  },
+  "assumptions": [
+    {
+      "id": "hookConveyor",
+      "text": "The overhead hook conveyor from welding to testing is an overhead rail with one hook for each bike, held 1.8 m above the floor, that carries bikes one behind another, 1.6 m per bike, and holds 5 bikes between stations.",
+      "refs": [
+        "/joins",
+        "/layout/gap"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "trayBelt",
+      "text": "The tube tray is about 0.8 × 0.4 m, so the tray belt is 0.5 m wide with 0.9 m per tray. Its 4.6 m length holds the 5 trays asked for.",
+      "refs": [
+        "/product/carrier",
+        "/belt/width",
+        "/belt/pitch",
+        "/buffers/0/gap"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "beltSpec",
+      "text": "Belt height 0.9 m and speed 0.3 m/s, as assumed in the brief.",
+      "refs": [
+        "/belt/height",
+        "/belt/speed"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "stageNames",
+      "text": "The raw long tubes are the product's first stage. The bike's size is 1.5 m long, 0.95 m high and 0.72 m wide.",
+      "refs": [
+        "/product/stages",
+        "/product/size"
+      ],
+      "confirmed": true
+    },
+    {
+      "id": "runSize",
+      "text": "The run is 160 bikes, the most the painting booth can make in one 8-hour shift. No money figures were given.",
+      "refs": [
+        "/runSize",
+        "/production/lengthHours"
+      ],
+      "confirmed": true
+    }
+  ],
+  "format": "twingen-line-spec",
+  "formatVersion": 1
+}

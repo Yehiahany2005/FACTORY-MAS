@@ -1,5 +1,5 @@
-// What the "Line Edits" tab shows, worked out from the build's `versions` (agent/server/versions.mjs
-// versionsView). Plain functions, no page: the view is edit-line.js.
+// What the Versions page shows, worked out from the build's `versions` (agent/server/versions.mjs
+// versionsView). Plain functions, no page: the view is versions-view.js.
 import { cash, num, pct, signed } from './sim-model.js';
 
 /** What a change asks for, in words. */
@@ -35,7 +35,7 @@ const WRITE = {
   units: (value) => num(value, Math.abs(value) < 100 ? 1 : 0),
   '1/h': (value) => num(value, 1),
   '%': (value) => pct(value),
-  s: (value) => `${num(value, 1)} s`,
+  s: (value) => (Math.abs(value) < 60 ? `${num(value, 1)} s` : `${num(value / 60, 1)} min`),
   money: (value, currency) => cash(value, currency),
 };
 /** Fewer of these is better. */
@@ -67,3 +67,18 @@ export const partOf = (options, target) => options.find((row) => row.target === 
 
 /** Whether a version can be made the default, and what the button says. */
 export const nameOf = (list, n) => (n === 1 ? 'the original' : list.find((item) => item.n === n)?.name.toLowerCase() ?? `version ${n}`);
+
+/** What best shows a version: the 'product' when that changed, the one station it is about ('st2'), or the whole 'line'. */
+export function sceneOf({ documents = [] }) {
+  if (!documents.length) return 'line';
+  if (documents.some((text) => /^(Line: )?Products? \u203a/.test(text))) return 'product';
+  const codes = new Set(documents.map((text) => text.match(/^ST\d+(?=:)/)?.[0] ?? null));
+  const [code] = codes;
+  return codes.size === 1 && code ? code.toLowerCase() : 'line';
+}
+
+/** A line of the documents that changed: where it stands, and what it said before and says now. */
+export function splitChange(text) {
+  const [, where, from, to] = text.match(/^(.*?): "(.*)" → "(.*)"$/s) ?? text.match(/^(.*): (.+?) → (.+)$/s) ?? [];
+  return where ? { where, from, to } : { where: null, from: null, to: text };
+}

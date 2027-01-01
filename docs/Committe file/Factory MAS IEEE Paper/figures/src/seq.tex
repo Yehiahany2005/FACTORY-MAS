@@ -1,0 +1,5 @@
+\newcommand{\life}[5]{\node[#5,minimum height=.62cm,text width=2.05cm](#1) at (#2,0){#3};\draw[line!60,dashed](#1.south)--(#2,#4);}
+\newcommand{\msg}[4]{\draw[ar](#1,#3)--node[lab,above,fill=none,inner sep=1.2pt]{#4}(#2,#3);}
+\newcommand{\ret}[4]{\draw[dar](#1,#3)--node[lab,above,fill=none,inner sep=1.2pt]{#4}(#2,#3);}
+\newcommand{\self}[3]{\draw[ar](#1,#2)--++(.42,0)--++(0,-.24)--++(-.42,0);\node[lab,anchor=west,fill=none] at (#1+.46,#2-.12){#3};}
+\newcommand{\frag}[6]{\draw[navy!75,line width=.5pt,rounded corners=1pt](#1,#2)rectangle(#3,#4);\node[anchor=north west,fill=navy,text=white,font=\bfseries\fsx,inner sep=2pt] at (#1,#2){#5};\node[anchor=north west,font=\fsx,inner sep=2.4pt] at (#1+.72,#2){[#6]};}

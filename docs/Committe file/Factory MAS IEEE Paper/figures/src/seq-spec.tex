@@ -1,0 +1,20 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\input{seq}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\def\e{0}\def\p{3.9}\def\s{8.1}\def\c{12.2}\def\w{15.4}
+\life{E}{\e}{Engineer}{-8.75}{human}\life{P}{\p}{Pipeline page}{-8.75}{box}\life{S}{\s}{Agent server}{-8.75}{code}\life{C}{\c}{Clarifier}{-8.75}{ai}\life{W}{\w}{Spec writer}{-8.75}{ai}
+\frag{-1.15}{-.55}{13.4}{-3.3}{loop}{until every topic is settled}
+\msg{\e}{\p}{-1.15}{description or answers}\msg{\p}{\s}{-1.15}{clarifier/send}\msg{\s}{\c}{-1.15}{message as data, checklist}
+\ret{\c}{\s}{-1.75}{JSON: questions, brief}\self{\s}{-2.05}{turn checks (at most 2 repairs)}
+\ret{\s}{\p}{-2.75}{live events (SSE)}\ret{\p}{\e}{-2.75}{up to 5 questions, each with a default}
+\msg{\e}{\p}{-3.75}{confirm the summary}\msg{\p}{\s}{-3.75}{spec/write}\msg{\s}{\w}{-3.75}{brief, schema, kit summary}
+\ret{\w}{\s}{-4.3}{line document and one document per station}\self{\s}{-4.6}{schema, brief, movement and layout checks (at most 3 repairs)}
+\ret{\s}{\p}{-5.3}{documents, guesses, open problems}
+\frag{-1.15}{-5.6}{16.55}{-7.35}{opt}{a change is requested}
+\msg{\e}{\p}{-6.2}{change in plain words}\msg{\p}{\s}{-6.2}{spec/change}\msg{\s}{\w}{-6.2}{request, current document}
+\ret{\w}{\s}{-6.65}{patch}\ret{\s}{\p}{-6.65}{before and after}\msg{\e}{\p}{-7.1}{accept or reject}\msg{\p}{\s}{-7.1}{spec/accept, revision + 1}
+\msg{\e}{\p}{-7.8}{approve}\msg{\p}{\s}{-7.8}{spec/approve}\self{\s}{-8.05}{refused while any check fails; otherwise frozen}
+\end{tikzpicture}
+\end{document}

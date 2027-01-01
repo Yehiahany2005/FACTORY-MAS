@@ -1,0 +1,16 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[ybar,width=8.9cm,height=5.1cm,bar width=9pt,ymin=0,ymax=500,enlarge x limits=.24,axis lines*=left,ymajorgrids,grid style={line!20},
+ symbolic x coords={Toy car,Bluetooth speaker,Dining table},xtick=data,ylabel={Extra good units a shift},tick label style={font=\fs},label style={font=\fs},
+ legend image code/.code={\draw[#1](0cm,-.08cm)rectangle(.22cm,.1cm);},legend style={at={(.98,.98)},anchor=north east,draw=none,font=\fsx,cells={anchor=west}},nodes near coords,every node near coord/.append style={font=\fsx,yshift=3pt},point meta=explicit symbolic,
+ error bars/y dir=both,error bars/y explicit,error bars/error bar style={navy,line width=.5pt}]
+\addplot[fill=codebg,draw=line] coordinates{(Toy car,0)+-(0,0)[0](Bluetooth speaker,17.2)+-(0,3.34)[17](Dining table,0)+-(0,0)[0]};
+\addplot[fill=teal!45,draw=teal] coordinates{(Toy car,417.3)+-(0,6.14)[417](Dining table,27.2)+-(0,2.10)[27]};
+\addplot[fill=teal,draw=teal] coordinates{(Toy car,417.3)+-(0,6.14)[417](Dining table,29.0)+-(0,2.23)[29]};
+\node[font=\fsx,text=redc,anchor=south west,align=left] at (axis cs:Bluetooth speaker,8){no room for\\a machine};
+\legend{Tuned only,Extra machine only,Extra machine and tuned}
+\end{axis}
+\end{tikzpicture}
+\end{document}

@@ -7,6 +7,7 @@ import { completeParams } from './inputs.mjs';
 import { planFor } from './mock-analyst.mjs';
 import { changesOf, checkStudy, goalsOf, leversOf, studyOf, studySettings } from './optimizer.mjs';
 import { buildParams, GENERATED, loadLine } from './params.mjs';
+import { resolveChanges } from './what-if.mjs';
 import { differences, readStudy, wordsPrompt } from './study-words.mjs';
 
 const docs = loadLine(path.join(GENERATED, 'toy-car-line-sonnet'));
@@ -21,7 +22,7 @@ describe('what the Optimizer may change', () => {
     expect(leversOf(toy).map((item) => item.id)).toEqual([
       `buffer:${DRILL}`, `buffer:${AXLE}`, `repair:${DRILL}:0`, `stop:${DRILL}:0`, `repair:${AXLE}:0`, `stop:${AXLE}:0`, `repair:${CHECK}:0`, `stop:${CHECK}:0`,
     ]);
-    expect(lever(`buffer:${DRILL}`)).toMatchObject({ code: 'ST1 → ST2', now: 23, min: 1, max: 23, cost: 100, costAssumed: true, on: true });
+    expect(lever(`buffer:${DRILL}`)).toMatchObject({ code: 'ST1 → ST2', now: 23, min: 1, max: 46, cost: 100, costAssumed: true, on: true });
     expect(lever(`repair:${CHECK}:0`)).toMatchObject({ now: 120, min: 60, max: 120, cost: 500 });
     // Whether a stop can be planned is the engineer's to say, unless the document says it is.
     expect(lever(`stop:${CHECK}:0`)).toMatchObject({ now: 'due', on: true, hint: null });
@@ -39,7 +40,7 @@ describe('what the Optimizer may change', () => {
 
   it('checks the form in words, and keeps only what differs from the start', () => {
     const { settings, problems } = checkStudy(toy, set({
-      [`buffer:${DRILL}`]: { on: true, min: 2, max: 23, cost: 100 }, [`repair:${AXLE}:0`]: { on: false }, [`stop:${AXLE}:0`]: { on: true, cost: 80 }, 'buffer:gone': { on: true },
+      [`buffer:${DRILL}`]: { on: true, min: 2, max: 46, cost: 100 }, [`repair:${AXLE}:0`]: { on: false }, [`stop:${AXLE}:0`]: { on: true, cost: 80 }, 'buffer:gone': { on: true },
     }));
     expect(problems).toEqual([]);
     expect(settings.levers).toEqual({ [`buffer:${DRILL}`]: { min: 2 }, [`repair:${AXLE}:0`]: { on: false }, [`stop:${AXLE}:0`]: { on: true, cost: 80 } });
@@ -55,23 +56,60 @@ describe('what the Optimizer may change', () => {
 
 describe('the study the search gets', () => {
   it('holds every value with its pointers and its cost, today\'s marked', () => {
-    const { study, levers } = studyOf(toy, set({ [`buffer:${DRILL}`]: { min: 20 }, [`repair:${CHECK}:0`]: { cost: 600 } }), { spread: 200 });
-    expect(study).toMatchObject({ goal: 'leadTime', keepOutput: true, within: 0.01, spread: 200 });
+    const { study, levers } = studyOf(toy, set({ [`buffer:${DRILL}`]: { min: 20, max: 23 }, [`repair:${CHECK}:0`]: { cost: 600 } }), { spread: 200 });
+    expect(study).toMatchObject({ goal: 'leadTime', keepOutput: true, within: 0.01, spread: 200, limit: 1000 });
     const options = (id) => study.levers.find((item) => item.id === id).options;
     expect(options(`buffer:${DRILL}`).map((option) => [option.set['/belts/0/capacity'] ?? 'now', option.cost])).toEqual([[20, 100], [21, 100], [22, 100], ['now', 0]]);
     // Half as long costs what is written, a quarter less half of that.
     expect(options(`repair:${CHECK}:0`)).toMatchObject([{ set: { '/stations/2/breakdowns/0/mttr': 60 }, cost: 600 }, { cost: 300 }, { cost: 0, current: true }]);
     expect(options(`buffer:${AXLE}`).length).toBeLessThanOrEqual(10);
-    expect(options(`buffer:${AXLE}`).at(-1)).toMatchObject({ current: true });
+    // More places than fit make the belt longer, so the ride takes longer too.
+    expect(options(`buffer:${AXLE}`).at(-1).set).toEqual({ '/belts/1/capacity': 44, '/belts/1/travelSeconds': expect.closeTo(70.4, 1) });
     study.levers.forEach((item) => expect(item.options.filter((option) => option.current)).toHaveLength(1));
     expect(levers.flatMap((item) => item.options).every((option) => ['ready', 'scene', 'build'].includes(option.label))).toBe(true);
   });
 
   it('turns what the search picked back into changes to the line', () => {
     const { levers } = studyOf(toy, set({ [`buffer:${DRILL}`]: { min: 20 } }));
-    expect(changesOf(levers, [{ lever: `buffer:${DRILL}`, option: 1 }, { lever: `stop:${CHECK}:0`, option: 1 }])).toEqual([
-      { target: `belt:${DRILL}`, field: 'capacity', to: 21, source: 'optimizer' }, { target: CHECK, field: 'timing:0', to: 'break', source: 'optimizer' },
+    expect(changesOf(levers, [{ lever: `buffer:${DRILL}`, option: 0 }, { lever: `stop:${CHECK}:0`, option: 1 }])).toEqual([
+      { target: `belt:${DRILL}`, field: 'capacity', to: 20, source: 'optimizer' }, { target: CHECK, field: 'timing:0', to: 'break', source: 'optimizer' },
     ]);
+  });
+
+  it('says how much longer a belt gets, and only of one that must grow', () => {
+    const { levers } = studyOf(toy, set({}));
+    const belt = levers.find((item) => item.id === `buffer:${DRILL}`).options;
+    expect(belt.at(-1).length).toMatchObject({ from: 3.7, to: expect.any(Number) });
+    expect(belt.at(-1).length.to).toBeGreaterThan(7);
+    expect(belt.filter((option) => option.to <= 23 && option.length)).toEqual([]);
+  });
+
+  it('leaves out longer belts that don\'t fit on the floor together', () => {
+    const id = 'bluetooth-speaker-line-opus';
+    const own = loadLine(path.join(GENERATED, id));
+    const speakers = { docs: own, params: completeParams(buildParams(own)) };
+    const { levers, skipped } = studyOf(speakers, studySettings());
+    expect(skipped.length).toBeGreaterThan(0);
+    const longest = levers.filter((item) => item.kind === 'buffer' && !item.options.at(-1).current).map((item) => ({ target: item.target, field: item.field, to: item.options.at(-1).to }));
+    expect(resolveChanges(speakers, longest)).toMatchObject({ label: 'scene' });
+  });
+
+  it('names a second goal, unless it is the same one or the line has no numbers for it', () => {
+    const check = (more) => checkStudy(toy, set({}, more));
+    expect(check({ secondGoal: 'cost' }).settings.secondGoal).toBe('cost');
+    expect(studyOf(toy, check({ secondGoal: 'cost' }).settings).study.secondGoal).toBe('cost');
+    expect(check({ secondGoal: 'leadTime' }).settings.secondGoal).toBeNull();
+    expect(studyOf(toy, check({}).settings).study).not.toHaveProperty('secondGoal');
+    expect(check({ secondGoal: 'energy' }).problems).toEqual([expect.stringContaining('power')]);
+    expect(check({ secondGoal: 'magic' }).problems).toEqual([expect.stringContaining('second goal')]);
+  });
+
+  it('starts from configurations it is given, at the nearest value it may take', () => {
+    const { levers, study } = studyOf(toy, set({ [`buffer:${DRILL}`]: { min: 20, max: 23 } }), { starts: [{ '/belts/0/capacity': 21, '/stations/2/breakdowns/0/mttr': 61 }] });
+    const [start] = study.starts;
+    const at = (id) => { const i = levers.findIndex((item) => item.id === id); return levers[i].options[start[i]].to; };
+    expect([at(`buffer:${DRILL}`), at(`repair:${CHECK}:0`), at(`buffer:${AXLE}`)]).toEqual([21, 60, 22]);
+    expect(studyOf(toy, set({})).study).not.toHaveProperty('starts');
   });
 
   it('says so when nothing may change', () => {
@@ -94,6 +132,7 @@ describe('a sentence read as settings', () => {
     expect(on(two.settings)).not.toContain(`repair:${AXLE}:0`);
     expect(lever(`repair:${CHECK}:0`, two.settings)).toMatchObject({ min: 90, max: 120 });
     expect((await read('highest throughput, belts up to 30 places')).settings.levers[`buffer:${DRILL}`]).toEqual({ max: 30 });
+    expect(differences(toy, null, set({}, { goal: 'throughput', secondGoal: 'cost' }))).toEqual(['Weighed against: lowest cost of the changes']);
   });
 
   it('asks again when it reads nothing, or nothing new', async () => {
@@ -104,7 +143,7 @@ describe('a sentence read as settings', () => {
 
   it('live: a model\'s answer is checked by the same code, and sent back once', async () => {
     const said = [];
-    const answers = [{ message: 'x', settings: { goal: 'leadTime', levers: { 'buffer:nowhere': { on: true } } } }, { message: 'Only the first belt.', settings: { goal: 'leadTime', levers: { [`buffer:${DRILL}`]: { min: 2, max: 23 } } } }];
+    const answers = [{ message: 'x', settings: { goal: 'leadTime', levers: { 'buffer:nowhere': { on: true } } } }, { message: 'Only the first belt.', settings: { goal: 'leadTime', levers: { [`buffer:${DRILL}`]: { min: 2, max: 46 } } } }];
     const call = async (text) => { said.push(text); return { output: JSON.stringify(answers[said.length - 1]), costUsd: 0.01, ms: 5 }; };
     const result = await readStudy({ text: 'shorter lead time', bench: toy, call });
     expect(result).toMatchObject({ message: 'Only the first belt.', settings: { goal: 'leadTime', levers: { [`buffer:${DRILL}`]: { min: 2 } } }, calls: [{}, { purpose: 'repair the settings' }] });
@@ -114,7 +153,7 @@ describe('a sentence read as settings', () => {
   });
 
   it('says what two settings differ in', () => {
-    expect(differences(toy, null, set({ [`buffer:${DRILL}`]: { min: 4 } }, { keepOutput: false }))).toEqual(['Goal: shortest lead time', 'Reaching the target is enough', 'ST1 → ST2, places on the belt: from 4 to 23 places']);
+    expect(differences(toy, null, set({ [`buffer:${DRILL}`]: { min: 4 } }, { keepOutput: false }))).toEqual(['Goal: shortest lead time', 'Reaching the target is enough', 'ST1 → ST2, places on the belt: from 4 to 46 places']);
   });
 });
 

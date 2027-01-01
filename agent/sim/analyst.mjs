@@ -23,7 +23,7 @@
  *
  * Its scenarios are changes to the line in the one format of changes.mjs, and upgrades by their id in
  * the catalogue (upgrades.mjs): it can't write a price, and what the line can't have is refused or
- * marked "simulation only" by code. Each scenario says why it was chosen (`why`), which is kept with
+ * labelled by code. Each scenario says why it was chosen (`why`), which is kept with
  * the plan, its results and its report.
  *
  * A reply is JSON (readReply from the spec writer: a fence or stray text around it is removed):
@@ -92,7 +92,8 @@ export function analystPrompt() {
     '  target and a field listed in <can_change>, and the new value in that field\'s unit (a share such as scrapRate from 0',
     '  to 1; pace is a factor: 2 is twice as fast). For something to buy, use its upgrade, not a change of your own.',
     `- At most ${MAX_SCENARIOS} scenarios. Say in "why" what makes each one worth running for this question, from the base case.`,
-    '- Every upgrade has a label. "Simulation only" can be tried but not built: say so. One marked "Not possible" is refused.',
+    '- Every upgrade has a label: what building it in 3D takes. One marked "Not possible" is refused. A "Simulation only" one',
+    '  can be tried but not built: say so.',
     '- Prices are the catalogue\'s. Never write a price of your own in a scenario or in your words; one marked assumed has no',
     '  source yet: say so. If the user names another price, ask them to set it in the upgrade catalogue on this page.',
     '- runs between 10 and 100 (30 is the default). Money rates marked assumed are placeholders: say so.',
@@ -103,7 +104,7 @@ export function analystPrompt() {
     'such as 0.926 → 92.6 %). Write numbers in full (1,666, not 1.7k); give the 95 % range where it matters; never',
     'invent, add up or estimate a number. A check rejects any number it can\'t find, and you are asked to rewrite.',
     'Whether a purchase is worth it is worked out by code ("worth" in the results, against the payback limit): report that',
-    'verdict, don\'t make your own. Name what is simulation only, since it can\'t be built as a version of the line.',
+    'verdict, don\'t make your own. Every scenario can be built as a version of the line, except one labelled "Simulation only": name it.',
   ].join('\n');
 }
 

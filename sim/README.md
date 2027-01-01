@@ -16,7 +16,8 @@ sim/
 │   ├── kpis.py              kpis(log, params): one shift's industrial KPIs (KPIS.md)
 │   ├── stats.py             means and 95 % ranges over runs, paired differences
 │   ├── experiment.py        scenarios × shifts → results.json (python -m twinsim.experiment)
-│   ├── optimize.py          the Optimizer's search: the best settings of a line (below, "The Optimizer")
+│   ├── optimize.py          the Optimization Search: the best settings found for a line (below, "The Optimizer")
+│   ├── search_nsga2.py      its genetic algorithm, NSGA-II from the Optuna library
 │   ├── lint.py              static checks of a model before it runs (the validator's first part)
 │   ├── run.py               the run command (python -m twinsim.run)
 │   └── HANDBOOK.md          what the Sim modeller and the Sim fixer read: rules, API, the example
@@ -136,7 +137,7 @@ OEE         92.6 % (92.1 % – 93.0 %) = availability 98.9 % × performance 98.5
 losses      breakdowns 19.3 · starved 6.9 · blocked 0.0 · speed 19.6 · after bottleneck 88.0 units/shift
 breakdowns cost 18.8 (12.3 – 25.3) units/shift ≈ EUR 181/shift ≈ EUR 1,812/week
 …
-Second ST3 Check wheels machine      2,094 (2,089 – 2,099)   +427.6 (419.5 – 435.8)   payback 9.5 shifts
+Second ST3 Check wheels machine      2,096 (2,091 – 2,101)   +429.5 (421.9 – 437.2)   payback 9.5 shifts
 ```
 
 What every KPI means, how the losses add up, why the ranges and the common random numbers, and
@@ -405,8 +406,8 @@ with a progress ring. Test: `src/sim/shift.test.js` (a jump back then forward la
 a jump from the start does; the line's output equals SimPy's).
 
 **Compare mode** plays two scenarios **on the same seed** (the same luck) on one clock and one 3D
-view. Tab (or the A | B switch) shows the other one at the same second. A scenario the 3D line
-can't build (a second machine, a faster phase, a belt) still has its numbers, lanes and colours:
+view. Tab (or the A | B switch) shows the other one at the same second. A scenario
+that isn't built yet (a second machine, a faster phase, a belt) still has its numbers, lanes and colours:
 the 3D moves as the other scenario (or the base case), a "×2" badge sits on the station and a note
 says so.
 
@@ -428,7 +429,7 @@ without breakdowns, each as one shift run 30 times (KPIS.md, "Thirty runs of one
 `experiment.py` as `--runs`). The page shows KPI cards, four charts, the Analyst tab (questions,
 what-ifs, upgrades and one list of their results), and the settings. Every number is read from `results.json`.
 The settings hold the shift, the money and every number of the line, each marked with where it came
-from; "Save as trial" keeps the results in `results/trials/` (FORMAT.md, "Trials").
+from; "Keep the result as a file", on Compare, keeps the results in `results/trials/` (FORMAT.md, "Trials").
 
 **The Analyst** (`agent/sim/analyst.mjs`) never computes a number:
 
@@ -454,8 +455,9 @@ from; "Save as trial" keeps the results in `results/trials/` (FORMAT.md, "Trials
 times, a machine's own speed, scrap, stops), belts, the shift's length and its breaks, in the change
 format of `agent/sim/changes.mjs`. A machine's speed moves only that machine's steps: a camera twice
 as fast takes 1.5 s off the toy car's check, and the rest of the station stays as it was. Each result
-says what the line would need: ready now, updates the scene, needs a station build, or
-**simulation only** (the 3D line can't show it, so it can't become a version).
+says what the line would need: ready now, updates the scene, or needs a station
+build. Every change offered can be built as a version in 3D (`agent/sim/buildable.test.mjs` tries each one, at both
+ends, on every kept line), and the version then gives the same numbers as the what-if did.
 
 **Upgrades** (`agent/sim/upgrades.mjs`) are changes with a price, listed only where the equipment
 exists:
@@ -464,7 +466,7 @@ exists:
 |---|---|
 | Faster robot | that robot's own steps, 1.25 times as fast |
 | Faster inspection camera | the checking time only, halved |
-| Second machine | the station's capacity (simulation only) |
+| Second machine | how many times the station stands in the line, with the belts to each copy |
 | Bigger buffer | the places on a belt |
 | More reliable parts, quicker repair | the MTBF, or the MTTR, of a stop |
 | Better tooling | the scrap rate, halved |
@@ -494,12 +496,14 @@ report on either line, from its own results.
 
 ## The Optimizer
 
-It tunes the line there already is, on a tab of its own, and buys nothing (that is an upgrade).
+On the page it is the **Optimization Search** tab. It is simulation-based optimization: an algorithm proposes
+configurations of the line, the simulation says how good each one is. It tunes the line there already is, on a tab of its own, and buys nothing (that is an upgrade).
 Plain code finds and picks the winner; an AI may only read a sentence into the settings, which you
 confirm, and explain the result.
 
 **What you choose** (`agent/sim/optimizer.mjs`): one goal (highest throughput, highest profit,
-shortest lead time, or lowest electricity a good unit once every station has its power); what may
+shortest lead time, or lowest electricity a good unit once every station has its power), and a second
+one to weigh it against if you want (another goal, or the cost of the changes); what may
 change (places on each belt, each repair time, planned stops done in the break) with its limits and
 its one-off cost; whether the line may make fewer units than now. The production target always
 holds. Every cost starts as a round number, not a quote.
@@ -507,13 +511,24 @@ holds. Every cost starts as a round number, not a quote.
 **How it searches** (`twinsim/optimize.py`):
 
 1. **Search**, the average of 5 runs (seeds 401–405) for each configuration: every combination when
-   there are at most 400, else a guided search of 400 (from today's settings and other fixed starting points, one lever at
-   a time, then two). The same study always gives the same winner.
+   there are at most 1,000, else NSGA-II, a genetic algorithm from the Optuna library (`twinsim/search_nsga2.py`), which
+   tries at most 1,000. Each thing that may change is one gene; a generation is 40 configurations; the first holds
+   the line as it is, the smallest and the largest values and random ones. It stops after 8 generations in
+   a row without a gain of 0.1 %. With one goal each change of the answer is then undone in turn, and stays
+   undone when nothing is lost. The same study always gives the same winner.
 2. **Check**: the best five on seeds 1–30 beside the line as it is. Five runs are enough to sort
    the configurations, not to be sure of one, so what looked free there can cost output here. When none of the five holds the
    limits, the ones a step away from the nearest miss are tried, at most three times.
 3. **Confirm**: the winner against the line as it is on seeds 101–130, which it was not chosen on,
    with paired 95 % ranges. If they don't show the gain, or the limits don't hold, the page says so.
+
+**With two goals** the answer is a trade-off curve: the configurations where one goal can't get better without the
+other getting worse. At most 8 of them, spread along it, go through the check, and those that hold the limits and
+aren't beaten there are confirmed. One is suggested, the nearest to the best of both; you can choose another.
+
+**Why these numbers?** They were measured: [results/search-benchmark](../results/search-benchmark/) compares NSGA-II with
+the search used before it, random search and TPE, and shows when stopping loses nothing. `npm run
+benchmark-search` runs it again. `sim/trace_search.py` writes down one search with every parent, crossover and mutation.
 
 *Within the limits* means: the low end of the 95 % range of the output reaches the
 target, and the low end of the paired difference to today is above −0.5 % of today's output (−0.25 %
@@ -579,9 +594,10 @@ The team's own models and the tests use `sim/.venv` (`mode: 'local'`).
 - `tests/test_lint.py`: the reference model is clean, and each lint rule catches its mistake;
   list indexes are not counted as numbers.
 
-- `tests/test_optimize.py`: every combination and the guided search against a brute-force check, the
+- `tests/test_optimize.py`: every combination and the genetic algorithm against a brute-force check, the
   same search twice, the target never missed, fresh seeds, the 1 % rule, the cost of a change,
-  "change nothing" and "nothing holds the limits", the stop.
+  "change nothing" and "nothing holds the limits", the stop, no configuration run twice, the first
+  configurations becoming parents, the trade-off curve, the undoing of changes that do nothing.
 
 The JS side (`npm test`):
 

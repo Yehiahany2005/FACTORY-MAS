@@ -147,7 +147,7 @@ function operationsFor(stations, said = {}) {
 function economicsFor(stations, said = {}) {
   const index = stations.reduce((best, station, i) => (idealCycle(station) > idealCycle(stations[best]) ? i : best), 0);
   const bottleneck = stations[index];
-  const set = Object.fromEntries(Object.entries(bottleneck.resources).map(([id, resource]) => [`/stations/${index}/resources/${id}/capacity`, resource.capacity + 1]));
+  const set = Object.fromEntries(Object.entries(bottleneck.resources).map(([id, resource]) => [`/stations/${index}/resources/${id}/capacity`, resource.capacity + resource.capacity / (bottleneck.lanes?.length ?? 1)]));
   const capacity = Math.max(...Object.values(bottleneck.resources).map((resource) => resource.capacity));
   const { machinePrice, ...rates } = DEFAULT_RATES;
   ['currency', 'marginPerUnit', 'scrapCostPerUnit', 'downtimeCostPerHour', 'runningCostPerHour'].forEach((key) => { if (said[key]) rates[key] = said[key].value; });
@@ -188,9 +188,10 @@ export function packing(spec, intake) {
 
 /** One station of params.json, from its line.json entry and its approved spec. */
 function stationParams(entry, spec, { packs = 1, unitsEach = 1 } = {}) {
+  const { machines = 1, lanes = null } = entry;
   const simulation = spec?.simulation;
   if (!simulation) throw new Error(`${entry.id}: its spec has no simulation section`);
-  const resources = Object.fromEntries(simulation.resources.map((resource) => [resource.id, { capacity: resource.capacity, equipment: resource.equipment }]));
+  const resources = Object.fromEntries(simulation.resources.map((resource) => [resource.id, { capacity: resource.capacity * machines, equipment: resource.equipment }]));
   const phases = {};
   PHASES.forEach((phase) => {
     const found = simulation.phases.find((item) => item.phase === phase);
@@ -208,11 +209,13 @@ function stationParams(entry, spec, { packs = 1, unitsEach = 1 } = {}) {
     gives: entry.gives,
     resources,
     phases,
-    breakdowns: simulation.breakdowns.map(({ resource, name, mtbf, mttr, planned, inBreak }) => ({ resource, name, mtbf, mttr, ...(planned === undefined ? {} : { planned }), ...(inBreak === undefined ? {} : { inBreak }) })),
+    breakdowns: simulation.breakdowns.map(({ resource, name, mtbf, mttr, planned, inBreak, wholeStation }) => ({ resource, name, mtbf, mttr, ...(wholeStation ? { wholeStation } : {}), ...(planned === undefined ? {} : { planned }), ...(inBreak === undefined ? {} : { inBreak }) })),
     scrapRate: simulation.scrapRate ?? 0,
     // Units packed together: how many it takes for each one it hands on, the released units in that
     // one, and the time to get a carton or pallet ready before it takes the first.
     ...(packs > 1 ? { packs } : {}),
+    // The line has it several times side by side: the way to each copy and back (kit/GroupLayout.js).
+    ...(lanes ? { lanes } : {}),
     ...(unitsEach > 1 ? { unitsEach } : {}),
     ...(packed?.prepareSeconds ? { prepareSeconds: packed.prepareSeconds } : {}),
     ...(simulation.powerKw === undefined ? {} : { powerKw: simulation.powerKw }),
@@ -271,6 +274,9 @@ export function lineParams(slug) {
   return buildParams(loadLine(path.join(GENERATED, slug)));
 }
 
+/** The lanes to a station's copies: the one thing an override may add, since a station that stands once has none. */
+export const LANES = /^\/stations\/\d+\/lanes$/;
+
 /** A copy of params with each { '/json/pointer': value } set; the pointer must name something that exists. */
 export function applyOverrides(params, overrides = {}) {
   const copy = structuredClone(params);
@@ -283,7 +289,7 @@ export function applyOverrides(params, overrides = {}) {
       node = node[key];
     });
     const last = keys.at(-1);
-    if (node == null || !(last in node)) throw new Error(`'${pointer}' names nothing in params.json`);
+    if (node == null || !(last in node || LANES.test(pointer))) throw new Error(`'${pointer}' names nothing in params.json`);
     node[last] = value;
   });
   return copy;

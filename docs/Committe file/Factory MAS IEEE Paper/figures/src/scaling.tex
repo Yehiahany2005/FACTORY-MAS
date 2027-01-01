@@ -1,0 +1,10 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[width=8.9cm,height=4.5cm,xmin=0,xmax=26,ymin=0,ymax=34,axis lines*=left,grid=major,grid style={line!20},xtick={3,6,12,24},xlabel={Stations in the line},ylabel={Time for 30 shifts (s)},tick label style={font=\fs},label style={font=\fs}]
+\addplot[teal,line width=1pt,mark=*,mark size=1.8pt,nodes near coords,point meta=explicit symbolic,every node near coord/.append style={font=\fsx,anchor=south east}] coordinates{(3,2.55)[2.6](6,5.50)[5.5](12,11.93)[11.9](24,28.98)[29.0]};
+\draw[amber,dashed,line width=.6pt](axis cs:12,0)--(axis cs:12,32)node[anchor=north west,font=\fsx,text=amber,align=left]{largest line a\\document may order};
+\end{axis}
+\end{tikzpicture}
+\end{document}

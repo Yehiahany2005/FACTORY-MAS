@@ -240,6 +240,7 @@ const asFind = (parts) => parts.map(({ station, product, id, name }) => ({ stati
 export function sortByRules({ request, parts = [], docs, read, free = false }) {
   const said = readChange(request, docs);
   if (said.kind === 'change') return planChanges([said.change], { docs, free });
+  if (said.kind === 'machines') return { kind: 'asks', message: 'At which station should the machine come? The program puts a copy of that station beside it.', options: docs.lineSpec.stations.slice(0, 8).map(({ code, name }) => ({ label: `${code} ${name}`, request: `Add a second machine at ${code}` })) };
   // Where a station belongs, and whether the product changes with it, takes more than plain rules. The team's
   // own camera needs neither.
   if (said.kind === 'add' && !free && !isInspection(request)) return null;
@@ -288,7 +289,11 @@ export const PLAN_SYSTEM = `You are the Editor Agent of Factory MAS, an app that
 DECIDE THE KIND
 - "visual": only how things look or where they stand (colour, finish, size, shape, a small detail). List the parts it is about in "find", by their ids from the outline. If the user chose parts, they are a hint: list the ones that are meant.
 - "numbers": it is exactly one or more of the fields in the "fields" block (a time, a buffer, a scrap rate, a target, a machine's speed). Give them in "changes", with the new value in the field's own unit as listed. Prefer this whenever it covers the whole request.
-- "add": one new station. Give "add": the id of the station it comes after ("" for the start of the line) and what it does, in the user's words.
+- A second machine at a station, or a station twice side by side for more output, is "numbers": the field "machines" of that station. Never "add": the program puts a copy of the whole station beside it.
+- Copies of a station side by side are called A, B, C (ST1A, ST1B). Normally the station before them stands in line with A. To put that station, or the belt from it, in the middle of the copies is "numbers": "feed" = "middle" of the station THAT HAS THE COPIES, not of the one that moves. "first" puts it back in line with A. The copies stay where they are.
+- Another code for a station ("call ST3 ST0") is "numbers": "code" of that station, with the new code in capitals.
+- The line's shape (straight, L, U) and the gaps between stations are in the Line document. A station can't be put at any other place of its own: then "refuse" and say what is possible.
+- "add": one new station that does other work than those there. Give "add": the id of the station it comes after ("" for the start of the line) and what it does, in the user's words.
 - "steps": what one or more existing stations do changes (their steps, movements, machines), while the product stays exactly as it is.
 - One new station and nothing else is "add". A change that needs a new station and also changes the product or other stations is "line" or "steps", with the new station in "stations".
 - "line": the product changes (a part comes, goes or is fitted elsewhere), or units differ depending on where they went through (one booth paints blue, the other red), or the same thing is written in several places that must agree.
@@ -379,6 +384,9 @@ export function readPlan(output, { docs, read, parts = [], free = false, request
     return { kind: 'found', find: asFind(find) };
   }
   if (kind === 'numbers' && output.changes?.length) return planChanges(output.changes.map((change) => ({ ...change, source: 'you' })), { docs, free });
+  // The same station once more is no new station, whatever the reply calls it.
+  const again = kind === 'add' ? readChange(output.add.request || request, docs) : null;
+  if (again?.kind === 'change' && again.change.field === 'machines') return planChanges([again.change], { docs, free });
   if (kind === 'add') return planChanges([{ target: 'line', field: 'add', to: { after: stationNamed(output.add.after, read), request: output.add.request || request }, source: 'you' }], { docs, free });
   if (!['steps', 'line'].includes(kind) || !output.where?.length) throw new Error('The Editor Agent gave no plan. Say it again, a little more exactly.');
   const stations = new Map([...byId(read).values()].map((station) => [station.code, station]));

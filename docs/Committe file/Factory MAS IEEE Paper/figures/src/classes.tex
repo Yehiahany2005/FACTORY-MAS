@@ -1,0 +1,21 @@
+\documentclass[border=1pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,cl/.style={draw=line,rectangle split,rectangle split parts=2,rectangle split part fill={codebg,white},line width=.5pt,align=left,text width=2.45cm,inner sep=2.5pt,font=\fsx},
+ di/.style={{Diamond[fill=line,length=6pt,width=4pt]}-,draw=line,line width=.6pt},m/.style={font=\fsx,text=line}]
+\newcommand{\cn}[1]{\hfil{\bfseries\fs #1}\hfil}
+\node[cl](line) at (0,0){\cn{LineSpec}\nodepart{two}stations: 1..12\\links, belts, layout\\product, target\\status, revision};
+\node[cl](st) at (0,-2.9){\cn{StationSpec}\nodepart{two}process steps, times\\movement, solid pieces\\breakdowns, scrap\\acceptance criteria};
+\node[cl](as) at (0,-5.35){\cn{Assumption}\nodepart{two}value, reason\\confirmed};
+\node[cl](pa) at (5.1,0.05){\cn{Params}\nodepart{two}phase times, MTBF, MTTR\\belt capacities\\shift, prices};
+\node[cl](mo) at (5.1,-2.2){\cn{SimModel}\nodepart{two}build(env, params, rec)};
+\node[cl](sc) at (5.1,-3.85){\cn{Scene3D}\nodepart{two}product, stations, belts};
+\node[cl](lo) at (5.1,-5.5){\cn{EventLog}\nodepart{two}time, unit, station, kind};
+\draw[di](line.south)--node[m,right]{1..12}(st.north);\draw[di](st.south)--node[m,right]{0..*}(as.north);
+\draw[dar](pa.west)--node[lab]{derived by code}(line.east|-pa.west);
+\draw[dar](mo.north)--node[lab,right]{reads}(pa.south);
+\draw[dar](sc.west)--node[lab,pos=.45]{built from}++(-1.1,0)|-(st.east);
+\draw[ar](mo.east)--++(.35,0)|-node[lab,pos=.22]{writes}(lo.east);
+\draw[ar,<->](sc.south)--node[lab,right]{writes, plays}(lo.north);
+\end{tikzpicture}
+\end{document}

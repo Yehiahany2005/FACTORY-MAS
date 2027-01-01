@@ -1,0 +1,19 @@
+% Shared look of every Factory MAS diagram. Compile a figure alone with pdfLaTeX.
+\usepackage[T1]{fontenc}\usepackage[scaled=0.92]{helvet}\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz,pgfplots}\pgfplotsset{compat=1.16}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,calc,fit,backgrounds}
+\definecolor{navy}{HTML}{16232F}\definecolor{teal}{HTML}{0B7F7C}\definecolor{tealbg}{HTML}{E3F3F2}
+\definecolor{line}{HTML}{5B6B7A}\definecolor{codebg}{HTML}{EDF0F4}\definecolor{amber}{HTML}{B8770B}
+\definecolor{amberbg}{HTML}{FDF2DC}\definecolor{redc}{HTML}{B23B3B}\definecolor{redbg}{HTML}{FBE9E9}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\pgfplotsset{every axis/.append style={/pgf/number format/assume math mode=true,xticklabel style={font=\fs},yticklabel style={font=\fs}}}
+\newcommand{\fs}{\fontsize{7}{8.4}\selectfont}\newcommand{\fsx}{\fontsize{6.3}{7.5}\selectfont}
+\tikzset{every node/.style={font=\fs,text=navy},
+ box/.style={draw=line,rounded corners=2pt,line width=.5pt,align=center,inner sep=3pt,fill=white},
+ ai/.style={box,draw=teal,fill=tealbg},code/.style={box,fill=codebg},human/.style={box,draw=amber,fill=amberbg},
+ bad/.style={box,draw=redc,fill=redbg},
+ dec/.style={draw=line,diamond,aspect=2.3,inner sep=.6pt,align=center,fill=white,line width=.5pt},
+ ar/.style={-{Stealth[length=4pt,width=3.4pt]},draw=line,line width=.6pt},
+ dar/.style={ar,dashed},lab/.style={font=\fsx,text=line,fill=white,inner sep=1pt,align=center},
+ start/.style={circle,fill=navy,minimum size=5pt,inner sep=0},
+ stop/.style={circle,draw=navy,line width=.6pt,minimum size=7pt,inner sep=0,path picture={\fill[navy](path picture bounding box.center)circle(2pt);}}}

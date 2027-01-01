@@ -44,11 +44,13 @@ describe('Line Edits, what the conversation shows', () => {
     expect(turnOf({ versions: { draft: draft() } }).turn.status).toBe('begun');
     expect(turnOf({ versions: { draft: draft({ test: { status: 'passed', revision: 1 } }) } }).turn.status).toBe('made');
     expect(turnOf({ lineEdits: { turn: { status: 'made' } }, versions: { draft: null } }).turn).toBe(null);
+    // Made, then changed again: it waits for its "Make it".
+    expect(turnOf({ lineEdits: { turn: { status: 'made' } }, versions: { draft: draft() } }).turn.status).toBe('begun');
     expect(turnOf({ lineEdits: { turn: { status: 'visual' } }, versions: { draft: null } }).turn).toBe(null);
   });
 
   it('closes the box while a version waits, and says why', () => {
-    expect(closedBy({ turn: { status: 'made' } }, null)).toMatch(/Keep this version/);
+    expect(closedBy({ turn: { status: 'made' } }, null)).toMatch(/save this version/);
     expect(closedBy({ turn: null }, { label: 'Running the shifts' })).toMatch(/Running the shifts/);
     expect(closedBy({ turn: { status: 'plan' } }, null)).toBe(null);
   });

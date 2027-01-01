@@ -95,11 +95,11 @@ export function createLineShuttle({ materials, path, width, length = 1, name = '
 
 const POST_EVERY = 3;
 
-export function createLineOverhead({ materials, path, height = OVERHEAD.hookY, width = 0.8, name = 'LineOverhead' }) {
+export function createLineOverhead({ materials, path, height = OVERHEAD.hookY, width = 0.8, posts: held = true, name = 'LineOverhead' }) {
   const railY = height + OVERHEAD.railY - OVERHEAD.hookY;
   const root = group(null, name);
   // Posts beside the products' way, an arm over it.
-  const count = Math.max(1, Math.ceil(path.length / POST_EVERY));
+  const count = held ? Math.max(1, Math.ceil(path.length / POST_EVERY)) : 0;
   const posts = Array.from({ length: count }, (_, n) => {
     const at = path.pointAt(((n + 0.5) / count) * path.length);
     return { x: at.x, z: at.z, side: -(width / 2 + 0.3), heading: at.heading };

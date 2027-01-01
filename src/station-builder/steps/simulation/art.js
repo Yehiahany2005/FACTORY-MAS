@@ -16,11 +16,11 @@ export function drawing(viewBox, markup, className = '') {
   return node;
 }
 
-const slider = (y, x, k) => `<path class="a-dim" d="M12 ${y}H108"/><path class="a-line" d="M12 ${y}H${x}"/><g class="a-knob" style="--k:${k}"><circle class="a-solid" cx="${x}" cy="${y}" r="8.5"/><circle class="a-hole" cx="${x}" cy="${y}" r="3"/></g>`;
+const slider = (y, x) => `<path class="a-dim" d="M6 ${y}H42"/><path class="a-line" d="M6 ${y}H${x - 4}"/><circle class="a-line" cx="${x}" cy="${y}" r="3.5"/>`;
 
 const WAYS = {
   // Three sliders, as in the bench it opens.
-  change: ['0 0 120 96', slider(22, 78, 1) + slider(48, 40, -1) + slider(74, 92, 1)],
+  change: ['0 0 48 48', slider(13, 31) + slider(24, 17) + slider(35, 36)],
   // Many tries, one of them in the sight.
   optimizer: ['0 0 120 96', `
     <path class="a-dim" d="M12 84V12M12 84H110"/>
@@ -28,6 +28,7 @@ const WAYS = {
     <g class="a-sight"><circle class="a-line" cx="86" cy="28" r="14"/><path class="a-line" d="M86 7v9M86 40v9M65 28h9M98 28h9"/><circle class="a-solid" cx="86" cy="28" r="5"/></g>`],
 };
 
+// The four goals.
 const box = (x, y, cls = 'a-solid') => `<g class="${cls}"><rect x="${x}" y="${y}" width="18" height="16" rx="3"/></g>`;
 const coin = (x, y) => `<path class="a-coin" d="M${x - 14} ${y}v6c0 3.4 6.3 6 14 6s14-2.6 14-6v-6"/><ellipse class="a-coin is-top" cx="${x}" cy="${y}" rx="14" ry="6"/>`;
 const GOALS = {
@@ -45,49 +46,34 @@ const GOALS = {
     <path class="a-solid a-bolt" d="M76 22 54 58h15l-6 26 25-38H72z"/>`],
 };
 
-export const wayArt = (id) => (id === 'analyst' ? analystBot('idle', 'is-door') : drawing(...WAYS[id]));
-export const goalArt = (id) => drawing(...GOALS[id], 'is-goal');
+export const wayArt = (id) => (id === 'analyst' ? analystBot('idle', 'is-door') : drawing(...WAYS[id], id === 'optimizer' ? 'is-bold' : ''));
+export const goalArt = (id) => drawing(...GOALS[id], 'is-bold');
 
-const EYES = {
-  idle: '<rect x="66" y="82" width="13" height="19" rx="6.5"/><rect x="101" y="82" width="13" height="19" rx="6.5"/>',
-  busy: '<rect x="64" y="88" width="17" height="7" rx="3.5"/><rect x="99" y="88" width="17" height="7" rx="3.5"/>',
-  wait: '<circle cx="73" cy="91" r="9.5"/><circle cx="107" cy="91" r="9.5"/>',
-  happy: '<path class="b-smile" d="M63 95q9.500-14 19 0M98 95q9.500-14 19 0"/>',
-  sad: '<path class="b-smile" d="M63 88q9.500 11 19 0M98 88q9.500 11 19 0"/>',
-};
-
-/** The Analyst: the app's own bot (editor-hud.js botMark), full size, with a chart on its chest. */
+/** The Analyst: the app's own bot (editor-hud.js botMark) inside a gauge. The gauge's arc says how it is doing. */
 export function analystBot(mood = 'idle', className = '') {
-  return drawing('0 0 180 206', `
-    <ellipse class="b-floor" cx="90" cy="196" rx="58" ry="8"/>
-    <g class="b-all">
-      <path class="b-arm" d="M36 150q-18 8-16 28M144 150q18 8 16 28"/>
-      <rect class="b-body" x="42" y="136" width="96" height="54" rx="22"/>
-      <g class="b-chart"><rect x="66" y="164" width="9" height="14" rx="2"/><rect x="79" y="156" width="9" height="22" rx="2"/><rect x="92" y="160" width="9" height="18" rx="2"/><rect x="105" y="149" width="9" height="29" rx="2"/></g>
-      <g class="b-head">
-        <path class="b-stalk" d="M90 40V24"/><circle class="b-lamp" cx="90" cy="18" r="7"/>
-        <rect class="b-ear" x="16" y="74" width="14" height="34" rx="7"/><rect class="b-ear" x="150" y="74" width="14" height="34" rx="7"/>
-        <rect class="b-skull" x="26" y="40" width="128" height="100" rx="38"/>
-        <rect class="b-visor" x="44" y="62" width="92" height="58" rx="27"/>
-        <g class="b-eyes is-${mood}">${EYES[mood] ?? EYES.idle}</g>
-      </g>
+  return drawing('0 0 200 200', `
+    <circle class="b-ticks" cx="100" cy="100" r="94" pathLength="360"/>
+    <circle class="b-ring" cx="100" cy="100" r="82"/><circle class="b-arc" cx="100" cy="100" r="82" pathLength="360"/>
+    <g transform="translate(47.200 53) scale(4.400)">
+      <path class="b-line" d="M12 5.600V3.800M1.800 11.200v3.200M22.200 11.200v3.200"/><circle class="b-lamp" cx="12" cy="2.800" r="1"/>
+      <rect class="b-head" x="3.600" y="5.600" width="16.800" height="13.600" rx="4.200"/>
+      <rect class="b-visor" x="6.600" y="9.200" width="10.800" height="6.200" rx="2.600"/>
+      <g class="b-eyes"><rect x="9" y="11.200" width="1.500" height="2.200" rx=".75"/><rect x="13.500" y="11.200" width="1.500" height="2.200" rx=".75"/></g>
     </g>`, `bot is-${mood} ${className}`.trim());
 }
 
+/** Its eyes follow the pointer a little, while that is over `el`. */
 export function followPointer(el) {
   const bot = el.querySelector('.bot');
   if (!bot || matchMedia('(prefers-reduced-motion: reduce)').matches) return el;
-  const look = (x, y) => { bot.style.setProperty('--look-x', `${x.toFixed(1)}px`); bot.style.setProperty('--look-y', `${y.toFixed(1)}px`); };
+  const look = (x, y) => { bot.style.setProperty('--look-x', `${x.toFixed(2)}px`); bot.style.setProperty('--look-y', `${y.toFixed(2)}px`); };
   el.addEventListener('pointermove', (event) => {
     const at = bot.getBoundingClientRect();
-    const [dx, dy] = [event.clientX - (at.left + at.width / 2), event.clientY - (at.top + at.height * 0.44)];
+    const [dx, dy] = [event.clientX - (at.left + at.width / 2), event.clientY - (at.top + at.height / 2)];
     const far = Math.hypot(dx, dy) || 1;
-    const reach = Math.min(1, far / 160);
-    look((dx / far) * reach * 13, (dy / far) * reach * 8);
+    const reach = Math.min(1, far / 200);
+    look((dx / far) * reach * 1.4, (dy / far) * reach * 0.8);
   });
   el.addEventListener('pointerleave', () => look(0, 0));
   return el;
 }
-
-/** A small robot arm, for the upgrades: the icon set has none. */
-export const robotArm = () => drawing('0 0 24 24', '<path d="M4 21h9M8.500 21v-4M8.500 13 12 6M12 6l6.500 3M18.500 9v3M16.500 15v-3h4v3"/><circle cx="8.500" cy="15" r="2"/><circle cx="12" cy="6" r="2"/>', 'is-arm');

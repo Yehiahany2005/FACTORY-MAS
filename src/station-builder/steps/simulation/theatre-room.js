@@ -13,7 +13,7 @@ import { differing } from '../../../sim/shiftStates.js';
 import { SPEEDS, STATE_SPEED } from '../../../sim/ShiftPlayer.js';
 import { openLineEdits } from '../line-edits/line-room.js';
 import { botMark } from './editor-hud.js';
-import { saveChanges } from './lab.js';
+import { lendView } from './line-stage.js';
 import { goTo } from './places.js';
 import { runOf } from './shift-data.js';
 import { Theatre } from './sim-theatre.js';
@@ -57,7 +57,10 @@ class Room {
     this.picked = null;
     this.from = document.activeElement;
     this.theatre = new Theatre({ pick: { ...pick, b: pick.b ?? null, split: Boolean(pick.split) && !NARROW.matches }, tell: (what, data) => this[`on_${what}`]?.(data) });
-    this.theatre.resumeAt = at;
+    // The picture of the Line page, when it is there: the same line, already open, at the same second.
+    this.lent = lendView();
+    if (this.lent) this.theatre.speed = this.lent.speed;
+    this.theatre.resumeAt = at ?? this.lent?.at ?? null;
     if (moment) this.theatre.moment = { kind: moment, station: station ?? null };
     this.make();
     document.body.append(this.el);
@@ -117,12 +120,15 @@ class Room {
   }
 
   async addView(line) {
-    const view = new TheatreView({ onPick: (i) => this.pick(i, { fly: false }), onLead: (one) => { this.lead = one; } });
+    const lent = this.theatre.views.length ? null : this.lent;
+    const view = lent?.view ?? new TheatreView({});
+    Object.assign(view, { onPick: (i) => this.pick(i, { fly: false }), onLead: (one) => { this.lead = one; } });
     this.theatre.views.push(view);
     this.viewsEl.append(view.el);
     this.viewsEl.classList.toggle('is-split', this.theatre.views.length > 1);
-    const opened = await view.open(line);
-    if (opened) { view.stage.setTwinView(this.look.twin); view.stage.setHall(this.look.hall); }
+    const opened = await (lent ? lent.opened : view.open(line));
+    if (opened && lent && !this.gone) { view.stage.setInsets(null); this.refit(); }
+    if (opened && !this.gone) { view.stage.setTwinView(this.look.twin); view.stage.setHall(this.look.hall); }
     if (this.gone) return;
     this.drawTools();
     this.label();
@@ -279,14 +285,12 @@ class Room {
     this.list = picked === null
       ? stationRows(a.timeline.stations, { two: Boolean(b), neck, onPick: (i) => this.pick(i) })
       : stationDetail(now, picked, { names, onBack: () => this.pick(null), onLongest: (station) => theatre.goToMoment({ kind: 'station', station }), onChange: (i) => { const { actions } = this; this.close(); actions.simTryStation(i); } });
-    const saves = b && !['base', 'saved'].includes(theatre.choice(theatre.pick.b).kind);
     this.el.classList.toggle('is-two', Boolean(b));
     this.dock.replaceChildren(
       this.shiftPick(),
       h('div', { class: 'tr-dock-in' }, this.live.el, this.list.el),
       h('footer', { class: 'tr-dock-foot' }, shiftEnd(theatre.data, theatre.parts, currency),
-        b && h('div', {}, h('button', { type: 'button', class: 'ag-btn is-primary', onclick: () => this.compare() }, icon('git-compare-arrows', 15), 'Full comparison'),
-          saves && h('button', { type: 'button', class: 'ag-btn', title: `Keep the changes of "${names.b}" under a name`, onclick: () => saveChanges(this.actions, theatre.pick.b, names.b) }, icon('folder', 15), 'Save B'))));
+        b && h('div', {}, h('button', { type: 'button', class: 'ag-btn is-primary', onclick: () => this.compare() }, icon('git-compare-arrows', 15), 'Compare and save'))));
     this.dock.querySelector('.tr-dock-in').scrollTop = scroll;
     this.write(now);
   }
@@ -317,7 +321,7 @@ class Room {
 
   compare() {
     const { theatre: { pick }, state } = this;
-    state.simPicked = [pick.a, pick.b];
+    Object.assign(state, { simPicked: [pick.a, pick.b], cmpWait: false, cmpOther: true });
     this.close();
     goTo('compare');
   }
@@ -419,7 +423,11 @@ class Room {
     document.removeEventListener('fullscreenchange', this.onFull);
     NARROW.removeEventListener('change', this.onNarrow);
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-    this.theatre.dispose();
+    // The lent picture goes back as it is; the rest ends here.
+    const { lent, theatre } = this;
+    if (lent) theatre.views = theatre.views.filter((view) => view !== lent.view);
+    lent?.back(theatre.speed);
+    theatre.dispose();
     this.timeline.dispose();
     this.under.forEach((el) => { el.inert = false; });
     this.el.remove();

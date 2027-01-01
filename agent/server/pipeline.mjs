@@ -808,6 +808,14 @@ export class Pipeline {
     return this.job(build, 'experiment', 'Tuning the line with the upgrade', () => sim.optimizeUpgrade(body));
   }
 
+  /** Another point of the trade-off curve as the winner: its fresh runs are made again and kept. */
+  simOptimizePick(build, body) {
+    this.assertIdle(build);
+    const sim = this.simulation(build);
+    sim.lastSearch();
+    return this.job(build, 'experiment', 'Taking another point of the curve', () => sim.optimizePick(body));
+  }
+
   simOptimizeWords(build, body) {
     this.assertIdle(build);
     const sim = this.simulation(build);
@@ -839,6 +847,13 @@ export class Pipeline {
   simForget(build, body) {
     this.assertIdle(build);
     this.simulation(build).forgetScenario(body);
+    this.rememberEdits(build);
+  }
+
+  /** A result of the list deleted: quick, so no job. */
+  simRemove(build, body) {
+    this.assertIdle(build);
+    this.simulation(build).removeResult(body);
     this.rememberEdits(build);
   }
 
